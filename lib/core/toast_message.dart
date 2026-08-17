@@ -1,0 +1,49 @@
+import 'package:flutter/material.dart';
+import 'package:fluttertoast/fluttertoast.dart';
+import 'package:google_fonts/google_fonts.dart';
+
+
+class ToastMessages {
+  static late FToast fToast;
+
+  static showToast({
+    required BuildContext context,
+    required Color bgColor,
+    required Icon icon,
+    required String text,
+    ToastGravity gravity = ToastGravity.BOTTOM,
+
+  }) {
+    fToast = FToast();
+    fToast.init(context);
+
+    double screenWidth = MediaQuery.of(context).size.width;
+    double screenHeight = MediaQuery.of(context).size.height;
+
+
+    double fontSize = screenWidth * 0.035; // 4% of screen width
+    double paddingVertical = screenHeight * 0.01; // 1% of screen height
+    double paddingHorizontal = screenWidth * 0.05; // 5% of screen width
+
+    Widget toast = Container(
+      padding: EdgeInsets.symmetric(horizontal: paddingHorizontal, vertical: paddingVertical),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(screenWidth * 0.05), // 5% of screen width
+        color: bgColor,
+      ),
+      child: ListTile(
+        leading: icon,
+        title: Text(
+          '$text',
+          style: GoogleFonts.poppins(fontSize: fontSize, color: Colors.white),
+        ),
+      ),
+    );
+
+    fToast.showToast(
+      child: toast,
+      gravity: gravity,
+      toastDuration: Duration(seconds: 3),
+    );
+  }
+}
