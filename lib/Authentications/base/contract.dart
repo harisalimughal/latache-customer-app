@@ -45,3 +45,13 @@ abstract class LoginView extends BaseView{
   gotoScreen(String goto,String routeType, );
 }
 
+
+abstract class DashboardView extends BaseView {
+  showError(String msg);
+  showSuccess(String msg);
+}
+
+abstract class HomeScreenView extends BaseView {
+  showError(String msg);
+  showSuccess(String msg);
+}

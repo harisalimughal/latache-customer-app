@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:latache/Authentications/SignIn/screen/login_screen.dart';
 import 'package:latache/Authentications/VerifyAccount/screen/verify_account_screen.dart';
 import 'package:latache/Authentications/signup/screen/Registration.dart';
+import 'package:latache/Home/view/dashboard_screen.dart';
 
 import 'package:page_transition/page_transition.dart';
 
@@ -14,6 +15,7 @@ Route<dynamic> generateRoute(RouteSettings settings) {
 
     case routes.Signup:
       return PageTransition(
+        settings: settings,
         duration: const Duration(milliseconds: 500),
         type: PageTransitionType.rightToLeft,
 
@@ -22,16 +24,26 @@ Route<dynamic> generateRoute(RouteSettings settings) {
 
     case routes.Login:
       return PageTransition(
+          settings: settings,
           duration: const Duration(milliseconds: 500),
           type: PageTransitionType.rightToLeft,
           child:
                const Login()
       );
 
+    case routes.Homescreen:
+      return PageTransition(
+        settings: settings,
+        duration: const Duration(milliseconds: 400),
+        type: PageTransitionType.fade,
+        child: const DashboardScreen(),
+      );
+
     case routes.VerifyAccount:
       final args = settings.arguments;
       final email = args is String ? args : '';
       return PageTransition(
+        settings: settings,
         duration: const Duration(milliseconds: 500),
         type: PageTransitionType.rightToLeft,
         child: VerifyAccountScreen(email: email),

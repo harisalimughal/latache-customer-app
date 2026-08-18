@@ -88,6 +88,16 @@ class _SignupState extends State<Signup> implements HomeView {
     super.dispose();
   }
 
+  // Login is already sitting below this route (it pushed us here), so pop back
+  // to it instead of pushing a second copy on top.
+  void _goToLogin() {
+    if (_navigationService.canGoBack()) {
+      _navigationService.goBack();
+    } else {
+      _navigationService.navigatePushReplace(router.Login);
+    }
+  }
+
   void _openPolicy(String which) {
     ToastMessages.showToast(
       context: context,
@@ -330,8 +340,7 @@ class _SignupState extends State<Signup> implements HomeView {
                                         fontSize: 13.5, color: AppColor.textSecondary),
                                   ),
                                   GestureDetector(
-                                    onTap: () =>
-                                        _navigationService.navigatePushReplace(router.Login),
+                                    onTap: _goToLogin,
                                     child: Text(
                                       'Sign in',
                                       style: GoogleFonts.manrope(

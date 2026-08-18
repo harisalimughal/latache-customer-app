@@ -117,7 +117,7 @@ class _SplashscreenState extends State<Splashscreen> with TickerProviderStateMix
 
     await Future.delayed(const Duration(milliseconds: 2200));
     if (!mounted) return;
-    Navigator.push(
+    Navigator.pushReplacement(
       context,
       PageTransition(
         duration: const Duration(milliseconds: 500),
@@ -243,11 +243,8 @@ class _SplashscreenState extends State<Splashscreen> with TickerProviderStateMix
 
   @override
   gotoScreen(String goto, String routeType) {
-    if (goto == routes.LanguageScreen) {
-      log('login successful');
-      // Home/language screens are not built yet; stay put once they exist:
-      // _navigationService.navigatePushReplace(routes.LanguageScreen);
-    }
+    log('login successful');
+    _navigationService.navigatePushReplace(routes.Homescreen);
   }
 
   @override

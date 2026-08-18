@@ -40,9 +40,7 @@ class CamelMark extends StatelessWidget {
               ]
             : null,
       ),
-      child: ClipOval(
-        child: Image.asset(_camelAsset, fit: BoxFit.cover),
-      ),
+      child: ClipOval(child: Image.asset(_camelAsset, fit: BoxFit.cover)),
     );
   }
 }
@@ -53,11 +51,22 @@ class CamelMark extends StatelessWidget {
 class TextLogo extends StatelessWidget {
   final double height;
 
-  const TextLogo({super.key, this.height = 32});
+  /// Flattens the wordmark to a single colour. Left null the SVG keeps its own
+  /// brown/gold fills, which is right on cream but muddy on the terracotta
+  /// dashboard header — that caller passes white.
+  final Color? color;
+
+  const TextLogo({super.key, this.height = 32, this.color});
 
   @override
   Widget build(BuildContext context) {
-    return SvgPicture.asset(_textLogoAsset, height: height);
+    return SvgPicture.asset(
+      _textLogoAsset,
+      height: height,
+      colorFilter: color == null
+          ? null
+          : ColorFilter.mode(color!, BlendMode.srcIn),
+    );
   }
 }
 

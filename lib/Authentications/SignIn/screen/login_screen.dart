@@ -66,12 +66,13 @@ class _LoginState extends State<Login> implements LoginView {
   void _goToRegister() => _navigationService.navigateTo(router.Signup);
 
   void _continueAsGuest() {
-    ToastMessages.showToast(
-      context: context,
-      bgColor: AppColor.primary,
-      icon: const Icon(Icons.person_outline, color: Colors.white),
-      text: 'Guest access is coming soon',
-    );
+    _navigationService.navigateTo(router.Homescreen);
+    // ToastMessages.showToast(
+    //   context: context,
+    //   bgColor: AppColor.primary,
+    //   icon: const Icon(Icons.person_outline, color: Colors.white),
+    //   text: 'Guest access is coming soon',
+    // );
   }
 
   void _forgotPassword() {
@@ -391,8 +392,8 @@ class _LoginState extends State<Login> implements LoginView {
 
   @override
   gotoScreen(String goto, String routeType) {
-    // No downstream screens (home/language) are implemented yet; the success
-    // toast below is enough feedback for now.
+    // Auth is done, so the dashboard replaces login instead of stacking on it.
+    _navigationService.navigatePushReplace(router.Homescreen);
   }
 
   @override
