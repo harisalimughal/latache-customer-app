@@ -313,6 +313,7 @@ class _SignupState extends State<Signup> implements HomeView {
                               const SizedBox(height: 22),
                               Consumer<SignUpViewModel>(
                                 builder: (context, provider, _) => PrimaryButton(
+                           height: 50,
                                   label: 'Create Account',
                                   icon: Icons.arrow_forward_rounded,
                                   loading: provider.getLoadingSignup,

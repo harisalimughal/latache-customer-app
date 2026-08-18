@@ -97,7 +97,7 @@ class _LoginState extends State<Login> implements LoginView {
         (size.height * (isTablet ? 0.24 : 0.20)).clamp(130.0, 280.0);
     final camelSize = (contentWidth * 0.135).clamp(68.0, 118.0);
     final titleSize = (contentWidth * 0.077).clamp(24.0, 36.0);
-    final buttonHeight = (size.height * 0.068).clamp(52.0, 62.0);
+    final buttonHeight = (size.height * 0.028).clamp(52.0, 62.0);
     const fieldRadius = 14.0;
     const fieldPadding = EdgeInsets.symmetric(vertical: 19, horizontal: 20);
 
@@ -311,22 +311,36 @@ class _LoginState extends State<Login> implements LoginView {
                             const SizedBox(height: 18),
                             FadeSlideIn.staggered(
                               index: 7,
-                              child: const Divider(
-                                color: AppColor.fieldBorder,
-                                thickness: 1,
-                                height: 1,
-                              ),
-                            ),
-                            const SizedBox(height: 16),
-                            FadeSlideIn.staggered(
-                              index: 7,
-                              child: Text(
-                                'Or continue with',
-                                textAlign: TextAlign.center,
-                                style: GoogleFonts.manrope(
-                                  fontSize: 13,
-                                  color: AppColor.textSecondary,
-                                ),
+                              child: Row(
+                                children: [
+                                  const Expanded(
+                                    child: Divider(
+                                      color: AppColor.fieldBorder,
+                                      thickness: 1,
+                                      height: 1,
+                                    ),
+                                  ),
+                                  Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                    ),
+                                    child: Text(
+                                      'Or continue with',
+                                      textAlign: TextAlign.center,
+                                      style: GoogleFonts.manrope(
+                                        fontSize: 13,
+                                        color: AppColor.textSecondary,
+                                      ),
+                                    ),
+                                  ),
+                                  const Expanded(
+                                    child: Divider(
+                                      color: AppColor.fieldBorder,
+                                      thickness: 1,
+                                      height: 1,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                             const SizedBox(height: 16),
