@@ -1,14 +1,17 @@
 import 'dart:developer';
+import 'dart:ui' as ui;
 
+import 'package:flutter/material.dart';
+import 'package:latache/Authentications/SignIn/screen/login_screen.dart';
 import 'package:latache/Authentications/SignIn/viewmodel/signin_viewmodel.dart';
 import 'package:latache/Authentications/base/contract.dart';
-import 'package:latache/Authentications/SignIn/screen/login_screen.dart';
 import 'package:latache/Navigation/Navigation_service.dart';
+import 'package:latache/Utils/brand_logo.dart';
+import 'package:latache/Utils/colors.dart';
 import 'package:latache/core/shared_prefs.dart';
 import 'package:latache/core/toast_message.dart';
 import 'package:latache/locator.dart';
 import 'package:latache/main/main_view_model/start_view_model.dart';
-import 'package:flutter/material.dart';
 import 'package:latache/navigation/router_path.dart' as routes;
 import 'package:page_transition/page_transition.dart';
 import 'package:provider/provider.dart';
@@ -18,114 +21,110 @@ class Splashscreen extends StatefulWidget {
   final ThemeMode mode;
 
   @override
-  _SplashscreenState createState() => _SplashscreenState();
+  State<Splashscreen> createState() => _SplashscreenState();
 }
 
-class _SplashscreenState extends State<Splashscreen> implements LoginView {
+class _SplashscreenState extends State<Splashscreen> with TickerProviderStateMixin implements LoginView {
   late NavigationService _navigationService;
   late SharedPrefs _sharedPrefs;
   late SignInViewModel signInViewModel;
-  late StartViewModel provider ;
+  late StartViewModel provider;
+
+  /// Drives the one-shot reveal: the camel lands first, the wordmark settles
+  /// in just after it — a small choreography beats both fading in together.
+  late final AnimationController _entrance = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1300),
+  );
+
+  /// A slow breathing glow behind the lockup so the screen still feels alive
+  /// during the quiet second or two while the login check runs.
+  late final AnimationController _glow = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 2000),
+  )..repeat(reverse: true);
+
+  late final Animation<double> _camelScale = CurvedAnimation(
+    parent: _entrance,
+    curve: const Interval(0.0, 0.62, curve: Curves.easeOutBack),
+  );
+  late final Animation<double> _camelOpacity = CurvedAnimation(
+    parent: _entrance,
+    curve: const Interval(0.0, 0.38, curve: Curves.easeOut),
+  );
+  late final Animation<double> _camelTilt = CurvedAnimation(
+    parent: _entrance,
+    curve: const Interval(0.0, 0.62, curve: Curves.easeOutCubic),
+  );
+  late final Animation<double> _textOpacity = CurvedAnimation(
+    parent: _entrance,
+    curve: const Interval(0.42, 0.88, curve: Curves.easeOut),
+  );
+  late final Animation<Offset> _textSlide = Tween(
+    begin: const Offset(-0.18, 0),
+    end: Offset.zero,
+  ).animate(CurvedAnimation(
+    parent: _entrance,
+    curve: const Interval(0.42, 1.0, curve: Curves.easeOutCubic),
+  ));
+  late final Animation<double> _glowPulse = Tween(begin: 0.88, end: 1.12).animate(
+    CurvedAnimation(parent: _glow, curve: Curves.easeInOut),
+  );
+  late final Animation<double> _glowOpacity = Tween(begin: 0.55, end: 1.0).animate(
+    CurvedAnimation(parent: _glow, curve: Curves.easeInOut),
+  );
 
   @override
   void initState() {
     super.initState();
-    print('insdie splash');
     _navigationService = locator<NavigationService>();
-    _sharedPrefs= SharedPrefs();
-    signInViewModel =Provider.of(context,listen: false);
+    _sharedPrefs = SharedPrefs();
+    signInViewModel = Provider.of(context, listen: false);
     signInViewModel.init(loginView: this);
- provider = Provider.of<StartViewModel>(context, listen: false);
-
+    provider = Provider.of<StartViewModel>(context, listen: false);
     provider.fetchLocale();
 
-      login();
-
-
-
+    _entrance.forward();
+    login();
   }
-  Future<void> login() async {
 
-    String? userName = await _sharedPrefs.getEmail();
-    String? userPass = await _sharedPrefs.getPassword();
-    bool? isOk = await _sharedPrefs.getLogoutOk();
+  @override
+  void dispose() {
+    _entrance.dispose();
+    _glow.dispose();
+    super.dispose();
+  }
+
+  /// Every "not signed in yet" branch lands on the same screen, so decide once
+  /// and hand off rather than repeating the delayed push six times.
+  Future<void> login() async {
+    final String? userName = await _sharedPrefs.getEmail();
+    final String? userPass = await _sharedPrefs.getPassword();
+    final bool? isOk = await _sharedPrefs.getLogoutOk();
 
     log("n..........$userName...p..........$userPass....isOK...$isOk");
 
-    if (isOk == null) {
-      Future.delayed(const Duration(seconds: 2), () {
-        Navigator.push(
-            context,
-            PageTransition(
-                duration: const Duration(milliseconds: 500),
-                type: PageTransitionType.rightToLeft,
-                child: const Login()));
-      });
+    final bool hasStoredSession = isOk == false &&
+        userName != null &&
+        userName.isNotEmpty &&
+        userPass != null &&
+        userPass.isNotEmpty;
+
+    if (hasStoredSession) {
+      signInViewModel.doLogin(userEmail: userName, userPass: userPass, type: 's');
       return;
     }
 
-    if (isOk == true) {
-      Future.delayed(const Duration(seconds: 2), () {
-        Navigator.push(
-            context,
-            PageTransition(
-                duration: const Duration(milliseconds: 500),
-                type: PageTransitionType.rightToLeft,
-                child: const Login()));
-      });
-      return;
-    }
-
-    if (userPass == null) {
-      Future.delayed(const Duration(seconds: 2), () {
-        Navigator.push(
-            context,
-            PageTransition(
-                duration: const Duration(milliseconds: 500),
-                type: PageTransitionType.rightToLeft,
-                child: const Login()));
-      });
-      return;
-    }
-
-    if (userName == null) {
-      Future.delayed(const Duration(seconds: 2), () {
-        Navigator.push(
-            context,
-            PageTransition(
-                duration: const Duration(milliseconds: 500),
-                type: PageTransitionType.rightToLeft,
-                child: const Login()));
-      });
-      return;
-    }
-
-    if (userPass == '') {
-      Future.delayed(const Duration(seconds: 2), () {
-        Navigator.push(
-            context,
-            PageTransition(
-                duration: const Duration(milliseconds: 500),
-                type: PageTransitionType.rightToLeft,
-                child: const Login()));
-      });
-      return;
-    }
-
-    if (userName == '') {
-      Future.delayed(const Duration(seconds: 2), () {
-        Navigator.push(
-            context,
-            PageTransition(
-                duration: const Duration(milliseconds: 500),
-                type: PageTransitionType.rightToLeft,
-                child: const Login()));
-      });
-      return;
-    }
-    signInViewModel.doLogin(userEmail: userName , userPass: userPass, type: 's');
-
-
+    await Future.delayed(const Duration(milliseconds: 2200));
+    if (!mounted) return;
+    Navigator.push(
+      context,
+      PageTransition(
+        duration: const Duration(milliseconds: 500),
+        type: PageTransitionType.fade,
+        child: const Login(),
+      ),
+    );
   }
 
   @override
@@ -133,62 +132,137 @@ class _SplashscreenState extends State<Splashscreen> implements LoginView {
     provider = Provider.of<StartViewModel>(context, listen: true);
 
     return Scaffold(
+      backgroundColor: Colors.black,
       body: Container(
+        width: double.infinity,
+        height: double.infinity,
         decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              Color(0xFF086FC4), // Foundation primary blue color
-              Color(0xFF73CAEB), // Violet color
-            ],
+          image: DecorationImage(
+            image: AssetImage('assets/images/background_logo.png'),
+            fit: BoxFit.cover,
           ),
         ),
-        child: Center(
-          child: SizedBox(
-            height: 300,
-            // child: Image.asset('assets/images/cosmo.png'), // Ensure the path matches the image in assets
+        child: SafeArea(
+          child: Center(
+            child: Stack(
+              alignment: Alignment.center,
+              clipBehavior: Clip.none,
+              children: [
+                // Breathing white halo behind the lockup — a true Gaussian
+                // blur of a solid circle reads as a soft glow, where a flat
+                // radial-gradient ring just looks like a tinted disc.
+                AnimatedBuilder(
+                  animation: _glow,
+                  builder: (context, child) {
+                    return Opacity(
+                      opacity: _glowOpacity.value,
+                      child: Transform.scale(
+                        scale: _glowPulse.value,
+                        child: child,
+                      ),
+                    );
+                  },
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      ImageFiltered(
+                        imageFilter: ui.ImageFilter.blur(sigmaX: 46, sigmaY: 46),
+                        child: Container(
+                          width: 210,
+                          height: 210,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: Colors.white.withValues(alpha: 0.85),
+                          ),
+                        ),
+                      ),
+                      ImageFiltered(
+                        imageFilter: ui.ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+                        child: Container(
+                          width: 120,
+                          height: 120,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: Colors.white.withValues(alpha: 0.9),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+                // Camel lands first, wordmark settles in just after.
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    AnimatedBuilder(
+                      animation: _entrance,
+                      builder: (context, child) {
+                        return Opacity(
+                          opacity: _camelOpacity.value,
+                          child: Transform.rotate(
+                            angle: (1 - _camelTilt.value) * -0.35,
+                            child: Transform.scale(
+                              scale: _camelScale.value,
+                              child: child,
+                            ),
+                          ),
+                        );
+                      },
+                      child: const CamelMark(size: 72, glow: false),
+                    ),
+                    const SizedBox(width: 16),
+                    AnimatedBuilder(
+                      animation: _entrance,
+                      builder: (context, child) {
+                        return Opacity(
+                          opacity: _textOpacity.value,
+                          child: FractionalTranslation(
+                            translation: _textSlide.value,
+                            child: child,
+                          ),
+                        );
+                      },
+                      child: const TextLogo(height: 46),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
       ),
     );
   }
 
-
   @override
   setViewModel(t) {
-    setViewModel(t) => signInViewModel.baseLoginViewModel = t;
-
+    signInViewModel.baseLoginViewModel = t;
   }
 
   @override
   gotoScreen(String goto, String routeType) {
-    if(goto==routes.LanguageScreen){
-      print('login successfull');
+    if (goto == routes.LanguageScreen) {
+      log('login successful');
+      // Home/language screens are not built yet; stay put once they exist:
       // _navigationService.navigatePushReplace(routes.LanguageScreen);
-
     }
-
   }
 
   @override
   showError(String msg) {
+    if (!mounted) return;
     ToastMessages.showToast(
       context: context,
-      bgColor: Colors.red,
-      icon: const Icon(Icons.error),
+      bgColor: AppColor.danger,
+      icon: const Icon(Icons.error_outline, color: Colors.white),
       text: msg,
-
     );
+    // A failed silent re-login should still let the user in by hand.
+    _navigationService.navigatePushReplace(routes.Login);
   }
 
   @override
-  showSuccess(String msg) {
-
-  }
+  showSuccess(String msg) {}
 }
-
-
- 
-
-

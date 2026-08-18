@@ -2,8 +2,8 @@
 
 import 'package:flutter/material.dart';
 import 'package:latache/Authentications/SignIn/screen/login_screen.dart';
+import 'package:latache/Authentications/VerifyAccount/screen/verify_account_screen.dart';
 import 'package:latache/Authentications/signup/screen/Registration.dart';
-import 'package:latache/Language/Language_screen.dart';
 
 import 'package:page_transition/page_transition.dart';
 
@@ -27,13 +27,16 @@ Route<dynamic> generateRoute(RouteSettings settings) {
           child:
                const Login()
       );
-    case routes.LanguageScreen:
+
+    case routes.VerifyAccount:
+      final args = settings.arguments;
+      final email = args is String ? args : '';
       return PageTransition(
-          duration: const Duration(milliseconds: 500),
-          type: PageTransitionType.rightToLeft,
-          child:
-          const ChooseLanguage()
+        duration: const Duration(milliseconds: 500),
+        type: PageTransitionType.rightToLeft,
+        child: VerifyAccountScreen(email: email),
       );
+
 
 
 

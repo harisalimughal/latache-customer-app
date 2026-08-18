@@ -25,17 +25,18 @@ class ToastMessages {
     double paddingVertical = screenHeight * 0.01; // 1% of screen height
     double paddingHorizontal = screenWidth * 0.05; // 5% of screen width
 
-    Widget toast = Container(
-      padding: EdgeInsets.symmetric(horizontal: paddingHorizontal, vertical: paddingVertical),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(screenWidth * 0.05), // 5% of screen width
-        color: bgColor,
-      ),
-      child: ListTile(
-        leading: icon,
-        title: Text(
-          '$text',
-          style: GoogleFonts.poppins(fontSize: fontSize, color: Colors.white),
+    Widget toast = Material(
+      color: bgColor,
+      borderRadius: BorderRadius.circular(screenWidth * 0.05), // 5% of screen width
+      clipBehavior: Clip.antiAlias,
+      child: Padding(
+        padding: EdgeInsets.symmetric(horizontal: paddingHorizontal, vertical: paddingVertical),
+        child: ListTile(
+          leading: icon,
+          title: Text(
+            '$text',
+            style: GoogleFonts.poppins(fontSize: fontSize, color: Colors.white),
+          ),
         ),
       ),
     );

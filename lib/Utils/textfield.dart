@@ -1,75 +1,182 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
+import 'package:flutter/services.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:latache/Utils/colors.dart';
 
-Widget buildTextField({
-  required BoxConstraints constraints,
-  required String hintText,
-  // required String assetName,
-  required TextEditingController controller,
-  required String? Function(String?)? validator,
-  bool obscureText = false,
-  double borderRadius = 15.0,
-}) {
-  return TextFormField(
+/// The single text input used across the auth flow.
+///
+/// It tracks focus itself so the fill, border and prefix icon can warm up when
+/// the field is active — that focus cue is what makes a stack of identical
+/// fields readable at a glance.
+class AppTextField extends StatefulWidget {
+  final TextEditingController controller;
+  final String hintText;
+  final String? Function(String?)? validator;
+  final bool isPassword;
+  final TextInputType keyboardType;
+  final TextInputAction textInputAction;
+  final IconData? icon;
+  final Widget? prefix;
+  final FocusNode? focusNode;
+  final void Function(String)? onFieldSubmitted;
+  final void Function(String)? onChanged;
+  final double borderRadius;
+  final TextCapitalization textCapitalization;
+  final List<TextInputFormatter>? inputFormatters;
+  final Iterable<String>? autofillHints;
+  final bool enabled;
+  /// Resting fill. Defaults to the warm cream used on the register/verify
+  /// cards; the login screen passes white for its flat, outlined look.
+  final Color? fillColor;
+  final Color? borderColor;
+  final EdgeInsetsGeometry? contentPadding;
+  final double fontSize;
 
-    controller: controller,
-    obscureText: obscureText,
-    style: const TextStyle(
-      color: Color(0xFF45526F),
-    ),
-    decoration: InputDecoration(
-      contentPadding: const EdgeInsets.symmetric(vertical: 12.0, horizontal: 16.0),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(borderRadius),
-        borderSide: BorderSide(
-          color: Colors.grey.shade100,
-          width: 2,
+  const AppTextField({
+    super.key,
+    required this.controller,
+    required this.hintText,
+    this.validator,
+    this.isPassword = false,
+    this.keyboardType = TextInputType.text,
+    this.textInputAction = TextInputAction.next,
+    this.icon,
+    this.prefix,
+    this.focusNode,
+    this.onFieldSubmitted,
+    this.onChanged,
+    this.borderRadius = 16,
+    this.textCapitalization = TextCapitalization.none,
+    this.inputFormatters,
+    this.autofillHints,
+    this.enabled = true,
+    this.fillColor,
+    this.borderColor,
+    this.contentPadding,
+    this.fontSize = 15,
+  });
+
+  @override
+  State<AppTextField> createState() => _AppTextFieldState();
+}
+
+class _AppTextFieldState extends State<AppTextField> {
+  bool _obscure = true;
+  late final FocusNode _focusNode = widget.focusNode ?? FocusNode();
+  bool _ownsFocusNode = false;
+  bool _focused = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _ownsFocusNode = widget.focusNode == null;
+    _focusNode.addListener(_onFocusChanged);
+  }
+
+  void _onFocusChanged() {
+    if (_focusNode.hasFocus != _focused) {
+      setState(() => _focused = _focusNode.hasFocus);
+    }
+  }
+
+  @override
+  void dispose() {
+    _focusNode.removeListener(_onFocusChanged);
+    if (_ownsFocusNode) _focusNode.dispose();
+    super.dispose();
+  }
+
+  OutlineInputBorder _border(Color color, {double width = 1}) {
+    return OutlineInputBorder(
+      borderRadius: BorderRadius.circular(widget.borderRadius),
+      borderSide: BorderSide(color: color, width: width),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final Color fill = widget.fillColor ?? AppColor.fieldFill;
+    final Color borderColor = widget.borderColor ?? AppColor.fieldBorder;
+    final Widget? prefix = widget.prefix ??
+        (widget.icon == null
+            ? null
+            : Padding(
+                padding: const EdgeInsets.only(left: 16, right: 12),
+                child: Icon(
+                  widget.icon,
+                  size: 20,
+                  color: _focused ? AppColor.primary : AppColor.textSecondary,
+                ),
+              ));
+
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 180),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(widget.borderRadius),
+        boxShadow: _focused
+            ? [
+                BoxShadow(
+                  color: AppColor.primary.withValues(alpha: 0.10),
+                  blurRadius: 14,
+                  offset: const Offset(0, 6),
+                ),
+              ]
+            : null,
+      ),
+      child: TextFormField(
+        controller: widget.controller,
+        focusNode: _focusNode,
+        enabled: widget.enabled,
+        obscureText: widget.isPassword && _obscure,
+        keyboardType: widget.keyboardType,
+        textInputAction: widget.textInputAction,
+        textCapitalization: widget.textCapitalization,
+        inputFormatters: widget.inputFormatters,
+        autofillHints: widget.autofillHints,
+        onFieldSubmitted: widget.onFieldSubmitted,
+        onChanged: widget.onChanged,
+        validator: widget.validator,
+        style: GoogleFonts.manrope(
+          fontSize: widget.fontSize,
+          fontWeight: FontWeight.w500,
+          color: AppColor.textPrimary,
+        ),
+        decoration: InputDecoration(
+          isDense: true,
+          contentPadding: widget.contentPadding ??
+              const EdgeInsets.symmetric(vertical: 17, horizontal: 18),
+          filled: true,
+          fillColor: _focused ? Colors.white : fill,
+          hintText: widget.hintText,
+          hintStyle: GoogleFonts.manrope(
+            fontSize: widget.fontSize - 0.5,
+            fontWeight: FontWeight.w400,
+            color: AppColor.textSecondary,
+          ),
+          errorStyle: GoogleFonts.manrope(fontSize: 12, fontWeight: FontWeight.w500),
+          prefixIcon: prefix,
+          prefixIconConstraints: widget.icon == null
+              ? null
+              : const BoxConstraints(minWidth: 0, minHeight: 0),
+          suffixIcon: widget.isPassword
+              ? IconButton(
+                  splashRadius: 20,
+                  icon: Icon(
+                    _obscure ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+                    color: AppColor.textSecondary,
+                    size: 20,
+                  ),
+                  onPressed: () => setState(() => _obscure = !_obscure),
+                )
+              : null,
+          border: _border(borderColor),
+          enabledBorder: _border(borderColor),
+          disabledBorder: _border(borderColor),
+          focusedBorder: _border(AppColor.primary, width: 1.4),
+          errorBorder: _border(AppColor.danger, width: 1.2),
+          focusedErrorBorder: _border(AppColor.danger, width: 1.4),
         ),
       ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(borderRadius),
-        borderSide:  BorderSide(
-          color: Colors.grey.shade100,
-          width: 2,
-        ),
-      ),
-      errorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(borderRadius),
-        borderSide: const BorderSide(
-          color: Color(0xFFFF0000), // Red color for error border
-          width: 2,
-        ),
-      ),
-      focusedErrorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(borderRadius),
-        borderSide: const BorderSide(
-          color: Color(0xFFFF0000), // Red color for focused error border
-          width: 2,
-        ),
-      ),
-      hintText: hintText,
-
-      hintStyle: TextStyle(
-
-        fontFamily: 'Manrope',
-        fontSize: constraints.maxWidth * 0.035,
-        fontWeight: FontWeight.w400,
-
-
-      ),
-      fillColor: Colors.grey.shade100,
-        filled: true
-      // prefixIcon: Padding(
-      //   padding: EdgeInsets.all(constraints.maxWidth * 0.04),
-      //   child: SvgPicture.asset(
-      //     assetName,
-      //     height: constraints.maxWidth * 0.05,
-      //     width: constraints.maxWidth * 0.05,
-      //   ),
-      // ),
-    ),
-
-    textAlign: TextAlign.center,
-    validator: validator,
-  );
+    );
+  }
 }
