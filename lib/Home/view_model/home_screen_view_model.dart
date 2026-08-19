@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:developer';
 
 import 'package:flutter/material.dart';
@@ -19,10 +20,13 @@ class HomeScreenViewModel extends ChangeNotifier {
   void init({required HomeScreenView homeScreenView}) {
     homeScreenView.setViewModel(this);
     _homeScreenView = homeScreenView;
-    load();
+    // `init` runs from the view's `initState`, so the first `notifyListeners`
+    // would land mid-build. Deferring to after the frame keeps the loading
+    // state honest without marking the provider dirty while it is building.
+    WidgetsBinding.instance.addPostFrameCallback((_) => load());
   }
 
-  bool _loading = false;
+  bool _loading = true;
   bool get loading => _loading;
 
   void setLoading(bool loading) {
@@ -72,8 +76,7 @@ class HomeScreenViewModel extends ChangeNotifier {
   Future<void> load() async {
     try {
       setLoading(true);
-      final String name = (await _sharedPrefs.getSignInName() ?? '').toString();
-      _userName = name.isEmpty ? 'there' : name;
+      _userName = await _greetingName();
       _balance = await _fetchBalance();
       _categories = await _fetchCategories();
       _taskers = await _fetchTaskers();
@@ -82,6 +85,23 @@ class HomeScreenViewModel extends ChangeNotifier {
       _homeScreenView.showError('Could not load your dashboard');
     } finally {
       setLoading(false);
+    }
+  }
+
+  /// The greeting is cosmetic, so a storage hiccup falls back to a neutral
+  /// name instead of taking the whole screen down with it.
+  Future<String> _greetingName() async {
+    try {
+      // Bounded so a stalled storage read cannot hold the screen in its
+      // loading state indefinitely.
+      final Object? stored = await _sharedPrefs.getSignInName().timeout(
+        const Duration(seconds: 5),
+      );
+      final String name = (stored ?? '').toString();
+      return name.isEmpty ? 'there' : name;
+    } catch (e) {
+      log(e.toString(), name: '_greetingName | catch');
+      return 'there';
     }
   }
 

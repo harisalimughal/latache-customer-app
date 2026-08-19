@@ -5,6 +5,7 @@ import 'package:latache/Home/view/home_screen.dart';
 import 'package:latache/Home/view/tab_placeholder_screen.dart';
 import 'package:latache/Home/view_model/home_view_model.dart';
 import 'package:latache/Home/widgets/latache_nav_bar.dart';
+import 'package:latache/Tasker/view/tasker_screen.dart';
 import 'package:latache/Utils/colors.dart';
 import 'package:latache/core/toast_message.dart';
 import 'package:persistent_bottom_nav_bar_v2/persistent_bottom_nav_bar_v2.dart';
@@ -64,11 +65,7 @@ class _DashboardScreenState extends State<DashboardScreen>
       navigatorConfig: _navigatorConfig,
     ),
     PersistentTabConfig(
-      screen: const TabPlaceholderScreen(
-        title: 'Tasks',
-        icon: Icons.assignment_outlined,
-        message: 'Your task list will live here.',
-      ),
+      screen: const TaskerScreen(),
       item: _item(Icons.assignment_rounded, Icons.assignment_outlined, 'Tasks'),
       navigatorConfig: _navigatorConfig,
     ),

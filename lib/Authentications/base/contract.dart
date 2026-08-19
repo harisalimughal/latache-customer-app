@@ -55,3 +55,8 @@ abstract class HomeScreenView extends BaseView {
   showError(String msg);
   showSuccess(String msg);
 }
+
+abstract class TaskerView extends BaseView {
+  showError(String msg);
+  showSuccess(String msg);
+}
