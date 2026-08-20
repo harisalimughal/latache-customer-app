@@ -1,16 +1,21 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:intl/intl.dart';
 import 'package:latache/Authentications/base/contract.dart';
 import 'package:latache/Home/model/service_category.dart';
 import 'package:latache/Home/model/tasker.dart';
+import 'package:latache/Home/model/user_location.dart';
+import 'package:latache/Home/view/available_taskers_screen.dart';
+import 'package:latache/Home/view/location_picker_sheet.dart';
 import 'package:latache/Home/view/tab_placeholder_screen.dart';
-import 'package:latache/Home/view_model/home_screen_view_model.dart';
-import 'package:latache/Utils/brand_logo.dart';
+import 'package:latache/Home/view/tasker_profile_screen.dart';
+import 'package:latache/Home/view_model/home_view_model.dart';
+import 'package:latache/Home/widgets/dashboard_header.dart';
+import 'package:latache/Home/widgets/tasker_widgets.dart';
+import 'package:latache/Utils/app_surfaces.dart';
 import 'package:latache/Utils/colors.dart';
 import 'package:latache/Utils/responsive.dart';
 import 'package:latache/Utils/textfield.dart';
+import 'package:latache/Wallet/view_model/wallet_view_model.dart';
 import 'package:latache/core/toast_message.dart';
 import 'package:persistent_bottom_nav_bar_v2/persistent_bottom_nav_bar_v2.dart';
 import 'package:provider/provider.dart';
@@ -26,17 +31,19 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> implements HomeScreenView {
   final TextEditingController _searchController = TextEditingController();
-  late HomeScreenViewModel _provider;
+  late HomeViewModel _provider;
 
   @override
   void initState() {
     super.initState();
     _provider = Provider.of(context, listen: false);
-    _provider.init(homeScreenView: this);
+    _provider.init(view: this);
+    _provider.bootHome();
   }
 
   @override
   void dispose() {
+    _provider.detach(this);
     _searchController.dispose();
     super.dispose();
   }
@@ -50,9 +57,38 @@ class _HomeScreenState extends State<HomeScreen> implements HomeScreenView {
     );
   }
 
+  /// A category is the entry point of the booking flow: it lists everyone
+  /// nearby who does that job.
+  void _openCategory(ServiceCategory category) => pushScreen(
+    context,
+    withNavBar: true,
+    screen: AvailableTaskersScreen(category: category),
+  );
+
+  /// Changing the location here changes it everywhere — this is the app-wide
+  /// default. Per-booking overrides happen on the schedule screen instead.
+  Future<void> _changeLocation() async {
+    final UserLocation? picked = await LocationPickerSheet.show(context);
+    if (picked == null) return;
+    await _provider.setLocation(picked);
+    showSuccess('Showing taskers near ${picked.label}');
+  }
+
+  void _openTasker(Tasker tasker) => pushScreen(
+    context,
+    withNavBar: true,
+    screen: TaskerProfileScreen(
+      tasker: tasker,
+      serviceName: tasker.profession,
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
-    final HomeScreenViewModel model = context.watch<HomeScreenViewModel>();
+    final HomeViewModel model = context.watch<HomeViewModel>();
+    // The wallet owns the balance, so a top-up on the Wallet tab shows here
+    // without the two screens having to agree on a number separately.
+    final WalletViewModel wallet = context.watch<WalletViewModel>();
 
     return Scaffold(
       backgroundColor: AppColor.cream,
@@ -63,82 +99,67 @@ class _HomeScreenState extends State<HomeScreen> implements HomeScreenView {
           padding: EdgeInsets.zero,
           physics: const AlwaysScrollableScrollPhysics(),
           children: [
-            _Header(model: model),
+            DashboardHeader(
+              userName: model.userName,
+              subtitle: "Here's what's happening on your trail today",
+              notificationCount: 3,
+              children: [
+                LocationChip(
+                  label: model.locationLabel,
+                  loading: !model.locationLoaded,
+                  onTap: _changeLocation,
+                ),
+                const SizedBox(height: 12),
+                BalanceCard(balance: wallet.balance),
+              ],
+            ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
+              padding: const EdgeInsets.fromLTRB(20, 22, 20, 28),
               child: MaxWidthBox(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    AppTextField(
+                    _SearchField(
                       controller: _searchController,
-                      hintText: 'What service do you need?',
-                      fillColor: Colors.white,
-                      borderColor: AppColor.fieldBorder,
-                      borderRadius: 14,
-                      textInputAction: TextInputAction.search,
                       onChanged: model.setSearchQuery,
                     ),
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 26),
                     if (model.categories.isNotEmpty) ...[
-                      const _SectionTitle('Service Categories'),
-                      const SizedBox(height: 14),
+                      const SectionHeading(
+                        title: 'Service Categories',
+                        subtitle: 'Pick a trade to see who is nearby',
+                      ),
+                      const SizedBox(height: 16),
                       _CategoryGrid(
                         categories: model.categories,
-                        onTap: (category) => _openInTab(
-                          category.label,
-                          category.icon,
-                          'Taskers for ${category.label} will be listed here.',
-                        ),
+                        onTap: _openCategory,
                       ),
-                      const SizedBox(height: 26),
+                      const SizedBox(height: 28),
                     ],
                     if (model.taskers.isNotEmpty) ...[
-                      Row(
-                        children: [
-                          const Expanded(
-                            child: _SectionTitle('Featured Taskers'),
+                      SectionHeading(
+                        title: 'Featured Taskers',
+                        subtitle: 'Top rated around you this week',
+                        trailing: GestureDetector(
+                          onTap: () => _openInTab(
+                            'Featured Taskers',
+                            Icons.people_alt_outlined,
+                            'The full tasker directory will be listed here.',
                           ),
-                          GestureDetector(
-                            onTap: () => _openInTab(
-                              'Featured Taskers',
-                              Icons.people_alt_outlined,
-                              'The full tasker directory will be listed here.',
-                            ),
-                            child: Text(
-                              'View All',
-                              style: GoogleFonts.manrope(
-                                fontSize: 13.5,
-                                fontWeight: FontWeight.w700,
-                                color: AppColor.primary,
-                              ),
-                            ),
-                          ),
-                        ],
+                          child: const GhostPill(label: 'View All'),
+                        ),
                       ),
-                      const SizedBox(height: 14),
+                      const SizedBox(height: 16),
                       for (final tasker in model.taskers)
                         _TaskerCard(
                           tasker: tasker,
-                          onTap: () => _openInTab(
-                            tasker.name,
-                            Icons.person_outline,
-                            '${tasker.name}\'s profile and reviews will be here.',
-                          ),
+                          onTap: () => _openTasker(tasker),
                         ),
                     ],
                     if (!model.hasResults && !model.loading)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 40),
-                        child: Center(
-                          child: Text(
-                            'Nothing matches "${model.searchQuery}"',
-                            style: GoogleFonts.manrope(
-                              fontSize: 14,
-                              color: AppColor.textSecondary,
-                            ),
-                          ),
-                        ),
+                      EmptyStateBox(
+                        icon: Icons.search_off_rounded,
+                        message: 'Nothing matches "${model.searchQuery}"',
                       ),
                   ],
                 ),
@@ -178,196 +199,29 @@ class _HomeScreenState extends State<HomeScreen> implements HomeScreenView {
   }
 }
 
-/// Terracotta panel: brand lockup, notifications, avatar, greeting, balance.
-class _Header extends StatelessWidget {
-  const _Header({required this.model});
+/// Search input, lifted off the page on the same warm shadow as the cards so
+/// it reads as the first control rather than part of the background.
+class _SearchField extends StatelessWidget {
+  const _SearchField({required this.controller, required this.onChanged});
 
-  final HomeScreenViewModel model;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    width: double.infinity,
-    decoration: const BoxDecoration(
-      gradient: AppColor.primaryGradient,
-      borderRadius: BorderRadius.vertical(bottom: Radius.circular(26)),
-    ),
-    child: SafeArea(
-      bottom: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 22),
-        child: MaxWidthBox(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  const CamelMark(size: 44),
-                  const SizedBox(width: 10),
-                  const TextLogo(height: 26, color: Colors.white),
-                  const Spacer(),
-                  const _NotificationBell(count: 3),
-                  const SizedBox(width: 14),
-                  Container(
-                    padding: const EdgeInsets.all(1.5),
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.6),
-                        width: 1.5,
-                      ),
-                    ),
-                    child: const CircleAvatar(
-                      radius: 18,
-                      backgroundColor: Colors.white24,
-                      child: Icon(Icons.person, color: Colors.white, size: 20),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 26),
-              Text(
-                'Welcome Back ${model.userName}',
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.manrope(
-                  fontSize: 26,
-                  fontWeight: FontWeight.w800,
-                  height: 1.15,
-                  color: Colors.white,
-                ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                "Here is what's happening on your trail today",
-                style: GoogleFonts.manrope(
-                  fontSize: 13.5,
-                  color: Colors.white.withValues(alpha: 0.85),
-                ),
-              ),
-              const SizedBox(height: 20),
-              _BalanceCard(balance: model.balance),
-            ],
-          ),
-        ),
-      ),
-    ),
-  );
-}
-
-class _NotificationBell extends StatelessWidget {
-  const _NotificationBell({required this.count});
-
-  final int count;
+  final TextEditingController controller;
+  final ValueChanged<String> onChanged;
 
   @override
-  Widget build(BuildContext context) => Stack(
-    clipBehavior: Clip.none,
-    children: [
-      const Icon(
-        Icons.notifications_none_rounded,
-        color: Colors.white,
-        size: 26,
-      ),
-      if (count > 0)
-        Positioned(
-          right: -3,
-          top: -4,
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
-            constraints: const BoxConstraints(minWidth: 17),
-            decoration: BoxDecoration(
-              color: AppColor.danger,
-              shape: BoxShape.circle,
-              border: Border.all(color: AppColor.primaryDark, width: 1.5),
-            ),
-            child: Text(
-              '$count',
-              textAlign: TextAlign.center,
-              style: GoogleFonts.manrope(
-                fontSize: 9.5,
-                fontWeight: FontWeight.w800,
-                height: 1.2,
-                color: Colors.white,
-              ),
-            ),
-          ),
-        ),
-    ],
-  );
-}
-
-class _BalanceCard extends StatelessWidget {
-  const _BalanceCard({required this.balance});
-
-  final double balance;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+  Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
-      color: AppColor.cream,
       borderRadius: BorderRadius.circular(16),
+      boxShadow: AppShadows.card,
     ),
-    child: Row(
-      children: [
-        Container(
-          height: 42,
-          width: 42,
-          decoration: BoxDecoration(
-            color: AppColor.primary,
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: const Icon(
-            Icons.attach_money_rounded,
-            color: Colors.white,
-            size: 22,
-          ),
-        ),
-        const SizedBox(width: 14),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Current Balance',
-                style: GoogleFonts.manrope(
-                  fontSize: 12.5,
-                  color: AppColor.textSecondary,
-                ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                NumberFormat.currency(
-                  symbol: '\$',
-                  decimalDigits: 2,
-                ).format(balance),
-                style: GoogleFonts.manrope(
-                  fontSize: 23,
-                  fontWeight: FontWeight.w800,
-                  height: 1.1,
-                  color: AppColor.textPrimary,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    ),
-  );
-}
-
-class _SectionTitle extends StatelessWidget {
-  const _SectionTitle(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => Text(
-    text,
-    style: GoogleFonts.manrope(
-      fontSize: 18,
-      fontWeight: FontWeight.w800,
-      color: AppColor.primary,
+    child: AppTextField(
+      controller: controller,
+      hintText: 'What service do you need?',
+      icon: Icons.search_rounded,
+      fillColor: Colors.white,
+      borderColor: kCardBorder,
+      borderRadius: 16,
+      textInputAction: TextInputAction.search,
+      onChanged: onChanged,
     ),
   );
 }
@@ -394,37 +248,43 @@ class _CategoryGrid extends StatelessWidget {
           crossAxisCount: gridColumnsFor(constraints.maxWidth),
           mainAxisSpacing: 12,
           crossAxisSpacing: 12,
-          mainAxisExtent: 64 + labelHeight,
+          mainAxisExtent: 72 + labelHeight,
         ),
         itemBuilder: (context, index) {
           final ServiceCategory category = categories[index];
           return GestureDetector(
             onTap: () => onTap(category),
-            child: Container(
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: AppColor.fieldBorder),
-              ),
+            child: SoftCard(
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+              radius: 18,
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
+                  // The tint fades terracotta into sand so the nine tiles read
+                  // as a warm set rather than nine identical grey chips.
                   Container(
-                    height: 44,
-                    width: 44,
+                    height: 42,
+                    width: 42,
                     decoration: BoxDecoration(
-                      color: AppColor.primary.withValues(alpha: 0.10),
                       shape: BoxShape.circle,
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [
+                          AppColor.primary.withValues(alpha: 0.13),
+                          AppColor.sand.withValues(alpha: 0.20),
+                        ],
+                      ),
                     ),
                     child: Icon(
                       category.icon,
-                      size: 21,
+                      size: 20,
                       color: AppColor.primary,
                     ),
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 9),
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
                     child: Text(
                       category.label,
                       maxLines: 2,
@@ -433,7 +293,7 @@ class _CategoryGrid extends StatelessWidget {
                       style: GoogleFonts.manrope(
                         fontSize: 11.5,
                         height: 1.2,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w700,
                         color: AppColor.textPrimary,
                       ),
                     ),
@@ -457,17 +317,13 @@ class _TaskerCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => GestureDetector(
     onTap: onTap,
-    child: Container(
+    child: SoftCard(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColor.fieldBorder),
-      ),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _TaskerAvatar(tasker: tasker),
+          TaskerAvatar.of(tasker),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -488,55 +344,72 @@ class _TaskerCard extends StatelessWidget {
                       style: GoogleFonts.manrope(
                         fontSize: 15,
                         fontWeight: FontWeight.w800,
+                        letterSpacing: -0.2,
                         color: AppColor.textPrimary,
                       ),
                     ),
-                    if (tasker.isElite)
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 3,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColor.primary,
-                          borderRadius: BorderRadius.circular(9),
-                        ),
-                        child: Text(
-                          'Elite',
-                          style: GoogleFonts.manrope(
-                            fontSize: 10,
-                            fontWeight: FontWeight.w700,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ),
+                    if (tasker.isElite) const EliteBadge(),
                   ],
                 ),
-                const SizedBox(height: 2),
+                const SizedBox(height: 3),
                 Text(
                   tasker.profession,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: GoogleFonts.manrope(
-                    fontSize: 13,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
                     color: AppColor.textSecondary,
                   ),
                 ),
-                const SizedBox(height: 5),
+                const SizedBox(height: 8),
                 _TaskerStats(tasker: tasker),
               ],
             ),
           ),
           const SizedBox(width: 8),
-          Text(
-            '\$${tasker.hourlyRate.toStringAsFixed(0)}/hr',
-            maxLines: 1,
-            style: GoogleFonts.manrope(
-              fontSize: 15,
-              fontWeight: FontWeight.w800,
-              color: AppColor.primary,
-            ),
-          ),
+          _RatePill(hourlyRate: tasker.hourlyRate),
         ],
       ),
+    ),
+  );
+}
+
+/// The hourly rate, boxed so the eye can find the price on every row at the
+/// same spot instead of hunting for it in the text.
+class _RatePill extends StatelessWidget {
+  const _RatePill({required this.hourlyRate});
+
+  final double hourlyRate;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+    decoration: softTint(AppColor.primary, radius: 12, alpha: 0.08),
+    child: Column(
+      children: [
+        Text(
+          '\$${hourlyRate.toStringAsFixed(0)}',
+          maxLines: 1,
+          style: GoogleFonts.manrope(
+            fontSize: 16,
+            fontWeight: FontWeight.w800,
+            height: 1.05,
+            letterSpacing: -0.3,
+            color: AppColor.primary,
+          ),
+        ),
+        Text(
+          'per hr',
+          maxLines: 1,
+          style: GoogleFonts.manrope(
+            fontSize: 9.5,
+            fontWeight: FontWeight.w700,
+            height: 1.3,
+            color: AppColor.primary.withValues(alpha: 0.65),
+          ),
+        ),
+      ],
     ),
   );
 }
@@ -547,78 +420,26 @@ class _TaskerStats extends StatelessWidget {
   final Tasker tasker;
 
   @override
-  Widget build(BuildContext context) {
-    final TextStyle style = GoogleFonts.manrope(
-      fontSize: 11.5,
-      color: AppColor.textSecondary,
-    );
-
-    return Wrap(
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: [
-        const Icon(Icons.star_rounded, size: 14, color: AppColor.sand),
-        const SizedBox(width: 3),
-        Text(tasker.rating.toStringAsFixed(1), style: style),
-        _Dot(style: style),
-        Text('${tasker.jobsDone} jobs', style: style),
-        _Dot(style: style),
-        Text(
-          '${tasker.distanceKm.toStringAsFixed(1)} km',
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: style,
-        ),
-      ],
-    );
-  }
-}
-
-class _Dot extends StatelessWidget {
-  const _Dot({required this.style});
-
-  final TextStyle style;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 6),
-    child: Text('•', style: style),
+  Widget build(BuildContext context) => Wrap(
+    spacing: 6,
+    runSpacing: 6,
+    crossAxisAlignment: WrapCrossAlignment.center,
+    children: [
+      MetaChip(
+        icon: Icons.star_rounded,
+        label: tasker.rating.toStringAsFixed(1),
+        color: const Color(0xFF9A6B21),
+        background: AppColor.sand.withValues(alpha: 0.16),
+        bold: true,
+      ),
+      MetaChip(
+        icon: Icons.work_history_outlined,
+        label: '${tasker.jobsDone} jobs',
+      ),
+      MetaChip(
+        icon: Icons.place_outlined,
+        label: '${tasker.distanceKm.toStringAsFixed(1)} km',
+      ),
+    ],
   );
-}
-
-class _TaskerAvatar extends StatelessWidget {
-  const _TaskerAvatar({required this.tasker});
-
-  final Tasker tasker;
-
-  @override
-  Widget build(BuildContext context) {
-    final Widget fallback = Container(
-      color: AppColor.primary.withValues(alpha: 0.10),
-      alignment: Alignment.center,
-      child: Text(
-        tasker.initials,
-        style: GoogleFonts.manrope(
-          fontSize: 16,
-          fontWeight: FontWeight.w800,
-          color: AppColor.primary,
-        ),
-      ),
-    );
-
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(14),
-      child: SizedBox(
-        height: 52,
-        width: 52,
-        child: tasker.photoUrl.isEmpty
-            ? fallback
-            : CachedNetworkImage(
-                imageUrl: tasker.photoUrl,
-                fit: BoxFit.cover,
-                placeholder: (context, url) => fallback,
-                errorWidget: (context, url, error) => fallback,
-              ),
-      ),
-    );
-  }
 }

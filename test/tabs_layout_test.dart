@@ -1,9 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latache/Home/view/home_screen.dart';
-import 'package:latache/Home/view_model/home_screen_view_model.dart';
 import 'package:latache/Home/view_model/home_view_model.dart';
+import 'package:latache/Messages/view/messages_screen.dart';
+import 'package:latache/Messages/view_model/chat_view_model.dart';
+import 'package:latache/Profile/view/profile_screen.dart';
+import 'package:latache/Profile/view_model/profile_view_model.dart';
 import 'package:latache/Tasker/view/tasker_screen.dart';
+import 'package:latache/Wallet/view/wallet_screen.dart';
+import 'package:latache/Wallet/view_model/wallet_view_model.dart';
 import 'package:latache/Tasker/view_model/tasker_view_model.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -11,8 +16,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 Widget _host(Widget child, {double textScale = 1.0}) => MultiProvider(
   providers: [
     ChangeNotifierProvider(create: (_) => HomeViewModel()),
-    ChangeNotifierProvider(create: (_) => HomeScreenViewModel()),
     ChangeNotifierProvider(create: (_) => TaskerViewModel()),
+    ChangeNotifierProvider(create: (_) => WalletViewModel()),
+    ChangeNotifierProvider(create: (_) => ProfileViewModel()),
+    ChangeNotifierProvider(create: (_) => ChatViewModel()),
   ],
   child: MaterialApp(
     home: MediaQuery(
@@ -35,12 +42,18 @@ void main() {
 
   for (final entry in sizes.entries) {
     for (final scale in [1.0, 1.3]) {
-      testWidgets('${entry.key} @${scale}x lays out both tabs', (tester) async {
+      testWidgets('${entry.key} @${scale}x lays out every tab', (tester) async {
         tester.view.physicalSize = entry.value;
         tester.view.devicePixelRatio = 1.0;
         addTearDown(tester.view.reset);
 
-        for (final screen in [const HomeScreen(), const TaskerScreen()]) {
+        for (final screen in const [
+          HomeScreen(),
+          TaskerScreen(),
+          MessagesScreen(),
+          WalletScreen(),
+          ProfileScreen(),
+        ]) {
           await tester.pumpWidget(_host(screen, textScale: scale));
           await tester.pump();
           await tester.pump(const Duration(milliseconds: 400));

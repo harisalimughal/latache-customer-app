@@ -13,9 +13,22 @@
 // lib/Home/
 //   view/dashboard_screen.dart           -> PersistentTabView host (the 5 tabs)
 //   view/home_screen.dart                -> Home tab UI (header, grid, taskers)
-//   view/tab_placeholder_screen.dart     -> shell for the not-yet-built tabs
-//   view_model/home_view_model.dart      -> shell VM: owns PersistentTabController
-//   view_model/home_screen_view_model.dart -> Home tab VM: user, balance, lists
+//   view/tab_placeholder_screen.dart     -> shell for the not-yet-built areas
+//
+// The other four tabs live in their own modules, each behind one view model:
+//   lib/Tasker/    -> Tasks tab            (TaskerViewModel)
+//   lib/Messages/  -> Messages tab + chat  (ChatViewModel, also the booking
+//                                           chat sheet)
+//   lib/Wallet/    -> Wallet tab + cards   (WalletViewModel, also the booking
+//                                           payment step)
+//   lib/Profile/   -> Profile tab, account (ProfileViewModel, also the
+//                     screens, notifications  notification feed the bell opens)
+//   view_model/home_view_model.dart      -> the shared VM: tab shell (owns the
+//                                           PersistentTabController), Home tab
+//                                           data, service location, category
+//                                           results and the tasker profile
+//   view_model/booking_view_model.dart   -> the booking transaction (schedule
+//                                           + cost estimate), per-flow scoped
 //   model/service_category.dart          -> category grid item
 //   model/tasker.dart                    -> featured tasker item
 //   widgets/latache_nav_bar.dart         -> the custom nav bar

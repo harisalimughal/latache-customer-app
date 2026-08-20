@@ -1,0 +1,317 @@
+import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:latache/Authentications/base/contract.dart';
+import 'package:latache/Home/widgets/brand_top_bar.dart';
+import 'package:latache/Utils/app_surfaces.dart';
+import 'package:latache/Utils/colors.dart';
+import 'package:latache/Utils/responsive.dart';
+import 'package:latache/Wallet/model/wallet_card.dart';
+import 'package:latache/Wallet/model/wallet_transaction.dart';
+import 'package:latache/Wallet/view/add_payment_method_screen.dart';
+import 'package:latache/Wallet/view/payment_methods_screen.dart';
+import 'package:latache/Wallet/view_model/wallet_view_model.dart';
+import 'package:latache/Wallet/widgets/wallet_widgets.dart';
+import 'package:latache/core/toast_message.dart';
+import 'package:persistent_bottom_nav_bar_v2/persistent_bottom_nav_bar_v2.dart';
+import 'package:provider/provider.dart';
+
+/// Fourth tab: the balance, where it went, and what it can be spent with.
+class WalletScreen extends StatefulWidget {
+  const WalletScreen({super.key});
+
+  @override
+  State<WalletScreen> createState() => _WalletScreenState();
+}
+
+class _WalletScreenState extends State<WalletScreen> implements HomeScreenView {
+  late WalletViewModel _provider;
+
+  /// How many transactions the tab shows before handing off to the full list.
+  static const int _recentCount = 4;
+
+  @override
+  void initState() {
+    super.initState();
+    _provider = Provider.of(context, listen: false);
+    _provider.init(view: this);
+    _provider.boot();
+  }
+
+  @override
+  void dispose() {
+    _provider.detach(this);
+    super.dispose();
+  }
+
+  void _open(Widget screen) =>
+      pushScreen(context, withNavBar: true, screen: screen);
+
+  Future<void> _addFunds() async {
+    final double? amount = await AmountSheet.show(
+      context,
+      title: 'Add funds',
+      actionLabel: 'Add to wallet',
+    );
+    if (amount != null) await _provider.addFunds(amount);
+  }
+
+  Future<void> _withdraw() async {
+    final double? amount = await AmountSheet.show(
+      context,
+      title: 'Withdraw',
+      actionLabel: 'Withdraw to bank',
+      // Capped at the balance, so the sheet cannot ask for money that is not
+      // there and be refused a moment later.
+      maximum: _provider.balance,
+    );
+    if (amount != null) await _provider.withdraw(amount);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final WalletViewModel model = context.watch<WalletViewModel>();
+    final List<WalletTransaction> recent = model.transactions
+        .take(_recentCount)
+        .toList();
+
+    return Scaffold(
+      backgroundColor: AppColor.cream,
+      body: Column(
+        children: [
+          const BrandTopBar(title: 'My Wallet', showBack: false),
+          Expanded(
+            child: RefreshIndicator(
+              color: AppColor.primary,
+              onRefresh: model.refresh,
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(20, 18, 20, 28),
+                physics: const AlwaysScrollableScrollPhysics(),
+                children: [
+                  MaxWidthBox(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        BalancePanel(
+                          balance: model.balance,
+                          onAddFunds: _addFunds,
+                          onWithdraw: _withdraw,
+                        ),
+                        const SizedBox(height: 14),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: MoneyTile(
+                                label: 'Money In',
+                                amount: model.moneyIn,
+                                credit: true,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: MoneyTile(
+                                label: 'Money Out',
+                                amount: model.moneyOut,
+                                credit: false,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 26),
+                        _SectionRow(
+                          title: 'Payment Methods',
+                          actionLabel: '+ Add New',
+                          onAction: () =>
+                              _open(const AddPaymentMethodScreen()),
+                        ),
+                        const SizedBox(height: 14),
+                        for (final WalletCard card in model.cards)
+                          PaymentCardRow(
+                            card: card,
+                            selected: card.id == model.selectedCardId,
+                            onTap: () => model.selectCard(card),
+                          ),
+                        if (model.cards.isEmpty && !model.loading)
+                          const EmptyStateBox(
+                            icon: Icons.credit_card_off_outlined,
+                            message: 'No cards yet — add one to pay faster.',
+                          ),
+                        const SizedBox(height: 4),
+                        _ManageCardsLink(
+                          onTap: () => _open(const PaymentMethodsScreen()),
+                        ),
+                        const SizedBox(height: 26),
+                        _SectionRow(
+                          title: 'Recent Transactions',
+                          actionLabel: model.transactions.length > _recentCount
+                              ? 'View All'
+                              : '',
+                          onAction: () => _open(const _AllTransactionsScreen()),
+                        ),
+                        const SizedBox(height: 14),
+                        for (final WalletTransaction transaction in recent)
+                          TransactionRow(transaction: transaction),
+                        if (model.transactions.isEmpty && !model.loading)
+                          const EmptyStateBox(
+                            icon: Icons.receipt_long_outlined,
+                            message: 'Your transactions will appear here.',
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  setViewModel(t) {
+    _provider = t;
+  }
+
+  @override
+  showError(String msg) {
+    if (!mounted) return;
+    ToastMessages.showToast(
+      context: context,
+      bgColor: AppColor.danger,
+      icon: const Icon(Icons.error_outline, color: Colors.white),
+      text: msg,
+    );
+  }
+
+  @override
+  showSuccess(String msg) {
+    if (!mounted) return;
+    ToastMessages.showToast(
+      context: context,
+      bgColor: AppColor.success,
+      icon: const Icon(Icons.check_circle_outline, color: Colors.white),
+      text: msg,
+    );
+  }
+}
+
+/// Section title with its quiet action on the right.
+class _SectionRow extends StatelessWidget {
+  const _SectionRow({
+    required this.title,
+    required this.actionLabel,
+    required this.onAction,
+  });
+
+  final String title;
+
+  /// Empty hides the action — used when there is nothing more to show.
+  final String actionLabel;
+  final VoidCallback onAction;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      Expanded(
+        child: Text(
+          title,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: GoogleFonts.manrope(
+            fontSize: 17,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -0.3,
+            color: AppColor.textPrimary,
+          ),
+        ),
+      ),
+      if (actionLabel.isNotEmpty)
+        GestureDetector(
+          onTap: onAction,
+          behavior: HitTestBehavior.opaque,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+            child: Text(
+              actionLabel,
+              maxLines: 1,
+              style: GoogleFonts.manrope(
+                fontSize: 13,
+                fontWeight: FontWeight.w800,
+                color: AppColor.primary,
+              ),
+            ),
+          ),
+        ),
+    ],
+  );
+}
+
+class _ManageCardsLink extends StatelessWidget {
+  const _ManageCardsLink({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+    onTap: onTap,
+    behavior: HitTestBehavior.opaque,
+    child: Row(
+      children: [
+        const Icon(Icons.tune_rounded, size: 16, color: AppColor.primary),
+        const SizedBox(width: 7),
+        Flexible(
+          child: Text(
+            'Manage payment methods',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: GoogleFonts.manrope(
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+              color: AppColor.primary,
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+/// The full ledger, for when the four most recent are not enough.
+class _AllTransactionsScreen extends StatelessWidget {
+  const _AllTransactionsScreen();
+
+  @override
+  Widget build(BuildContext context) {
+    final WalletViewModel model = context.watch<WalletViewModel>();
+
+    return Scaffold(
+      backgroundColor: AppColor.cream,
+      body: Column(
+        children: [
+          const BrandTopBar(title: 'Transactions'),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(20, 18, 20, 28),
+              children: [
+                MaxWidthBox(
+                  child: Column(
+                    children: [
+                      for (final WalletTransaction transaction
+                          in model.transactions)
+                        TransactionRow(transaction: transaction),
+                      if (model.transactions.isEmpty)
+                        const EmptyStateBox(
+                          icon: Icons.receipt_long_outlined,
+                          message: 'Your transactions will appear here.',
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

@@ -1,0 +1,587 @@
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:latache/Messages/model/chat_message.dart';
+import 'package:latache/Messages/model/conversation.dart';
+import 'package:latache/Utils/app_surfaces.dart';
+import 'package:latache/Utils/colors.dart';
+import 'package:latache/Utils/relative_time.dart';
+import 'package:latache/Utils/responsive.dart';
+
+/// The conversation surface, shared by the Messages tab's thread screen and the
+/// chat sheet the booking screens pull up.
+///
+/// Both render the same thread, so they render it with the same widgets — the
+/// only difference between them is the frame around [ChatThread].
+
+/// Tasker photo with an optional presence dot.
+class ChatAvatar extends StatelessWidget {
+  const ChatAvatar({
+    super.key,
+    required this.photoUrl,
+    required this.initials,
+    this.size = 48,
+    this.online,
+  });
+
+  final String photoUrl;
+  final String initials;
+  final double size;
+
+  /// Null leaves the dot off entirely — used inside message rows, where
+  /// presence is already stated in the header.
+  final bool? online;
+
+  @override
+  Widget build(BuildContext context) {
+    final Widget fallback = Container(
+      color: AppColor.sandLight.withValues(alpha: 0.5),
+      alignment: Alignment.center,
+      child: Text(
+        initials,
+        style: GoogleFonts.manrope(
+          fontSize: size * 0.34,
+          fontWeight: FontWeight.w800,
+          color: AppColor.primary,
+        ),
+      ),
+    );
+
+    final Widget avatar = ClipOval(
+      child: SizedBox(
+        height: size,
+        width: size,
+        child: photoUrl.isEmpty
+            ? fallback
+            : CachedNetworkImage(
+                imageUrl: photoUrl,
+                fit: BoxFit.cover,
+                placeholder: (context, url) => fallback,
+                errorWidget: (context, url, error) => fallback,
+              ),
+      ),
+    );
+
+    if (online == null) return avatar;
+    return SizedBox(
+      height: size,
+      width: size,
+      child: Stack(
+        children: [
+          avatar,
+          Positioned(
+            right: 0,
+            bottom: 0,
+            child: Container(
+              height: size * 0.26,
+              width: size * 0.26,
+              decoration: BoxDecoration(
+                color: online! ? AppColor.success : AppColor.textSecondary,
+                shape: BoxShape.circle,
+                border: Border.all(color: Colors.white, width: 2),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The scrolling body of a conversation: day separators, bubbles, and the
+/// typing indicator at the end.
+class ChatThread extends StatelessWidget {
+  const ChatThread({
+    super.key,
+    required this.messages,
+    required this.conversation,
+    required this.controller,
+    this.typing = false,
+    this.padding = const EdgeInsets.fromLTRB(16, 18, 16, 10),
+  });
+
+  final List<ChatMessage> messages;
+  final Conversation conversation;
+  final ScrollController controller;
+  final bool typing;
+  final EdgeInsets padding;
+
+  @override
+  Widget build(BuildContext context) {
+    if (messages.isEmpty) {
+      return const EmptyStateBox(
+        icon: Icons.chat_bubble_outline_rounded,
+        message: 'No messages yet — say hello.',
+      );
+    }
+
+    // One extra row for the typing bubble, so it scrolls with the thread
+    // rather than floating over the last message.
+    final int rowCount = messages.length + (typing ? 1 : 0);
+
+    return ListView.builder(
+      controller: controller,
+      padding: padding,
+      itemCount: rowCount,
+      itemBuilder: (context, index) {
+        if (index >= messages.length) {
+          return TypingBubble(conversation: conversation);
+        }
+
+        final ChatMessage message = messages[index];
+        // A separator goes in wherever the day changes — and above the first
+        // message, which always starts a day.
+        final bool startsDay =
+            index == 0 ||
+            !DateUtils.isSameDay(messages[index - 1].sentAt, message.sentAt);
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (startsDay) DayDivider(label: chatDayLabel(message.sentAt)),
+            ChatBubble(message: message, conversation: conversation),
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// The dated rule that separates one day of a conversation from the next.
+class DayDivider extends StatelessWidget {
+  const DayDivider({super.key, required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 16),
+    child: Row(
+      children: [
+        const Expanded(child: Divider(height: 1, color: kCardBorder)),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: Text(
+            label,
+            style: GoogleFonts.manrope(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w700,
+              color: AppColor.textSecondary,
+            ),
+          ),
+        ),
+        const Expanded(child: Divider(height: 1, color: kCardBorder)),
+      ],
+    ),
+  );
+}
+
+/// One message. The user's sit right in terracotta, the tasker's left in white.
+class ChatBubble extends StatelessWidget {
+  const ChatBubble({
+    super.key,
+    required this.message,
+    required this.conversation,
+  });
+
+  final ChatMessage message;
+  final Conversation conversation;
+
+  @override
+  Widget build(BuildContext context) {
+    final bool mine = message.fromMe;
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: LayoutBuilder(
+        builder: (context, constraints) => Row(
+          mainAxisAlignment: mine
+              ? MainAxisAlignment.end
+              : MainAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (!mine) ...[
+              ChatAvatar(
+                photoUrl: conversation.photoUrl,
+                initials: conversation.initials,
+                size: 30,
+              ),
+              const SizedBox(width: 8),
+            ],
+            Flexible(
+              child: Column(
+                crossAxisAlignment: mine
+                    ? CrossAxisAlignment.end
+                    : CrossAxisAlignment.start,
+                children: [
+                  ConstrainedBox(
+                    // Capped so a long message wraps into a column of text
+                    // instead of running the full width of the screen.
+                    constraints: BoxConstraints(
+                      maxWidth: constraints.maxWidth * 0.74,
+                    ),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 11,
+                      ),
+                      decoration: BoxDecoration(
+                        color: mine ? AppColor.primary : Colors.white,
+                        border: mine
+                            ? null
+                            : Border.all(color: kCardBorder),
+                        borderRadius: BorderRadius.only(
+                          topLeft: const Radius.circular(16),
+                          topRight: const Radius.circular(16),
+                          // The squared corner points back at the sender.
+                          bottomLeft: Radius.circular(mine ? 16 : 4),
+                          bottomRight: Radius.circular(mine ? 4 : 16),
+                        ),
+                        boxShadow: mine ? null : AppShadows.card,
+                      ),
+                      child: Text(
+                        message.text,
+                        style: GoogleFonts.manrope(
+                          fontSize: 13.5,
+                          height: 1.45,
+                          fontWeight: FontWeight.w500,
+                          color: mine ? Colors.white : AppColor.textPrimary,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    child: Text(
+                      clockTime(message.sentAt),
+                      style: GoogleFonts.manrope(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w600,
+                        color: AppColor.textSecondary,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (mine) const SizedBox(width: 8),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The "…" bubble shown while the tasker is composing a reply.
+class TypingBubble extends StatelessWidget {
+  const TypingBubble({super.key, required this.conversation});
+
+  final Conversation conversation;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 14),
+    child: Row(
+      children: [
+        ChatAvatar(
+          photoUrl: conversation.photoUrl,
+          initials: conversation.initials,
+          size: 30,
+        ),
+        const SizedBox(width: 8),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            border: Border.all(color: kCardBorder),
+            borderRadius: const BorderRadius.only(
+              topLeft: Radius.circular(16),
+              topRight: Radius.circular(16),
+              bottomLeft: Radius.circular(4),
+              bottomRight: Radius.circular(16),
+            ),
+            boxShadow: AppShadows.card,
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (int i = 0; i < 3; i++) ...[
+                if (i > 0) const SizedBox(width: 4),
+                Container(
+                  height: 6,
+                  width: 6,
+                  decoration: BoxDecoration(
+                    // Each dot a little fainter than the last, which reads as
+                    // motion without animating anything.
+                    color: AppColor.textSecondary.withValues(
+                      alpha: 0.75 - (i * 0.2),
+                    ),
+                    shape: BoxShape.circle,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+/// The input row at the foot of a conversation.
+class ChatComposer extends StatelessWidget {
+  const ChatComposer({
+    super.key,
+    required this.controller,
+    required this.canSend,
+    required this.onChanged,
+    required this.onSend,
+    this.onAttach,
+    this.hintText = 'Type a message...',
+  });
+
+  final TextEditingController controller;
+  final bool canSend;
+  final ValueChanged<String> onChanged;
+  final VoidCallback onSend;
+
+  /// Null hides the attachment buttons — the booking sheet is for quick
+  /// questions and does not offer them.
+  final VoidCallback? onAttach;
+  final String hintText;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    decoration: const BoxDecoration(
+      color: Colors.white,
+      border: Border(top: BorderSide(color: kCardBorder)),
+    ),
+    child: SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+        child: MaxWidthBox(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              if (onAttach != null) ...[
+                _ComposerIcon(icon: Icons.attach_file_rounded, onTap: onAttach!),
+                const SizedBox(width: 2),
+                _ComposerIcon(icon: Icons.image_outlined, onTap: onAttach!),
+                const SizedBox(width: 4),
+              ],
+              Expanded(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  decoration: BoxDecoration(
+                    color: AppColor.fieldFill,
+                    borderRadius: BorderRadius.circular(24),
+                    border: Border.all(color: AppColor.fieldBorder),
+                  ),
+                  child: TextField(
+                    controller: controller,
+                    onChanged: onChanged,
+                    onSubmitted: (_) => onSend(),
+                    minLines: 1,
+                    // Grows for a longer question, then scrolls rather than
+                    // pushing the thread off the screen.
+                    maxLines: 4,
+                    textCapitalization: TextCapitalization.sentences,
+                    textInputAction: TextInputAction.send,
+                    style: GoogleFonts.manrope(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w500,
+                      color: AppColor.textPrimary,
+                    ),
+                    decoration: InputDecoration(
+                      isDense: true,
+                      border: InputBorder.none,
+                      contentPadding: const EdgeInsets.symmetric(vertical: 13),
+                      hintText: hintText,
+                      hintStyle: GoogleFonts.manrope(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w500,
+                        color: AppColor.textSecondary,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              GestureDetector(
+                onTap: canSend ? onSend : null,
+                child: AnimatedOpacity(
+                  duration: const Duration(milliseconds: 160),
+                  opacity: canSend ? 1 : 0.45,
+                  child: Container(
+                    height: 46,
+                    width: 46,
+                    decoration: BoxDecoration(
+                      gradient: AppColor.primaryGradient,
+                      borderRadius: BorderRadius.circular(23),
+                    ),
+                    child: const Icon(
+                      Icons.send_rounded,
+                      color: Colors.white,
+                      size: 19,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+class _ComposerIcon extends StatelessWidget {
+  const _ComposerIcon({required this.icon, required this.onTap});
+
+  final IconData icon;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+    onPressed: onTap,
+    splashRadius: 20,
+    icon: Icon(icon, size: 21, color: AppColor.textSecondary),
+  );
+}
+
+/// One row in the Messages tab: who, what they last said, and how long ago.
+class ConversationRow extends StatelessWidget {
+  const ConversationRow({
+    super.key,
+    required this.conversation,
+    required this.onTap,
+  });
+
+  final Conversation conversation;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final bool unread = conversation.unreadCount > 0;
+
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: SoftCard(
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.all(13),
+        radius: 16,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ChatAvatar(
+              photoUrl: conversation.photoUrl,
+              initials: conversation.initials,
+              size: 50,
+              online: conversation.online,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          conversation.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.manrope(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.2,
+                            color: AppColor.textPrimary,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      if (conversation.lastMessageAt != null)
+                        Text(
+                          shortRelativeTime(conversation.lastMessageAt!),
+                          maxLines: 1,
+                          style: GoogleFonts.manrope(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: AppColor.textSecondary,
+                          ),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    conversation.profession,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.manrope(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: AppColor.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          conversation.lastMessage,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.manrope(
+                            fontSize: 12.5,
+                            height: 1.3,
+                            // An unread thread states itself in weight and
+                            // colour, so the badge is confirmation rather than
+                            // the only signal.
+                            fontWeight: unread
+                                ? FontWeight.w800
+                                : FontWeight.w500,
+                            color: unread
+                                ? AppColor.textPrimary
+                                : AppColor.textSecondary,
+                          ),
+                        ),
+                      ),
+                      if (unread) ...[
+                        const SizedBox(width: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 3,
+                          ),
+                          constraints: const BoxConstraints(minWidth: 22),
+                          decoration: BoxDecoration(
+                            color: AppColor.primary,
+                            borderRadius: BorderRadius.circular(11),
+                          ),
+                          child: Text(
+                            '${conversation.unreadCount}',
+                            textAlign: TextAlign.center,
+                            style: GoogleFonts.manrope(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w800,
+                              height: 1.2,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

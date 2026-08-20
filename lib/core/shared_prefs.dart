@@ -22,6 +22,7 @@ class SharedPrefs {
     String countryCode  = 'CountryCode';
     String jwtTokenKey  = 'Jwt token';
     String roleID = 'Role Id';
+    String serviceLocationKey = 'service_location';
 
 
 
@@ -202,6 +203,23 @@ class SharedPrefs {
     Future getSignInName() async{
       final prefs = await SharedPreferences.getInstance();
       return prefs.getString(userSignInKey);
+    }
+
+    /// The service location the user picked on first launch. Its presence is
+    /// what stops the picker from opening again on every app start.
+    Future<void> saveServiceLocation(String encodedLocation)async{
+      final prefs = await SharedPreferences.getInstance();
+      prefs.setString(serviceLocationKey, encodedLocation);
+    }
+
+    Future<String?> getServiceLocation() async{
+      final prefs = await SharedPreferences.getInstance();
+      return prefs.getString(serviceLocationKey);
+    }
+
+    Future<void> clearServiceLocation() async{
+      final prefs = await SharedPreferences.getInstance();
+      prefs.remove(serviceLocationKey);
     }
 
     Future<void> clearSharedPreData()async{

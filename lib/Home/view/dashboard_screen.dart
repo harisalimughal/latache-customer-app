@@ -1,11 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:latache/Authentications/base/contract.dart';
+import 'package:latache/Home/model/user_location.dart';
 import 'package:latache/Home/view/home_screen.dart';
-import 'package:latache/Home/view/tab_placeholder_screen.dart';
+import 'package:latache/Home/view/location_picker_sheet.dart';
 import 'package:latache/Home/view_model/home_view_model.dart';
 import 'package:latache/Home/widgets/latache_nav_bar.dart';
+import 'package:latache/Messages/view/messages_screen.dart';
+import 'package:latache/Profile/view/profile_screen.dart';
+import 'package:latache/Profile/view_model/profile_view_model.dart';
 import 'package:latache/Tasker/view/tasker_screen.dart';
+import 'package:latache/Wallet/view/wallet_screen.dart';
+import 'package:latache/Wallet/view_model/wallet_view_model.dart';
 import 'package:latache/Utils/colors.dart';
 import 'package:latache/core/toast_message.dart';
 import 'package:persistent_bottom_nav_bar_v2/persistent_bottom_nav_bar_v2.dart';
@@ -22,14 +28,49 @@ class DashboardScreen extends StatefulWidget {
 }
 
 class _DashboardScreenState extends State<DashboardScreen>
-    implements DashboardView {
+    implements HomeScreenView {
   late HomeViewModel _provider;
 
   @override
   void initState() {
     super.initState();
     _provider = Provider.of(context, listen: false);
-    _provider.init(dashboardView: this);
+    _provider.init(view: this);
+    // The wallet balance and the notification badge appear on tabs that are
+    // not the Wallet or Profile tab, so the shell warms both rather than
+    // leaving Home to show a zero until those tabs are first opened.
+    context.read<WalletViewModel>().boot();
+    context.read<ProfileViewModel>().boot();
+    // Runs after the first frame so the dashboard is painted behind the sheet
+    // rather than the app opening on a grey screen with a modal on top.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _ensureLocation());
+  }
+
+  @override
+  void dispose() {
+    _provider.detach(this);
+    super.dispose();
+  }
+
+  /// First launch has no saved location, so the user is asked for one before
+  /// the dashboard is usable. Once stored, this is a no-op on every later
+  /// launch — which is what keeps the picker from becoming a nag screen.
+  Future<void> _ensureLocation() async {
+    await _provider.loadLocation();
+
+    // A loop rather than a single call: the sheet is not dismissible while
+    // mandatory, but a failed lookup closes it empty, and the app still needs
+    // an answer.
+    while (_provider.needsSelection) {
+      if (!mounted) return;
+      final UserLocation? picked = await LocationPickerSheet.show(
+        context,
+        mandatory: true,
+      );
+      if (picked == null) continue;
+      await _provider.setLocation(picked);
+      if (mounted) showSuccess('Showing taskers near ${picked.label}');
+    }
   }
 
   /// Every tab gets its own navigator fed by the app's `generateRoute`, so a
@@ -70,11 +111,7 @@ class _DashboardScreenState extends State<DashboardScreen>
       navigatorConfig: _navigatorConfig,
     ),
     PersistentTabConfig(
-      screen: const TabPlaceholderScreen(
-        title: 'Messages',
-        icon: Icons.chat_bubble_outline,
-        message: 'Conversations will live here.',
-      ),
+      screen: const MessagesScreen(),
       item: _item(
         Icons.chat_bubble_rounded,
         Icons.chat_bubble_outline,
@@ -83,11 +120,7 @@ class _DashboardScreenState extends State<DashboardScreen>
       navigatorConfig: _navigatorConfig,
     ),
     PersistentTabConfig(
-      screen: const TabPlaceholderScreen(
-        title: 'Wallet',
-        icon: Icons.account_balance_wallet_outlined,
-        message: 'Balance, payouts and transaction history will live here.',
-      ),
+      screen: const WalletScreen(),
       item: _item(
         Icons.account_balance_wallet_rounded,
         Icons.account_balance_wallet_outlined,
@@ -96,11 +129,7 @@ class _DashboardScreenState extends State<DashboardScreen>
       navigatorConfig: _navigatorConfig,
     ),
     PersistentTabConfig(
-      screen: const TabPlaceholderScreen(
-        title: 'Profile',
-        icon: Icons.person_outline,
-        message: 'Account details and settings will live here.',
-      ),
+      screen: const ProfileScreen(),
       item: _item(Icons.person_rounded, Icons.person_outline, 'Profile'),
       navigatorConfig: _navigatorConfig,
     ),

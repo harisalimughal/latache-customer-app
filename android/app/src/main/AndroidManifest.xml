@@ -1,4 +1,11 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Address search calls the Places API; "use my current location" needs
+         the device fix. Coarse alone is enough to name a neighbourhood, so it
+         is listed as well for users who deny precise access. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
+
     <application
         android:label="latache"
         android:name="${applicationName}"

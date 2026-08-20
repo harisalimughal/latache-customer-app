@@ -46,5 +46,14 @@ class BookedTask {
   /// "10:00 AM"
   String get formattedTime => DateFormat('hh:mm a').format(scheduledAt);
 
+  /// "06" — the big line of the date badge on a task card.
+  String get dayOfMonth => DateFormat('dd').format(scheduledAt);
+
+  /// "Feb 2025" — the small line under it.
+  String get monthAndYear => DateFormat('MMM yyyy').format(scheduledAt);
+
+  /// "Thursday"
+  String get weekday => DateFormat('EEEE').format(scheduledAt);
+
   bool get isUpcoming => status == TaskStatus.booked;
 }

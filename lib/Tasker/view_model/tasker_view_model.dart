@@ -42,9 +42,6 @@ class TaskerViewModel extends ChangeNotifier {
   String _userName = '';
   String get userName => _userName;
 
-  double _balance = 0;
-  double get balance => _balance;
-
   TaskStats _stats = TaskStats.empty;
   TaskStats get stats => _stats;
 
@@ -84,7 +81,6 @@ class TaskerViewModel extends ChangeNotifier {
     try {
       setLoading(true);
       _userName = await _greetingName();
-      _balance = await _fetchBalance();
       _stats = await _fetchStats();
       _tasks = await _fetchTasks();
       _reminder = _nextReminder();
@@ -141,8 +137,8 @@ class TaskerViewModel extends ChangeNotifier {
     _taskerView.showSuccess('Reminder sent to ${current.taskerName}');
   }
 
-  Future<double> _fetchBalance() async => 1245.50;
-
+  /// The wallet balance is deliberately not fetched here — `WalletViewModel`
+  /// owns the money, and this tab's header reads it from there.
   Future<TaskStats> _fetchStats() async => const TaskStats(
     totalBookings: 12,
     averageRating: 4.8,

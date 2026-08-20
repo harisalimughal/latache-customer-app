@@ -46,11 +46,10 @@ abstract class LoginView extends BaseView{
 }
 
 
-abstract class DashboardView extends BaseView {
-  showError(String msg);
-  showSuccess(String msg);
-}
-
+/// Shared by every screen backed by the app-wide `HomeViewModel` — the
+/// dashboard shell, the Home tab, the category results, the tasker profile
+/// and the booking confirmation. The view model keeps a stack of attached
+/// views and talks to whichever screen is on top.
 abstract class HomeScreenView extends BaseView {
   showError(String msg);
   showSuccess(String msg);
@@ -59,4 +58,19 @@ abstract class HomeScreenView extends BaseView {
 abstract class TaskerView extends BaseView {
   showError(String msg);
   showSuccess(String msg);
+}
+
+/// Shared by the two steps of the booking flow (schedule and cost estimate),
+/// which run over one `BookingViewModel`.
+abstract class BookingView extends BaseView {
+  showError(String msg);
+  showSuccess(String msg);
+}
+
+abstract class TaskerChatView extends BaseView {
+  showError(String msg);
+}
+
+abstract class LocationPickerView extends BaseView {
+  showError(String msg);
 }

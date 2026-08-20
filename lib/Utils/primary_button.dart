@@ -85,13 +85,22 @@ class _PrimaryButtonState extends State<PrimaryButton> {
                       key: const ValueKey('label'),
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Text(
-                          widget.label,
-                          style: GoogleFonts.manrope(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w700,
-                            color: Colors.white,
-                            letterSpacing: 0.2,
+                        // A long label on a narrow button (or at a large text
+                        // scale) shrinks to fit rather than overflowing — a
+                        // clipped call-to-action is worse than a smaller one.
+                        Flexible(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              widget.label,
+                              maxLines: 1,
+                              style: GoogleFonts.manrope(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.white,
+                                letterSpacing: 0.2,
+                              ),
+                            ),
                           ),
                         ),
                         if (widget.icon != null) ...[

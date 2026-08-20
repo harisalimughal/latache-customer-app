@@ -1,0 +1,890 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:intl/intl.dart';
+import 'package:latache/Utils/app_surfaces.dart';
+import 'package:latache/Utils/colors.dart';
+import 'package:latache/Utils/primary_button.dart';
+import 'package:latache/Utils/responsive.dart';
+import 'package:latache/Wallet/model/wallet_card.dart';
+import 'package:latache/Wallet/model/wallet_transaction.dart';
+
+/// The pieces the money screens repeat: the balance panel, the card artwork,
+/// the transaction rows and the amount sheet behind Add Funds / Withdraw.
+
+String _money(double value) =>
+    NumberFormat.currency(symbol: '\$', decimalDigits: 2).format(value);
+
+/// The terracotta panel at the top of the Wallet tab: what the user has, and
+/// the two things they can do about it.
+class BalancePanel extends StatelessWidget {
+  const BalancePanel({
+    super.key,
+    required this.balance,
+    required this.onAddFunds,
+    required this.onWithdraw,
+  });
+
+  final double balance;
+  final VoidCallback onAddFunds;
+  final VoidCallback onWithdraw;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: double.infinity,
+    padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
+    decoration: BoxDecoration(
+      gradient: AppColor.primaryGradient,
+      borderRadius: BorderRadius.circular(22),
+      boxShadow: AppShadows.primary,
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Available Balance',
+          style: GoogleFonts.manrope(
+            fontSize: 12.5,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 0.3,
+            color: Colors.white.withValues(alpha: 0.85),
+          ),
+        ),
+        const SizedBox(height: 6),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(
+            _money(balance),
+            maxLines: 1,
+            style: GoogleFonts.manrope(
+              fontSize: 38,
+              fontWeight: FontWeight.w800,
+              height: 1.1,
+              letterSpacing: -1,
+              color: Colors.white,
+            ),
+          ),
+        ),
+        const SizedBox(height: 18),
+        // The two actions stack rather than clip once the text scale leaves no
+        // room for them side by side.
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final bool stacked =
+                constraints.maxWidth < 300 * clampedTextScale(context);
+            final Widget add = _PanelButton(
+              label: 'Add Funds',
+              icon: Icons.add_rounded,
+              filled: true,
+              onTap: onAddFunds,
+            );
+            final Widget withdraw = _PanelButton(
+              label: 'Withdraw',
+              icon: Icons.north_east_rounded,
+              filled: false,
+              onTap: onWithdraw,
+            );
+
+            if (stacked) {
+              return Column(
+                children: [add, const SizedBox(height: 10), withdraw],
+              );
+            }
+            return Row(
+              children: [
+                Expanded(child: add),
+                const SizedBox(width: 12),
+                Expanded(child: withdraw),
+              ],
+            );
+          },
+        ),
+      ],
+    ),
+  );
+}
+
+class _PanelButton extends StatelessWidget {
+  const _PanelButton({
+    required this.label,
+    required this.icon,
+    required this.filled,
+    required this.onTap,
+  });
+
+  final String label;
+  final IconData icon;
+
+  /// The white button is the primary act; the translucent one sits back.
+  final bool filled;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+    onTap: onTap,
+    behavior: HitTestBehavior.opaque,
+    child: Container(
+      height: 46,
+      alignment: Alignment.center,
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      decoration: BoxDecoration(
+        color: filled ? Colors.white : Colors.white.withValues(alpha: 0.18),
+        borderRadius: BorderRadius.circular(13),
+        border: Border.all(
+          color: filled ? Colors.white : Colors.white.withValues(alpha: 0.30),
+        ),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(icon, size: 17, color: filled ? AppColor.primary : Colors.white),
+          const SizedBox(width: 7),
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: GoogleFonts.manrope(
+                fontSize: 14,
+                fontWeight: FontWeight.w800,
+                color: filled ? AppColor.primary : Colors.white,
+              ),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// One of the two tiles under the balance: money in or money out this month.
+class MoneyTile extends StatelessWidget {
+  const MoneyTile({
+    super.key,
+    required this.label,
+    required this.amount,
+    required this.credit,
+  });
+
+  final String label;
+  final double amount;
+
+  /// Green arrow in for credits, red arrow out for debits — the same colour
+  /// language the transaction rows use.
+  final bool credit;
+
+  @override
+  Widget build(BuildContext context) {
+    final Color accent = credit ? AppColor.success : AppColor.danger;
+
+    return SoftCard(
+      padding: const EdgeInsets.all(14),
+      radius: 16,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                height: 30,
+                width: 30,
+                decoration: softTint(accent, radius: 10, alpha: 0.12),
+                child: Icon(
+                  credit ? Icons.south_west_rounded : Icons.north_east_rounded,
+                  size: 16,
+                  color: accent,
+                ),
+              ),
+              const SizedBox(width: 9),
+              Expanded(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.manrope(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                    color: AppColor.textPrimary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              _money(amount),
+              maxLines: 1,
+              style: GoogleFonts.manrope(
+                fontSize: 20,
+                fontWeight: FontWeight.w800,
+                height: 1.1,
+                letterSpacing: -0.4,
+                color: AppColor.textPrimary,
+              ),
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            'This month',
+            maxLines: 1,
+            style: GoogleFonts.manrope(
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              color: AppColor.textSecondary,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The full-size card artwork on the Payment Methods screen.
+class CreditCardTile extends StatelessWidget {
+  const CreditCardTile({
+    super.key,
+    required this.card,
+    this.onTap,
+    this.onLongPress,
+  });
+
+  final WalletCard card;
+  final VoidCallback? onTap;
+
+  /// Long-press promotes a card to primary — a destructive-adjacent action
+  /// that should not sit under an easy tap.
+  final VoidCallback? onLongPress;
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+    onTap: onTap,
+    onLongPress: onLongPress,
+    behavior: HitTestBehavior.opaque,
+    child: Container(
+      margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        gradient: card.brand.gradient,
+        borderRadius: BorderRadius.circular(18),
+        boxShadow: const [
+          BoxShadow(color: Color(0x2E1B2557), blurRadius: 18, offset: Offset(0, 8)),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'CARD HOLDER',
+                      style: GoogleFonts.manrope(
+                        fontSize: 9.5,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 1,
+                        color: Colors.white.withValues(alpha: 0.65),
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      card.holder,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.manrope(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 10),
+              Text(
+                card.brand.label,
+                style: GoogleFonts.manrope(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w800,
+                  fontStyle: FontStyle.italic,
+                  letterSpacing: -0.3,
+                  color: Colors.white,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 22),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              card.maskedNumber,
+              maxLines: 1,
+              style: GoogleFonts.manrope(
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 1.5,
+                color: Colors.white,
+              ),
+            ),
+          ),
+          const SizedBox(height: 18),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'EXPIRY',
+                    style: GoogleFonts.manrope(
+                      fontSize: 9.5,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 1,
+                      color: Colors.white.withValues(alpha: 0.65),
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    card.expiry,
+                    style: GoogleFonts.manrope(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.white,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(width: 12),
+              if (card.isPrimary)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.22),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    'PRIMARY',
+                    style: GoogleFonts.manrope(
+                      fontSize: 9.5,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 0.6,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// A one-tap provider tile (Apple Pay, stc pay, Google Pay).
+class ConnectionTile extends StatelessWidget {
+  const ConnectionTile({super.key, required this.connection, required this.onTap});
+
+  final WalletConnection connection;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+    onTap: onTap,
+    behavior: HitTestBehavior.opaque,
+    child: Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+      decoration: BoxDecoration(
+        color: connection.background,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              connection.label,
+              maxLines: 1,
+              style: GoogleFonts.manrope(
+                fontSize: 15,
+                fontWeight: FontWeight.w800,
+                color: connection.foreground,
+              ),
+            ),
+          ),
+          const SizedBox(height: 3),
+          Text(
+            connection.status,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: GoogleFonts.manrope(
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              color: connection.foreground.withValues(alpha: 0.72),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// A selectable card row — the compact list on the Wallet tab, as opposed to
+/// the full artwork on the Payment Methods screen.
+class PaymentCardRow extends StatelessWidget {
+  const PaymentCardRow({
+    super.key,
+    required this.card,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final WalletCard card;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+    onTap: onTap,
+    behavior: HitTestBehavior.opaque,
+    child: Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: selected ? Colors.white : AppColor.fieldFill,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: selected ? AppColor.primary : AppColor.fieldBorder,
+          width: selected ? 1.5 : 1,
+        ),
+        boxShadow: selected ? AppShadows.card : null,
+      ),
+      child: Row(
+        children: [
+          Container(
+            height: 40,
+            width: 40,
+            decoration: softTint(
+              selected ? AppColor.primary : AppColor.textSecondary,
+              radius: 11,
+            ),
+            child: Icon(
+              Icons.credit_card_rounded,
+              size: 19,
+              color: selected ? AppColor.primary : AppColor.textSecondary,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  card.shortLabel,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.manrope(
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w800,
+                    color: AppColor.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'Expires ${card.expiry}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.manrope(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: AppColor.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 10),
+          Icon(
+            selected
+                ? Icons.radio_button_checked_rounded
+                : Icons.radio_button_unchecked_rounded,
+            size: 21,
+            color: selected ? AppColor.primary : AppColor.fieldBorder,
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// One line in "Recent Transactions".
+class TransactionRow extends StatelessWidget {
+  const TransactionRow({super.key, required this.transaction});
+
+  final WalletTransaction transaction;
+
+  @override
+  Widget build(BuildContext context) {
+    final bool credit = transaction.isCredit;
+    final Color accent = credit ? AppColor.success : AppColor.danger;
+
+    return SoftCard(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(13),
+      radius: 16,
+      child: Row(
+        children: [
+          Container(
+            height: 40,
+            width: 40,
+            decoration: BoxDecoration(
+              color: accent.withValues(alpha: 0.12),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              credit ? Icons.south_west_rounded : Icons.north_east_rounded,
+              size: 18,
+              color: accent,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  transaction.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.manrope(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.1,
+                    color: AppColor.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  transaction.formattedDate,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.manrope(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                    color: AppColor.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 10),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                transaction.formattedAmount,
+                maxLines: 1,
+                style: GoogleFonts.manrope(
+                  fontSize: 14.5,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.2,
+                  color: accent,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                transaction.status.label,
+                maxLines: 1,
+                style: GoogleFonts.manrope(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: AppColor.textSecondary,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Groups four digits at a time as the card number is typed, so the user can
+/// check it against the card in their hand.
+class CardNumberFormatter extends TextInputFormatter {
+  const CardNumberFormatter();
+
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    final String digits = newValue.text.replaceAll(RegExp(r'\D'), '');
+    final StringBuffer out = StringBuffer();
+    for (int i = 0; i < digits.length && i < 19; i++) {
+      if (i > 0 && i % 4 == 0) out.write(' ');
+      out.write(digits[i]);
+    }
+    final String text = out.toString();
+    return TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+    );
+  }
+}
+
+/// Inserts the slash in "MM/YY" so the field reads like the card face.
+class ExpiryFormatter extends TextInputFormatter {
+  const ExpiryFormatter();
+
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    final String digits = newValue.text.replaceAll(RegExp(r'\D'), '');
+    final String text = digits.length <= 2
+        ? digits
+        : '${digits.substring(0, 2)}/${digits.substring(2, digits.length.clamp(0, 4))}';
+    return TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+    );
+  }
+}
+
+/// The sheet behind Add Funds and Withdraw: three common amounts, or type one.
+class AmountSheet extends StatefulWidget {
+  const AmountSheet({
+    super.key,
+    required this.title,
+    required this.actionLabel,
+    this.maximum,
+  });
+
+  final String title;
+  final String actionLabel;
+
+  /// Caps a withdrawal at the balance, so the sheet cannot ask for money that
+  /// is not there.
+  final double? maximum;
+
+  /// Returns the chosen amount, or null if the user backed out.
+  static Future<double?> show(
+    BuildContext context, {
+    required String title,
+    required String actionLabel,
+    double? maximum,
+  }) => showModalBottomSheet<double>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Colors.transparent,
+    builder: (_) =>
+        AmountSheet(title: title, actionLabel: actionLabel, maximum: maximum),
+  );
+
+  @override
+  State<AmountSheet> createState() => _AmountSheetState();
+}
+
+class _AmountSheetState extends State<AmountSheet> {
+  final TextEditingController _controller = TextEditingController();
+
+  static const List<double> _presets = [50, 100, 200];
+
+  double get _amount => double.tryParse(_controller.text.trim()) ?? 0;
+
+  bool get _valid =>
+      _amount > 0 && (widget.maximum == null || _amount <= widget.maximum!);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _choose(double amount) {
+    _controller.text = amount.toStringAsFixed(0);
+    setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    // Lifts the sheet above the keyboard so the field stays visible.
+    padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+    child: Container(
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+          child: MaxWidthBox(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    height: 4,
+                    width: 42,
+                    decoration: BoxDecoration(
+                      color: AppColor.fieldBorder,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 18),
+                Text(
+                  widget.title,
+                  style: GoogleFonts.manrope(
+                    fontSize: 19,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.3,
+                    color: AppColor.textPrimary,
+                  ),
+                ),
+                if (widget.maximum != null) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    'Up to ${_money(widget.maximum!)} available',
+                    style: GoogleFonts.manrope(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                      color: AppColor.textSecondary,
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 18),
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  children: [
+                    for (final double preset in _presets)
+                      _PresetChip(
+                        label: _money(preset),
+                        selected: _amount == preset,
+                        onTap: () => _choose(preset),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                TextField(
+                  controller: _controller,
+                  autofocus: true,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  inputFormatters: [
+                    FilteringTextInputFormatter.allow(RegExp(r'[\d.]')),
+                  ],
+                  onChanged: (_) => setState(() {}),
+                  style: GoogleFonts.manrope(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
+                    color: AppColor.textPrimary,
+                  ),
+                  decoration: InputDecoration(
+                    prefixText: '\$ ',
+                    prefixStyle: GoogleFonts.manrope(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w800,
+                      color: AppColor.primary,
+                    ),
+                    hintText: '0.00',
+                    hintStyle: GoogleFonts.manrope(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w700,
+                      color: AppColor.textSecondary,
+                    ),
+                    filled: true,
+                    fillColor: AppColor.fieldFill,
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 16,
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: const BorderSide(color: AppColor.fieldBorder),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: const BorderSide(color: AppColor.fieldBorder),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: const BorderSide(
+                        color: AppColor.primary,
+                        width: 1.4,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 18),
+                AnimatedOpacity(
+                  duration: const Duration(milliseconds: 160),
+                  opacity: _valid ? 1 : 0.6,
+                  child: PrimaryButton(
+                    label: widget.actionLabel,
+                    height: 52,
+                    onPressed: _valid
+                        ? () => Navigator.of(context).pop(_amount)
+                        : null,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+class _PresetChip extends StatelessWidget {
+  const _PresetChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+    onTap: onTap,
+    behavior: HitTestBehavior.opaque,
+    child: AnimatedContainer(
+      duration: const Duration(milliseconds: 160),
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 11),
+      decoration: BoxDecoration(
+        color: selected ? AppColor.primary : AppColor.fieldFill,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(
+          color: selected ? AppColor.primary : AppColor.fieldBorder,
+        ),
+      ),
+      child: Text(
+        label,
+        style: GoogleFonts.manrope(
+          fontSize: 13.5,
+          fontWeight: FontWeight.w800,
+          color: selected ? Colors.white : AppColor.textPrimary,
+        ),
+      ),
+    ),
+  );
+}
