@@ -821,7 +821,7 @@ class _TaskCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              _EditPill(onTap: onEdit),
+              // _EditPill(onTap: onEdit),
             ],
           ),
         ],

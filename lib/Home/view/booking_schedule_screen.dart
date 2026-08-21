@@ -76,11 +76,29 @@ class _BookingScheduleViewState extends State<_BookingScheduleView>
   /// dialog in the flow, and it should wear the brand terracotta like
   /// everything around it.
   Future<void> _pickDate() async {
+    // Same-day and emergency are already pinned to today, so opening a
+    // calendar with every other day greyed out would only look broken.
+    if (_provider.isDateFixedToToday) {
+      showError(
+        '${_provider.urgency.label} jobs are scheduled for today. '
+        'Switch to Normal to pick another day.',
+      );
+      return;
+    }
+    final DateTime first = _provider.firstSelectableDate;
+    final DateTime last = _provider.lastSelectableDate;
+    // Both ends move with the wall clock, so a screen left open past midnight
+    // can hold a date that now sits outside them — which trips showDatePicker's
+    // range assertion instead of opening.
+    DateTime initial = _provider.date ?? first;
+    if (initial.isBefore(first)) initial = first;
+    if (initial.isAfter(last)) initial = last;
+
     final DateTime? picked = await showDatePicker(
       context: context,
-      initialDate: _provider.date ?? _provider.firstSelectableDate,
-      firstDate: _provider.firstSelectableDate,
-      lastDate: _provider.lastSelectableDate,
+      initialDate: initial,
+      firstDate: first,
+      lastDate: last,
       builder: (context, child) => Theme(
         data: Theme.of(context).copyWith(
           colorScheme: const ColorScheme.light(
@@ -166,6 +184,10 @@ class _BookingScheduleViewState extends State<_BookingScheduleView>
                           const SizedBox(height: 12),
                           _DateField(
                             label: model.formattedDate,
+                            note: model.isDateFixedToToday
+                                ? '${model.urgency.label} jobs are booked for '
+                                      'today'
+                                : null,
                             onTap: _pickDate,
                           ),
                           const SizedBox(height: 22),
@@ -439,10 +461,14 @@ class _UrgencyOption extends StatelessWidget {
 /// Read-only field that opens the date picker. Empty until the user chooses,
 /// which is what keeps the CTA honestly disabled.
 class _DateField extends StatelessWidget {
-  const _DateField({required this.label, required this.onTap});
+  const _DateField({required this.label, required this.onTap, this.note});
 
   final String label;
   final VoidCallback onTap;
+
+  /// Why the day cannot be changed, when it cannot. Shown under the field so
+  /// the fixed date reads as a rule rather than a stuck control.
+  final String? note;
 
   @override
   Widget build(BuildContext context) => GestureDetector(
@@ -453,21 +479,42 @@ class _DateField extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: Text(
-              label.isEmpty ? 'Choose a day' : label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: GoogleFonts.manrope(
-                fontSize: 14.5,
-                fontWeight: label.isEmpty ? FontWeight.w500 : FontWeight.w700,
-                color: label.isEmpty
-                    ? AppColor.textSecondary
-                    : AppColor.textPrimary,
-              ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label.isEmpty ? 'Choose a day' : label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.manrope(
+                    fontSize: 14.5,
+                    fontWeight: label.isEmpty
+                        ? FontWeight.w500
+                        : FontWeight.w700,
+                    color: label.isEmpty
+                        ? AppColor.textSecondary
+                        : AppColor.textPrimary,
+                  ),
+                ),
+                if (note != null) ...[
+                  const SizedBox(height: 3),
+                  Text(
+                    note!,
+                    style: GoogleFonts.manrope(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                      color: AppColor.primary,
+                    ),
+                  ),
+                ],
+              ],
             ),
           ),
-          const Icon(
-            Icons.calendar_month_rounded,
+          const SizedBox(width: 8),
+          Icon(
+            note == null
+                ? Icons.calendar_month_rounded
+                : Icons.lock_clock_rounded,
             size: 20,
             color: AppColor.primary,
           ),

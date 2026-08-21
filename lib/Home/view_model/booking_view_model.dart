@@ -135,9 +135,18 @@ class BookingViewModel extends ChangeNotifier {
   /// range tightens with the urgency rather than letting the two contradict.
   DateTime get firstSelectableDate => DateUtils.dateOnly(DateTime.now());
 
-  DateTime get lastSelectableDate => _urgency == ServiceUrgency.normal
-      ? firstSelectableDate.add(const Duration(days: 60))
-      : firstSelectableDate;
+  DateTime get lastSelectableDate {
+    final DateTime first = firstSelectableDate;
+    if (_urgency != ServiceUrgency.normal) return first;
+    // Calendar arithmetic rather than `add(Duration(days: 60))`, which is 60
+    // *absolute* days and lands an hour off across a DST change.
+    return DateTime(first.year, first.month, first.day + 60);
+  }
+
+  /// True when the chosen urgency pins the job to today. The screen reads this
+  /// to say so, instead of opening a calendar with every other day greyed out
+  /// and no explanation for it.
+  bool get isDateFixedToToday => _urgency != ServiceUrgency.normal;
 
   Future<void> loadSlots() async {
     try {
@@ -156,9 +165,15 @@ class BookingViewModel extends ChangeNotifier {
   void setUrgency(ServiceUrgency urgency) {
     if (_urgency == urgency) return;
     _urgency = urgency;
-    // Urgency narrows the bookable range; a date chosen under the old range
-    // may now sit outside it, so drop it instead of shipping a bad booking.
-    if (_date != null && _date!.isAfter(lastSelectableDate)) _date = null;
+    // Urgency narrows the bookable range, so a date chosen under the old range
+    // may now sit outside it. Same-day and emergency snap to today — the only
+    // day they can mean — rather than silently blanking the field, which reads
+    // as the date picker having broken.
+    if (isDateFixedToToday) {
+      _date = firstSelectableDate;
+    } else if (_date != null && _date!.isAfter(lastSelectableDate)) {
+      _date = null;
+    }
     notifyListeners();
   }
 
