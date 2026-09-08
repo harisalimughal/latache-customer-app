@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:developer';
 
 import 'package:dio/dio.dart' as dio;
@@ -7,10 +6,15 @@ class ApiResponse {
   dynamic dioResponse(dio.Response response) {
 
     log("response.........${response.statusCode}", name: "dioResponse | ApiResponse");
-    switch (response.statusCode) {
-      case 200:
-        var map = response.data;
-        return map;
+    final int status = response.statusCode ?? 0;
+
+    /// Any 2xx is a success — the register endpoints answer with 201 Created,
+    /// not 200, so a bare `case 200` would throw on a perfectly good signup.
+    if (status >= 200 && status < 300) {
+      return response.data;
+    }
+
+    switch (status) {
       case 400:
         throw BadRequestException("BadRequestException");
       case 401:

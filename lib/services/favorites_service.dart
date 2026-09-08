@@ -1,0 +1,88 @@
+import 'dart:developer';
+
+import 'package:latache/Home/model/tasker.dart';
+import 'package:latache/sdk/network/utils/api_error.dart';
+import 'package:latache/sdk/network/utils/config.dart';
+import 'package:latache/sdk/network/utils/paged_response.dart';
+import 'package:latache/sdk/patterns/interface/iDio.dart';
+
+/// The customer's saved taskers: `GET`, `POST` and `DELETE` on
+/// `/api/favorites/taskers`.
+///
+/// The heart on every tasker card and on the profile is backed by these three
+/// calls.
+class FavoritesService {
+  FavoritesService(this._dio);
+
+  final IDio _dio;
+
+  /// `GET /api/favorites/taskers` — the saved list.
+  ///
+  /// Each row wraps the tasker in a favourite record (`{"id": "fav_001",
+  /// "tasker": {...}}`), so the tasker is unwrapped here and comes back as the
+  /// same [Tasker] every other screen works with, already hearted.
+  Future<List<Tasker>> favorites({int page = 1, int limit = 20}) async {
+    dynamic result;
+    try {
+      result = await _dio.iGet(
+        FAVORITE_TASKERS,
+        queryParameters: {'page': page, 'limit': limit},
+      );
+    } catch (e) {
+      final ApiError error = ApiError.from(e);
+      log('failed....${error.statusCode} ${error.displayMessage}',
+          name: 'favorites | catch | FavoritesService');
+      throw error;
+    }
+
+    if (result is! Map) {
+      throw ApiError(message: 'Unexpected response from the server.');
+    }
+
+    final PagedResponse<Tasker?> paged = PagedResponse.fromJson(
+      Map<String, dynamic>.from(result),
+      (item) {
+        final Object? tasker = item['tasker'];
+        if (tasker is! Map) return null;
+        return Tasker.fromJson(
+          Map<String, dynamic>.from(tasker),
+        ).copyWith(isFavorite: true);
+      },
+    );
+    return paged.items.whereType<Tasker>().toList(growable: false);
+  }
+
+  /// The ids alone, which is all the list screens need to draw a filled heart.
+  Future<Set<String>> favoriteIds() async {
+    final List<Tasker> saved = await favorites(limit: 100);
+    return saved.map((tasker) => tasker.id).toSet();
+  }
+
+  /// `POST /api/favorites/taskers/:taskerId`.
+  Future<void> add(String taskerId) => _write(
+    () => _dio.iPost(favoriteTasker(taskerId)),
+    tag: 'add',
+  );
+
+  /// `DELETE /api/favorites/taskers/:taskerId`.
+  Future<void> remove(String taskerId) => _write(
+    () => _dio.iDelete(favoriteTasker(taskerId)),
+    tag: 'remove',
+  );
+
+  /// Both writes answer with a small acknowledgement nothing on screen reads —
+  /// the heart has already flipped — so only the failure matters here.
+  Future<void> _write(
+    Future<dynamic> Function() send, {
+    required String tag,
+  }) async {
+    try {
+      await send();
+    } catch (e) {
+      final ApiError error = ApiError.from(e);
+      log('failed....${error.statusCode} ${error.displayMessage}',
+          name: '$tag | catch | FavoritesService');
+      throw error;
+    }
+  }
+}

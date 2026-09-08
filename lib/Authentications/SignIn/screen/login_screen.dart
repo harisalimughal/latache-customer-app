@@ -75,14 +75,12 @@ class _LoginState extends State<Login> implements LoginView {
     // );
   }
 
-  void _forgotPassword() {
-    ToastMessages.showToast(
-      context: context,
-      bgColor: AppColor.primary,
-      icon: const Icon(Icons.mail_outline, color: Colors.white),
-      text: 'Password reset is coming soon',
-    );
-  }
+  /// Carries whatever is already in the email field so the reset flow does not
+  /// ask for the address a second time.
+  void _forgotPassword() => _navigationService.navigateTo(
+        router.ForgotPassword,
+        arguments: _emailController.text.trim(),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -392,7 +390,15 @@ class _LoginState extends State<Login> implements LoginView {
 
   @override
   gotoScreen(String goto, String routeType) {
-    // Auth is done, so the dashboard replaces login instead of stacking on it.
+    // Auth is done, so the destination replaces login instead of stacking on
+    // it — an account that still owes an OTP goes to verification first.
+    if (goto == router.VerifyAccount) {
+      final email =
+          _provider.loginResponse?.user?.email ?? _emailController.text.trim();
+      _navigationService.navigatePushReplace(router.VerifyAccount,
+          arguments: email);
+      return;
+    }
     _navigationService.navigatePushReplace(router.Homescreen);
   }
 

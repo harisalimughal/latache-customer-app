@@ -244,6 +244,15 @@ class _SplashscreenState extends State<Splashscreen> with TickerProviderStateMix
   @override
   gotoScreen(String goto, String routeType) {
     log('login successful');
+    // A replayed session can still belong to an account that never cleared its
+    // OTP, so send that one to verification rather than the dashboard.
+    if (goto == routes.VerifyAccount) {
+      _navigationService.navigatePushReplace(
+        routes.VerifyAccount,
+        arguments: signInViewModel.loginResponse?.user?.email ?? '',
+      );
+      return;
+    }
     _navigationService.navigatePushReplace(routes.Homescreen);
   }
 

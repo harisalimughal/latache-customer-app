@@ -1,15 +1,131 @@
 
-const String BASE_URL             = '';
+const String BASE_URL             = 'https://latache-backend.vercel.app/';
 String ChatBASE_URL = "https://api.openai.com/v1";
 
 const String Apikey               = '';
 const String AiKey               ='';
 
 // signup and login
-const String SIGN_UP   ='auth/signup';
-const String Login ='auth/login';
+const String SIGN_UP   ='api/auth/customers/register';
+const String Login ='api/auth/login';
+
+// password reset
+const String FORGOT_PASSWORD ='api/auth/forgot-password';
+const String RESET_PASSWORD  ='api/auth/reset-password';
+
+
+// the customer's dashboard: greeting, wallet, headline metrics and next task
+const String DASHBOARD_OVERVIEW = 'api/dashboard/overview';
+
+// service catalogue — the Home category grid
+const String SERVICES = 'api/services';
+
+// taskers — the results list, one profile, its reviews and its free slots
+const String TASKERS = 'api/taskers';
+
+String taskerById(String id) => '$TASKERS/$id';
+String taskerReviews(String id) => '$TASKERS/$id/reviews';
+String taskerAvailability(String id) => '$TASKERS/$id/availability';
+
+// bookings — the quote behind the Cost Estimate screen, and the Tasks tab
+const String BOOKINGS = 'api/bookings';
+const String BOOKING_QUOTE = 'api/bookings/quote';
+const String NEXT_BOOKING = 'api/bookings/next';
+
+/// One booking, readable by either participant. This is how the customer finds
+/// out the tasker has accepted: the status on it moves from `pending` to
+/// `confirmed`.
+String bookingById(String id) => '$BOOKINGS/$id';
+
+/// `POST` — withdrawing a request, or calling off a booking already accepted.
+/// The endpoint requires a reason.
+String bookingCancel(String id) => '$BOOKINGS/$id/cancel';
+
+/// How many bookings one page of a bucket holds.
+const int BOOKINGS_PAGE_LIMIT = 20;
+
+// the signed-in account
+const String AUTH_ME = 'api/auth/me';
+
+// the notification feed the bell opens
+const String NOTIFICATIONS = 'api/notifications';
+const String NOTIFICATIONS_UNREAD_COUNT = 'api/notifications/unread-count';
+const String NOTIFICATIONS_READ_ALL = 'api/notifications/read-all';
+
+String notificationRead(String id) => '$NOTIFICATIONS/$id/read';
+
+// chat, scoped to a booking
+const String CONVERSATIONS = 'api/conversations';
+const String CONVERSATIONS_UNREAD_COUNT = 'api/conversations/unread-count';
+
+String conversationById(String bookingId) => '$CONVERSATIONS/$bookingId';
+String conversationMessages(String bookingId) =>
+    '$CONVERSATIONS/$bookingId/messages';
+String conversationRead(String bookingId) => '$CONVERSATIONS/$bookingId/read';
+
+/// One page of a thread. Longer than the feed page: a chat reads better with
+/// more history already in hand.
+const int MESSAGES_PAGE_LIMIT = 50;
+
+// the customer's saved cards, offered in the payment picker
+const String PAYMENT_METHODS = 'api/payments/methods';
+const String PAYMENT_SETUP_INTENT = 'api/payments/setup-intent';
+
+String paymentMethodDefault(String id) => '$PAYMENT_METHODS/$id/default';
+String paymentMethodById(String id) => '$PAYMENT_METHODS/$id';
+
+/// Stripe's publishable key — the only Stripe credential that belongs in a
+/// client. It identifies the account when the SDK talks to Stripe directly and
+/// is safe to ship: card details go from the device straight to Stripe, and
+/// nothing here can move money on its own. The secret key stays on the backend.
+///
+/// This is the **test** key (`pk_test_`), so it charges nothing real. Swap it
+/// for the live key when the app goes to production.
+const String STRIPE_PUBLISHABLE_KEY =
+    'pk_test_51Pq87vFhu12NlsPQO9s6ULBFDt33Su9AQiaHYq66fF7lDAoEjLhlquvjgs'
+    'TnV7KlKcHRN2oGI3fqzqTOzsCqcq4J00QdyoaInb';
+
+// the Wallet tab
+const String WALLET = 'api/payments/wallet';
+const String WALLET_TRANSACTIONS = 'api/payments/wallet/transactions';
+const String WALLET_TOPUPS = 'api/payments/wallet/topups';
+
+/// How many rows one page of a feed holds — notifications and wallet
+/// transactions both default to thirty.
+const int FEED_PAGE_LIMIT = 30;
+
+// saved taskers
+const String FAVORITE_TASKERS = 'api/favorites/taskers';
+
+String favoriteTasker(String taskerId) => '$FAVORITE_TASKERS/$taskerId';
+
+/// Where the tasker search is centred when the user has not picked a place
+/// with coordinates yet. These are the coordinates the API guide tests
+/// against, so a fresh install still comes back with results instead of an
+/// empty list.
+const double FALLBACK_LATITUDE  = 33.56977786588841;
+const double FALLBACK_LONGITUDE = 73.15366804582803;
+
+/// The search radius, in kilometres. `/api/taskers` is retried at
+/// [WIDE_SEARCH_RADIUS_KM] when the first pass at [DEFAULT_SEARCH_RADIUS_KM]
+/// finds nobody, which is the fallback the API guide prescribes.
+const int DEFAULT_SEARCH_RADIUS_KM = 15;
+const int WIDE_SEARCH_RADIUS_KM    = 25;
+
+/// The Home grid shows the first nine active categories.
+const int HOME_CATEGORY_LIMIT = 9;
+const int TASKER_PAGE_LIMIT   = 9;
 
 
 
 
 
+/// Locales the backend accepts. The app also ships `ur` and `hi`, which the
+/// API rejects with `UNSUPPORTED_LOCALE`, so anything outside this list is
+/// sent as English.
+const List<String> SUPPORTED_API_LOCALES = ['en', 'ar', 'ary'];
+
+String apiLocale(String? appLanguageCode) {
+  final code = (appLanguageCode ?? '').toLowerCase();
+  return SUPPORTED_API_LOCALES.contains(code) ? code : 'en';
+}

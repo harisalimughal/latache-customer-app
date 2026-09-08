@@ -1,25 +1,130 @@
-/// One bubble in a conversation — in the full Messages thread and in the chat
-/// sheet the booking screens pull up, which render the same messages.
+import 'package:flutter/foundation.dart';
+import 'package:latache/Tasker/model/booking.dart';
+import 'package:latache/sdk/network/utils/paged_response.dart';
+
+/// Where a message got to.
+///
+/// Only [sent] comes from the server. The other two are local: a bubble is
+/// drawn the moment the user hits send, and it has to be able to say whether
+/// it actually arrived.
+enum MessageStatus { sending, sent, failed }
+
+/// One bubble in a conversation, as `GET /api/conversations/:bookingId/messages`
+/// returns it.
+@immutable
 class ChatMessage {
   const ChatMessage({
     required this.id,
-    required this.text,
-    required this.fromMe,
-    required this.sentAt,
+    required this.body,
+    required this.isMine,
+    required this.createdAt,
+    this.clientMessageId = '',
+    this.bookingId = '',
+    this.senderId = '',
+    this.attachments = const [],
+    this.readAt,
+    this.status = MessageStatus.sent,
   });
 
   final String id;
-  final String text;
 
-  /// Drives which side the bubble sits on and its colour: the user's messages
-  /// are terracotta on the right, the tasker's cream on the left.
-  final bool fromMe;
-  final DateTime sentAt;
+  /// The id the client minted before sending. The server echoes it back, which
+  /// is how an optimistic bubble is matched to the real message rather than
+  /// appearing twice.
+  final String clientMessageId;
 
-  factory ChatMessage.fromJson(Map<String, dynamic> json) => ChatMessage(
-    id: (json['id'] ?? '').toString(),
-    text: (json['text'] ?? '').toString(),
-    fromMe: json['from_me'] == true,
-    sentAt: DateTime.tryParse('${json['sent_at']}') ?? DateTime.now(),
+  final String bookingId;
+  final String senderId;
+
+  /// The API's `body`.
+  final String body;
+
+  /// The API's `isMine` — drives which side the bubble sits on and its colour:
+  /// the user's messages are terracotta on the right, the tasker's cream on
+  /// the left. Trusted over comparing [senderId] to the signed-in user, since
+  /// only the server knows who is asking.
+  final bool isMine;
+
+  /// Files sent with the message. Same shape as a booking's attachments.
+  final List<BookingAttachment> attachments;
+
+  /// When the other party read it. Null while unread.
+  final DateTime? readAt;
+
+  final DateTime createdAt;
+  final MessageStatus status;
+
+  bool get isRead => readAt != null;
+  bool get hasAttachments => attachments.isNotEmpty;
+  bool get isPending => status == MessageStatus.sending;
+  bool get hasFailed => status == MessageStatus.failed;
+
+  /// What the older screens called the bubble's text.
+  String get text => body;
+
+  /// What the older screens called [isMine].
+  bool get fromMe => isMine;
+
+  /// What the older screens called [createdAt].
+  DateTime get sentAt => createdAt;
+
+  ChatMessage copyWith({MessageStatus? status, DateTime? readAt}) =>
+      ChatMessage(
+        id: id,
+        body: body,
+        isMine: isMine,
+        createdAt: createdAt,
+        clientMessageId: clientMessageId,
+        bookingId: bookingId,
+        senderId: senderId,
+        attachments: attachments,
+        readAt: readAt ?? this.readAt,
+        status: status ?? this.status,
+      );
+
+  factory ChatMessage.fromJson(Map<String, dynamic> json) {
+    final Object? files = json['attachments'];
+    return ChatMessage(
+      id: asText(json['id']),
+      clientMessageId: asText(json['clientMessageId']),
+      bookingId: asText(json['bookingId']),
+      senderId: asText(json['senderId']),
+      body: asText(json['body']),
+      isMine: json['isMine'] == true,
+      attachments: [
+        if (files is List)
+          for (final entry in files)
+            if (entry is Map)
+              BookingAttachment.fromJson(Map<String, dynamic>.from(entry)),
+      ],
+      readAt: DateTime.tryParse(asText(json['readAt']))?.toLocal(),
+      // A bubble with no timestamp sorts to now rather than breaking the day
+      // separators above it.
+      createdAt:
+          DateTime.tryParse(asText(json['createdAt']))?.toLocal() ??
+          DateTime.now(),
+    );
+  }
+
+  static ChatMessage? read(Object? value) => value is Map
+      ? ChatMessage.fromJson(Map<String, dynamic>.from(value))
+      : null;
+
+  /// The bubble drawn the instant the user hits send, before the server has
+  /// answered. [clientMessageId] is what the real message is matched on when
+  /// it comes back.
+  factory ChatMessage.pending({
+    required String clientMessageId,
+    required String bookingId,
+    required String body,
+  }) => ChatMessage(
+    // No server id yet; the client id stands in so the list has a stable key.
+    id: clientMessageId,
+    clientMessageId: clientMessageId,
+    bookingId: bookingId,
+    body: body,
+    isMine: true,
+    createdAt: DateTime.now(),
+    status: MessageStatus.sending,
   );
 }

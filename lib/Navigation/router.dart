@@ -2,6 +2,8 @@
 
 import 'package:flutter/material.dart';
 import 'package:latache/Authentications/SignIn/screen/login_screen.dart';
+import 'package:latache/Authentications/ForgotPassword/screen/forgot_password_screen.dart';
+import 'package:latache/Authentications/ForgotPassword/screen/reset_password_screen.dart';
 import 'package:latache/Authentications/VerifyAccount/screen/verify_account_screen.dart';
 import 'package:latache/Authentications/signup/screen/Registration.dart';
 import 'package:latache/Home/view/dashboard_screen.dart';
@@ -37,6 +39,24 @@ Route<dynamic> generateRoute(RouteSettings settings) {
         duration: const Duration(milliseconds: 400),
         type: PageTransitionType.fade,
         child: const DashboardScreen(),
+      );
+
+    case routes.ForgotPassword:
+      final args = settings.arguments;
+      return PageTransition(
+        settings: settings,
+        duration: const Duration(milliseconds: 500),
+        type: PageTransitionType.rightToLeft,
+        child: ForgotPasswordScreen(email: args is String ? args : ''),
+      );
+
+    case routes.ResetPassword:
+      final args = settings.arguments;
+      return PageTransition(
+        settings: settings,
+        duration: const Duration(milliseconds: 500),
+        type: PageTransitionType.rightToLeft,
+        child: ResetPasswordScreen(email: args is String ? args : ''),
       );
 
     case routes.VerifyAccount:

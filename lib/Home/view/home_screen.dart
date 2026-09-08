@@ -10,6 +10,7 @@ import 'package:latache/Home/view/tab_placeholder_screen.dart';
 import 'package:latache/Home/view/tasker_profile_screen.dart';
 import 'package:latache/Home/view_model/home_view_model.dart';
 import 'package:latache/Home/widgets/dashboard_header.dart';
+import 'package:latache/Home/widgets/home_skeletons.dart';
 import 'package:latache/Home/widgets/tasker_widgets.dart';
 import 'package:latache/Utils/app_surfaces.dart';
 import 'package:latache/Utils/colors.dart';
@@ -39,6 +40,10 @@ class _HomeScreenState extends State<HomeScreen> implements HomeScreenView {
     _provider = Provider.of(context, listen: false);
     _provider.init(view: this);
     _provider.bootHome();
+    // Idempotent, and the dashboard shell normally gets there first. It is
+    // repeated here so a header shown outside the shell still fetches what it
+    // is waiting on, rather than shimmering forever.
+    _provider.bootOverview();
   }
 
   @override
@@ -57,8 +62,9 @@ class _HomeScreenState extends State<HomeScreen> implements HomeScreenView {
     );
   }
 
-  /// A category is the entry point of the booking flow: it lists everyone
-  /// nearby who does that job.
+  /// A category is the entry point of the booking flow, and it opens straight
+  /// onto the people who do that work: `GET /api/taskers?serviceSlug=…` is the
+  /// question the tap is actually asking.
   void _openCategory(ServiceCategory category) => pushScreen(
     context,
     withNavBar: true,
@@ -77,10 +83,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeScreenView {
   void _openTasker(Tasker tasker) => pushScreen(
     context,
     withNavBar: true,
-    screen: TaskerProfileScreen(
-      tasker: tasker,
-      serviceName: tasker.profession,
-    ),
+    screen: TaskerProfileScreen(tasker: tasker, serviceName: tasker.profession),
   );
 
   @override
@@ -102,15 +105,19 @@ class _HomeScreenState extends State<HomeScreen> implements HomeScreenView {
             DashboardHeader(
               userName: model.userName,
               subtitle: "Here's what's happening on your trail today",
-              notificationCount: 3,
+              loading: model.overviewLoading,
+              // No count passed: the bell reads the live unread total itself.
               children: [
-                LocationChip(
-                  label: model.locationLabel,
-                  loading: !model.locationLoaded,
-                  onTap: _changeLocation,
-                ),
-                const SizedBox(height: 12),
-                BalanceCard(balance: wallet.balance),
+                // The balance holds its shape until the dashboard states it,
+                // rather than printing the wallet's local stand-in as though
+                // it were this account's money.
+                if (model.overviewLoading)
+                  const BalanceCardSkeleton()
+                else
+                  BalanceCard(
+                    balance: model.walletBalance ?? wallet.balance,
+                    label: model.walletBalanceLabel,
+                  ),
               ],
             ),
             Padding(
@@ -124,43 +131,65 @@ class _HomeScreenState extends State<HomeScreen> implements HomeScreenView {
                       onChanged: model.setSearchQuery,
                     ),
                     const SizedBox(height: 26),
-                    if (model.categories.isNotEmpty) ...[
+                    // While the two endpoints are in flight the page holds the
+                    // shape of what is coming rather than collapsing to a
+                    // spinner, so nothing jumps when the data lands.
+                    if (model.loading) ...[
                       const SectionHeading(
                         title: 'Service Categories',
                         subtitle: 'Pick a trade to see who is nearby',
                       ),
                       const SizedBox(height: 16),
-                      _CategoryGrid(
-                        categories: model.categories,
-                        onTap: _openCategory,
-                      ),
+                      const CategoryGridSkeleton(),
                       const SizedBox(height: 28),
-                    ],
-                    if (model.taskers.isNotEmpty) ...[
-                      SectionHeading(
+                      const SectionHeading(
                         title: 'Featured Taskers',
                         subtitle: 'Top rated around you this week',
-                        trailing: GestureDetector(
-                          onTap: () => _openInTab(
-                            'Featured Taskers',
-                            Icons.people_alt_outlined,
-                            'The full tasker directory will be listed here.',
-                          ),
-                          child: const GhostPill(label: 'View All'),
-                        ),
                       ),
                       const SizedBox(height: 16),
-                      for (final tasker in model.taskers)
-                        _TaskerCard(
-                          tasker: tasker,
-                          onTap: () => _openTasker(tasker),
+                      const FeaturedTaskerSkeleton(),
+                    ] else ...[
+                      if (model.categories.isNotEmpty) ...[
+                        const SectionHeading(
+                          title: 'Service Categories',
+                          subtitle: 'Pick a trade to see who is nearby',
+                        ),
+                        const SizedBox(height: 16),
+                        _CategoryGrid(
+                          categories: model.categories,
+                          onTap: _openCategory,
+                        ),
+                        const SizedBox(height: 28),
+                      ],
+                      if (model.taskers.isNotEmpty) ...[
+                        SectionHeading(
+                          title: 'Featured Taskers',
+                          subtitle: 'Top rated around you this week',
+                          trailing: GestureDetector(
+                            onTap: () => _openInTab(
+                              'Featured Taskers',
+                              Icons.people_alt_outlined,
+                              'The full tasker directory will be listed here.',
+                            ),
+                            child: const GhostPill(label: 'View All'),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        for (final tasker in model.taskers)
+                          _TaskerCard(
+                            tasker: tasker,
+                            onTap: () => _openTasker(tasker),
+                          ),
+                      ],
+                      if (!model.hasResults)
+                        EmptyStateBox(
+                          icon: Icons.search_off_rounded,
+                          message: model.searchQuery.isEmpty
+                              ? 'Nothing to show here yet. Pull down to try '
+                                    'again.'
+                              : 'Nothing matches "${model.searchQuery}"',
                         ),
                     ],
-                    if (!model.hasResults && !model.loading)
-                      EmptyStateBox(
-                        icon: Icons.search_off_rounded,
-                        message: 'Nothing matches "${model.searchQuery}"',
-                      ),
                   ],
                 ),
               ),
@@ -348,7 +377,7 @@ class _TaskerCard extends StatelessWidget {
                         color: AppColor.textPrimary,
                       ),
                     ),
-                    if (tasker.isElite) const EliteBadge(),
+                    if (tasker.showsEliteBadge) EliteBadge.of(tasker),
                   ],
                 ),
                 const SizedBox(height: 3),
@@ -368,7 +397,7 @@ class _TaskerCard extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8),
-          _RatePill(hourlyRate: tasker.hourlyRate),
+          _RatePill(label: tasker.rateLabel),
         ],
       ),
     ),
@@ -378,9 +407,11 @@ class _TaskerCard extends StatelessWidget {
 /// The hourly rate, boxed so the eye can find the price on every row at the
 /// same spot instead of hunting for it in the text.
 class _RatePill extends StatelessWidget {
-  const _RatePill({required this.hourlyRate});
+  const _RatePill({required this.label});
 
-  final double hourlyRate;
+  /// Pre-formatted by the tasker in the currency its page was priced in, so a
+  /// non-dollar market is not printed with a dollar sign.
+  final String label;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -389,7 +420,7 @@ class _RatePill extends StatelessWidget {
     child: Column(
       children: [
         Text(
-          '\$${hourlyRate.toStringAsFixed(0)}',
+          label,
           maxLines: 1,
           style: GoogleFonts.manrope(
             fontSize: 16,

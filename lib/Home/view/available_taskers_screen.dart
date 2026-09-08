@@ -6,7 +6,9 @@ import 'package:latache/Home/model/tasker.dart';
 import 'package:latache/Home/view/booking_schedule_screen.dart';
 import 'package:latache/Home/view/tasker_profile_screen.dart';
 import 'package:latache/Home/view_model/home_view_model.dart';
+import 'package:latache/Home/model/tasker_query.dart';
 import 'package:latache/Home/widgets/brand_top_bar.dart';
+import 'package:latache/Home/widgets/home_skeletons.dart';
 import 'package:latache/Home/widgets/tasker_filter_sheet.dart';
 import 'package:latache/Home/widgets/tasker_widgets.dart';
 import 'package:latache/Utils/app_surfaces.dart';
@@ -60,12 +62,14 @@ class _AvailableTaskersScreenState extends State<AvailableTaskersScreen>
   }
 
   /// Everything opens inside the current tab, so the nav bar stays on screen.
+  /// The booking is named after the trade the user tapped on Home, which is
+  /// also the `serviceSlug` these results were searched with.
   void _openProfile(Tasker tasker) => pushScreen(
     context,
     withNavBar: true,
     screen: TaskerProfileScreen(
       tasker: tasker,
-      serviceName: widget.category.label,
+      serviceName: _provider.serviceName,
     ),
   );
 
@@ -74,27 +78,19 @@ class _AvailableTaskersScreenState extends State<AvailableTaskersScreen>
     withNavBar: true,
     screen: BookingScheduleScreen(
       tasker: tasker,
-      serviceName: widget.category.label,
+      serviceName: _provider.serviceName,
     ),
   );
 
-  /// Opens the budget filter. Nothing to filter by until the results are in
-  /// and they actually differ in price, so the chip says so rather than
-  /// opening a sheet with a dead slider.
+  /// Opens the filter sheet. It is available while the first page is still
+  /// loading — every control maps onto a query parameter, so the user can
+  /// narrow the search before seeing what came back.
   Future<void> _openFilters() async {
-    if (!_provider.canFilterByRate) {
-      showError(
-        _provider.categoryLoading
-            ? 'Still finding taskers near you'
-            : 'These taskers all charge the same rate',
-      );
-      return;
-    }
-    final double? rate = await TaskerFilterSheet.show(
+    final TaskerQuery? query = await TaskerFilterSheet.show(
       context,
       model: _provider,
     );
-    if (rate != null) _provider.setMaxRate(rate);
+    if (query != null) _provider.applyQuery(query);
   }
 
   @override
@@ -109,12 +105,12 @@ class _AvailableTaskersScreenState extends State<AvailableTaskersScreen>
           _FilterBar(
             selected: model.filter,
             onSelect: model.setFilter,
-            rateLabel: model.hasRateFilter
-                ? model.rateFilterLabel
+            filterLabel: model.hasActiveFilters
+                ? 'Filters (${model.activeFilterCount})'
                 : 'More Filters',
-            rateActive: model.hasRateFilter,
+            filtersActive: model.hasActiveFilters,
             onOpenFilters: _openFilters,
-            onClearRate: model.clearRateFilter,
+            onClearFilters: model.resetFilters,
           ),
           Expanded(
             child: RefreshIndicator(
@@ -139,39 +135,49 @@ class _AvailableTaskersScreenState extends State<AvailableTaskersScreen>
                           ),
                         ),
                         const SizedBox(height: 14),
-                        for (final tasker in model.categoryTaskers)
-                          _TaskerResultCard(
-                            tasker: tasker,
-                            onFavorite: () => model.toggleFavorite(tasker),
-                            onViewProfile: () => _openProfile(tasker),
-                            onBookNow: () => _openBooking(tasker),
-                          ),
-                        if (!model.categoryLoading &&
-                            model.categoryTaskers.isEmpty) ...[
-                          EmptyStateBox(
-                            icon: Icons.person_search_outlined,
-                            // A budget can empty the list in combination with
-                            // a chip even though it matched on its own, so the
-                            // message names the likely cause.
-                            message: model.hasRateFilter
-                                ? 'No taskers under '
-                                      '${HomeViewModel.rateLabel(model.maxRate)}/hr '
-                                      'match this filter.'
-                                : 'No taskers match this filter yet.',
-                          ),
-                          if (model.hasRateFilter)
-                            Center(
-                              child: TextButton(
-                                onPressed: model.clearRateFilter,
-                                child: Text(
-                                  'Clear budget',
-                                  style: GoogleFonts.manrope(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w800,
-                                    color: AppColor.primary,
+                        // The search runs on the backend, so the wait is a real
+                        // round trip: the page holds the shape of the cards
+                        // that are coming rather than emptying out.
+                        if (model.categoryLoading)
+                          const TaskerResultSkeleton()
+                        else ...[
+                          for (final tasker in model.categoryTaskers)
+                            _TaskerResultCard(
+                              tasker: tasker,
+                              onFavorite: () => model.toggleFavorite(tasker),
+                              onViewProfile: () => _openProfile(tasker),
+                              onBookNow: () => _openBooking(tasker),
+                            ),
+                          if (model.categoryTaskers.isEmpty) ...[
+                            EmptyStateBox(
+                              icon: Icons.person_search_outlined,
+                              // Filters are the usual reason a nearby search
+                              // comes back empty, so the message names them
+                              // rather than leaving the user to guess.
+                              message: model.hasActiveFilters
+                                  ? 'No taskers match these filters. Try '
+                                        'widening the distance or the price.'
+                                  : 'No taskers are working in this area yet.',
+                            ),
+                            if (model.hasActiveFilters)
+                              Center(
+                                child: TextButton(
+                                  onPressed: model.resetFilters,
+                                  child: Text(
+                                    'Clear filters',
+                                    style: GoogleFonts.manrope(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w800,
+                                      color: AppColor.primary,
+                                    ),
                                   ),
                                 ),
                               ),
+                          ],
+                          if (model.hasMoreTaskers)
+                            _LoadMoreButton(
+                              loading: model.loadingMore,
+                              onTap: model.loadMoreTaskers,
                             ),
                         ],
                       ],
@@ -220,23 +226,24 @@ class _FilterBar extends StatelessWidget {
   const _FilterBar({
     required this.selected,
     required this.onSelect,
-    required this.rateLabel,
-    required this.rateActive,
+    required this.filterLabel,
+    required this.filtersActive,
     required this.onOpenFilters,
-    required this.onClearRate,
+    required this.onClearFilters,
   });
 
   final TaskerFilter selected;
   final ValueChanged<TaskerFilter> onSelect;
 
-  /// What the budget chip reads: "More Filters" until one is set, then the cap.
-  final String rateLabel;
-  final bool rateActive;
+  /// What the filter chip reads: "More Filters" until something is set, then
+  /// how many filters are in force.
+  final String filterLabel;
+  final bool filtersActive;
   final VoidCallback onOpenFilters;
 
-  /// Clears the budget straight from the chip, so undoing it does not mean
+  /// Clears every filter straight from the chip, so undoing them does not mean
   /// reopening the sheet and hunting for Reset.
-  final VoidCallback onClearRate;
+  final VoidCallback onClearFilters;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -257,11 +264,11 @@ class _FilterBar extends StatelessWidget {
             const SizedBox(width: 10),
           ],
           _FilterChip(
-            label: rateLabel,
+            label: filterLabel,
             icon: Icons.tune_rounded,
-            selected: rateActive,
+            selected: filtersActive,
             onTap: onOpenFilters,
-            onClear: rateActive ? onClearRate : null,
+            onClear: filtersActive ? onClearFilters : null,
           ),
         ],
       ),
@@ -426,7 +433,7 @@ class _Identity extends StatelessWidget {
               color: AppColor.textPrimary,
             ),
           ),
-          if (tasker.isElite) const EliteBadge(),
+          if (tasker.showsEliteBadge) EliteBadge.of(tasker),
         ],
       ),
       const SizedBox(height: 3),
@@ -493,47 +500,102 @@ class _Identity extends StatelessWidget {
   );
 }
 
-/// Next free slot on the left, rate on the right — the two facts that decide
-/// whether the user reads any further down the card.
+/// Where the tasker works on the left, rate on the right — the two facts that
+/// decide whether the user reads any further down the card.
+///
+/// `GET /api/taskers` does not carry a next-free-slot, so the card states the
+/// area it does know instead of inventing an availability; the real calendar
+/// is fetched per tasker on the booking step.
 class _AvailabilityRow extends StatelessWidget {
   const _AvailabilityRow({required this.tasker});
 
   final Tasker tasker;
 
   @override
-  Widget build(BuildContext context) => Row(
-    crossAxisAlignment: CrossAxisAlignment.end,
-    children: [
-      Expanded(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Available',
-              style: GoogleFonts.manrope(
-                fontSize: 11.5,
-                fontWeight: FontWeight.w600,
-                color: AppColor.textSecondary,
+  Widget build(BuildContext context) {
+    final bool hasSlot = tasker.availability.isNotEmpty;
+    final String place = tasker.location.displayName;
+    final String value = hasSlot
+        ? tasker.availability
+        : (place.isEmpty ? 'On request' : place);
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                hasSlot ? 'Available' : 'Works in',
+                style: GoogleFonts.manrope(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w600,
+                  color: AppColor.textSecondary,
+                ),
               ),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              tasker.availability.isEmpty ? 'On request' : tasker.availability,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: GoogleFonts.manrope(
-                fontSize: 15,
-                fontWeight: FontWeight.w800,
-                letterSpacing: -0.2,
-                color: AppColor.textPrimary,
+              const SizedBox(height: 2),
+              Text(
+                value,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: GoogleFonts.manrope(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.2,
+                  color: AppColor.textPrimary,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
+        ),
+        const SizedBox(width: 8),
+        HourlyRate(label: tasker.rateLabel, size: 26),
+      ],
+    );
+  }
+}
+
+/// Pulls the next page of results in under the ones already on screen.
+class _LoadMoreButton extends StatelessWidget {
+  const _LoadMoreButton({required this.loading, required this.onTap});
+
+  final bool loading;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 4, bottom: 8),
+    child: Center(
+      child: GestureDetector(
+        onTap: loading ? null : onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: AppColor.primary, width: 1.2),
+          ),
+          child: loading
+              ? const SizedBox(
+                  height: 18,
+                  width: 18,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: AppColor.primary,
+                  ),
+                )
+              : Text(
+                  'Show more taskers',
+                  style: GoogleFonts.manrope(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                    color: AppColor.primary,
+                  ),
+                ),
         ),
       ),
-      const SizedBox(width: 8),
-      HourlyRate(rate: tasker.hourlyRate, size: 26),
-    ],
+    ),
   );
 }
 

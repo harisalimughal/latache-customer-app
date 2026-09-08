@@ -7,6 +7,7 @@ import 'package:latache/Profile/view/personal_information_screen.dart';
 import 'package:latache/Profile/view/saved_addresses_screen.dart';
 import 'package:latache/Profile/view_model/profile_view_model.dart';
 import 'package:latache/Profile/widgets/profile_widgets.dart';
+import 'package:latache/Utils/app_dialog.dart';
 import 'package:latache/Utils/colors.dart';
 import 'package:latache/Utils/responsive.dart';
 import 'package:latache/Wallet/view/payment_methods_screen.dart';
@@ -65,56 +66,15 @@ class _ProfileScreenState extends State<ProfileScreen>
     navigator.pushNamedAndRemoveUntil(routes.Login, (route) => false);
   }
 
-  Future<bool> _askToLogOut() async {
-    final bool? answer = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-        ),
-        title: Text(
-          'Log out?',
-          style: GoogleFonts.manrope(
-            fontSize: 18,
-            fontWeight: FontWeight.w800,
-            color: AppColor.textPrimary,
-          ),
-        ),
-        content: Text(
-          'You will need to sign in again to book a tasker.',
-          style: GoogleFonts.manrope(
-            fontSize: 13.5,
-            height: 1.45,
-            color: AppColor.textSecondary,
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(
-              'Cancel',
-              style: GoogleFonts.manrope(
-                fontWeight: FontWeight.w700,
-                color: AppColor.textSecondary,
-              ),
-            ),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text(
-              'Log out',
-              style: GoogleFonts.manrope(
-                fontWeight: FontWeight.w800,
-                color: AppColor.danger,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-    return answer ?? false;
-  }
+  Future<bool> _askToLogOut() => showConfirmDialog(
+        context,
+        icon: Icons.logout_rounded,
+        title: 'Log out?',
+        message: 'You will need to sign in again to book a tasker.',
+        confirmLabel: 'Log Out',
+        cancelLabel: 'Stay Signed In',
+        destructive: true,
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -144,6 +104,8 @@ class _ProfileScreenState extends State<ProfileScreen>
                       tier: model.profile.tier,
                       since: model.profile.memberSinceLabel,
                     ),
+                    const SizedBox(height: 18),
+                    AccountDetailsCard(profile: model.profile),
                     const SizedBox(height: 24),
                     const GroupLabel('Account'),
                     SettingsRow(

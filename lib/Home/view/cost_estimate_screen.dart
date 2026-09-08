@@ -8,6 +8,7 @@ import 'package:latache/Home/model/payment_method.dart';
 import 'package:latache/Home/view/booking_confirmed_screen.dart';
 import 'package:latache/Home/view_model/booking_view_model.dart';
 import 'package:latache/Home/widgets/brand_top_bar.dart';
+import 'package:latache/Home/widgets/home_skeletons.dart';
 import 'package:latache/Utils/app_surfaces.dart';
 import 'package:latache/Utils/colors.dart';
 import 'package:latache/Utils/primary_button.dart';
@@ -57,21 +58,25 @@ class _CostEstimateViewState extends State<_CostEstimateView>
     super.dispose();
   }
 
-  Future<void> _confirmAndPay() async {
+  Future<void> _sendRequest() async {
     // The tab's own navigator, so the confirmation lands inside this tab and
     // the bottom bar stays on screen.
     final NavigatorState navigator = Navigator.of(context);
-    final BookingConfirmation? confirmation = await _provider.confirmAndPay();
+    final BookingConfirmation? confirmation = await _provider.sendRequest();
     if (confirmation == null || !mounted) return;
-    // Once the money is held there is nothing left to edit, so the whole
-    // booking stack is cleared: back from the confirmation returns to the tab
-    // root rather than into a paid-for payment form.
+    // The slot is reserved and the tasker has been asked, so there is nothing
+    // left to edit here: the whole booking stack is cleared, and back from the
+    // next screen returns to the tab root rather than into the form that sent
+    // the request.
     navigator.popUntil((route) => route.isFirst);
     navigator.push(
       PageTransition(
         duration: const Duration(milliseconds: 350),
         type: PageTransitionType.fade,
-        child: BookingConfirmedScreen(confirmation: confirmation),
+        child: BookingConfirmedScreen(
+          confirmation: confirmation,
+          bookingApi: _provider.bookingApi,
+        ),
       ),
     );
   }
@@ -97,7 +102,23 @@ class _CostEstimateViewState extends State<_CostEstimateView>
                     children: [
                       _SummaryCard(draft: draft),
                       const SizedBox(height: 16),
-                      _BreakdownCard(estimate: estimate, draft: draft),
+                      // Re-pricing (a retry, or a tip added) swaps the card for
+                      // its skeleton rather than leaving a stale total under a
+                      // spinner the user might read as current.
+                      if (model.quoting)
+                        const CostBreakdownSkeleton()
+                      else
+                        _BreakdownCard(estimate: estimate),
+                      if (!model.quoting && !estimate.fromQuote) ...[
+                        const SizedBox(height: 12),
+                        _NoticeBox(
+                          icon: Icons.info_outline_rounded,
+                          message:
+                              'This is an estimate — we could not reach our '
+                              'pricing service. Tap to try again.',
+                          onTap: model.refreshQuote,
+                        ),
+                      ],
                       const SizedBox(height: 22),
                       Text(
                         'Payment Method',
@@ -109,14 +130,19 @@ class _CostEstimateViewState extends State<_CostEstimateView>
                         ),
                       ),
                       const SizedBox(height: 12),
-                      for (final method in model.methods)
-                        _PaymentOption(
-                          method: method,
-                          selected: method.id == model.selectedMethodId,
-                          onTap: () => model.selectMethod(method),
-                        ),
+                      // The saved cards are a round trip, so the picker holds
+                      // its shape while they land.
+                      if (model.paymentLoading)
+                        const PaymentMethodSkeleton()
+                      else
+                        for (final method in model.methods)
+                          _PaymentOption(
+                            method: method,
+                            selected: method.id == model.selectedMethodId,
+                            onTap: () => model.selectMethod(method),
+                          ),
                       const SizedBox(height: 6),
-                      const _EscrowNote(),
+                      _EscrowNote(chargeTiming: model.quote?.chargeTiming ?? ''),
                     ],
                   ),
                 ),
@@ -124,9 +150,9 @@ class _CostEstimateViewState extends State<_CostEstimateView>
             ),
           ),
           _PayBar(
-            total: estimate.total,
-            loading: model.paying,
-            onPay: _confirmAndPay,
+            label: estimate.money(estimate.total),
+            loading: model.sending || model.quoting,
+            onPay: _sendRequest,
           ),
         ],
       ),
@@ -244,13 +270,17 @@ class _SummaryRow extends StatelessWidget {
   );
 }
 
+/// Every line of the bill, priced by `POST /api/bookings/quote`.
+///
+/// The optional rows — a surcharge, a tip, a donation — only appear when the
+/// quote actually carried one, so an ordinary booking reads exactly as the
+/// design does rather than as a column of zeroes.
 class _BreakdownCard extends StatelessWidget {
-  const _BreakdownCard({required this.estimate, required this.draft});
+  const _BreakdownCard({required this.estimate});
 
   final CostEstimate estimate;
-  final BookingDraft draft;
 
-  String _money(double value) => '\$${value.toStringAsFixed(2)}';
+  String _money(double value) => estimate.money(value);
 
   @override
   Widget build(BuildContext context) => SoftCard(
@@ -269,16 +299,25 @@ class _BreakdownCard extends StatelessWidget {
         ),
         const SizedBox(height: 14),
         _SummaryRow(label: 'Hourly Rate', value: _money(estimate.hourlyRate)),
-        _SummaryRow(
-          label: 'Estimated Time',
-          value: '${estimate.hours} hour${estimate.hours == 1 ? '' : 's'}',
-        ),
+        _SummaryRow(label: 'Estimated Time', value: estimate.timeLabel),
         _SummaryRow(label: 'Service Total', value: _money(estimate.serviceTotal)),
+        if (estimate.hasSurcharge)
+          _SummaryRow(
+            label: 'Service Surcharge',
+            value: _money(estimate.surcharge),
+          ),
         _SummaryRow(label: 'Platform Fee', value: _money(estimate.platformFee)),
-        _SummaryRow(
-          label: 'Tax (${estimate.taxPercent}%)',
-          value: _money(estimate.tax),
-        ),
+        if (estimate.hasTax)
+          _SummaryRow(
+            label: estimate.taxInclusive
+                ? 'Tax (${estimate.taxPercentLabel}%, included)'
+                : 'Tax (${estimate.taxPercentLabel}%)',
+            value: _money(estimate.tax),
+          ),
+        if (estimate.hasTip)
+          _SummaryRow(label: 'Tip', value: _money(estimate.tip)),
+        if (estimate.hasDonation)
+          _SummaryRow(label: 'Donation', value: _money(estimate.donation)),
         const Divider(height: 22, color: kCardBorder),
         Row(
           crossAxisAlignment: CrossAxisAlignment.center,
@@ -312,7 +351,67 @@ class _BreakdownCard extends StatelessWidget {
             ),
           ],
         ),
+        // The bill covers more time than the slot runs, because the tasker
+        // bills a minimum. Better said here than queried afterwards.
+        if (estimate.minimumBillingApplied) ...[
+          const SizedBox(height: 10),
+          Text(
+            'This tasker bills a minimum call-out, so the estimate covers '
+            '${estimate.timeLabel}.',
+            style: GoogleFonts.manrope(
+              fontSize: 11.5,
+              height: 1.4,
+              fontWeight: FontWeight.w600,
+              color: AppColor.textSecondary,
+            ),
+          ),
+        ],
       ],
+    ),
+  );
+}
+
+/// A tappable notice — used when the quote failed and the figures on screen
+/// are the client's own estimate rather than a price.
+class _NoticeBox extends StatelessWidget {
+  const _NoticeBox({
+    required this.icon,
+    required this.message,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String message;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+    onTap: onTap,
+    child: Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppColor.sand.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColor.sand.withValues(alpha: 0.45)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 17, color: AppColor.primary),
+          const SizedBox(width: 9),
+          Expanded(
+            child: Text(
+              message,
+              style: GoogleFonts.manrope(
+                fontSize: 12,
+                height: 1.45,
+                fontWeight: FontWeight.w600,
+                color: AppColor.textPrimary,
+              ),
+            ),
+          ),
+        ],
+      ),
     ),
   );
 }
@@ -413,7 +512,25 @@ class _PaymentOption extends StatelessWidget {
 /// The escrow promise. Amber rather than terracotta so it reads as a notice
 /// and not as another card in the flow.
 class _EscrowNote extends StatelessWidget {
-  const _EscrowNote();
+  const _EscrowNote({this.chargeTiming = ''});
+
+  /// The backend's `chargeTiming`, e.g.
+  /// `after_customer_approval_or_undisputed_auto_completion`. The promise on
+  /// screen is the backend's, so it cannot drift from what actually happens.
+  final String chargeTiming;
+
+  /// Reads the machine value back as a sentence. An unrecognised value falls
+  /// back to the general escrow wording rather than being printed raw.
+  String get _promise => switch (chargeTiming) {
+    'after_customer_approval_or_undisputed_auto_completion' =>
+      'The amount will be held in escrow and released to the tasker only '
+          'after you confirm job completion.',
+    'immediately' || 'on_booking' =>
+      'The amount will be charged now to confirm your booking.',
+    _ =>
+      'The amount will be held in escrow and released to the tasker only '
+          'after you confirm job completion.',
+  };
 
   @override
   Widget build(BuildContext context) => Container(
@@ -431,16 +548,12 @@ class _EscrowNote extends StatelessWidget {
           fontWeight: FontWeight.w600,
           color: AppColor.textPrimary,
         ),
-        children: const [
-          TextSpan(
+        children: [
+          const TextSpan(
             text: 'Note: ',
             style: TextStyle(fontWeight: FontWeight.w800),
           ),
-          TextSpan(
-            text:
-                'The amount will be held in escrow and released to the tasker '
-                'only after you confirm job completion.',
-          ),
+          TextSpan(text: _promise),
         ],
       ),
     ),
@@ -449,12 +562,13 @@ class _EscrowNote extends StatelessWidget {
 
 class _PayBar extends StatelessWidget {
   const _PayBar({
-    required this.total,
+    required this.label,
     required this.loading,
     required this.onPay,
   });
 
-  final double total;
+  /// The total, already formatted in the booking's own currency.
+  final String label;
   final bool loading;
   final VoidCallback onPay;
 
@@ -477,7 +591,10 @@ class _PayBar extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
         child: MaxWidthBox(
           child: PrimaryButton(
-            label: 'Confirm & Pay \$${total.toStringAsFixed(2)}',
+            // Not "Confirm & Pay": this sends a request the tasker has yet
+            // to accept, and takes no money. The total is still on the button
+            // because it is what the customer is agreeing to.
+            label: 'Send Request · $label',
             height: 52,
             color: AppColor.primary,
             loading: loading,

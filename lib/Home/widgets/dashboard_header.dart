@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:latache/Home/widgets/brand_top_bar.dart';
+import 'package:latache/Home/widgets/home_skeletons.dart';
 import 'package:latache/Utils/app_surfaces.dart';
 import 'package:latache/Utils/colors.dart';
 import 'package:latache/Utils/responsive.dart';
@@ -17,13 +18,23 @@ class DashboardHeader extends StatelessWidget {
     super.key,
     required this.userName,
     required this.subtitle,
-    this.notificationCount = 0,
+    this.loading = false,
+    this.notificationCount,
     this.children = const <Widget>[],
   });
 
   final String userName;
   final String subtitle;
-  final int notificationCount;
+
+  /// True while `GET /api/dashboard/overview` is still in flight. The greeting
+  /// shimmers rather than printing the name cached at sign-in, which would
+  /// read as a finished greeting for an account we have not confirmed yet.
+  final bool loading;
+
+  /// Overrides the live unread count. Left null on real screens — the bell
+  /// reads the notification feed itself.
+  final int? notificationCount;
+
   final List<Widget> children;
 
   @override
@@ -72,42 +83,46 @@ class DashboardHeader extends StatelessWidget {
                   children: [
                     BrandBarRow(notificationCount: notificationCount),
                     const SizedBox(height: 24),
-                    Text(
-                      'Welcome back, $userName',
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.manrope(
-                        fontSize: 25,
-                        fontWeight: FontWeight.w800,
-                        height: 1.15,
-                        letterSpacing: -0.4,
-                        color: Colors.white,
-                      ),
-                    ),
-                    const SizedBox(height: 7),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Padding(
-                          padding: const EdgeInsets.only(top: 2, right: 6),
-                          child: Icon(
-                            Icons.auto_awesome_rounded,
-                            size: 14,
-                            color: AppColor.sandLight.withValues(alpha: 0.9),
-                          ),
+                    if (loading)
+                      const GreetingSkeleton()
+                    else ...[
+                      Text(
+                        'Welcome back, $userName',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.manrope(
+                          fontSize: 25,
+                          fontWeight: FontWeight.w800,
+                          height: 1.15,
+                          letterSpacing: -0.4,
+                          color: Colors.white,
                         ),
-                        Expanded(
-                          child: Text(
-                            subtitle,
-                            style: GoogleFonts.manrope(
-                              fontSize: 13,
-                              height: 1.35,
-                              color: Colors.white.withValues(alpha: 0.85),
+                      ),
+                      const SizedBox(height: 7),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.only(top: 2, right: 6),
+                            child: Icon(
+                              Icons.auto_awesome_rounded,
+                              size: 14,
+                              color: AppColor.sandLight.withValues(alpha: 0.9),
                             ),
                           ),
-                        ),
-                      ],
-                    ),
+                          Expanded(
+                            child: Text(
+                              subtitle,
+                              style: GoogleFonts.manrope(
+                                fontSize: 13,
+                                height: 1.35,
+                                color: Colors.white.withValues(alpha: 0.85),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
                     const SizedBox(height: 20),
                     ...children,
                   ],
@@ -125,9 +140,21 @@ class DashboardHeader extends StatelessWidget {
 /// [trailing] is where Tasks hangs its hand-off into the Wallet tab; Home
 /// leaves it off.
 class BalanceCard extends StatelessWidget {
-  const BalanceCard({super.key, required this.balance, this.trailing});
+  const BalanceCard({
+    super.key,
+    required this.balance,
+    this.label,
+    this.trailing,
+  });
 
   final double balance;
+
+  /// The balance already formatted in the currency the backend reported.
+  /// Passed once `GET /api/dashboard/overview` has landed; until then the card
+  /// formats [balance] itself in dollars, which is what the Wallet tab's own
+  /// figure is quoted in.
+  final String? label;
+
   final Widget? trailing;
 
   @override
@@ -171,10 +198,11 @@ class BalanceCard extends StatelessWidget {
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerLeft,
                 child: Text(
-                  NumberFormat.currency(
-                    symbol: '\$',
-                    decimalDigits: 2,
-                  ).format(balance),
+                  label ??
+                      NumberFormat.currency(
+                        symbol: '\$',
+                        decimalDigits: 2,
+                      ).format(balance),
                   maxLines: 1,
                   style: GoogleFonts.manrope(
                     fontSize: 23,

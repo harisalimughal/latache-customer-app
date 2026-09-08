@@ -1,18 +1,18 @@
 import 'dart:async';
 import 'dart:developer';
 
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:latache/Authentications/SignIn/Model/LoginResponse.dart';
+import 'package:latache/Authentications/SignIn/Model/login_request.dart';
 import 'package:latache/Authentications/base/contract.dart';
+import 'package:latache/core/device_label.dart';
 import 'package:latache/core/shared_prefs.dart';
+import 'package:latache/navigation/router_path.dart' as router;
 import 'package:latache/sdk/network/flutter_dio.dart';
+import 'package:latache/sdk/network/utils/api_error.dart';
 import 'package:latache/services/sign_in_service.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
-
-
-
 
 class SignInViewModel extends ChangeNotifier implements BaseLoginViewModel {
   late LoginView _loginView;
@@ -21,22 +21,27 @@ class SignInViewModel extends ChangeNotifier implements BaseLoginViewModel {
   final GoogleSignIn _googlesignin = GoogleSignIn.instance;
   late BaseLoginViewModel baseLoginViewModel;
   late final SharedPrefs _sharedPrefs = SharedPrefs();
-  init({required LoginView loginView}){
+
+  init({required LoginView loginView}) {
     loginView.setViewModel(this);
     _loginView = loginView;
     _signInApiService = SignInApiService(FlutterDio());
   }
 
+  bool _loadingLogin = false;
 
+  bool get getLoadingLogin => _loadingLogin;
 
-bool _loadingLogin = false;
+  setSignupLoading(bool loading) {
+    _loadingLogin = loading;
+    notifyListeners();
+  }
 
-bool get getLoadingLogin => _loadingLogin;
+  /// The session from the last successful login, kept so the view can read the
+  /// account back — the OTP screen needs the email it is verifying.
+  LoginResponse? _loginResponse;
 
-setSignupLoading(bool loading) {
-  _loadingLogin = loading;
-  notifyListeners();
-}
+  LoginResponse? get loginResponse => _loginResponse;
 
   @override
   appleSignIn() async {
@@ -85,79 +90,86 @@ setSignupLoading(bool loading) {
     }
   }
 
+  /// Signs the user in and hands the view on to the dashboard.
+  ///
+  /// [type] is `m` when the user typed the credentials and `s` when the splash
+  /// screen is replaying a stored session; both take the same route, but only
+  /// a failed manual attempt should clear the stored password.
   @override
-  Future doLogin({required String userEmail, required String userPass, required String type}) async {
+  Future doLogin({
+    required String userEmail,
+    required String userPass,
+    required String type,
+  }) async {
+    if (_loadingLogin) return;
+
+    setSignupLoading(true);
+
+    final request = LoginRequest(
+      email: userEmail.trim(),
+      password: userPass,
+      expectedRole: 'customer',
+      device: deviceLabel(),
+    );
+
     try {
-      setSignupLoading( true);
-      log('heeeelo');
-      var result = await _signInApiService.login(email: userEmail, password: userPass);
+      final response = await _signInApiService.login(request: request);
+      _loginResponse = response;
 
-      log("....data..=$result", name: "login | doLogin");
-      LoginResponse _signInResponseModel =  LoginResponse.fromJson(result);
-      log("result..=$result....", name: "doLogin | ViewModel");
-
-      if (_signInResponseModel.status != null) {
-        if (_signInResponseModel.message != null) {
-          if (_signInResponseModel.status == true) {
-            setSignupLoading( false);
-            _loginView. showSuccess('login successfull');
-            _sharedPrefs.saveEmail(userEmail);
-
-            _sharedPrefs.saveRoleID(_signInResponseModel.message!.role.toString());
-            _sharedPrefs. saveUserSignInName( signInUser: '${_signInResponseModel.message!.role??""}');
-            _sharedPrefs.isLogoutOk(isOK: false);
-
-            _sharedPrefs.savePassword( password:userPass);
-
-            _sharedPrefs.saveUserID(_signInResponseModel.message!.id.toString());
-            _sharedPrefs.saveAccessCode(_signInResponseModel.message!.apiToken.toString());
-            _sharedPrefs.saveUser(_signInResponseModel.message).then((value) {
-              _loginView. gotoScreen('languagescreen', '' );
-
-            });
-          }
-          else  if (_signInResponseModel.status == false){
-            log('loginfailed');
-
-
-            _loginView.showError( '${_signInResponseModel.message}');
-            setSignupLoading( false);
-          }
-        } else {
-          log('loginfailed');
-          _loginView.showError( '${_signInResponseModel.message}');
-
-          setSignupLoading( false);
-        }
-      } else {
-        log('loginfailed');
-        _loginView.showError( '${_signInResponseModel.message}');
-        setSignupLoading( false);
+      if (!response.hasSession) {
+        throw ApiError(message: 'The server did not return a session. Please try again.');
       }
-    } on TimeoutException {
 
+      await _cacheSession(response, password: userPass);
 
-      _sharedPrefs.isLogoutOk(isOK: true);
-      _sharedPrefs.isLogoutOk(isOK: true);
-      setSignupLoading( false);
-      //_loginView.showError(TIMEOUT_ERROR);
+      setSignupLoading(false);
+
+      _loginView.showSuccess(
+        response.message.isEmpty ? 'Login successful' : response.message,
+      );
+
+      /// An account that has not cleared its emailed OTP finishes verifying
+      /// first; everyone else lands on the dashboard.
+      _loginView.gotoScreen(
+        response.verificationRequired ? router.VerifyAccount : router.Homescreen,
+        type,
+      );
     } catch (e) {
+      setSignupLoading(false);
 
-      _sharedPrefs.isLogoutOk(isOK: true);
-      setSignupLoading( false);
-      if (e.toString().contains('SocketException')) {
-        // _loginView.showError(SOCKET_ERROR);
-      } else {
+      final error = ApiError.from(e);
+      log("login failed....${error.statusCode} ${error.code}",
+          name: "doLogin | SignInViewModel");
 
+      /// The stored session is what the splash screen replays on next launch.
+      /// Rejected credentials mean there is nothing worth replaying.
+      await _sharedPrefs.isLogoutOk(isOK: true);
 
-        _loginView.showError( 'Invalid Email Or Password');
-
-        _sharedPrefs.isLogoutOk(isOK: true);
-        setSignupLoading( false);
-        log("e....${e.toString()}", name: "catch | doLogin");
-        //  _loginView.showError('Exception occurred ${e.toString()}');
-      }
+      _loginView.showError(error.displayMessage);
     }
+  }
+
+  /// Caches the session so the app starts signed in: the tokens authenticate
+  /// every later call, and the email/password pair is what the splash screen
+  /// replays to refresh them.
+  Future<void> _cacheSession(LoginResponse response, {required String password}) async {
+    final tokens = response.tokens;
+    if (tokens != null) {
+      await _sharedPrefs.saveAccessCode(tokens.accessToken);
+      await _sharedPrefs.saveJWTToken(jwtToken: tokens.refreshToken);
+    }
+
+    final user = response.user;
+    if (user != null) {
+      await _sharedPrefs.saveEmail(user.email);
+      await _sharedPrefs.saveUserID('${user.id ?? ''}');
+      await _sharedPrefs.saveUserSignInName(signInUser: user.fullName);
+      await _sharedPrefs.saveRoleID(user.role);
+      await _sharedPrefs.saveUser(user.toJson());
+    }
+
+    await _sharedPrefs.savePassword(password: password);
+    await _sharedPrefs.isLogoutOk(isOK: false);
   }
 
   @override
@@ -239,6 +251,3 @@ setSignupLoading(bool loading) {
     throw UnimplementedError();
   }
 }
-
-
-

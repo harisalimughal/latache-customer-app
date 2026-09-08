@@ -1,5 +1,7 @@
 package com.example.latache
 
-import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.android.FlutterFragmentActivity
 
-class MainActivity : FlutterActivity()
+// FlutterFragmentActivity, not FlutterActivity: the Stripe SDK presents its
+// payment sheet through the support fragment manager.
+class MainActivity : FlutterFragmentActivity()

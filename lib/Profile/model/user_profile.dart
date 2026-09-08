@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:intl/intl.dart';
+import 'package:latache/Authentications/signup/model/Signup_model.dart';
 
 /// The signed-in user, as the Profile tab and the Personal Information form
 /// describe them.
@@ -19,6 +20,9 @@ class UserProfile {
     this.averageRating = 0,
     this.memberSince,
     this.tier = 'Standard',
+    this.zipCode = '',
+    this.role = '',
+    this.isVerified = false,
   });
 
   final String name;
@@ -34,8 +38,17 @@ class UserProfile {
 
   final DateTime? memberSince;
 
-  /// Membership level, printed on the member card ("Standard", "Gold").
+  /// Membership level, printed on the member card ("Standard", "Elite").
   final String tier;
+
+  /// Account details the login response carries, shown on the Account card.
+  final String zipCode;
+  final String role;
+  final bool isVerified;
+
+  /// "Customer" rather than the API's "customer".
+  String get roleLabel =>
+      role.isEmpty ? '' : role[0].toUpperCase() + role.substring(1);
 
   static const UserProfile empty = UserProfile(name: '', email: '', phone: '');
 
@@ -71,6 +84,28 @@ class UserProfile {
     averageRating: averageRating,
     memberSince: memberSince,
     tier: tier,
+    zipCode: zipCode,
+    role: role,
+    isVerified: isVerified,
+  );
+
+  /// Builds the profile from the account the login endpoint returned, which
+  /// the app caches at sign-in. This is where the Profile tab's name, email,
+  /// phone, photo, counts and join date all come from.
+  factory UserProfile.fromAuthUser(AuthUser user) => UserProfile(
+    name: user.fullName,
+    email: user.email,
+    phone: user.fullPhoneNumber,
+    photoUrl: user.profilePicture,
+    dateOfBirth: DateTime.tryParse(user.dateOfBirth),
+    tasksDone: user.completedTasks,
+    reviewCount: user.reviewsCount,
+    averageRating: user.rating,
+    memberSince: user.createdAt,
+    tier: user.isElite ? 'Elite' : 'Standard',
+    zipCode: user.zipCode,
+    role: user.role,
+    isVerified: user.isVerified,
   );
 
   factory UserProfile.fromJson(Map<String, dynamic> json) => UserProfile(

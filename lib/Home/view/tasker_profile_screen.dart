@@ -7,6 +7,7 @@ import 'package:latache/Home/model/tasker_review.dart';
 import 'package:latache/Home/view/booking_schedule_screen.dart';
 import 'package:latache/Home/view_model/home_view_model.dart';
 import 'package:latache/Home/widgets/brand_top_bar.dart';
+import 'package:latache/Home/widgets/home_skeletons.dart';
 import 'package:latache/Home/widgets/tasker_widgets.dart';
 import 'package:latache/Utils/app_surfaces.dart';
 import 'package:latache/Utils/colors.dart';
@@ -19,8 +20,9 @@ import 'package:provider/provider.dart';
 /// the rate and the booking CTA pinned to the bottom.
 ///
 /// Backed by the shared [HomeViewModel]: the tasker arrives from the previous
-/// screen and `openProfile` fetches the reviews, so this screen needs no view
-/// model of its own.
+/// screen so the header can paint at once, and `openProfile` fills the rest in
+/// from `GET /api/taskers/:id` and `GET /api/taskers/:id/reviews`. This screen
+/// needs no view model of its own.
 class TaskerProfileScreen extends StatefulWidget {
   const TaskerProfileScreen({
     super.key,
@@ -86,28 +88,44 @@ class _TaskerProfileScreenState extends State<TaskerProfileScreen>
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        _ProfileCard(
-                          tasker: tasker,
-                          onFavorite: () => model.toggleFavorite(tasker),
-                        ),
-                        const SizedBox(height: 24),
-                        Text(
-                          'Reviews (${model.reviews.length})',
-                          style: GoogleFonts.manrope(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: -0.3,
-                            color: AppColor.textPrimary,
+                        // The card the user tapped already knows the name, the
+                        // photo and the rate, so the profile is only skeletoned
+                        // on a cold open — arriving without one, from a deep
+                        // link or a favourite.
+                        if (model.profileLoading && tasker.about.isEmpty)
+                          const TaskerProfileSkeleton()
+                        else
+                          _ProfileCard(
+                            tasker: tasker,
+                            onFavorite: () => model.toggleFavorite(tasker),
                           ),
+                        if (tasker.workImages.isNotEmpty) ...[
+                          const SizedBox(height: 24),
+                          const _SectionTitle('Recent Work'),
+                          const SizedBox(height: 14),
+                          _WorkGallery(images: tasker.workImages),
+                        ],
+                        const SizedBox(height: 24),
+                        // The count is the backend's total, not how many rows
+                        // were fetched — a first page of twenty out of thirty
+                        // should not read as "Reviews (20)".
+                        _SectionTitle(
+                          model.reviewsLoading
+                              ? 'Reviews'
+                              : 'Reviews (${model.reviewCount})',
                         ),
                         const SizedBox(height: 14),
-                        for (final review in model.reviews)
-                          _ReviewCard(review: review),
-                        if (!model.profileLoading && model.reviews.isEmpty)
-                          const EmptyStateBox(
-                            icon: Icons.rate_review_outlined,
-                            message: 'No reviews yet — be the first to hire.',
-                          ),
+                        if (model.reviewsLoading)
+                          const ReviewSkeleton()
+                        else ...[
+                          for (final review in model.reviews)
+                            _ReviewCard(review: review),
+                          if (model.reviews.isEmpty)
+                            const EmptyStateBox(
+                              icon: Icons.rate_review_outlined,
+                              message: 'No reviews yet — be the first to hire.',
+                            ),
+                        ],
                       ],
                     ),
                   ),
@@ -116,7 +134,7 @@ class _TaskerProfileScreenState extends State<TaskerProfileScreen>
             ),
           ),
           _BookingBar(
-            hourlyRate: tasker.hourlyRate,
+            rateLabel: tasker.rateLabel,
             onBookNow: () => _openBooking(tasker),
           ),
         ],
@@ -304,7 +322,7 @@ class _ProfileIdentity extends StatelessWidget {
               color: AppColor.textPrimary,
             ),
           ),
-          if (tasker.isElite) const EliteBadge(),
+          if (tasker.showsEliteBadge) EliteBadge.of(tasker),
         ],
       ),
       const SizedBox(height: 4),
@@ -423,6 +441,25 @@ class _Stat extends StatelessWidget {
   );
 }
 
+/// A heading for a block of the page, outside the profile card.
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle(this.title);
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) => Text(
+    title,
+    style: GoogleFonts.manrope(
+      fontSize: 18,
+      fontWeight: FontWeight.w800,
+      letterSpacing: -0.3,
+      color: AppColor.textPrimary,
+    ),
+  );
+}
+
+/// A heading inside the profile card.
 class _BlockTitle extends StatelessWidget {
   const _BlockTitle(this.title);
 
@@ -532,9 +569,10 @@ class _ReviewCard extends StatelessWidget {
 /// Rate on the left, CTA on the right, pinned above the nav bar so the price
 /// is never scrolled away from the button that commits to it.
 class _BookingBar extends StatelessWidget {
-  const _BookingBar({required this.hourlyRate, required this.onBookNow});
+  const _BookingBar({required this.rateLabel, required this.onBookNow});
 
-  final double hourlyRate;
+  /// Already formatted in the tasker's own currency.
+  final String rateLabel;
   final VoidCallback onBookNow;
 
   @override
@@ -566,7 +604,7 @@ class _BookingBar extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    '\$${hourlyRate.toStringAsFixed(0)}',
+                    rateLabel,
                     style: GoogleFonts.manrope(
                       fontSize: 24,
                       fontWeight: FontWeight.w800,
@@ -604,6 +642,49 @@ class _BookingBar extends StatelessWidget {
           ),
         ),
       ),
+    ),
+  );
+}
+
+
+/// The tasker's `workImages`, in a strip that scrolls sideways so a long
+/// portfolio does not push the reviews off the bottom of the page.
+class _WorkGallery extends StatelessWidget {
+  const _WorkGallery({required this.images});
+
+  final List<String> images;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    height: 108,
+    child: ListView.separated(
+      scrollDirection: Axis.horizontal,
+      itemCount: images.length,
+      separatorBuilder: (context, index) => const SizedBox(width: 10),
+      itemBuilder: (context, index) {
+        final Widget fallback = Container(
+          color: AppColor.fieldFill,
+          alignment: Alignment.center,
+          child: const Icon(
+            Icons.image_outlined,
+            size: 22,
+            color: AppColor.textSecondary,
+          ),
+        );
+        return ClipRRect(
+          borderRadius: BorderRadius.circular(14),
+          child: SizedBox(
+            height: 108,
+            width: 140,
+            child: CachedNetworkImage(
+              imageUrl: images[index],
+              fit: BoxFit.cover,
+              placeholder: (context, url) => fallback,
+              errorWidget: (context, url, error) => fallback,
+            ),
+          ),
+        );
+      },
     ),
   );
 }

@@ -3,12 +3,14 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:latache/Authentications/base/contract.dart';
 import 'package:latache/Home/model/booking_draft.dart';
 import 'package:latache/Home/model/tasker.dart';
+import 'package:latache/Home/model/tasker_availability.dart';
 import 'package:latache/Home/model/user_location.dart';
 import 'package:latache/Home/view/cost_estimate_screen.dart';
 import 'package:latache/Home/view/location_picker_sheet.dart';
 import 'package:latache/Home/view_model/booking_view_model.dart';
 import 'package:latache/Home/view_model/home_view_model.dart';
 import 'package:latache/Home/widgets/brand_top_bar.dart';
+import 'package:latache/Home/widgets/home_skeletons.dart';
 import 'package:latache/Home/widgets/tasker_widgets.dart';
 import 'package:latache/Messages/widgets/tasker_chat_sheet.dart';
 import 'package:latache/Utils/app_surfaces.dart';
@@ -17,6 +19,9 @@ import 'package:latache/Utils/primary_button.dart';
 import 'package:latache/Utils/responsive.dart';
 import 'package:latache/Wallet/view_model/wallet_view_model.dart';
 import 'package:latache/core/toast_message.dart';
+import 'package:latache/services/booking_api_service.dart';
+import 'package:latache/services/payments_service.dart';
+import 'package:latache/services/tasker_api_service.dart';
 import 'package:persistent_bottom_nav_bar_v2/persistent_bottom_nav_bar_v2.dart';
 import 'package:provider/provider.dart';
 
@@ -27,10 +32,20 @@ class BookingScheduleScreen extends StatelessWidget {
     super.key,
     required this.tasker,
     required this.serviceName,
+    this.taskerApi,
+    this.bookingApi,
+    this.paymentsApi,
   });
 
   final Tasker tasker;
   final String serviceName;
+
+  /// Injected by tests so the slot, quote and payment-method calls can be
+  /// answered without a network. All null in the app, where the view model
+  /// builds its own on `FlutterDio`.
+  final TaskerApiService? taskerApi;
+  final BookingApiService? bookingApi;
+  final PaymentsService? paymentsApi;
 
   @override
   Widget build(BuildContext context) => ChangeNotifierProvider(
@@ -43,6 +58,9 @@ class BookingScheduleScreen extends StatelessWidget {
       // Handed the app's wallet so the payment step offers the user's real
       // cards and charges the balance they can see on the Wallet tab.
       wallet: context.read<WalletViewModel>(),
+      taskerApi: taskerApi,
+      bookingApi: bookingApi,
+      paymentsApi: paymentsApi,
     ),
     child: const _BookingScheduleView(),
   );
@@ -94,11 +112,27 @@ class _BookingScheduleViewState extends State<_BookingScheduleView>
     if (initial.isBefore(first)) initial = first;
     if (initial.isAfter(last)) initial = last;
 
+    // A day the tasker has published nothing on cannot be booked, so it is
+    // greyed out rather than accepted and answered with an empty time strip.
+    // Guarded on the calendar having loaded at all: while it is empty every
+    // day would be disabled, and `showDatePicker` asserts on an initial date
+    // its own predicate rejects.
+    final bool restrictToPublished = _provider.availability.bookableDays.isNotEmpty;
+    if (restrictToPublished && !_provider.isBookableDay(initial)) {
+      final DateTime? firstFree = _provider.availability.firstBookableDate;
+      if (firstFree != null && !firstFree.isBefore(first) && !firstFree.isAfter(last)) {
+        initial = firstFree;
+      }
+    }
+
     final DateTime? picked = await showDatePicker(
       context: context,
       initialDate: initial,
       firstDate: first,
       lastDate: last,
+      selectableDayPredicate: restrictToPublished
+          ? _provider.isBookableDay
+          : null,
       builder: (context, child) => Theme(
         data: Theme.of(context).copyWith(
           colorScheme: const ColorScheme.light(
@@ -113,8 +147,7 @@ class _BookingScheduleViewState extends State<_BookingScheduleView>
     if (picked != null) _provider.setDate(picked);
   }
 
-  void _openChat() =>
-      TaskerChatSheet.show(context, tasker: _provider.tasker);
+  void _openChat() => TaskerChatSheet.show(context, tasker: _provider.tasker);
 
   /// Changes the address for this booking only — the saved default is left
   /// alone, since needing a tasker somewhere else once is the normal case.
@@ -124,9 +157,12 @@ class _BookingScheduleViewState extends State<_BookingScheduleView>
     _provider.setLocation(picked);
   }
 
-  void _continueToPayment() {
-    final BookingDraft? draft = _provider.continueToPayment();
-    if (draft == null) return;
+  /// Prices the booking before moving on: "Continue to Payment" calls
+  /// `POST /api/bookings/quote`, and only a priced booking navigates. A user
+  /// should never land on a Cost Estimate screen that cannot state a cost.
+  Future<void> _continueToPayment() async {
+    final BookingDraft? draft = await _provider.continueToPayment();
+    if (draft == null || !mounted) return;
     // The estimate screen runs over this same view model, handed along rather
     // than rebuilt, so the two steps can never disagree about the booking.
     pushScreen(
@@ -196,11 +232,35 @@ class _BookingScheduleViewState extends State<_BookingScheduleView>
                             icon: Icons.schedule_rounded,
                           ),
                           const SizedBox(height: 12),
-                          _TimeStrip(
-                            slots: model.slots,
-                            selected: model.timeSlot,
-                            onSelect: model.setTimeSlot,
-                          ),
+                          // The calendar is a real round trip per tasker, so
+                          // the strip holds its shape while it lands.
+                          if (model.loading)
+                            const TimeSlotSkeleton()
+                          else
+                            _TimeStrip(
+                              slots: model.slots,
+                              selected: model.timeSlot,
+                              onSelect: model.setTimeSlot,
+                              emptyMessage: model.hasNoPublishedSlots
+                                  ? '${model.tasker.name.split(' ').first} has '
+                                        'not published any times yet. Send a '
+                                        'message to arrange one.'
+                                  : model.date == null
+                                  ? 'Pick a date to see the times that are free.'
+                                  : 'Nothing free on this day — try another '
+                                        'date.',
+                            ),
+                          if (model.timezone.isNotEmpty && !model.loading) ...[
+                            const SizedBox(height: 8),
+                            Text(
+                              'Times shown in ${model.timezone}',
+                              style: GoogleFonts.manrope(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w600,
+                                color: AppColor.textSecondary,
+                              ),
+                            ),
+                          ],
                           const SizedBox(height: 22),
                           const _FieldLabel('Additional Notes (Optional)'),
                           const SizedBox(height: 12),
@@ -226,6 +286,7 @@ class _BookingScheduleViewState extends State<_BookingScheduleView>
           ),
           _ContinueBar(
             enabled: model.canContinue,
+            loading: model.quoting,
             onContinue: _continueToPayment,
           ),
         ],
@@ -531,50 +592,81 @@ class _TimeStrip extends StatelessWidget {
     required this.slots,
     required this.selected,
     required this.onSelect,
+    required this.emptyMessage,
   });
 
-  final List<String> slots;
+  final List<AvailabilitySlot> slots;
+
+  /// The chosen slot's label — what the model stores, so the strip does not
+  /// need the whole slot back to know which chip is lit.
   final String? selected;
-  final ValueChanged<String> onSelect;
+  final ValueChanged<AvailabilitySlot> onSelect;
+
+  /// Why the strip is empty. An empty strip with no explanation reads as a
+  /// broken screen; there are three quite different reasons for one.
+  final String emptyMessage;
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-    height: 50 * clampedTextScale(context),
-    child: ListView.separated(
-      scrollDirection: Axis.horizontal,
-      padding: EdgeInsets.zero,
-      itemCount: slots.length,
-      separatorBuilder: (context, index) => const SizedBox(width: 10),
-      itemBuilder: (context, index) {
-        final String slot = slots[index];
-        final bool isSelected = slot == selected;
-        return GestureDetector(
-          onTap: () => onSelect(slot),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 180),
-            alignment: Alignment.center,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            decoration: BoxDecoration(
-              color: isSelected ? AppColor.primary : Colors.white,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: isSelected ? AppColor.primary : AppColor.fieldBorder,
-              ),
-              boxShadow: isSelected ? AppShadows.primary : AppShadows.card,
-            ),
-            child: Text(
-              slot,
-              style: GoogleFonts.manrope(
-                fontSize: 13.5,
-                fontWeight: FontWeight.w700,
-                color: isSelected ? Colors.white : AppColor.textPrimary,
-              ),
-            ),
+  Widget build(BuildContext context) {
+    if (slots.isEmpty) {
+      return Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+        decoration: BoxDecoration(
+          color: AppColor.fieldFill,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: AppColor.fieldBorder),
+        ),
+        child: Text(
+          emptyMessage,
+          style: GoogleFonts.manrope(
+            fontSize: 12.5,
+            height: 1.4,
+            fontWeight: FontWeight.w600,
+            color: AppColor.textSecondary,
           ),
-        );
-      },
-    ),
-  );
+        ),
+      );
+    }
+
+    return SizedBox(
+      height: 50 * clampedTextScale(context),
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        padding: EdgeInsets.zero,
+        itemCount: slots.length,
+        separatorBuilder: (context, index) => const SizedBox(width: 10),
+        itemBuilder: (context, index) {
+          final AvailabilitySlot slot = slots[index];
+          final bool isSelected = slot.label == selected;
+          return GestureDetector(
+            onTap: () => onSelect(slot),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              alignment: Alignment.center,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              decoration: BoxDecoration(
+                color: isSelected ? AppColor.primary : Colors.white,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: isSelected ? AppColor.primary : AppColor.fieldBorder,
+                ),
+                boxShadow: isSelected ? AppShadows.primary : AppShadows.card,
+              ),
+              child: Text(
+                slot.label,
+                style: GoogleFonts.manrope(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w700,
+                  color: isSelected ? Colors.white : AppColor.textPrimary,
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
 }
 
 class _NotesField extends StatelessWidget {
@@ -612,42 +704,32 @@ class _NotesField extends StatelessWidget {
 }
 
 class _ContinueBar extends StatelessWidget {
-  const _ContinueBar({required this.enabled, required this.onContinue});
+  const _ContinueBar({
+    required this.enabled,
+    required this.loading,
+    required this.onContinue,
+  });
 
   final bool enabled;
+
+  /// True while the quote is being fetched. The button spins in place rather
+  /// than the screen going blank, and taps are ignored until it answers.
+  final bool loading;
   final VoidCallback onContinue;
 
   @override
-  Widget build(BuildContext context) => Container(
-    decoration: const BoxDecoration(
-      color: Colors.white,
-      border: Border(top: BorderSide(color: kCardBorder)),
-      boxShadow: [
-        BoxShadow(
-          color: Color(0x0F7A331F),
-          blurRadius: 18,
-          offset: Offset(0, -6),
-        ),
-      ],
-    ),
-    child: SafeArea(
-      top: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
-        child: MaxWidthBox(
-          // Dimmed while the form is incomplete, but still tappable: tapping
-          // it is how the user finds out *which* field is missing.
-          child: AnimatedOpacity(
-            duration: const Duration(milliseconds: 180),
-            opacity: enabled ? 1 : 0.65,
-            child: PrimaryButton(
-              label: 'Continue to Payment',
-              height: 52,
-              color: AppColor.primary,
-              onPressed: onContinue,
-            ),
-          ),
-        ),
+  Widget build(BuildContext context) => StickyActionBar(
+    // Dimmed while the form is incomplete, but still tappable: tapping it is
+    // how the user finds out *which* field is missing.
+    child: AnimatedOpacity(
+      duration: const Duration(milliseconds: 180),
+      opacity: enabled ? 1 : 0.65,
+      child: PrimaryButton(
+        label: 'Continue to Payment',
+        height: 52,
+        color: AppColor.primary,
+        loading: loading,
+        onPressed: onContinue,
       ),
     ),
   );

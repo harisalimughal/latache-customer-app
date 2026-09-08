@@ -5,13 +5,16 @@ import 'package:latache/Authentications/base/contract.dart';
 import 'package:latache/Home/view/tab_placeholder_screen.dart';
 import 'package:latache/Home/view_model/home_view_model.dart';
 import 'package:latache/Home/widgets/dashboard_header.dart';
-import 'package:latache/Tasker/model/booked_task.dart';
+import 'package:latache/Home/widgets/home_skeletons.dart';
+import 'package:latache/Tasker/model/booking.dart';
+import 'package:latache/Tasker/model/task_stats.dart';
 import 'package:latache/Tasker/model/previous_tasker.dart';
 import 'package:latache/Tasker/model/task_reminder.dart';
 import 'package:latache/Tasker/model/task_review.dart';
 import 'package:latache/Tasker/view_model/tasker_view_model.dart';
 import 'package:latache/Utils/app_surfaces.dart';
 import 'package:latache/Utils/colors.dart';
+import 'package:latache/Tasker/widgets/task_skeletons.dart';
 import 'package:latache/Utils/responsive.dart';
 import 'package:latache/Wallet/view_model/wallet_view_model.dart';
 import 'package:latache/core/toast_message.dart';
@@ -45,6 +48,16 @@ class _TaskerScreenState extends State<TaskerScreen> implements TaskerView {
     super.initState();
     _provider = Provider.of(context, listen: false);
     _provider.init(taskerView: this);
+    // The header here waits on the dashboard overview too. Idempotent — the
+    // shell normally gets there first — so this only matters when the tab is
+    // shown outside it.
+    context.read<HomeViewModel>().bootOverview();
+  }
+
+  @override
+  void dispose() {
+    _provider.detach(this);
+    super.dispose();
   }
 
   /// Everything opens inside this tab, so the nav bar stays on screen.
@@ -59,7 +72,10 @@ class _TaskerScreenState extends State<TaskerScreen> implements TaskerView {
   @override
   Widget build(BuildContext context) {
     final TaskerViewModel model = context.watch<TaskerViewModel>();
-    // The wallet owns the balance, so this header and Home's always agree.
+    // The dashboard overview is app-wide, so this header and Home's read the
+    // same greeting, balance and metrics from the one place.
+    final HomeViewModel home = context.watch<HomeViewModel>();
+    // Stands in for the balance until that endpoint answers.
     final WalletViewModel wallet = context.watch<WalletViewModel>();
 
     return Scaffold(
@@ -74,21 +90,45 @@ class _TaskerScreenState extends State<TaskerScreen> implements TaskerView {
             DashboardHeader(
               userName: model.userName,
               subtitle: "Here's what's happening on your trail today",
+              loading: home.overviewLoading,
               children: [
-                BalanceCard(
-                  balance: wallet.balance,
-                  // The Wallet tab owns the balance detail, so "View" hands
-                  // off there instead of pushing another screen inside Tasks.
-                  trailing: _ViewBalanceLink(
-                    onTap: () =>
-                        context.read<HomeViewModel>().goToTab(_walletTabIndex),
+                // The balance holds its shape until the dashboard states it,
+                // rather than printing the wallet's local stand-in as though
+                // it were this account's money.
+                if (home.overviewLoading)
+                  const BalanceCardSkeleton(trailing: true)
+                else
+                  BalanceCard(
+                    // Read from the shared `HomeViewModel` for the same reason
+                    // Home does: one balance, stated once.
+                    balance: home.walletBalance ?? wallet.balance,
+                    label: home.walletBalanceLabel,
+                    // The Wallet tab owns the balance detail, so "View" hands
+                    // off there instead of pushing another screen inside Tasks.
+                    trailing: _ViewBalanceLink(
+                      onTap: () => home.goToTab(_walletTabIndex),
+                    ),
                   ),
-                ),
                 const SizedBox(height: 14),
-                _StatsRow(model: model),
+                // The tiles wait on the dashboard too: showing the derived
+                // figures first and swapping them for the reported ones a
+                // moment later would read as the numbers correcting themselves.
+                if (model.loading || home.overviewLoading)
+                  const StatsRowSkeleton()
+                else
+                  _StatsRow(
+                    stats: home.metrics == null
+                        ? model.stats
+                        : TaskStats.fromMetrics(home.metrics!),
+                  ),
               ],
             ),
-            if (model.reminder != null)
+            if (model.loading)
+              const Padding(
+                padding: EdgeInsets.fromLTRB(16, 18, 16, 0),
+                child: MaxWidthBox(child: ReminderCardSkeleton()),
+              )
+            else if (model.reminder != null)
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 18, 16, 0),
                 child: MaxWidthBox(
@@ -122,20 +162,29 @@ class _TaskerScreenState extends State<TaskerScreen> implements TaskerView {
                     const SizedBox(height: 18),
                     if (model.segment == TaskSegment.reviews)
                       _ReviewList(reviews: model.reviews)
-                    else
+                    else if (model.segmentLoading)
+                      // Each bucket is its own round trip, so the list holds
+                      // the shape of the cards that are coming.
+                      const TaskListSkeleton()
+                    else ...[
                       _TaskList(
                         tasks: model.visibleTasks,
-                        loading: model.loading,
                         emptyMessage: model.segment == TaskSegment.history
                             ? 'No past tasks yet.'
                             : 'You have no booked tasks yet.',
                         onEdit: (task) => _openInTab(
-                          task.service,
+                          task.serviceName,
                           Icons.edit_calendar_outlined,
-                          'Editing the ${task.service.toLowerCase()} booking '
-                          'with ${task.taskerName} will happen here.',
+                          'Editing the ${task.serviceName.toLowerCase()} '
+                          'booking with ${task.taskerName} will happen here.',
                         ),
                       ),
+                      if (model.segmentHasMore)
+                        _LoadMoreButton(
+                          loading: model.segmentLoadingMore,
+                          onTap: model.loadMore,
+                        ),
+                    ],
                     if (model.previousTaskers.isNotEmpty) ...[
                       const SizedBox(height: 22),
                       _PreviouslyHiredCard(
@@ -221,9 +270,9 @@ class _ViewBalanceLink extends StatelessWidget {
 }
 
 class _StatsRow extends StatelessWidget {
-  const _StatsRow({required this.model});
+  const _StatsRow({required this.stats});
 
-  final TaskerViewModel model;
+  final TaskStats stats;
 
   @override
   Widget build(BuildContext context) => IntrinsicHeight(
@@ -237,7 +286,7 @@ class _StatsRow extends StatelessWidget {
           child: _StatTile(
             icon: Icons.calendar_today_outlined,
             label: 'Total Bookings',
-            value: '${model.stats.totalBookings}',
+            value: '${stats.totalBookings}',
           ),
         ),
         const SizedBox(width: 10),
@@ -245,7 +294,7 @@ class _StatsRow extends StatelessWidget {
           child: _StatTile(
             icon: Icons.star_rounded,
             label: 'Avg. Rating',
-            value: model.stats.averageRating.toStringAsFixed(1),
+            value: stats.averageRating.toStringAsFixed(1),
             caption: '/5.0',
             accent: AppColor.sand,
           ),
@@ -255,7 +304,7 @@ class _StatsRow extends StatelessWidget {
           child: _StatTile(
             icon: Icons.check_circle_outline,
             label: 'Completion Rate',
-            value: '${model.stats.completionRate}%',
+            value: '${stats.completionRate}%',
             accent: AppColor.success,
           ),
         ),
@@ -691,24 +740,20 @@ class _SegmentBar extends StatelessWidget {
 class _TaskList extends StatelessWidget {
   const _TaskList({
     required this.tasks,
-    required this.loading,
     required this.emptyMessage,
     required this.onEdit,
   });
 
-  final List<BookedTask> tasks;
-  final bool loading;
+  final List<Booking> tasks;
   final String emptyMessage;
-  final ValueChanged<BookedTask> onEdit;
+  final ValueChanged<Booking> onEdit;
 
   @override
   Widget build(BuildContext context) {
     if (tasks.isEmpty) {
       return EmptyStateBox(
-        icon: loading
-            ? Icons.hourglass_empty_rounded
-            : Icons.event_available_outlined,
-        message: loading ? 'Loading your tasks…' : emptyMessage,
+        icon: Icons.event_available_outlined,
+        message: emptyMessage,
       );
     }
     return Column(
@@ -720,16 +765,16 @@ class _TaskList extends StatelessWidget {
   }
 }
 
-/// Per-status colour and wording, shared by the accent rail, the icon tile and
-/// the status chip on a task card.
-/// Per-status colour and wording, shared by the date badge and the status
-/// chip on a task card.
-({Color color, String label}) _statusStyle(TaskStatus status) =>
-    switch (status) {
-      TaskStatus.booked => (color: AppColor.primary, label: 'Booked'),
-      TaskStatus.completed => (color: AppColor.success, label: 'Completed'),
-      TaskStatus.cancelled => (color: AppColor.danger, label: 'Cancelled'),
-    };
+/// Per-status colour for the date badge and the status chip on a task card.
+/// The wording comes from the status itself, so the API's vocabulary is the
+/// only place it is written down.
+Color _statusColor(BookingStatus status) => switch (status) {
+  BookingStatus.completed => AppColor.success,
+  BookingStatus.cancelled => AppColor.danger,
+  BookingStatus.disputed => AppColor.danger,
+  BookingStatus.inProgress => AppColor.sand,
+  _ => AppColor.primary,
+};
 
 /// One booking. The card is split into two zones — who and what on top, when
 /// and the edit affordance underneath the rule — so the meta line gets the
@@ -738,12 +783,12 @@ class _TaskList extends StatelessWidget {
 class _TaskCard extends StatelessWidget {
   const _TaskCard({required this.task, required this.onEdit});
 
-  final BookedTask task;
+  final Booking task;
   final VoidCallback onEdit;
 
   @override
   Widget build(BuildContext context) {
-    final style = _statusStyle(task.status);
+    final Color color = _statusColor(task.status);
 
     return SoftCard(
       margin: const EdgeInsets.only(bottom: 12),
@@ -753,7 +798,7 @@ class _TaskCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              _DateBadge(task: task, color: style.color),
+              _DateBadge(task: task, color: color),
               const SizedBox(width: 13),
               Expanded(
                 child: Column(
@@ -761,12 +806,16 @@ class _TaskCard extends StatelessWidget {
                   children: [
                     // The status rides the title line: it fills the space a
                     // short service name leaves empty, and keeps the card two
-                    // lines tall instead of three.
+                    // lines tall instead of three. Both halves are flexible —
+                    // "In Progress" is twice the width of "Booked", and on a
+                    // narrow phone at a large text scale it would otherwise
+                    // push the service name off the card.
                     Row(
                       children: [
                         Expanded(
+                          flex: 3,
                           child: Text(
-                            task.service,
+                            task.serviceName,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: GoogleFonts.manrope(
@@ -779,7 +828,13 @@ class _TaskCard extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(width: 8),
-                        _StatusChip(color: style.color, label: style.label),
+                        Flexible(
+                          flex: 2,
+                          child: _StatusChip(
+                            color: color,
+                            label: task.status.label,
+                          ),
+                        ),
                       ],
                     ),
                     const SizedBox(height: 4),
@@ -813,10 +868,20 @@ class _TaskCard extends StatelessWidget {
                   children: [
                     MetaChip(
                       icon: Icons.schedule_rounded,
-                      label: task.formattedTime,
+                      label: task.timeRangeLabel,
                       bold: true,
                     ),
                     MetaChip(icon: Icons.event_outlined, label: task.weekday),
+                    if (task.hourlyRate > 0)
+                      MetaChip(
+                        icon: Icons.payments_outlined,
+                        label: '${task.rateLabel}/hr',
+                      ),
+                    if (task.counts.messages > 0)
+                      MetaChip(
+                        icon: Icons.chat_bubble_outline_rounded,
+                        label: '${task.counts.messages}',
+                      ),
                   ],
                 ),
               ),
@@ -835,7 +900,7 @@ class _TaskCard extends StatelessWidget {
 class _DateBadge extends StatelessWidget {
   const _DateBadge({required this.task, required this.color});
 
-  final BookedTask task;
+  final Booking task;
   final Color color;
 
   @override
@@ -1252,4 +1317,50 @@ class _PreviousTaskerRow extends StatelessWidget {
       ),
     );
   }
+}
+
+
+/// Pulls the next page of the visible segment in under the rows already on
+/// screen. Each bucket pages on its own, so History and Booked Tasks never
+/// interfere with each other.
+class _LoadMoreButton extends StatelessWidget {
+  const _LoadMoreButton({required this.loading, required this.onTap});
+
+  final bool loading;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 2, bottom: 6),
+    child: Center(
+      child: GestureDetector(
+        onTap: loading ? null : onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: AppColor.primary, width: 1.2),
+          ),
+          child: loading
+              ? const SizedBox(
+                  height: 18,
+                  width: 18,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: AppColor.primary,
+                  ),
+                )
+              : Text(
+                  'Show more tasks',
+                  style: GoogleFonts.manrope(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                    color: AppColor.primary,
+                  ),
+                ),
+        ),
+      ),
+    ),
+  );
 }

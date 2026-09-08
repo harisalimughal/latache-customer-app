@@ -480,7 +480,8 @@ class ConversationRow extends StatelessWidget {
               photoUrl: conversation.photoUrl,
               initials: conversation.initials,
               size: 50,
-              online: conversation.online,
+              // Presence is not reported by any endpoint yet.
+              online: false,
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -532,7 +533,7 @@ class ConversationRow extends StatelessWidget {
                     children: [
                       Expanded(
                         child: Text(
-                          conversation.lastMessage,
+                          conversation.lastMessageText,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: GoogleFonts.manrope(

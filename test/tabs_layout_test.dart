@@ -13,13 +13,19 @@ import 'package:latache/Tasker/view_model/tasker_view_model.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'support/api_fixtures.dart';
+
 Widget _host(Widget child, {double textScale = 1.0}) => MultiProvider(
   providers: [
-    ChangeNotifierProvider(create: (_) => HomeViewModel()),
-    ChangeNotifierProvider(create: (_) => TaskerViewModel()),
-    ChangeNotifierProvider(create: (_) => WalletViewModel()),
-    ChangeNotifierProvider(create: (_) => ProfileViewModel()),
-    ChangeNotifierProvider(create: (_) => ChatViewModel()),
+    // Fake-backed: this suite checks the tab layouts, not the network, and a
+    // failed Home fetch would leave an error toast timer running past the test.
+    ChangeNotifierProvider(create: (_) => homeModel(homeDio())),
+    // Fake-backed for the same reason as the Home model above: the Tasks tab
+    // is four booking calls deep, and a real one would go to the network.
+    ChangeNotifierProvider(create: (_) => taskerModel(homeDio())),
+    ChangeNotifierProvider(create: (_) => walletModel(homeDio())),
+    ChangeNotifierProvider(create: (_) => profileModel(homeDio())),
+    ChangeNotifierProvider(create: (_) => chatModel(homeDio())),
   ],
   child: MaterialApp(
     home: MediaQuery(
@@ -83,6 +89,10 @@ void main() {
     // The list sits below the fold, so scroll it into the viewport first.
     await tester.scrollUntilVisible(find.text('Booked Tasks'), 300);
     await tester.pump();
+    // The booked bucket and the ongoing one share this segment, with the job
+    // that is running now at the top.
+    expect(find.text('Cleaning'), findsOneWidget);
+    expect(find.text('In Progress'), findsOneWidget);
     expect(find.text('Electrician'), findsWidgets);
 
     Future<void> tapSegment(String label) async {
@@ -93,7 +103,12 @@ void main() {
     }
 
     await tapSegment('History');
-    expect(find.text('Carpentry'), findsOneWidget);
+    // "Carpentry" shows twice — once as the row's service, once as the trade
+    // chip on the "Previously Hired" entry it produced — so the tasker's name
+    // is what identifies the row.
+    expect(find.text('With Omar Haddad'), findsOneWidget);
+    expect(find.text('Completed'), findsOneWidget);
+    expect(find.text('Cancelled'), findsOneWidget);
     await tapSegment('Reviews');
     expect(find.textContaining('perfectly level'), findsOneWidget);
     expect(tester.takeException(), isNull);

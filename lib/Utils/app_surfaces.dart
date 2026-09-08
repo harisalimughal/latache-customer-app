@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:latache/Utils/colors.dart';
+import 'package:latache/Utils/responsive.dart';
 
 /// The surface language shared by the dashboard tabs.
 ///
@@ -122,6 +123,44 @@ class IconBadge extends StatelessWidget {
       boxShadow: solid ? AppShadows.primary : null,
     ),
     child: Icon(icon, size: iconSize, color: solid ? Colors.white : color),
+  );
+}
+
+/// The question that opens a step of a flow, with the line of guidance under
+/// it. Set in the brand's display serif — that is what separates "the page is
+/// asking you something" from the [SectionHeading]s further down it.
+class PageHeading extends StatelessWidget {
+  const PageHeading({super.key, required this.title, this.subtitle});
+
+  final String title;
+  final String? subtitle;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(
+        title,
+        style: GoogleFonts.playfairDisplay(
+          fontSize: 23,
+          fontWeight: FontWeight.w700,
+          height: 1.25,
+          color: AppColor.primary,
+        ),
+      ),
+      if (subtitle != null) ...[
+        const SizedBox(height: 8),
+        Text(
+          subtitle!,
+          style: GoogleFonts.manrope(
+            fontSize: 14,
+            height: 1.4,
+            fontWeight: FontWeight.w500,
+            color: AppColor.textSecondary,
+          ),
+        ),
+      ],
+    ],
   );
 }
 
@@ -300,6 +339,37 @@ class SoftGlow extends StatelessWidget {
   );
 }
 
+/// The bar a form's call-to-action sits in, pinned under the scrolling content
+/// so the next step is always reachable — however far down the page the user
+/// is, and whether or not the keyboard is up.
+class StickyActionBar extends StatelessWidget {
+  const StickyActionBar({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    decoration: const BoxDecoration(
+      color: Colors.white,
+      border: Border(top: BorderSide(color: kCardBorder)),
+      boxShadow: [
+        BoxShadow(
+          color: Color(0x0F7A331F),
+          blurRadius: 18,
+          offset: Offset(0, -6),
+        ),
+      ],
+    ),
+    child: SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+        child: MaxWidthBox(child: child),
+      ),
+    ),
+  );
+}
+
 /// Centred icon + message shown where a list has nothing in it yet.
 class EmptyStateBox extends StatelessWidget {
   const EmptyStateBox({super.key, required this.message, required this.icon});
@@ -310,26 +380,34 @@ class EmptyStateBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.symmetric(vertical: 34),
-    child: Column(
-      children: [
-        Container(
-          height: 62,
-          width: 62,
-          decoration: softTint(AppColor.primary, radius: 31, alpha: 0.07),
-          child: Icon(icon, size: 26, color: AppColor.primaryLight),
-        ),
-        const SizedBox(height: 14),
-        Text(
-          message,
-          textAlign: TextAlign.center,
-          style: GoogleFonts.manrope(
-            fontSize: 13.5,
-            height: 1.4,
-            fontWeight: FontWeight.w600,
-            color: AppColor.textSecondary,
+    // Full width on purpose. A Column takes its children's width, and almost
+    // every page here puts this inside a `Column(crossAxisAlignment: start)` —
+    // which would leave the icon and the message hugging the left edge instead
+    // of centred under the list they are standing in for.
+    child: SizedBox(
+      width: double.infinity,
+      child: Column(
+        children: [
+          Container(
+            height: 62,
+            width: 62,
+            decoration: softTint(AppColor.primary, radius: 31, alpha: 0.07),
+            child: Icon(icon, size: 26, color: AppColor.primaryLight),
           ),
-        ),
-      ],
+          const SizedBox(height: 14),
+          Text(
+            message,
+            textAlign: TextAlign.center,
+            style: GoogleFonts.manrope(
+              fontSize: 13.5,
+              height: 1.4,
+              fontWeight: FontWeight.w600,
+              color: AppColor.textSecondary,
+            ),
+          ),
+        ],
+      ),
     ),
   );
 }
+

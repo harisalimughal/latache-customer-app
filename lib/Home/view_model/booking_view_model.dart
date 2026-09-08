@@ -5,11 +5,22 @@ import 'package:intl/intl.dart';
 import 'package:latache/Authentications/base/contract.dart';
 import 'package:latache/Home/model/booking_confirmation.dart';
 import 'package:latache/Home/model/booking_draft.dart';
+import 'package:latache/Home/model/booking_quote.dart';
+import 'package:latache/Home/model/booking_quote_request.dart';
+import 'package:latache/Home/model/booking_request.dart';
 import 'package:latache/Home/model/cost_estimate.dart';
 import 'package:latache/Home/model/payment_method.dart';
 import 'package:latache/Home/model/tasker.dart';
+import 'package:latache/Home/model/tasker_availability.dart';
 import 'package:latache/Home/model/user_location.dart';
+import 'package:latache/Wallet/model/saved_payment_method.dart';
 import 'package:latache/Wallet/view_model/wallet_view_model.dart';
+import 'package:latache/sdk/network/flutter_dio.dart';
+import 'package:latache/sdk/network/utils/api_error.dart';
+import 'package:latache/services/booking_api_service.dart';
+import 'package:latache/services/payments_service.dart';
+import 'package:latache/services/tasker_api_service.dart';
+import 'package:latache/Tasker/model/booking.dart';
 
 /// The whole booking transaction in one view model: "Select Date & Time" and
 /// "Cost Estimate" are two screens over the same state, so they share this
@@ -24,21 +35,37 @@ class BookingViewModel extends ChangeNotifier {
     required this.serviceName,
     UserLocation? initialLocation,
     WalletViewModel? wallet,
+    TaskerApiService? taskerApi,
+    BookingApiService? bookingApi,
+    PaymentsService? paymentsApi,
   }) : _location = initialLocation,
-       _wallet = wallet;
+       _wallet = wallet,
+       _taskerApi = taskerApi ?? TaskerApiService(FlutterDio()),
+       _bookingApi = bookingApi ?? BookingApiService(FlutterDio()),
+       _paymentsApi = paymentsApi ?? PaymentsService(FlutterDio());
 
   /// Direct entry on the estimate step with a finished draft — used by tests
   /// and any future deep link into payment.
-  BookingViewModel.forDraft(BookingDraft draft, {WalletViewModel? wallet})
-    : tasker = draft.tasker,
-      serviceName = draft.serviceName,
-      _location = null,
-      _wallet = wallet {
+  BookingViewModel.forDraft(
+    BookingDraft draft, {
+    WalletViewModel? wallet,
+    TaskerApiService? taskerApi,
+    BookingApiService? bookingApi,
+    PaymentsService? paymentsApi,
+  }) : tasker = draft.tasker,
+       serviceName = draft.serviceName,
+       _location = null,
+       _wallet = wallet,
+       _taskerApi = taskerApi ?? TaskerApiService(FlutterDio()),
+       _bookingApi = bookingApi ?? BookingApiService(FlutterDio()),
+       _paymentsApi = paymentsApi ?? PaymentsService(FlutterDio()) {
     _urgency = draft.urgency;
     _date = draft.date;
     _timeSlot = draft.timeSlot;
     notesController.text = draft.notes;
     _draft = draft;
+    // The local fallback, so entering here directly still shows a breakdown.
+    // The estimate screen re-prices it against the quote endpoint on open.
     _estimate = _estimateFor(draft);
   }
 
@@ -52,6 +79,22 @@ class BookingViewModel extends ChangeNotifier {
   /// provider stack, in which case the payment step falls back to its own
   /// seeded wallet row.
   final WalletViewModel? _wallet;
+
+  /// Where the bookable slots come from: `GET /api/taskers/:id/availability`.
+  final TaskerApiService _taskerApi;
+
+  /// The bookings endpoints: the quote behind every figure on the Cost
+  /// Estimate screen, and the request itself.
+  final BookingApiService _bookingApi;
+
+  /// Handed on to the request-sent screen, which outlives this view model —
+  /// the booking stack is popped before it is pushed — and so cannot read the
+  /// service off it later. Exposing it here is what keeps the whole flow
+  /// injectable from one place in tests.
+  BookingApiService get bookingApi => _bookingApi;
+
+  /// `GET /api/payments/methods` — the saved cards in the payment picker.
+  final PaymentsService _paymentsApi;
 
   final TextEditingController notesController = TextEditingController();
 
@@ -103,11 +146,27 @@ class BookingViewModel extends ChangeNotifier {
   DateTime? _date;
   DateTime? get date => _date;
 
+  /// The chosen slot's label, which is what the draft and the receipt carry.
   String? _timeSlot;
   String? get timeSlot => _timeSlot;
 
-  List<String> _slots = const [];
-  List<String> get slots => _slots;
+  /// The chosen slot itself, kept so the booking can be submitted with the
+  /// backend's own slot id and 24-hour times rather than a parsed label.
+  AvailabilitySlot? _slot;
+  AvailabilitySlot? get slot => _slot;
+
+  /// The tasker's published calendar. Fetched once when the step opens; the
+  /// date field and the time strip are both read out of it.
+  TaskerAvailability _availability = TaskerAvailability.empty;
+  TaskerAvailability get availability => _availability;
+
+  /// The slots free on the chosen day. Empty until a day is picked, which is
+  /// what the strip renders as its "pick a date first" state.
+  List<AvailabilitySlot> get slots => _availability.slotsOn(_date);
+
+  /// The tasker's timezone, printed beside the strip so a slot is never
+  /// silently read as the customer's local time.
+  String get timezone => _availability.timezone;
 
   /// Where the job happens. Seeded from the app-wide service location and
   /// changeable here for this booking alone — a user whose default is home may
@@ -148,19 +207,51 @@ class BookingViewModel extends ChangeNotifier {
   /// and no explanation for it.
   bool get isDateFixedToToday => _urgency != ServiceUrgency.normal;
 
+  /// True when the tasker has published nothing at all — a different message
+  /// from "nothing free on the day you picked".
+  bool get hasNoPublishedSlots =>
+      !_loading && _availability.bookableDays.isEmpty;
+
+  /// Whether [day] is one the tasker actually works. The date picker greys out
+  /// everything else, so a day with nothing free cannot be chosen and then
+  /// leave the user staring at an empty time strip.
+  bool isBookableDay(DateTime day) =>
+      _availability.slotsOn(day).isNotEmpty;
+
   Future<void> loadSlots() async {
     try {
       _loading = true;
       notifyListeners();
-      _slots = await _fetchSlots();
+      _availability = await _taskerApi.availability(tasker.id);
+      // Opening on the first day the tasker is actually free saves the user a
+      // trip through the calendar in the common case.
+      if (_date == null && !isDateFixedToToday) {
+        _date = _availability.firstBookableDate;
+      }
+      // A day carried in from a previous choice may have nothing on it any
+      // more, in which case the slot chosen under it is no longer real.
+      if (_slot != null && !slots.any((s) => s.id == _slot!.id)) {
+        _slot = null;
+        _timeSlot = null;
+      }
     } catch (e) {
-      log(e.toString(), name: 'loadSlots | catch | BookingViewModel');
-      _showError('Could not load available times');
+      final ApiError error = ApiError.from(e);
+      log('${error.statusCode} ${error.displayMessage}',
+          name: 'loadSlots | catch | BookingViewModel');
+      _availability = TaskerAvailability.empty;
+      _showError(
+        error.displayMessage.isEmpty
+            ? 'Could not load available times'
+            : error.displayMessage,
+      );
     } finally {
       _loading = false;
       notifyListeners();
     }
   }
+
+  /// Pull-to-refresh / retry on the schedule step.
+  Future<void> refreshSlots() => loadSlots();
 
   void setUrgency(ServiceUrgency urgency) {
     if (_urgency == urgency) return;
@@ -173,6 +264,11 @@ class BookingViewModel extends ChangeNotifier {
       _date = firstSelectableDate;
     } else if (_date != null && _date!.isAfter(lastSelectableDate)) {
       _date = null;
+    }
+    // The new day may not carry the slot chosen under the old one.
+    if (_slot != null && !slots.any((s) => s.id == _slot!.id)) {
+      _slot = null;
+      _timeSlot = null;
     }
     notifyListeners();
   }
@@ -187,18 +283,35 @@ class BookingViewModel extends ChangeNotifier {
 
   void setDate(DateTime date) {
     _date = DateUtils.dateOnly(date);
+    // Slots belong to a day: 9:00 AM on Tuesday is not 9:00 AM on Wednesday,
+    // so changing the day drops the choice rather than carrying it across.
+    if (_slot != null && !slots.any((s) => s.id == _slot!.id)) {
+      _slot = null;
+      _timeSlot = null;
+    }
     notifyListeners();
   }
 
-  void setTimeSlot(String slot) {
-    _timeSlot = slot;
+  void setTimeSlot(AvailabilitySlot slot) {
+    _slot = slot;
+    _timeSlot = slot.label;
     notifyListeners();
   }
 
-  /// Snapshots everything the user picked and moves the flow onto the payment
-  /// step. Returns null when the form is incomplete so the caller cannot
-  /// navigate forward with a half-filled booking.
-  BookingDraft? continueToPayment() {
+  /// True while the quote call behind "Continue to Payment" is in flight, so
+  /// the CTA can spin rather than the screen going blank.
+  bool _quoting = false;
+  bool get quoting => _quoting;
+
+  /// Snapshots everything the user picked, prices it against
+  /// `POST /api/bookings/quote`, and only then lets the flow move on.
+  ///
+  /// Returns null when the form is incomplete or the quote failed, so the
+  /// caller can never navigate to a Cost Estimate screen that cannot state a
+  /// price. The pricing is the backend's — the client has no idea what
+  /// commission tier this tasker is on or what tax the market charges.
+  Future<BookingDraft?> continueToPayment() async {
+    if (_quoting) return null;
     if (_location == null) {
       _showError('Choose where you need the tasker first');
       return null;
@@ -207,6 +320,8 @@ class BookingViewModel extends ChangeNotifier {
       _showError('Pick a date and a time slot first');
       return null;
     }
+
+    final AvailabilitySlot? slot = _slot;
     final BookingDraft draft = BookingDraft(
       tasker: tasker,
       serviceName: serviceName,
@@ -215,25 +330,96 @@ class BookingViewModel extends ChangeNotifier {
       timeSlot: _timeSlot!,
       address: address,
       notes: notesController.text.trim(),
+      slotId: slot?.id ?? '',
+      startTime: slot?.startTime ?? '',
+      endTime: slot?.endTime ?? '',
+      serviceSlug: _serviceSlug,
     );
+
+    try {
+      _quoting = true;
+      notifyListeners();
+      _quote = await _bookingApi.quote(_quoteRequestFor(draft));
+      _estimate = CostEstimate.fromQuote(_quote!);
+    } catch (e) {
+      final ApiError error = ApiError.from(e);
+      log('${error.statusCode} ${error.displayMessage}',
+          name: 'continueToPayment | catch | BookingViewModel');
+      _showError(
+        error.displayMessage.isEmpty
+            ? 'We could not price this booking. Please try again.'
+            : error.displayMessage,
+      );
+      return null;
+    } finally {
+      _quoting = false;
+      notifyListeners();
+    }
+
     _draft = draft;
-    _estimate = _estimateFor(draft);
     // Coming back and editing the schedule re-enters payment with a fresh
     // pre-selection rather than a stale one.
     _selectedMethodId = '';
     return draft;
   }
 
-  Future<List<String>> _fetchSlots() async => const [
-    '08:00 AM',
-    '09:00 AM',
-    '10:00 AM',
-    '11:00 AM',
-    '01:00 PM',
-    '02:00 PM',
-    '03:00 PM',
-    '04:00 PM',
-  ];
+  /// Which trade the quote is priced against: the slug the search ran under,
+  /// falling back to the tasker's own primary service.
+  String get _serviceSlug {
+    if (tasker.serviceSlug.isNotEmpty) return tasker.serviceSlug;
+    return tasker.primaryService?.slug ?? '';
+  }
+
+  BookingQuoteRequest _quoteRequestFor(BookingDraft draft) =>
+      BookingQuoteRequest(
+        taskerId: draft.tasker.id,
+        // A draft built without a slug — entered directly on this step — still
+        // knows its tasker, and the tasker knows their trade.
+        serviceSlug:
+            draft.serviceSlug.isEmpty ? _serviceSlug : draft.serviceSlug,
+        date: draft.apiDate,
+        time: draft.apiTime,
+        tipAmount: _tipAmount,
+        donationAmount: _donationAmount,
+      );
+
+  /// Optional extras the quote endpoint accepts. Nothing on screen sets them
+  /// yet — they are held here so the re-price below is the only place that has
+  /// to change when a tip control lands.
+  double _tipAmount = 0;
+  double _donationAmount = 0;
+
+  double get tipAmount => _tipAmount;
+  double get donationAmount => _donationAmount;
+
+  /// Re-prices the booking already in [draft], e.g. after a tip is added or
+  /// after a failed quote is retried from the estimate screen.
+  Future<void> refreshQuote({double? tip, double? donation}) async {
+    final BookingDraft? draft = _draft;
+    if (draft == null) return;
+    _tipAmount = tip ?? _tipAmount;
+    _donationAmount = donation ?? _donationAmount;
+    try {
+      _quoting = true;
+      notifyListeners();
+      _quote = await _bookingApi.quote(_quoteRequestFor(draft));
+      _estimate = CostEstimate.fromQuote(_quote!);
+    } catch (e) {
+      final ApiError error = ApiError.from(e);
+      log('${error.statusCode} ${error.displayMessage}',
+          name: 'refreshQuote | catch | BookingViewModel');
+      // The screen keeps whatever estimate it already had — a stale price the
+      // user can see beats an empty breakdown — and says the retry failed.
+      _showError(
+        error.displayMessage.isEmpty
+            ? 'Could not refresh the price'
+            : error.displayMessage,
+      );
+    } finally {
+      _quoting = false;
+      notifyListeners();
+    }
+  }
 
   // ---------------------------------------------------------------------------
   // Step two: the booking summary, the derived cost breakdown, the payment
@@ -251,18 +437,29 @@ class BookingViewModel extends ChangeNotifier {
   /// can never drift apart.
   CostEstimate get estimate => _estimate!;
 
-  static CostEstimate _estimateFor(BookingDraft draft) => CostEstimate(
+  BookingQuote? _quote;
+
+  /// The backend's pricing, once it has answered. Null only where the quote
+  /// call failed and the local fallback is standing in — which
+  /// [CostEstimate.fromQuote] flags as `fromQuote`, and the screen says.
+  BookingQuote? get quote => _quote;
+
+  /// The offline fallback: the arithmetic this app used before the quote
+  /// endpoint existed. Only reached by [BookingViewModel.forDraft], which is
+  /// entered with a finished draft and no quote yet.
+  static CostEstimate _estimateFor(BookingDraft draft) => CostEstimate.derived(
     hourlyRate: draft.effectiveHourlyRate,
     hours: draft.estimatedHours,
+    currency: draft.tasker.currency,
   );
 
   bool _paymentLoading = true;
   bool get paymentLoading => _paymentLoading;
 
   /// Separate from [paymentLoading] so the page stays visible while the
-  /// payment call is in flight and only the CTA shows a spinner.
-  bool _paying = false;
-  bool get paying => _paying;
+  /// request is in flight and only the CTA shows a spinner.
+  bool _sending = false;
+  bool get sending => _sending;
 
   double _walletBalance = 0;
   double get walletBalance => _walletBalance;
@@ -273,38 +470,62 @@ class BookingViewModel extends ChangeNotifier {
   String _selectedMethodId = '';
   String get selectedMethodId => _selectedMethodId;
 
-  bool get canPay => _selectedMethodId.isNotEmpty && !_paying;
+  bool get canSend => _selectedMethodId.isNotEmpty && !_sending;
 
+  /// The customer's saved cards, from `GET /api/payments/methods`. Empty for
+  /// an account that has not added one, which is the state the design shows.
+  List<SavedPaymentMethod> _savedMethods = const [];
+  List<SavedPaymentMethod> get savedMethods => _savedMethods;
+
+  /// The estimate screen's entry point: fetch the saved cards and, when this
+  /// model was entered directly with a draft, price it.
   Future<void> loadPayment() async {
+    _paymentLoading = true;
+    notifyListeners();
+
+    // The wallet is the app's own money and has no endpoint of its own yet, so
+    // the balance still comes from `WalletViewModel` — the same number the
+    // Wallet tab shows, which is the point of sharing it.
+    _walletBalance = _wallet?.balance ?? await _fetchWalletBalance();
+
     try {
-      _paymentLoading = true;
-      notifyListeners();
-      // The wallet is the authority on both the balance and the saved cards,
-      // so a card added on the Wallet tab is offered here without this screen
-      // knowing anything about how it got there.
-      final WalletViewModel? wallet = _wallet;
-      _walletBalance = wallet?.balance ?? await _fetchWalletBalance();
-      _methods = wallet?.paymentOptions ?? _buildMethods();
-      // Pre-select the first method the user can actually pay with, so the
-      // common path is one tap on the CTA.
-      _selectedMethodId = _methods
-          .firstWhere(
-            (m) => m.enabled,
-            orElse: () => const PaymentMethod(
-              id: '',
-              label: '',
-              subtitle: '',
-              icon: Icons.payment,
-            ),
-          )
-          .id;
+      _savedMethods = await _paymentsApi.methods();
+      _methods = _buildMethods();
     } catch (e) {
-      log(e.toString(), name: 'loadPayment | catch | BookingViewModel');
-      _showError('Could not load your payment methods');
-    } finally {
-      _paymentLoading = false;
-      notifyListeners();
+      final ApiError error = ApiError.from(e);
+      log('${error.statusCode} ${error.displayMessage}',
+          name: 'loadPayment | catch | BookingViewModel');
+      // A failed card list is not a dead end: the wallet is still a way to
+      // pay, so the picker falls back to it rather than offering nothing.
+      _savedMethods = const [];
+      _methods = _wallet?.paymentOptions ?? _buildMethods();
+      _showError(
+        error.displayMessage.isEmpty
+            ? 'Could not load your payment methods'
+            : error.displayMessage,
+      );
     }
+
+    _selectedMethodId = _defaultMethodId();
+    _paymentLoading = false;
+    notifyListeners();
+
+    // Entered straight on this step with a draft but no quote — price it now,
+    // so even a deep link shows the backend's figures rather than the local
+    // fallback.
+    if (_quote == null && _draft != null) await refreshQuote();
+  }
+
+  /// Pre-selects the method the user nominated, so the common path is one tap
+  /// on the CTA. Falls back to the first method that can actually be paid with.
+  String _defaultMethodId() {
+    for (final SavedPaymentMethod method in _savedMethods) {
+      if (method.isDefault) return method.id;
+    }
+    for (final PaymentMethod method in _methods) {
+      if (method.enabled) return method.id;
+    }
+    return '';
   }
 
   void selectMethod(PaymentMethod method) {
@@ -313,50 +534,126 @@ class BookingViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Charges the selected method and returns the receipt. Returns null on
-  /// failure so the caller stays put instead of pushing an empty confirmation.
-  Future<BookingConfirmation?> confirmAndPay() async {
-    if (!canPay) return null;
-    final bool payingFromWallet = _selectedMethodId == 'wallet';
-    if (payingFromWallet && _walletBalance < estimate.total) {
-      _showError('Not enough balance in your Latache Wallet');
-      return null;
+  /// `POST /api/bookings` — sends the request to the tasker.
+  ///
+  /// **Nothing is charged here.** The endpoint reserves the tasker's slot and
+  /// records which method will settle it; the money moves only after the work
+  /// is done and approved. So the wallet is not debited, and a short balance
+  /// is a warning rather than a wall — there is time to top up before the job
+  /// is finished, and blocking the request over it would be wrong.
+  ///
+  /// What comes back is a booking at `pending`. The tasker accepts it with
+  /// their own `POST /api/bookings/:id/confirm`, which is the step this app
+  /// waits on rather than performs.
+  ///
+  /// Returns null on failure, so the caller stays put instead of pushing a
+  /// request-sent screen for a request that was not sent.
+  Future<BookingConfirmation?> sendRequest() async {
+    if (!canSend) return null;
+    if (_selectedMethodId == 'wallet' && _walletBalance < estimate.total) {
+      _showError(
+        'Your wallet is short of the estimate — top it up before the job is '
+        'finished',
+      );
     }
     try {
-      _paying = true;
+      _sending = true;
       notifyListeners();
-      final BookingConfirmation confirmation = await _submitBooking();
-      // Only now is the money actually moved, so a failed submission never
-      // leaves a debit behind in the wallet's ledger.
-      if (payingFromWallet) {
-        _wallet?.chargeWallet(
-          estimate.total,
-          description: 'Payment to ${tasker.name.split(' ').first}',
-        );
-      }
-      _showSuccess('Payment held in escrow');
-      return confirmation;
+
+      final BookingConfirmation booking = await _bookingApi.create(
+        BookingRequest.fromDraft(
+          draft,
+          serviceSlug: _serviceSlug,
+          paymentSource: _paymentSource,
+          tipAmount: _tipAmount,
+          donationAmount: _donationAmount,
+        ),
+        draft: draft,
+        fallbackTotal: estimate.total,
+      );
+
+      _showSuccess('Request sent to ${tasker.name.split(' ').first}');
+      return booking;
     } catch (e) {
-      log(e.toString(), name: 'confirmAndPay | catch | BookingViewModel');
-      _showError('Payment could not be completed');
+      final ApiError error = ApiError.from(e);
+      log('${error.statusCode} ${error.displayMessage}',
+          name: 'sendRequest | catch | BookingViewModel');
+      _showError(
+        error.displayMessage.isEmpty
+            ? 'Could not send your request'
+            : error.displayMessage,
+      );
       return null;
     } finally {
-      _paying = false;
+      _sending = false;
       notifyListeners();
     }
   }
 
-  /// Fallback picker for a booking built without the wallet — a lone wallet
-  /// row, so the step still works rather than offering nothing.
+  /// How the chosen row maps onto the endpoint's `paymentSource`. Every saved
+  /// card is Stripe's; the wallet is the app's own balance.
+  PaymentSource get _paymentSource => switch (_selectedMethodId) {
+    'wallet' => PaymentSource.wallet,
+    'cash' => PaymentSource.cash,
+    _ => PaymentSource.stripe,
+  };
+
+  /// Re-reads the booking so the screen can say whether the tasker has
+  /// accepted. Silent on failure: a poll that could not reach the server is
+  /// not worth a red toast over a screen that is already showing the truth it
+  /// last knew.
+  Future<BookingStatus?> refreshStatus(String bookingId) async {
+    if (bookingId.isEmpty) return null;
+    try {
+      return await _bookingApi.status(bookingId);
+    } catch (e) {
+      log(ApiError.from(e).displayMessage,
+          name: 'refreshStatus | catch | BookingViewModel');
+      return null;
+    }
+  }
+
+  /// `POST /api/bookings/:id/cancel` — withdraws a request the tasker has not
+  /// accepted, or calls off one they have.
+  Future<bool> cancelBooking(String bookingId, {required String reason}) async {
+    try {
+      _sending = true;
+      notifyListeners();
+      await _bookingApi.cancel(bookingId, reason: reason);
+      _showSuccess('Request withdrawn');
+      return true;
+    } catch (e) {
+      final ApiError error = ApiError.from(e);
+      log('${error.statusCode} ${error.displayMessage}',
+          name: 'cancelBooking | catch | BookingViewModel');
+      _showError(
+        error.displayMessage.isEmpty
+            ? 'Could not withdraw the request'
+            : error.displayMessage,
+      );
+      return false;
+    } finally {
+      _sending = false;
+      notifyListeners();
+    }
+  }
+
+  /// The picker: the Latache Wallet, then every card the payments endpoint
+  /// returned, then the "add a card" row that exists to be tapped when nothing
+  /// above fits.
   List<PaymentMethod> _buildMethods() => [
     PaymentMethod(
       id: 'wallet',
       label: 'Latache Wallet',
-      subtitle: 'Balance: \$${_walletBalance.toStringAsFixed(2)}',
+      subtitle: 'Balance: ${_money(_walletBalance)}',
       icon: Icons.account_balance_wallet_outlined,
     ),
+    for (final SavedPaymentMethod method in _savedMethods)
+      method.toPaymentMethod(),
+    // Always last, and disabled: the card form lives on the Wallet tab, and
+    // this row is here so the user can see the option exists.
     const PaymentMethod(
-      id: 'card',
+      id: 'add_card',
       label: 'Credit/Debit Card',
       subtitle: 'Add new card',
       icon: Icons.credit_card_rounded,
@@ -364,25 +661,12 @@ class BookingViewModel extends ChangeNotifier {
     ),
   ];
 
+  /// Wallet money is printed in the booking's own currency, so the balance and
+  /// the total on the same screen are quoted in the same units.
+  String _money(double amount) =>
+      (_estimate?.currency ?? tasker.currency).formatExact(amount);
+
   Future<double> _fetchWalletBalance() async => 1245.50;
-
-  Future<BookingConfirmation> _submitBooking() async {
-    await Future<void>.delayed(const Duration(milliseconds: 600));
-    return BookingConfirmation(
-      taskId: _generateTaskId(),
-      draft: draft,
-      totalPaid: estimate.total,
-    );
-  }
-
-  /// Placeholder reference until the API issues one.
-  String _generateTaskId() {
-    final int year = draft.date.year;
-    final String serial = (DateTime.now().millisecondsSinceEpoch % 10000)
-        .toString()
-        .padLeft(4, '0');
-    return '#TK-$year-$serial';
-  }
 
   @override
   void dispose() {

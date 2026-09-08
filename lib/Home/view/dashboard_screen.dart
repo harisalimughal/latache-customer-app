@@ -41,6 +41,9 @@ class _DashboardScreenState extends State<DashboardScreen>
     // leaving Home to show a zero until those tabs are first opened.
     context.read<WalletViewModel>().boot();
     context.read<ProfileViewModel>().boot();
+    // Same reasoning: `GET /api/dashboard/overview` carries the greeting, the
+    // balance and the stat tiles, and those are read by Home *and* Tasks.
+    _provider.bootOverview();
     // Runs after the first frame so the dashboard is painted behind the sheet
     // rather than the app opening on a grey screen with a modal on top.
     WidgetsBinding.instance.addPostFrameCallback((_) => _ensureLocation());

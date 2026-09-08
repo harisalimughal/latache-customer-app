@@ -47,3 +47,9 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+dependencies {
+    // Supplies Theme.MaterialComponents, which res/values/styles.xml applies to
+    // the activity so Stripe's card field can inflate.
+    implementation("com.google.android.material:material:1.12.0")
+}

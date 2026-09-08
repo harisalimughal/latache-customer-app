@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'package:flutter_stripe/flutter_stripe.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:latache/Authentications/base/contract.dart';
 import 'package:latache/Home/widgets/brand_top_bar.dart';
@@ -8,9 +8,7 @@ import 'package:latache/Utils/colors.dart';
 import 'package:latache/Utils/primary_button.dart';
 import 'package:latache/Utils/responsive.dart';
 import 'package:latache/Utils/textfield.dart';
-import 'package:latache/Wallet/model/wallet_card.dart';
 import 'package:latache/Wallet/view_model/wallet_view_model.dart';
-import 'package:latache/Wallet/widgets/wallet_widgets.dart';
 import 'package:latache/core/toast_message.dart';
 import 'package:provider/provider.dart';
 
@@ -64,21 +62,6 @@ class _AddPaymentMethodScreenState extends State<AddPaymentMethodScreen>
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        'Quick Connect',
-                        style: GoogleFonts.manrope(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: -0.3,
-                          color: AppColor.textPrimary,
-                        ),
-                      ),
-                      const SizedBox(height: 14),
-                      _QuickConnectRow(
-                        connections: model.connections,
-                        onTap: model.toggleConnection,
-                      ),
-                      const SizedBox(height: 28),
                       Row(
                         children: [
                           const Icon(
@@ -112,62 +95,49 @@ class _AddPaymentMethodScreenState extends State<AddPaymentMethodScreen>
                         onChanged: (_) => model.onFormChanged(),
                       ),
                       const SizedBox(height: 18),
-                      const FieldLabel('Card Number'),
-                      AppTextField(
-                        controller: model.numberController,
-                        hintText: '0000 0000 0000 0000',
-                        keyboardType: TextInputType.number,
-                        inputFormatters: const [CardNumberFormatter()],
-                        onChanged: (_) => model.onFormChanged(),
-                        // The detected network replaces the generic icon as
-                        // soon as the first digit says which card this is.
-                        prefix: _BrandMark(
-                          brand: model.typedBrand,
-                          empty: model.numberController.text.isEmpty,
+                      const FieldLabel('Card Details'),
+                      // Stripe's own field, not ours: the number, expiry and
+                      // CVC are typed into a native view the app cannot read,
+                      // so the card goes straight to Stripe. It is dressed in
+                      // the same fill, border and radius as the field above.
+                      //
+                      // `expensiveAndroidView` is hybrid composition, and it
+                      // is not optional here: under the default strategy the
+                      // native view is composited into a texture, the Android
+                      // keyboard never attaches to it, and the field takes a
+                      // cursor but no typing.
+                      CardField(
+                        androidPlatformViewRenderType:
+                            AndroidPlatformViewRenderType.expensiveAndroidView,
+                        onCardChanged: (details) =>
+                            model.onCardChanged(details?.complete ?? false),
+                        enablePostalCode: false,
+                        cursorColor: AppColor.primary,
+                        numberHintText: '0000 0000 0000 0000',
+                        expirationHintText: 'MM/YY',
+                        cvcHintText: 'CVC',
+                        style: GoogleFonts.manrope(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w500,
+                          color: AppColor.textPrimary,
                         ),
-                      ),
-                      const SizedBox(height: 18),
-                      // Two halves of one line: expiry and CVV are read off the
-                      // same card and are short enough to share a row.
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const FieldLabel('Expiry Date'),
-                                AppTextField(
-                                  controller: model.expiryController,
-                                  hintText: 'MM/YY',
-                                  keyboardType: TextInputType.number,
-                                  inputFormatters: const [ExpiryFormatter()],
-                                  onChanged: (_) => model.onFormChanged(),
-                                ),
-                              ],
-                            ),
+                        decoration: InputDecoration(
+                          isDense: true,
+                          filled: true,
+                          fillColor: AppColor.fieldFill,
+                          contentPadding: const EdgeInsets.symmetric(
+                            vertical: 14,
+                            horizontal: 16,
                           ),
-                          const SizedBox(width: 14),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const FieldLabel('CVV'),
-                                AppTextField(
-                                  controller: model.cvvController,
-                                  hintText: '•••',
-                                  keyboardType: TextInputType.number,
-                                  textInputAction: TextInputAction.done,
-                                  inputFormatters: [
-                                    FilteringTextInputFormatter.digitsOnly,
-                                    LengthLimitingTextInputFormatter(4),
-                                  ],
-                                  onChanged: (_) => model.onFormChanged(),
-                                ),
-                              ],
-                            ),
+                          hintStyle: GoogleFonts.manrope(
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.w400,
+                            color: AppColor.textSecondary,
                           ),
-                        ],
+                          border: _cardBorder(AppColor.fieldBorder),
+                          enabledBorder: _cardBorder(AppColor.fieldBorder),
+                          focusedBorder: _cardBorder(AppColor.primary, 1.4),
+                        ),
                       ),
                       const SizedBox(height: 20),
                       const InfoNote(
@@ -230,87 +200,9 @@ class _AddPaymentMethodScreenState extends State<AddPaymentMethodScreen>
   }
 }
 
-/// Apple Pay / Google Pay side by side, stacking when the text scale leaves no
-/// room for two across.
-class _QuickConnectRow extends StatelessWidget {
-  const _QuickConnectRow({required this.connections, required this.onTap});
-
-  final List<WalletConnection> connections;
-  final ValueChanged<WalletConnection> onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    if (connections.isEmpty) return const SizedBox.shrink();
-
-    // Apple Pay and Google Pay are the two offered on the form; stc pay is
-    // managed from the Payment Methods screen where it has room.
-    final List<WalletConnection> offered = connections
-        .where((c) => c.id != 'stc_pay')
-        .toList();
-
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final bool stacked =
-            constraints.maxWidth < 300 * clampedTextScale(context);
-        final List<Widget> tiles = [
-          for (final WalletConnection connection in offered)
-            ConnectionTile(
-              connection: connection,
-              onTap: () => onTap(connection),
-            ),
-        ];
-
-        if (stacked) {
-          return Column(
-            children: [
-              for (final Widget tile in tiles)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: tile,
-                ),
-            ],
-          );
-        }
-        return Row(
-          children: [
-            for (int i = 0; i < tiles.length; i++) ...[
-              if (i > 0) const SizedBox(width: 12),
-              Expanded(child: tiles[i]),
-            ],
-          ],
-        );
-      },
+/// The card field's border, in the same shape the text fields use.
+OutlineInputBorder _cardBorder(Color color, [double width = 1]) =>
+    OutlineInputBorder(
+      borderRadius: BorderRadius.circular(16),
+      borderSide: BorderSide(color: color, width: width),
     );
-  }
-}
-
-/// The detected network, shown inside the card number field.
-class _BrandMark extends StatelessWidget {
-  const _BrandMark({required this.brand, required this.empty});
-
-  final CardBrand brand;
-
-  /// Before the first digit there is nothing to detect, so the field shows the
-  /// generic card icon rather than guessing Visa.
-  final bool empty;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(left: 16, right: 12),
-    child: empty
-        ? const Icon(
-            Icons.credit_card_rounded,
-            size: 20,
-            color: AppColor.textSecondary,
-          )
-        : Text(
-            brand.label,
-            style: GoogleFonts.manrope(
-              fontSize: 12,
-              fontWeight: FontWeight.w800,
-              fontStyle: FontStyle.italic,
-              color: AppColor.primary,
-            ),
-          ),
-  );
-}

@@ -1,16 +1,28 @@
-import 'dart:async';
 import 'dart:developer';
 
 import 'package:flutter/material.dart';
 import 'package:latache/Authentications/base/contract.dart';
+import 'package:latache/Home/model/dashboard_overview.dart';
 import 'package:latache/Home/model/service_category.dart';
 import 'package:latache/Home/model/tasker.dart';
+import 'package:latache/Home/model/tasker_query.dart';
 import 'package:latache/Home/model/tasker_review.dart';
 import 'package:latache/Home/model/user_location.dart';
 import 'package:latache/core/shared_prefs.dart';
+import 'package:latache/sdk/network/flutter_dio.dart';
+import 'package:latache/sdk/network/utils/api_error.dart';
+import 'package:latache/sdk/network/utils/config.dart';
+import 'package:latache/sdk/network/utils/paged_response.dart';
+import 'package:latache/services/dashboard_service.dart';
+import 'package:latache/services/favorites_service.dart';
+import 'package:latache/services/service_catalog_service.dart';
+import 'package:latache/services/tasker_api_service.dart';
 import 'package:persistent_bottom_nav_bar_v2/persistent_bottom_nav_bar_v2.dart';
 
-/// The sort/filter chips above the category results.
+/// The sort chips above the category results.
+///
+/// They are three points on the backend's `sort=` enum plus its `isElite`
+/// flag, not a client-side reordering — switching a chip re-runs the search.
 enum TaskerFilter { nearest, topRated, eliteOnly }
 
 extension TaskerFilterX on TaskerFilter {
@@ -19,6 +31,16 @@ extension TaskerFilterX on TaskerFilter {
     TaskerFilter.topRated => 'Top Rated',
     TaskerFilter.eliteOnly => 'Elite Only',
   };
+
+  /// Elite is a filter rather than an ordering, so it keeps the rating sort
+  /// underneath it — the best of the elite come first.
+  TaskerSort get sort => switch (this) {
+    TaskerFilter.nearest => TaskerSort.nearest,
+    TaskerFilter.topRated => TaskerSort.ratingDesc,
+    TaskerFilter.eliteOnly => TaskerSort.ratingDesc,
+  };
+
+  bool get eliteOnly => this == TaskerFilter.eliteOnly;
 }
 
 /// The one view model behind the Home side of the app: the dashboard shell,
@@ -30,11 +52,31 @@ extension TaskerFilterX on TaskerFilter {
 /// everything else shares this one so screens see the same data without
 /// copying it between view models.
 ///
-/// The lists are seeded locally for now. When the endpoints land, swap the
-/// bodies of the private `_fetch*` methods for API calls — the views do not
-/// need to change.
+/// It talks to four endpoints through four services:
+///
+/// * `GET /api/dashboard/overview` — the greeting, the balance and the metrics
+/// * `GET /api/services` — the Home category grid
+/// * `GET /api/taskers` (+ `/:id`, `/:id/reviews`) — the results and profile
+/// * `GET|POST|DELETE /api/favorites/taskers` — the hearts
 class HomeViewModel extends ChangeNotifier {
+  /// The services are injected so tests can hand in a fake [IDio] without a
+  /// network; in the app they are built on the shared [FlutterDio], which is
+  /// what attaches the bearer token.
+  HomeViewModel({
+    DashboardService? dashboard,
+    ServiceCatalogService? catalog,
+    TaskerApiService? taskerApi,
+    FavoritesService? favorites,
+  }) : _dashboard = dashboard ?? DashboardService(FlutterDio()),
+       _catalog = catalog ?? ServiceCatalogService(FlutterDio()),
+       _taskerApi = taskerApi ?? TaskerApiService(FlutterDio()),
+       _favorites = favorites ?? FavoritesService(FlutterDio());
+
   final SharedPrefs _sharedPrefs = SharedPrefs();
+  final DashboardService _dashboard;
+  final ServiceCatalogService _catalog;
+  final TaskerApiService _taskerApi;
+  final FavoritesService _favorites;
 
   // ---------------------------------------------------------------------------
   // Attached views
@@ -53,6 +95,18 @@ class HomeViewModel extends ChangeNotifier {
 
   void _showError(String msg) {
     if (_views.isNotEmpty) _views.last.showError(msg);
+  }
+
+  /// Every network failure in this view model ends here: the API's own message
+  /// when it sent one — "No taskers found in this area" is more use than
+  /// "Something went wrong" — and the screen's fallback when it did not.
+  void _showApiError(Object error, String fallback) {
+    final ApiError apiError = ApiError.from(error);
+    log('${apiError.statusCode} ${apiError.displayMessage}',
+        name: 'HomeViewModel');
+    _showError(
+      apiError.displayMessage.isEmpty ? fallback : apiError.displayMessage,
+    );
   }
 
   // ---------------------------------------------------------------------------
@@ -79,8 +133,8 @@ class HomeViewModel extends ChangeNotifier {
   // ---------------------------------------------------------------------------
   // Service location: the one address the whole app works against.
   //
-  // The dashboard gates on it at launch, the Home header prints it, and the
-  // booking flow starts from it. Once chosen it is written to shared
+  // The dashboard gates on it at launch, the Home header prints it, and every
+  // tasker search is centred on it. Once chosen it is written to shared
   // preferences, which is what stops the picker from reappearing on the next
   // launch.
 
@@ -99,6 +153,12 @@ class HomeViewModel extends ChangeNotifier {
 
   String get locationLabel => _location?.label ?? 'Set your location';
   String get locationAddress => _location?.displayAddress ?? '';
+
+  /// Where `lat`/`lng` are taken from. A place picked from search carries no
+  /// coordinates until it is resolved, so the API guide's test coordinates
+  /// stand in rather than the search being sent without a centre.
+  double get searchLatitude => _location?.latitude ?? FALLBACK_LATITUDE;
+  double get searchLongitude => _location?.longitude ?? FALLBACK_LONGITUDE;
 
   Future<void> loadLocation() async {
     try {
@@ -137,27 +197,108 @@ class HomeViewModel extends ChangeNotifier {
   }
 
   // ---------------------------------------------------------------------------
-  // Home tab: greeting, wallet balance, service categories and the featured
-  // tasker list.
+  // Home tab: greeting, service categories and the featured tasker list.
 
   bool _loading = true;
   bool get loading => _loading;
 
+  /// The greeting name, read from shared preferences at launch and replaced by
+  /// the dashboard's own `customer.firstName` the moment it lands. The stored
+  /// one is a cache — it lets the header paint before the network answers.
   String _userName = '';
-  String get userName => _userName;
+  String get userName => _overview?.customer.firstName.isNotEmpty == true
+      ? _overview!.customer.firstName
+      : _userName;
+
+  // ---------------------------------------------------------------------------
+  // Dashboard overview: `GET /api/dashboard/overview`.
+  //
+  // One call for the three things the app used to state from local sources —
+  // the greeting name, the wallet balance, and the numbers behind the Tasks
+  // tab's stat tiles. Both dashboard tabs read it from here, which is why it
+  // lives on this app-wide view model rather than on either screen.
+
+  DashboardOverview? _overview;
+  DashboardOverview? get overview => _overview;
+
+  bool _overviewLoaded = false;
+
+  /// True until the first attempt has come back, successfully or not.
+  ///
+  /// The header reads it to shimmer the greeting and the balance rather than
+  /// printing what it had lying around: the cached sign-in name and the
+  /// wallet's own figure are both stand-ins, and showing them as if they were
+  /// this account's real numbers is worse than showing nothing yet.
+  bool get overviewLoading => !_overviewLoaded;
+
+  bool _overviewBooted = false;
+
+  /// Called once by the dashboard shell, for the same reason it warms the
+  /// wallet and the profile: the greeting, the balance and the metrics appear
+  /// on tabs that are not Home, so leaving the Home tab to fetch them would
+  /// leave the Tasks tab showing derived numbers until Home was first opened.
+  void bootOverview() {
+    if (_overviewBooted) return;
+    _overviewBooted = true;
+    // Deferred to after the frame: this runs from the shell's `initState`, and
+    // the first `notifyListeners` would otherwise land mid-build.
+    WidgetsBinding.instance.addPostFrameCallback((_) => refreshOverview());
+  }
+
+  Future<void> refreshOverview() async {
+    await _loadOverview();
+    notifyListeners();
+  }
+
+  DashboardCustomer? get customer => _overview?.customer;
+
+  /// The backend's headline metrics, or null until the call lands. The Tasks
+  /// tab prefers these over the figures it derives from its own buckets.
+  DashboardMetrics? get metrics {
+    final DashboardMetrics? reported = _overview?.metrics;
+    // An all-zero block is indistinguishable from a missing one, so it is
+    // treated as absent and the derived figures stand in.
+    if (reported == null || reported.isEmpty) return null;
+    return reported;
+  }
+
+  /// The balance the dashboard reports, already formatted in its own currency.
+  /// Null until the call lands, in which case the Wallet tab's number stands
+  /// in — the two headers must never show different money.
+  String? get walletBalanceLabel => _overview?.wallet.balanceLabel;
+
+  double? get walletBalance => _overview?.wallet.availableBalance;
+
+  /// The customer's next task as the dashboard summarises it. The Tasks tab's
+  /// reminder card uses the richer `GET /api/bookings/next` instead; this is
+  /// here for anything on the dashboard that only needs the headline.
+  DashboardNextTask? get nextTask => _overview?.nextTask;
+
+  /// Spend per month, parsed and ready. Nothing charts it yet.
+  List<MonthlySpend> get monthlySpend => _overview?.monthlySpend ?? const [];
 
   List<ServiceCategory> _allCategories = const [];
   List<Tasker> _featuredTaskers = const [];
 
+  /// The whole catalogue, unfiltered by the search box — what the filter
+  /// sheet's category chips are drawn from.
+  List<ServiceCategory> get allCategories => _allCategories;
+
   String _searchQuery = '';
   String get searchQuery => _searchQuery;
 
-  /// Both lists are filtered by the same search field, so typing "elec"
-  /// narrows the grid and the tasker list together.
+  /// Both lists are narrowed by the same search field, so typing "elec"
+  /// narrows the grid and the tasker list together. It is done here rather
+  /// than by re-querying: nine categories and nine taskers are already in
+  /// hand, and a round trip per keystroke would be slower than the filter.
   List<ServiceCategory> get categories {
     if (_searchQuery.isEmpty) return _allCategories;
     return _allCategories
-        .where((c) => c.label.toLowerCase().contains(_searchQuery))
+        .where(
+          (c) =>
+              c.label.toLowerCase().contains(_searchQuery) ||
+              c.description.toLowerCase().contains(_searchQuery),
+        )
         .toList();
   }
 
@@ -188,19 +329,43 @@ class HomeViewModel extends ChangeNotifier {
   }
 
   Future<void> load() async {
+    _loading = true;
+    notifyListeners();
+
+    _userName = await _greetingName();
+    // The hearts are wanted by both lists below, so they are read first — and
+    // a signed-out user simply has none, which is not worth an error.
+    await _loadFavorites();
+    await _loadOverview();
+
+    // The two lists are independent calls: a catalogue that fails should not
+    // also blank the taskers, so each reports its own failure and the other
+    // still renders.
     try {
-      _loading = true;
-      notifyListeners();
-      _userName = await _greetingName();
-      _allCategories = await _fetchCategories();
-      _featuredTaskers = await _fetchFeaturedTaskers();
+      final PagedResponse<ServiceCategory> page = await _catalog.services(
+        limit: HOME_CATEGORY_LIMIT,
+      );
+      _allCategories = page.items;
     } catch (e) {
-      log(e.toString(), name: 'load | catch | HomeViewModel');
-      _showError('Could not load your dashboard');
-    } finally {
-      _loading = false;
-      notifyListeners();
+      _showApiError(e, 'Could not load service categories');
     }
+
+    try {
+      final TaskerPage page = await _taskerApi.taskers(
+        TaskerQuery(
+          latitude: searchLatitude,
+          longitude: searchLongitude,
+          sort: TaskerSort.nearest,
+          limit: TASKER_PAGE_LIMIT,
+        ),
+      );
+      _featuredTaskers = _withFavorites(page.taskers);
+    } catch (e) {
+      _showApiError(e, 'Could not load taskers near you');
+    }
+
+    _loading = false;
+    notifyListeners();
   }
 
   /// Pull-to-refresh on the Home tab.
@@ -224,9 +389,13 @@ class HomeViewModel extends ChangeNotifier {
   }
 
   // ---------------------------------------------------------------------------
-  // Available taskers: everyone offering the tapped service category, sorted
-  // by the selected chip. State survives pushing into a profile and back, and
-  // is reset whenever a category is opened from Home.
+  // Available taskers: everyone offering the tapped service category, narrowed
+  // by the filter sheet and ordered by the selected chip.
+  //
+  // The state survives pushing into a profile and back, and is reset whenever
+  // a category is opened from Home. Every filter here except the rating is
+  // applied by the backend, so the list on screen is always exactly what the
+  // last request asked for.
 
   ServiceCategory? _category;
   ServiceCategory? get category => _category;
@@ -234,21 +403,53 @@ class HomeViewModel extends ChangeNotifier {
   bool _categoryLoading = true;
   bool get categoryLoading => _categoryLoading;
 
+  /// Separate from [categoryLoading] so the next page arrives underneath the
+  /// results already on screen rather than replacing them with a skeleton.
+  bool _loadingMore = false;
+  bool get loadingMore => _loadingMore;
+
   List<Tasker> _categoryResults = const [];
+  List<Tasker> get categoryTaskers => _categoryResults;
 
   TaskerFilter _filter = TaskerFilter.nearest;
   TaskerFilter get filter => _filter;
 
-  /// The user's budget: the most they are willing to pay per hour. Null means
-  /// they have not set one, which is not the same as setting it to the top of
-  /// the range — it keeps the cap correct while the results are still loading
-  /// and the range is not yet known.
-  double? _maxRate;
+  TaskerQuery _query = const TaskerQuery();
 
-  /// Cheapest and dearest tasker in the unfiltered results, rounded outwards
-  /// to whole dollars. Taken from the source list rather than the visible one,
-  /// so the slider's range does not collapse as the user narrows it.
-  double get rateFloor {
+  /// What the results on screen were asked for. The filter sheet opens on
+  /// this and hands back a modified copy.
+  TaskerQuery get query => _query;
+
+  int _totalResults = 0;
+  int _totalPages = 1;
+
+  /// The backend's count, which is the honest one — the list holds only the
+  /// pages fetched so far.
+  int get resultCount => _totalResults;
+
+  bool get hasMoreTaskers => _query.page < _totalPages;
+
+  bool get hasActiveFilters => _query.isFiltered;
+  int get activeFilterCount => _query.activeCount;
+
+  /// What the booking screens call this job: the trade the user tapped.
+  String get serviceName => _category?.label ?? '';
+
+  /// The currency the current results are priced in, so the filter sheet's
+  /// slider is labelled in the same money as the cards.
+  String get currencySymbol =>
+      _categoryResults.isEmpty ? '\$' : _categoryResults.first.currency.symbol;
+
+  /// The bounds of the price slider.
+  ///
+  /// The category's own published `rateLimits` are preferred — they describe
+  /// the trade rather than the handful of taskers who happen to be nearby —
+  /// and the results fill in for a category that publishes none.
+  double get priceFloor {
+    final ServiceCategory? category = _category;
+    if (category != null && category.hasRateLimits) {
+      return category.minimumHourlyRate!.floorToDouble();
+    }
     if (_categoryResults.isEmpty) return 0;
     return _categoryResults
         .map((t) => t.hourlyRate)
@@ -256,7 +457,11 @@ class HomeViewModel extends ChangeNotifier {
         .floorToDouble();
   }
 
-  double get rateCeiling {
+  double get priceCeiling {
+    final ServiceCategory? category = _category;
+    if (category != null && category.hasRateLimits) {
+      return category.maximumHourlyRate!.ceilToDouble();
+    }
     if (_categoryResults.isEmpty) return 0;
     return _categoryResults
         .map((t) => t.hourlyRate)
@@ -264,96 +469,15 @@ class HomeViewModel extends ChangeNotifier {
         .ceilToDouble();
   }
 
-  /// The cap in force. Defaults to the top of the range, which lets everyone
-  /// through — so "no budget set" and "budget set to the maximum" behave
-  /// identically without the view having to special-case either.
-  double get maxRate => _maxRate ?? rateCeiling;
-
-  /// True once the budget actually excludes someone, which is what lights the
-  /// filter chip up.
-  bool get hasRateFilter => _maxRate != null && _maxRate! < rateCeiling;
-
-  /// Whether a budget is worth offering at all: one result, or a set that all
-  /// charge the same, gives the slider nothing to do.
-  bool get canFilterByRate =>
-      _categoryResults.length > 1 && rateCeiling > rateFloor;
-
-  /// Sorting happens on the way out rather than in place, so switching chips
-  /// never loses a tasker or reorders the source list.
-  List<Tasker> get categoryTaskers {
-    final List<Tasker> list = _categoryResults
-        .where(
-          (t) =>
-              (_filter != TaskerFilter.eliteOnly || t.isElite) &&
-              _withinBudget(t),
-        )
-        .toList();
-    switch (_filter) {
-      case TaskerFilter.nearest:
-        list.sort((a, b) => a.distanceKm.compareTo(b.distanceKm));
-      case TaskerFilter.topRated:
-      case TaskerFilter.eliteOnly:
-        list.sort((a, b) => b.rating.compareTo(a.rating));
-    }
-    return list;
-  }
-
-  /// A hair of tolerance, so a $45 tasker is not excluded from a $45 budget by
-  /// floating-point noise.
-  bool _withinBudget(Tasker tasker) => tasker.hourlyRate <= maxRate + 0.001;
-
-  int get resultCount => categoryTaskers.length;
-
-  /// How many results the chip filter alone leaves, before any budget. The
-  /// denominator in the filter sheet's "3 of 4".
-  int get categoryTaskerCount => countWithinRate(rateCeiling);
-
-  /// How many taskers a given budget would leave. The filter sheet calls this
-  /// as the slider moves, so the user sees the cost of tightening it before
-  /// they commit.
-  int countWithinRate(double rate) => _categoryResults
-      .where(
-        (t) =>
-            (_filter != TaskerFilter.eliteOnly || t.isElite) &&
-            t.hourlyRate <= rate + 0.001,
-      )
-      .length;
+  /// Whether a budget is worth offering at all: a range with nothing in it
+  /// gives the slider nothing to do.
+  bool get canFilterByPrice => priceCeiling > priceFloor;
 
   String get resultLabel {
     final int count = resultCount;
     final String taskers = 'tasker${count == 1 ? '' : 's'}';
-    // The budget is stated in the count line as well as on the chip: it is the
-    // reason the list is short, and that should not need hunting for.
-    if (hasRateFilter) {
-      return '$count $taskers under ${rateLabel(maxRate)}/hr near you';
-    }
+    if (hasActiveFilters) return '$count $taskers match your filters';
     return '$count $taskers available near you';
-  }
-
-  /// What the filter chip reads when a budget is set.
-  String get rateFilterLabel => 'Up to ${rateLabel(maxRate)}';
-
-  /// Whole dollars — rates are seeded and shown without cents everywhere else.
-  static String rateLabel(double rate) => '\$${rate.toStringAsFixed(0)}';
-
-  void setFilter(TaskerFilter filter) {
-    if (_filter == filter) return;
-    _filter = filter;
-    notifyListeners();
-  }
-
-  /// Applies a budget. Setting it to the top of the range clears the filter
-  /// rather than storing a cap that excludes nobody.
-  void setMaxRate(double rate) {
-    final double clamped = rate.clamp(rateFloor, rateCeiling);
-    _maxRate = clamped >= rateCeiling ? null : clamped;
-    notifyListeners();
-  }
-
-  void clearRateFilter() {
-    if (_maxRate == null) return;
-    _maxRate = null;
-    notifyListeners();
   }
 
   /// Called from the results screen's `initState`, so the fields are set
@@ -362,10 +486,18 @@ class HomeViewModel extends ChangeNotifier {
   void openCategory(ServiceCategory category) {
     _category = category;
     _categoryResults = const [];
+    _totalResults = 0;
+    _totalPages = 1;
     _filter = TaskerFilter.nearest;
-    // A budget set while shopping for an electrician should not silently
-    // follow the user into cleaning, where the going rate is different.
-    _maxRate = null;
+    // Filters set while shopping for an electrician should not silently follow
+    // the user into cleaning, where the going rate and the trades differ.
+    _query = TaskerQuery(
+      serviceSlug: category.filterSlug,
+      latitude: searchLatitude,
+      longitude: searchLongitude,
+      sort: TaskerFilter.nearest.sort,
+      limit: TASKER_PAGE_LIMIT,
+    );
     _categoryLoading = true;
     WidgetsBinding.instance.addPostFrameCallback((_) => loadCategory());
   }
@@ -374,10 +506,18 @@ class HomeViewModel extends ChangeNotifier {
     try {
       _categoryLoading = true;
       notifyListeners();
-      _categoryResults = await _fetchCategoryTaskers();
+      // Always from the top: a reload after a filter change must not land on
+      // page three of the previous search.
+      _query = _query.copyWith(page: 1);
+      final TaskerPage page = await _taskerApi.taskers(_query);
+      _categoryResults = _withFavorites(page.taskers);
+      _totalResults = page.totalItems;
+      _totalPages = page.totalPages;
     } catch (e) {
-      log(e.toString(), name: 'loadCategory | catch | HomeViewModel');
-      _showError('Could not load taskers near you');
+      _categoryResults = const [];
+      _totalResults = 0;
+      _totalPages = 1;
+      _showApiError(e, 'Could not load taskers near you');
     } finally {
       _categoryLoading = false;
       notifyListeners();
@@ -386,15 +526,144 @@ class HomeViewModel extends ChangeNotifier {
 
   Future<void> refreshCategory() => loadCategory();
 
-  /// Optimistic: the heart flips immediately and the call to persist it can
-  /// catch up. A failure there is not worth taking the list down for.
+  /// Appends the next page. Silent on failure beyond the toast — the results
+  /// already on screen stay exactly as they are.
+  Future<void> loadMoreTaskers() async {
+    if (_loadingMore || _categoryLoading || !hasMoreTaskers) return;
+    try {
+      _loadingMore = true;
+      notifyListeners();
+      final TaskerQuery next = _query.copyWith(page: _query.page + 1);
+      final TaskerPage page = await _taskerApi.taskers(
+        next,
+        // Widening the radius mid-list would mix two different searches
+        // together, so only the first page is allowed to fall back.
+        widenIfEmpty: false,
+      );
+      _query = next;
+      _categoryResults = [
+        ..._categoryResults,
+        ..._withFavorites(page.taskers),
+      ];
+      _totalResults = page.totalItems;
+      _totalPages = page.totalPages;
+    } catch (e) {
+      _showApiError(e, 'Could not load more taskers');
+    } finally {
+      _loadingMore = false;
+      notifyListeners();
+    }
+  }
+
+  /// A sort chip. Elite Only also flips `isElite`, so the chip row and the
+  /// query can never disagree about what was asked for.
+  void setFilter(TaskerFilter filter) {
+    if (_filter == filter) return;
+    _filter = filter;
+    _query = _query.copyWith(
+      sort: filter.sort,
+      isElite: filter.eliteOnly,
+      page: 1,
+    );
+    loadCategory();
+  }
+
+  /// Applies what the filter sheet handed back and re-runs the search.
+  void applyQuery(TaskerQuery query) {
+    _query = query.copyWith(page: 1);
+    loadCategory();
+  }
+
+  /// Clears everything the sheet can set, keeping the trade, the sort and the
+  /// user's location.
+  void resetFilters() {
+    if (!_query.isFiltered) return;
+    _query = _query.reset().copyWith(isElite: _filter.eliteOnly);
+    loadCategory();
+  }
+
+  // ---------------------------------------------------------------------------
+  // Favourites: the heart on every card, backed by /api/favorites/taskers.
+
+  Set<String> _favoriteIds = <String>{};
+
+  bool isFavorite(String taskerId) => _favoriteIds.contains(taskerId);
+
+  /// Read once per Home load.
+  ///
+  /// A failure here is logged rather than shown: everything it fills has a
+  /// local fallback — the cached greeting name, the Wallet tab's balance, the
+  /// Tasks tab's derived tiles — so the dashboard still renders correctly, and
+  /// a toast would be complaining about something the user cannot see.
+  Future<void> _loadOverview() async {
+    try {
+      _overview = await _dashboard.overview();
+    } catch (e) {
+      log(ApiError.from(e).displayMessage,
+          name: '_loadOverview | catch | HomeViewModel');
+      _overview = null;
+    } finally {
+      // Loaded either way: a failed call has to stop the shimmer, or the
+      // header spins forever on an endpoint that is never going to answer.
+      _overviewLoaded = true;
+    }
+  }
+
+  /// Read once per Home load. A signed-out user or a backend without the
+  /// endpoint simply has no saved taskers — not something to interrupt the
+  /// dashboard for, so the failure is logged and swallowed.
+  Future<void> _loadFavorites() async {
+    try {
+      _favoriteIds = await _favorites.favoriteIds();
+    } catch (e) {
+      log(ApiError.from(e).displayMessage,
+          name: '_loadFavorites | catch | HomeViewModel');
+      _favoriteIds = <String>{};
+    }
+  }
+
+  /// Stamps the saved state onto a freshly fetched page, so a tasker the user
+  /// hearted last week comes back hearted.
+  List<Tasker> _withFavorites(List<Tasker> taskers) => [
+    for (final Tasker tasker in taskers)
+      tasker.isFavorite || _favoriteIds.contains(tasker.id)
+          ? tasker.copyWith(isFavorite: true)
+          : tasker,
+  ];
+
+  /// Optimistic: the heart flips immediately and the call to persist it
+  /// catches up. A failure puts it back and says so, rather than leaving the
+  /// user looking at a heart the server never recorded.
   ///
   /// One tasker can be on screen in three places at once (featured list,
   /// category results, open profile); flipping it here keeps all of them in
   /// agreement — the payoff of sharing one view model.
-  void toggleFavorite(Tasker tasker) {
+  Future<void> toggleFavorite(Tasker tasker) async {
+    final bool saving = !tasker.isFavorite;
+    _applyFavorite(tasker.id, saving);
+    try {
+      if (saving) {
+        await _favorites.add(tasker.id);
+      } else {
+        await _favorites.remove(tasker.id);
+      }
+    } catch (e) {
+      _applyFavorite(tasker.id, !saving);
+      _showApiError(
+        e,
+        saving ? 'Could not save this tasker' : 'Could not remove this tasker',
+      );
+    }
+  }
+
+  void _applyFavorite(String taskerId, bool saved) {
+    if (saved) {
+      _favoriteIds.add(taskerId);
+    } else {
+      _favoriteIds.remove(taskerId);
+    }
     Tasker flip(Tasker t) =>
-        t.id == tasker.id ? t.copyWith(isFavorite: !t.isFavorite) : t;
+        t.id == taskerId ? t.copyWith(isFavorite: saved) : t;
     _categoryResults = _categoryResults.map(flip).toList();
     _featuredTaskers = _featuredTaskers.map(flip).toList();
     if (_profileTasker != null) _profileTasker = flip(_profileTasker!);
@@ -403,347 +672,102 @@ class HomeViewModel extends ChangeNotifier {
 
   // ---------------------------------------------------------------------------
   // Tasker profile: the tasker arrives from the previous screen so the header
-  // can paint immediately; only the reviews are fetched, which is why
-  // [profileLoading] never blanks the page.
+  // can paint immediately, and `GET /api/taskers/:id` fills in what the list
+  // payload does not carry (the trades, the long bio, the skills) while
+  // `GET /api/taskers/:id/reviews` fills the block underneath.
 
   Tasker? _profileTasker;
   Tasker? get profileTasker => _profileTasker;
 
+  /// True while the profile call is in flight. The header is already drawn
+  /// from the card the user tapped, so this only skeletons the parts that are
+  /// still missing.
   bool _profileLoading = true;
   bool get profileLoading => _profileLoading;
 
+  bool _reviewsLoading = true;
+  bool get reviewsLoading => _reviewsLoading;
+
   List<TaskerReview> _reviews = const [];
   List<TaskerReview> get reviews => _reviews;
+
+  double _averageRating = 0;
+
+  /// The average the reviews endpoint reports, which is authoritative — the
+  /// profile's own `rating` can lag it.
+  double get averageRating =>
+      _averageRating > 0 ? _averageRating : (_profileTasker?.rating ?? 0);
+
+  int _reviewCount = 0;
+
+  /// How many reviews there are in total, not how many were fetched.
+  int get reviewCount =>
+      _reviewCount > 0 ? _reviewCount : (_profileTasker?.reviewCount ?? 0);
 
   /// Called from the profile screen's `initState` — same synchronous-set,
   /// deferred-fetch shape as [openCategory].
   void openProfile(Tasker tasker) {
     _profileTasker = tasker;
     _reviews = const [];
+    _averageRating = 0;
+    _reviewCount = 0;
     _profileLoading = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) => loadReviews());
+    _reviewsLoading = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) => loadProfile());
   }
 
-  Future<void> loadReviews() async {
+  Future<void> loadProfile() async {
+    final Tasker? tasker = _profileTasker;
+    if (tasker == null) return;
+
+    _profileLoading = true;
+    _reviewsLoading = true;
+    notifyListeners();
+
+    // Two independent calls: a profile without reviews is still worth showing,
+    // and reviews without the profile detail would leave the header stale.
     try {
-      _profileLoading = true;
-      notifyListeners();
-      _reviews = await _fetchReviews();
+      final Tasker detail = await _taskerApi.tasker(
+        tasker.id,
+        serviceSlug: _query.serviceSlug.isEmpty
+            ? tasker.serviceSlug
+            : _query.serviceSlug,
+      );
+      _profileTasker = tasker.mergeDetail(detail);
     } catch (e) {
-      log(e.toString(), name: 'loadReviews | catch | HomeViewModel');
-      _showError('Could not load reviews');
+      _showApiError(e, 'Could not load this tasker');
     } finally {
       _profileLoading = false;
       notifyListeners();
     }
+
+    await loadReviews();
   }
 
-  Future<void> refreshProfile() => loadReviews();
+  Future<void> loadReviews() async {
+    final Tasker? tasker = _profileTasker;
+    if (tasker == null) return;
+    try {
+      _reviewsLoading = true;
+      notifyListeners();
+      final TaskerReviewPage page = await _taskerApi.reviews(tasker.id);
+      _reviews = page.reviews;
+      _averageRating = page.averageRating;
+      _reviewCount = page.totalItems;
+    } catch (e) {
+      _reviews = const [];
+      _showApiError(e, 'Could not load reviews');
+    } finally {
+      _reviewsLoading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> refreshProfile() => loadProfile();
 
   @override
   void dispose() {
     tabController.dispose();
     super.dispose();
   }
-
-  // ---------------------------------------------------------------------------
-  // Seed data, to be replaced by API calls.
-  //
-  // The wallet balance is deliberately not here: `WalletViewModel` owns the
-  // money, and both dashboard headers read it from there so a top-up shows up
-  // on every tab at once.
-
-  Future<List<ServiceCategory>> _fetchCategories() async => const [
-    ServiceCategory(
-      id: 'electrician',
-      label: 'Electrician',
-      icon: Icons.bolt_rounded,
-    ),
-    ServiceCategory(
-      id: 'plumbing',
-      label: 'Plumbing',
-      icon: Icons.plumbing_rounded,
-    ),
-    ServiceCategory(
-      id: 'painter',
-      label: 'Painter',
-      icon: Icons.format_paint_rounded,
-    ),
-    ServiceCategory(
-      id: 'carpentry',
-      label: 'Carpentry',
-      icon: Icons.handyman_rounded,
-    ),
-    ServiceCategory(
-      id: 'moving',
-      label: 'Moving Help',
-      icon: Icons.local_shipping_outlined,
-    ),
-    ServiceCategory(
-      id: 'gardening',
-      label: 'Gardening',
-      icon: Icons.park_outlined,
-    ),
-    ServiceCategory(
-      id: 'general_repair',
-      label: 'General Repair',
-      icon: Icons.home_repair_service_outlined,
-    ),
-    ServiceCategory(
-      id: 'cleaning',
-      label: 'Cleaning',
-      icon: Icons.auto_awesome_outlined,
-    ),
-    ServiceCategory(
-      id: 'handyman',
-      label: 'Handyman',
-      icon: Icons.description_outlined,
-    ),
-  ];
-
-  /// The featured list opens straight into the profile screen, so these carry
-  /// the full profile payload rather than just the card fields.
-  Future<List<Tasker>> _fetchFeaturedTaskers() async => const [
-    Tasker(
-      id: '1',
-      name: 'Marcus Jensen',
-      profession: 'Electrician',
-      title: 'Master Electrician',
-      photoUrl: 'https://i.pravatar.cc/150?img=12',
-      rating: 4.9,
-      jobsDone: 234,
-      reviewCount: 234,
-      distanceKm: 2.3,
-      hourlyRate: 45,
-      isElite: true,
-      availability: 'Today 3:00 PM',
-      experienceYears: 5,
-      about:
-          'Licensed electrician with over 5 years of experience in '
-          'residential and commercial electrical work. Specialized in '
-          'installations, repairs, and emergency services. Available for '
-          'same-day appointments.',
-      skills: [
-        'Wiring',
-        'Fixtures',
-        'Emergency Repair',
-        'Installation',
-        'Troubleshooting',
-        'Circuit Breakers',
-      ],
-      certifications: [
-        'Licensed Master Electrician',
-        'Safety Certified',
-        'Background Verified',
-      ],
-    ),
-    Tasker(
-      id: '2',
-      name: 'Daniel Rivera',
-      profession: 'Plumbing',
-      title: 'Master Plumber',
-      photoUrl: 'https://i.pravatar.cc/150?img=33',
-      rating: 4.8,
-      jobsDone: 187,
-      reviewCount: 187,
-      distanceKm: 3.1,
-      hourlyRate: 38,
-      isElite: true,
-      availability: 'Today 5:30 PM',
-      experienceYears: 7,
-      about:
-          'Plumber with 7 years on residential jobs, from dripping taps to '
-          'full bathroom re-pipes. Same-day call-outs for leaks and blockages.',
-      skills: [
-        'Leak Repair',
-        'Fixtures',
-        'Emergency Repair',
-        'Drain Cleaning',
-        'Water Heaters',
-      ],
-      certifications: ['Licensed Plumber', 'Safety Certified', 'Background Verified'],
-    ),
-    Tasker(
-      id: '3',
-      name: 'Omar Haddad',
-      profession: 'Painter',
-      title: 'Interior & Exterior Painter',
-      photoUrl: 'https://i.pravatar.cc/150?img=15',
-      rating: 4.7,
-      jobsDone: 142,
-      reviewCount: 142,
-      distanceKm: 1.8,
-      hourlyRate: 32,
-      availability: 'Tomorrow 9:00 AM',
-      experienceYears: 4,
-      about:
-          'Painter handling interiors, exteriors and wood finishes. Careful '
-          'prep work and clean edges, with the site left tidy at the end of '
-          'every day.',
-      skills: ['Interior', 'Exterior', 'Wall Prep', 'Spray Finish', 'Wood Staining'],
-      certifications: ['Trade Certified', 'Background Verified'],
-    ),
-  ];
-
-  Future<List<Tasker>> _fetchCategoryTaskers() async => [
-    _seed(
-      id: '1',
-      name: 'Marcus Jensen',
-      photo: 'https://i.pravatar.cc/150?img=12',
-      rating: 4.9,
-      reviews: 234,
-      distance: 2.3,
-      rate: 45,
-      availability: 'Today 3:00 PM',
-      elite: true,
-    ),
-    _seed(
-      id: '2',
-      name: 'Daniel Rivera',
-      photo: 'https://i.pravatar.cc/150?img=33',
-      rating: 4.8,
-      reviews: 187,
-      distance: 3.1,
-      rate: 38,
-      availability: 'Today 5:30 PM',
-      elite: true,
-    ),
-    _seed(
-      id: '3',
-      name: 'Omar Haddad',
-      photo: 'https://i.pravatar.cc/150?img=15',
-      rating: 4.7,
-      reviews: 142,
-      distance: 1.8,
-      rate: 32,
-      availability: 'Tomorrow 9:00 AM',
-    ),
-    _seed(
-      id: '4',
-      name: 'Yusuf Karim',
-      photo: 'https://i.pravatar.cc/150?img=51',
-      rating: 4.6,
-      reviews: 96,
-      distance: 4.4,
-      rate: 29,
-      availability: 'Tomorrow 11:00 AM',
-    ),
-  ];
-
-  /// Every seeded tasker is described in terms of the category the user tapped,
-  /// so the results read as a real answer to "who does electrical work".
-  Tasker _seed({
-    required String id,
-    required String name,
-    required String photo,
-    required double rating,
-    required int reviews,
-    required double distance,
-    required double rate,
-    required String availability,
-    bool elite = false,
-  }) {
-    final String trade = _category?.label ?? 'Handyman';
-    return Tasker(
-      id: id,
-      name: name,
-      profession: trade,
-      title: 'Master $trade',
-      photoUrl: photo,
-      rating: rating,
-      jobsDone: reviews,
-      reviewCount: reviews,
-      distanceKm: distance,
-      hourlyRate: rate,
-      isElite: elite,
-      availability: availability,
-      experienceYears: 5,
-      about:
-          'Licensed ${trade.toLowerCase()} with over 5 years of '
-          'experience in residential and commercial work. Specialized in '
-          'installations, repairs, and emergency services. Available for '
-          'same-day appointments.',
-      skills: _skillsFor(_category?.id ?? ''),
-      certifications: [
-        'Licensed Master $trade',
-        'Safety Certified',
-        'Background Verified',
-      ],
-    );
-  }
-
-  /// Trade-specific skill tags. The first three are what the result card
-  /// shows, so they are ordered most-recognisable first.
-  static List<String> _skillsFor(String categoryId) => switch (categoryId) {
-    'plumbing' => const [
-      'Leak Repair',
-      'Fixtures',
-      'Emergency Repair',
-      'Drain Cleaning',
-      'Water Heaters',
-      'Pipe Fitting',
-    ],
-    'painter' => const [
-      'Interior',
-      'Exterior',
-      'Wall Prep',
-      'Spray Finish',
-      'Wood Staining',
-      'Colour Matching',
-    ],
-    'carpentry' => const [
-      'Furniture',
-      'Cabinets',
-      'Door Fitting',
-      'Framing',
-      'Flooring',
-      'Repairs',
-    ],
-    'cleaning' => const [
-      'Deep Clean',
-      'Kitchen',
-      'Bathroom',
-      'Move-out Clean',
-      'Carpets',
-      'Windows',
-    ],
-    _ => const [
-      'Wiring',
-      'Fixtures',
-      'Emergency Repair',
-      'Installation',
-      'Troubleshooting',
-      'Circuit Breakers',
-    ],
-  };
-
-  Future<List<TaskerReview>> _fetchReviews() async => const [
-    TaskerReview(
-      id: '1',
-      authorName: 'John Smith',
-      authorPhotoUrl: 'https://i.pravatar.cc/150?img=8',
-      postedAgo: '2 weeks ago',
-      rating: 5,
-      comment:
-          'Excellent work! Very professional and completed the job quickly.',
-    ),
-    TaskerReview(
-      id: '2',
-      authorName: 'Aisha Noor',
-      authorPhotoUrl: 'https://i.pravatar.cc/150?img=45',
-      postedAgo: '3 weeks ago',
-      rating: 5,
-      comment:
-          'Arrived on time, explained everything clearly and left the place '
-          'spotless. Would hire again.',
-    ),
-    TaskerReview(
-      id: '3',
-      authorName: 'David Chen',
-      authorPhotoUrl: 'https://i.pravatar.cc/150?img=68',
-      postedAgo: 'a month ago',
-      rating: 4,
-      comment: 'Good job overall, fair price and friendly throughout.',
-    ),
-  ];
 }

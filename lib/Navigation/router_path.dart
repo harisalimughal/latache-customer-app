@@ -5,6 +5,8 @@ const String SplashPage = "Splash";
 const String Signup = "Signup";
 const String Login = "login";
 const String VerifyAccount = "verifyaccount";
+const String ForgotPassword = "forgotpassword";
+const String ResetPassword = "resetpassword";
 
 
 //HOME

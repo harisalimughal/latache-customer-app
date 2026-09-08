@@ -55,6 +55,13 @@ abstract class HomeScreenView extends BaseView {
   showSuccess(String msg);
 }
 
+/// Shared by the two steps of the password reset flow — asking for the code
+/// and redeeming it — which run over one `ForgotPasswordViewModel`.
+abstract class ForgotPasswordView extends BaseView {
+  showError(String msg);
+  showSuccess(String msg);
+}
+
 abstract class TaskerView extends BaseView {
   showError(String msg);
   showSuccess(String msg);

@@ -147,9 +147,20 @@ class SharedPrefs {
     return prefs.get(firebaseTokenKey);
   }
 
-    Future getUser() async {
+    /// The account cached by the last successful login, or null when nobody is
+    /// signed in — a guest never wrote one, and force-unwrapping that absent
+    /// string used to throw instead of answering "no user".
+    Future<Map<String, dynamic>?> getUser() async {
     final prefs = await SharedPreferences.getInstance();
-    return json.decode(prefs.getString(loginResponseKey)!);
+    final String? stored = prefs.getString(loginResponseKey);
+    if (stored == null || stored.isEmpty) return null;
+    try {
+      final decoded = json.decode(stored);
+      return decoded is Map ? Map<String, dynamic>.from(decoded) : null;
+    } catch (e) {
+      log("$e", name: "getUser | SharedPref");
+      return null;
+    }
   }
 
     Future<void> saveUser(dynamic value) async {
@@ -185,14 +196,7 @@ class SharedPrefs {
     prefs.remove(loginResponseKey);
   }
 
-    Future<bool> isUserSignedIn() async {
-    var user = await getUser();
-    if (user != null) {
-      return true;
-    } else {
-      return false;
-    }
-  }
+    Future<bool> isUserSignedIn() async => await getUser() != null;
 
 
     Future<void> saveUserSignInName({required String signInUser})async{

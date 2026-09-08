@@ -2,11 +2,16 @@ import 'dart:developer';
 
 import 'package:flutter/material.dart';
 import 'package:latache/Authentications/base/contract.dart';
+import 'package:latache/Authentications/signup/model/Signup_model.dart';
 import 'package:latache/Home/model/user_location.dart';
 import 'package:latache/Profile/model/app_notification.dart';
 import 'package:latache/Profile/model/saved_address.dart';
 import 'package:latache/Profile/model/user_profile.dart';
 import 'package:latache/core/shared_prefs.dart';
+import 'package:latache/sdk/network/flutter_dio.dart';
+import 'package:latache/sdk/network/utils/api_error.dart';
+import 'package:latache/services/account_service.dart';
+import 'package:latache/services/notifications_service.dart';
 
 /// The one view model behind the Profile side of the app: the Profile tab, the
 /// Personal Information form, Saved Addresses and the notification feed.
@@ -15,10 +20,26 @@ import 'package:latache/core/shared_prefs.dart';
 /// than each fetching its own copy of the user — editing the name on the form
 /// updates the header behind it with no plumbing in between.
 ///
-/// The data is seeded locally for now. When the endpoints land, swap the bodies
-/// of the private `_fetch*` methods for API calls — the views do not change.
+/// Two endpoints back it:
+///
+/// * `GET|PATCH /api/auth/me` — the account, and the Personal Information form
+/// * `GET /api/notifications` (+ `/unread-count`, `/:id/read`, `/read-all`)
+///
+/// Saved addresses are the one part still seeded locally; no endpoint was
+/// specified for them.
 class ProfileViewModel extends ChangeNotifier {
+  /// The services are injected so tests can hand in a fake [IDio] without a
+  /// network; in the app they are built on the shared [FlutterDio], which is
+  /// what attaches the bearer token.
+  ProfileViewModel({
+    AccountService? account,
+    NotificationsService? notifications,
+  }) : _account = account ?? AccountService(FlutterDio()),
+       _notificationsApi = notifications ?? NotificationsService(FlutterDio());
+
   final SharedPrefs _sharedPrefs = SharedPrefs();
+  final AccountService _account;
+  final NotificationsService _notificationsApi;
 
   // ---------------------------------------------------------------------------
   // Attached views. Several screens share this view model, so each attaches on
@@ -41,6 +62,17 @@ class ProfileViewModel extends ChangeNotifier {
     if (_views.isNotEmpty) _views.last.showSuccess(msg);
   }
 
+  /// Every network failure ends here: the API's own message when it sent one,
+  /// and the screen's fallback when it did not.
+  void _showApiError(Object error, String fallback) {
+    final ApiError apiError = ApiError.from(error);
+    log('${apiError.statusCode} ${apiError.displayMessage}',
+        name: 'ProfileViewModel');
+    _showError(
+      apiError.displayMessage.isEmpty ? fallback : apiError.displayMessage,
+    );
+  }
+
   /// Called once from the Profile tab's `initState`. Deferred to after the
   /// frame because the first `notifyListeners` would otherwise land mid-build.
   void boot() {
@@ -61,22 +93,39 @@ class ProfileViewModel extends ChangeNotifier {
   UserProfile get profile => _profile;
 
   Future<void> load() async {
-    try {
-      _loading = true;
-      notifyListeners();
-      _profile = await _fetchProfile();
-      _addresses = await _fetchAddresses();
-      _notifications = await _fetchNotifications();
-    } catch (e) {
-      log(e.toString(), name: 'load | catch | ProfileViewModel');
-      _showError('Could not load your profile');
-    } finally {
-      _loading = false;
-      notifyListeners();
-    }
+    _loading = true;
+    notifyListeners();
+
+    // The cached login account paints the header immediately; `GET
+    // /api/auth/me` then replaces it with what the server actually holds.
+    _profile = await _cachedProfile();
+    _addresses = await _fetchAddresses();
+
+    // Two independent calls: a failed account should not blank the feed, and a
+    // failed feed should not hide the account.
+    await Future.wait([_loadAccount(), loadNotifications()]);
+
+    _loading = false;
+    notifyListeners();
   }
 
   Future<void> refresh() => load();
+
+  /// `GET /api/auth/me` — the account as the server holds it.
+  ///
+  /// A failure is logged rather than shown: the cached account is already on
+  /// screen and is very likely correct, so a toast would be complaining about
+  /// something the user cannot see.
+  Future<void> _loadAccount() async {
+    try {
+      final AuthUser user = await _account.me();
+      _profile = UserProfile.fromAuthUser(user);
+      await _cacheAccount(user);
+    } catch (e) {
+      log(ApiError.from(e).displayMessage,
+          name: '_loadAccount | catch | ProfileViewModel');
+    }
+  }
 
   // ---------------------------------------------------------------------------
   // Personal Information form.
@@ -130,18 +179,18 @@ class ProfileViewModel extends ChangeNotifier {
     try {
       _saving = true;
       notifyListeners();
-      _profile = _profile.copyWith(
-        name: name,
-        email: email,
-        phone: phoneController.text.trim(),
-        dateOfBirth: _dateOfBirth,
+
+      final AuthUser saved = await _account.updateMe(
+        _updateRequestFor(name: name),
       );
-      await _persistProfile(_profile);
+      // The server's version wins, not the one just typed — it is what the
+      // account now actually holds.
+      _profile = UserProfile.fromAuthUser(saved);
+      await _cacheAccount(saved);
       _showSuccess('Profile updated');
       return true;
     } catch (e) {
-      log(e.toString(), name: 'saveProfile | catch | ProfileViewModel');
-      _showError('Could not save your profile');
+      _showApiError(e, 'Could not save your profile');
       return false;
     } finally {
       _saving = false;
@@ -149,15 +198,46 @@ class ProfileViewModel extends ChangeNotifier {
     }
   }
 
+  /// Splits what the form collected back into the fields the endpoint takes.
+  ///
+  /// The email is deliberately absent: `PATCH /api/auth/me` does not accept
+  /// one, since changing the address a customer signs in with has to go
+  /// through verification rather than a profile form.
+  UpdateProfileRequest _updateRequestFor({required String name}) {
+    final List<String> parts = name.trim().split(RegExp(r'\s+'));
+    final String phone = phoneController.text.trim();
+    // "+971501234567" splits into the dial code and the number; anything that
+    // does not look like that is sent whole as the number.
+    final Match? match = RegExp(r'^(\+\d{1,4})[\s-]?(.*)$').firstMatch(phone);
+
+    return UpdateProfileRequest(
+      firstName: parts.isEmpty ? '' : parts.first,
+      lastName: parts.length > 1 ? parts.sublist(1).join(' ') : '',
+      phoneCountryCode: match?.group(1),
+      phoneNumber: match == null
+          ? (phone.isEmpty ? null : phone)
+          : match.group(2)?.replaceAll(RegExp(r'[\s-]'), ''),
+    );
+  }
+
   /// Deliberately loose: the server is the authority on deliverability, and a
   /// strict client-side pattern only ever rejects addresses that do work.
   bool _looksLikeEmail(String value) =>
       RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(value);
 
-  /// The greeting on Home and Tasks reads the stored sign-in name, so a rename
-  /// here has to land in the same place or the two screens disagree.
-  Future<void> _persistProfile(UserProfile profile) async {
-    await _sharedPrefs.saveUserSignInName(signInUser: profile.name);
+  /// Caches what the server returned.
+  ///
+  /// The greeting on Home and Tasks reads the stored sign-in name, and the
+  /// splash screen replays the cached account, so both have to move with the
+  /// server's version or the screens disagree with it.
+  Future<void> _cacheAccount(AuthUser user) async {
+    try {
+      await _sharedPrefs.saveUserSignInName(signInUser: user.fullName);
+      await _sharedPrefs.saveEmail(user.email);
+      await _sharedPrefs.saveUser(user.toJson());
+    } catch (e) {
+      log(e.toString(), name: '_cacheAccount | catch | ProfileViewModel');
+    }
   }
 
   /// Photo upload needs the media endpoint, which is not built yet. The button
@@ -262,24 +342,156 @@ class ProfileViewModel extends ChangeNotifier {
   List<AppNotification> get readNotifications =>
       _notifications.where((n) => n.read).toList();
 
-  int get unreadCount => unreadNotifications.length;
+  /// The backend's own unread total, which counts rows this page has not
+  /// loaded. Falls back to counting what is on screen when the server has not
+  /// stated one.
+  int? _reportedUnread;
+
+  int get unreadCount => _reportedUnread ?? unreadNotifications.length;
+
+  NotificationCategory _category = NotificationCategory.all;
+  NotificationCategory get category => _category;
+
+  String _nextCursor = '';
+  int _page = 1;
+  bool _hasMore = false;
+  bool _loadingMore = false;
+
+  bool get hasMoreNotifications => _hasMore;
+  bool get loadingMoreNotifications => _loadingMore;
 
   bool get hasNotifications => _notifications.isNotEmpty;
 
-  void markRead(AppNotification notification) {
+  bool _notificationsLoading = true;
+
+  /// True until the first fetch comes back, successfully or not.
+  bool get notificationsLoading => _notificationsLoading;
+
+  /// `GET /api/notifications` — the feed, and the badge count with it.
+  Future<void> loadNotifications({
+    NotificationCategory category = NotificationCategory.all,
+  }) async {
+    try {
+      _notificationsLoading = true;
+      _category = category;
+      notifyListeners();
+      final NotificationPage page = await _notificationsApi.notifications(
+        category: category,
+      );
+      _notifications = page.notifications;
+      _reportedUnread = page.unreadCount;
+      _nextCursor = page.nextCursor;
+      _hasMore = page.canLoadMore;
+    } catch (e) {
+      _notifications = const [];
+      _reportedUnread = null;
+      _showApiError(e, 'Could not load your notifications');
+    } finally {
+      _notificationsLoading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> refreshNotifications() => loadNotifications(category: _category);
+
+  /// Narrows the feed to one category, re-fetching rather than filtering what
+  /// is already loaded — the backend holds more rows than this page does.
+  Future<void> setCategory(NotificationCategory category) {
+    if (category == _category) return Future<void>.value();
+    return loadNotifications(category: category);
+  }
+
+  /// Appends the next page. The rows already on screen stay put on failure.
+  Future<void> loadMoreNotifications() async {
+    if (_loadingMore || _notificationsLoading || !_hasMore) return;
+    try {
+      _loadingMore = true;
+      notifyListeners();
+      final NotificationPage page = await _notificationsApi.notifications(
+        category: _category,
+        cursor: _nextCursor,
+        page: _page + 1,
+      );
+      _notifications = [..._notifications, ...page.notifications];
+      _page = page.page;
+      _nextCursor = page.nextCursor;
+      _hasMore = page.canLoadMore;
+      _reportedUnread = page.unreadCount;
+    } catch (e) {
+      _showApiError(e, 'Could not load more notifications');
+    } finally {
+      _loadingMore = false;
+      notifyListeners();
+    }
+  }
+
+  /// `GET /api/notifications/unread-count` — the badge on its own.
+  ///
+  /// Cheaper than the whole feed, so any screen showing the bell can keep the
+  /// number honest without fetching rows it will not draw.
+  Future<void> refreshUnreadCount() async {
+    try {
+      _reportedUnread = await _notificationsApi.unreadCount();
+      notifyListeners();
+    } catch (e) {
+      // The badge is not worth a toast; the count simply stays as it was.
+      log(ApiError.from(e).displayMessage,
+          name: 'refreshUnreadCount | catch | ProfileViewModel');
+    }
+  }
+
+  /// `PATCH /api/notifications/:id/read`.
+  ///
+  /// Optimistic: the row dims immediately and the call catches up. A failure
+  /// puts it back, rather than leaving a notification the server still
+  /// considers unread looking read.
+  Future<void> markRead(AppNotification notification) async {
     if (notification.read) return;
+    _applyRead(notification.id, true);
+    try {
+      final AppNotification updated = await _notificationsApi.markRead(
+        notification.id,
+      );
+      // Replace with the server's row: it carries the real `readAt`.
+      _notifications = _notifications
+          .map((n) => n.id == updated.id ? updated : n)
+          .toList();
+      // Keep the badge in step without re-fetching the count.
+      _reportedUnread = _reportedUnread == null
+          ? null
+          : (_reportedUnread! - 1).clamp(0, 1 << 30);
+      notifyListeners();
+    } catch (e) {
+      _applyRead(notification.id, false);
+      _showApiError(e, 'Could not mark that as read');
+    }
+  }
+
+  void _applyRead(String id, bool read) {
     _notifications = _notifications
-        .map((n) => n.id == notification.id ? n.copyWith(read: true) : n)
+        .map((n) => n.id == id ? n.copyWith(read: read) : n)
         .toList();
     notifyListeners();
   }
 
-  void markAllRead() {
+  /// `POST /api/notifications/read-all`.
+  Future<void> markAllRead() async {
     if (unreadCount == 0) return;
-    _notifications =
-        _notifications.map((n) => n.copyWith(read: true)).toList();
+    final List<AppNotification> before = _notifications;
+    _notifications = _notifications.map((n) => n.copyWith(read: true)).toList();
+    final int? previousUnread = _reportedUnread;
+    _reportedUnread = 0;
     notifyListeners();
-    _showSuccess('All caught up');
+
+    try {
+      await _notificationsApi.markAllRead();
+      _showSuccess('All caught up');
+    } catch (e) {
+      _notifications = before;
+      _reportedUnread = previousUnread;
+      notifyListeners();
+      _showApiError(e, 'Could not mark them all as read');
+    }
   }
 
   // ---------------------------------------------------------------------------
@@ -313,29 +525,64 @@ class ProfileViewModel extends ChangeNotifier {
   // ---------------------------------------------------------------------------
   // Seed data, to be replaced by API calls.
 
-  Future<UserProfile> _fetchProfile() async {
-    // The stored sign-in name wins over the seed, so the profile agrees with
-    // the greeting the user already saw on Home.
-    String name = 'Sarah Al-Mansouri';
+  /// The account as it was cached at sign-in — name, email, phone, photo, join
+  /// date and the three counts.
+  ///
+  /// Only a first paint: [_loadAccount] replaces it with what the server holds
+  /// as soon as `GET /api/auth/me` answers. It is read first so the header is
+  /// never blank while that call is in flight.
+  ///
+  /// A guest never wrote one, so this falls back to whatever the app does
+  /// know (the stored sign-in name and email) rather than showing a stranger's
+  /// details.
+  Future<UserProfile> _cachedProfile() async {
+    try {
+      final Map<String, dynamic>? cached = await _sharedPrefs.getUser().timeout(
+        const Duration(seconds: 5),
+      );
+      if (cached != null) {
+        final UserProfile profile =
+            UserProfile.fromAuthUser(AuthUser.fromJson(cached));
+        // A rename made on the form is saved to the sign-in name, which the
+        // Home greeting also reads; prefer it so the two never disagree.
+        final String signedIn = await _storedSignInName();
+        return signedIn.isEmpty || signedIn == profile.name
+            ? profile
+            : profile.copyWith(name: signedIn);
+      }
+    } catch (e) {
+      log(e.toString(), name: '_cachedProfile | catch | ProfileViewModel');
+    }
+
+    return UserProfile(
+      name: await _storedSignInName(),
+      email: await _storedEmail(),
+      phone: '',
+    );
+  }
+
+  Future<String> _storedSignInName() async {
     try {
       final Object? stored = await _sharedPrefs.getSignInName().timeout(
         const Duration(seconds: 5),
       );
-      final String signedIn = (stored ?? '').toString();
-      if (signedIn.isNotEmpty) name = signedIn;
+      return (stored ?? '').toString();
     } catch (e) {
-      log(e.toString(), name: '_fetchProfile | name | ProfileViewModel');
+      log(e.toString(), name: '_storedSignInName | ProfileViewModel');
+      return '';
     }
+  }
 
-    return UserProfile(
-      name: name,
-      email: 'sarah@example.com',
-      phone: '+966 55 123 4567',
-      tasksDone: 12,
-      reviewCount: 9,
-      averageRating: 4.8,
-      memberSince: DateTime(2025, 1, 12),
-    );
+  Future<String> _storedEmail() async {
+    try {
+      final Object? stored = await _sharedPrefs.getEmail().timeout(
+        const Duration(seconds: 5),
+      );
+      return (stored ?? '').toString();
+    } catch (e) {
+      log(e.toString(), name: '_storedEmail | ProfileViewModel');
+      return '';
+    }
   }
 
   Future<List<SavedAddress>> _fetchAddresses() async => const [
@@ -355,50 +602,4 @@ class ProfileViewModel extends ChangeNotifier {
       city: 'Riyadh',
     ),
   ];
-
-  Future<List<AppNotification>> _fetchNotifications() async {
-    final DateTime now = DateTime.now();
-    return [
-      AppNotification(
-        id: '1',
-        kind: NotificationKind.booking,
-        title: 'Booking Confirmed',
-        body:
-            'Your electrician task with Marcus Jensen is confirmed for '
-            'tomorrow at 10:00 AM',
-        createdAt: now.subtract(const Duration(minutes: 5)),
-      ),
-      AppNotification(
-        id: '2',
-        kind: NotificationKind.payment,
-        title: 'Payment Successful',
-        body: 'Payment of \$108.90 has been processed successfully',
-        createdAt: now.subtract(const Duration(minutes: 10)),
-      ),
-      AppNotification(
-        id: '3',
-        kind: NotificationKind.reminder,
-        title: 'Task Reminder',
-        body:
-            'Marcus Jensen will arrive in 2 hours for your electrician task',
-        createdAt: now.subtract(const Duration(hours: 1)),
-      ),
-      AppNotification(
-        id: '4',
-        kind: NotificationKind.profile,
-        title: 'Profile Updated',
-        body: 'Your profile information has been updated successfully',
-        createdAt: now.subtract(const Duration(hours: 2)),
-        read: true,
-      ),
-      AppNotification(
-        id: '5',
-        kind: NotificationKind.cancelled,
-        title: 'Task Cancelled',
-        body: 'Your plumbing task scheduled for June 20 has been cancelled',
-        createdAt: now.subtract(const Duration(days: 1)),
-        read: true,
-      ),
-    ];
-  }
 }

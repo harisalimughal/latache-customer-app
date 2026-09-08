@@ -16,7 +16,9 @@
          running.
 
          This Theme is only used starting with V2 of Flutter's Android embedding. -->
-    <style name="NormalTheme" parent="@android:style/Theme.Black.NoTitleBar">
+    <!-- MaterialComponents, not just AppCompat: Stripe's card field is built
+         from MaterialCardView, which refuses to inflate under anything less. -->
+    <style name="NormalTheme" parent="Theme.MaterialComponents.NoActionBar">
         <item name="android:windowBackground">?android:colorBackground</item>
     </style>
 </resources>

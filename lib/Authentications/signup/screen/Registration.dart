@@ -1,11 +1,9 @@
-import 'dart:developer';
-
-import 'package:dio/dio.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:latache/Authentications/base/contract.dart';
+import 'package:latache/Authentications/signup/model/signup_request.dart';
 import 'package:latache/Authentications/signup/view_model/signup_view_model.dart';
 import 'package:latache/Navigation/Navigation_service.dart';
 import 'package:latache/Utils/brand_logo.dart';
@@ -15,11 +13,12 @@ import 'package:latache/Utils/password_strength_meter.dart';
 import 'package:latache/Utils/phone_field.dart';
 import 'package:latache/Utils/primary_button.dart';
 import 'package:latache/Utils/textfield.dart';
+import 'package:latache/core/device_label.dart';
+import 'package:latache/core/shared_prefs.dart';
 import 'package:latache/core/toast_message.dart';
 import 'package:latache/locator.dart';
 import 'package:latache/navigation/router_path.dart' as router;
-import 'package:latache/sdk/network/flutter_dio.dart';
-import 'package:latache/services/signupapi_service.dart';
+import 'package:latache/sdk/network/utils/config.dart';
 import 'package:provider/provider.dart';
 
 class Signup extends StatefulWidget {
@@ -31,8 +30,8 @@ class Signup extends StatefulWidget {
 
 class _SignupState extends State<Signup> implements HomeView {
   late SignUpViewModel _provider;
-  late SignupApiService _signupApiService;
   late NavigationService _navigationService;
+  final SharedPrefs _sharedPrefs = SharedPrefs();
 
   final _formKey = GlobalKey<FormState>();
   final _firstNameController = TextEditingController();
@@ -56,11 +55,17 @@ class _SignupState extends State<Signup> implements HomeView {
   bool _termsError = false;
   String _password = '';
 
+  /// Per-field complaints from the last rejected signup, keyed by the API's
+  /// field name, alongside the value that earned each one. Pairing them means
+  /// the message disappears as soon as the user edits that field, instead of
+  /// sticking around over text the server never saw.
+  Map<String, String> _serverErrors = {};
+  Map<String, String> _rejectedValues = {};
+
   @override
   void initState() {
     super.initState();
     _navigationService = locator<NavigationService>();
-    _signupApiService = SignupApiService(FlutterDio());
     _provider = Provider.of(context, listen: false);
     _provider.initialize(homeView: this);
 
@@ -112,7 +117,16 @@ class _SignupState extends State<Signup> implements HomeView {
     return null;
   }
 
-  void _onCreateAccount() {
+  /// The complaint the server made about [field], as long as the value still
+  /// is the one it rejected.
+  String? _serverError(String field, String? value) {
+    final message = _serverErrors[field];
+    if (message == null) return null;
+    if ((value ?? '').trim() != _rejectedValues[field]) return null;
+    return message;
+  }
+
+  Future<void> _onCreateAccount() async {
     final formValid = _formKey.currentState!.validate();
     setState(() => _termsError = !_acceptedTerms);
 
@@ -129,26 +143,25 @@ class _SignupState extends State<Signup> implements HomeView {
     FocusScope.of(context).unfocus();
     HapticFeedback.selectionClick();
 
-    final first = _firstNameController.text.trim();
-    final last = _lastNameController.text.trim();
-    final payload = {
-      'name': '$first $last'.trim(),
-      'first_name': first,
-      'last_name': last,
-      'email': _emailController.text.trim(),
-      'phone': '${_country.dialCode}${_phoneController.text.replaceAll(' ', '')}',
-      'zip_code': _zipController.text.trim(),
-      'password': _passwordController.text,
-    };
-    log(
-      'signup payload: ${Map.of(payload)..remove('password')}',
-      name: 'Signup',
+    /// The API wants the dial code and the national number as two fields, and
+    /// the number as bare digits.
+    final phoneDigits = _phoneController.text.replaceAll(RegExp(r'\D'), '');
+    final language = apiLocale(await _sharedPrefs.getLangCode() as String?);
+
+    final request = SignupRequest(
+      firstName: _firstNameController.text.trim(),
+      lastName: _lastNameController.text.trim(),
+      email: _emailController.text.trim(),
+      phoneCountryCode: _country.dialCode,
+      phoneNumber: phoneDigits,
+      password: _passwordController.text,
+      zipCode: _zipController.text.trim(),
+      acceptedTermsAndPrivacyPolicy: _acceptedTerms,
+      device: deviceLabel(),
+      preferredLanguage: language,
     );
 
-    _signupApiService.signup(
-      signUpRequest: FormData.fromMap(payload),
-      provider: _provider,
-    );
+    await _provider.doSignup(request: request);
   }
 
   @override
@@ -225,7 +238,9 @@ class _SignupState extends State<Signup> implements HomeView {
                                       textCapitalization: TextCapitalization.words,
                                       autofillHints: const [AutofillHints.givenName],
                                       onFieldSubmitted: (_) => _lastNameFocus.requestFocus(),
-                                      validator: (v) => _required(v, 'first name'),
+                                      validator: (v) =>
+                                          _serverError('firstName', v) ??
+                                          _required(v, 'first name'),
                                     ),
                                   ),
                                   const SizedBox(width: 10),
@@ -237,7 +252,9 @@ class _SignupState extends State<Signup> implements HomeView {
                                       textCapitalization: TextCapitalization.words,
                                       autofillHints: const [AutofillHints.familyName],
                                       onFieldSubmitted: (_) => _emailFocus.requestFocus(),
-                                      validator: (v) => _required(v, 'last name'),
+                                      validator: (v) =>
+                                          _serverError('lastName', v) ??
+                                          _required(v, 'last name'),
                                     ),
                                   ),
                                 ],
@@ -252,6 +269,8 @@ class _SignupState extends State<Signup> implements HomeView {
                                 autofillHints: const [AutofillHints.email],
                                 onFieldSubmitted: (_) => _phoneFocus.requestFocus(),
                                 validator: (value) {
+                                  final serverError = _serverError('email', value);
+                                  if (serverError != null) return serverError;
                                   if (value == null || value.trim().isEmpty) {
                                     return 'Please enter your email';
                                   }
@@ -269,6 +288,8 @@ class _SignupState extends State<Signup> implements HomeView {
                                 onCountryChanged: (c) => setState(() => _country = c),
                                 onFieldSubmitted: (_) => _passwordFocus.requestFocus(),
                                 validator: (value) {
+                                  final serverError = _serverError('phoneNumber', value);
+                                  if (serverError != null) return serverError;
                                   final digits = (value ?? '').replaceAll(RegExp(r'\D'), '');
                                   if (digits.isEmpty) return 'Please enter your phone number';
                                   if (digits.length < 6) return 'Phone number looks too short';
@@ -286,6 +307,8 @@ class _SignupState extends State<Signup> implements HomeView {
                                 onChanged: (v) => setState(() => _password = v),
                                 onFieldSubmitted: (_) => _zipFocus.requestFocus(),
                                 validator: (value) {
+                                  final serverError = _serverError('password', value);
+                                  if (serverError != null) return serverError;
                                   if (value == null || value.isEmpty) {
                                     return 'Please enter a password';
                                   }
@@ -307,7 +330,8 @@ class _SignupState extends State<Signup> implements HomeView {
                                 autofillHints: const [AutofillHints.postalCode],
                                 inputFormatters: [LengthLimitingTextInputFormatter(10)],
                                 onFieldSubmitted: (_) => _onCreateAccount(),
-                                validator: (v) => _required(v, 'zip code'),
+                                validator: (v) =>
+                                    _serverError('zipCode', v) ?? _required(v, 'zip code'),
                               ),
                               const SizedBox(height: 18),
                               _TermsCheckbox(
@@ -370,6 +394,25 @@ class _SignupState extends State<Signup> implements HomeView {
   @override
   onError({required String errorMsg}) {
     if (!mounted) return;
+
+    /// A 400 names the fields it did not like — pin those messages to the
+    /// inputs themselves so the toast is not the only place they show up.
+    final fieldErrors = _provider.fieldErrors;
+    if (fieldErrors.isNotEmpty) {
+      setState(() {
+        _serverErrors = Map.of(fieldErrors);
+        _rejectedValues = {
+          'firstName': _firstNameController.text.trim(),
+          'lastName': _lastNameController.text.trim(),
+          'email': _emailController.text.trim(),
+          'phoneNumber': _phoneController.text.trim(),
+          'password': _passwordController.text.trim(),
+          'zipCode': _zipController.text.trim(),
+        };
+      });
+      _formKey.currentState?.validate();
+    }
+
     ToastMessages.showToast(
       context: context,
       bgColor: AppColor.danger,
@@ -393,10 +436,9 @@ class _SignupState extends State<Signup> implements HomeView {
   /// always goes to email verification, whatever screen the API suggests.
   @override
   goto({required String screen}) {
-    // _navigationService.navigatePushReplace(
-      // router.VerifyAccount,
-      // arguments: _emailController.text.trim(),
-    // );
+    if (!mounted) return;
+    final email = _provider.signupResponse?.user?.email ?? _emailController.text.trim();
+    _navigationService.navigatePushReplace(router.VerifyAccount, arguments: email);
   }
 
   setViewModel(t) => _provider.homeView = t;

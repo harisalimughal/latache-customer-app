@@ -84,9 +84,14 @@ class TaskerAvatar extends StatelessWidget {
   }
 }
 
-/// Gold badge on the taskers the marketplace is promoting.
+/// Gold badge on the taskers the marketplace is promoting. [label] carries
+/// the tier the backend named ("Gold"), falling back to a plain "Elite".
 class EliteBadge extends StatelessWidget {
-  const EliteBadge({super.key});
+  const EliteBadge({super.key, this.label = 'Elite'});
+
+  EliteBadge.of(Tasker tasker, {super.key}) : label = tasker.eliteTier.label;
+
+  final String label;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -102,7 +107,7 @@ class EliteBadge extends StatelessWidget {
         const SizedBox(width: 3),
         Flexible(
           child: Text(
-            'Elite',
+            label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: GoogleFonts.manrope(
@@ -204,7 +209,7 @@ class TaskerSummaryCard extends StatelessWidget {
                       color: AppColor.textPrimary,
                     ),
                   ),
-                  if (tasker.isElite) const EliteBadge(),
+                  if (tasker.showsEliteBadge) EliteBadge.of(tasker),
                 ],
               ),
               const SizedBox(height: 3),
@@ -222,7 +227,7 @@ class TaskerSummaryCard extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 8),
-        HourlyRate(rate: tasker.hourlyRate),
+        HourlyRate(label: tasker.rateLabel),
       ],
     ),
   );
@@ -232,12 +237,14 @@ class TaskerSummaryCard extends StatelessWidget {
 class HourlyRate extends StatelessWidget {
   const HourlyRate({
     super.key,
-    required this.rate,
+    required this.label,
     this.size = 22,
     this.alignment = CrossAxisAlignment.end,
   });
 
-  final double rate;
+  /// Already formatted, in the currency the tasker's page was priced in —
+  /// `Tasker.rateLabel`. The widget does not assume dollars.
+  final String label;
   final double size;
   final CrossAxisAlignment alignment;
 
@@ -247,7 +254,7 @@ class HourlyRate extends StatelessWidget {
     mainAxisSize: MainAxisSize.min,
     children: [
       Text(
-        '\$${rate.toStringAsFixed(0)}',
+        label,
         maxLines: 1,
         style: GoogleFonts.manrope(
           fontSize: size,

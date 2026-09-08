@@ -5,90 +5,294 @@ import 'package:latache/Home/view_model/home_view_model.dart';
 import 'package:latache/Home/widgets/brand_top_bar.dart';
 import 'package:latache/Home/widgets/tasker_widgets.dart';
 import 'package:latache/Messages/widgets/tasker_chat_sheet.dart';
+import 'package:latache/Tasker/model/booking.dart';
 import 'package:latache/Utils/app_surfaces.dart';
 import 'package:latache/Utils/colors.dart';
 import 'package:latache/Utils/responsive.dart';
+import 'package:latache/core/toast_message.dart';
+import 'package:latache/sdk/network/flutter_dio.dart';
+import 'package:latache/sdk/network/utils/api_error.dart';
+import 'package:latache/services/booking_api_service.dart';
 import 'package:provider/provider.dart';
 
 /// Position of the Tasks tab in the dashboard's nav bar.
 const int _tasksTabIndex = 1;
 
-/// The end of the booking flow: the receipt, and the two things the user is
-/// likely to want next — following the job, or messaging the tasker.
+/// The end of the booking flow — which is no longer a receipt.
 ///
-/// The receipt arrives from the payment step, so there is nothing to fetch and
-/// no view model — the shared [HomeViewModel] is only read to switch tabs.
-class BookingConfirmedScreen extends StatelessWidget {
-  const BookingConfirmedScreen({super.key, required this.confirmation});
+/// `POST /api/bookings` reserves the tasker's slot and takes no money; the
+/// tasker then accepts it with their own `POST /api/bookings/:id/confirm`. So
+/// this screen has two faces:
+///
+/// * **Pending** — the request is with the tasker. The customer can message
+///   them and can withdraw the request. There is nothing to track yet.
+/// * **Confirmed** — the tasker accepted. Tracking opens up.
+///
+/// It re-reads `GET /api/bookings/:id` on open and on pull-to-refresh, which
+/// is how the change from one face to the other arrives; there is no push
+/// channel for it in this app yet.
+class BookingConfirmedScreen extends StatefulWidget {
+  const BookingConfirmedScreen({
+    super.key,
+    required this.confirmation,
+    this.bookingApi,
+  });
 
   final BookingConfirmation confirmation;
 
+  /// Injected by tests so the status poll and the withdrawal can be answered
+  /// without a network. Null in the app, where the screen builds its own on
+  /// [FlutterDio].
+  ///
+  /// The booking flow's view model is deliberately *not* passed in: the whole
+  /// booking stack is popped before this screen is pushed, so that view model
+  /// is disposed by the time this one is on screen.
+  final BookingApiService? bookingApi;
+
+  @override
+  State<BookingConfirmedScreen> createState() => _BookingConfirmedScreenState();
+}
+
+class _BookingConfirmedScreenState extends State<BookingConfirmedScreen> {
+  late final BookingApiService _api =
+      widget.bookingApi ?? BookingApiService(FlutterDio());
+
+  late BookingConfirmation _booking = widget.confirmation;
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // The tasker may have accepted between the request landing and this screen
+    // being looked at, so the first thing it does is ask.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _refresh());
+  }
+
+  /// Silent on failure: this screen is already showing the last thing it knew
+  /// to be true, and a red toast over a request that is fine reads as a
+  /// problem with the request.
+  Future<void> _refresh() async {
+    if (_booking.bookingId.isEmpty) return;
+    try {
+      final BookingStatus status = await _api.status(_booking.bookingId);
+      if (!mounted || status == _booking.status) return;
+      setState(() => _booking = _booking.copyWith(status: status));
+      if (_booking.isConfirmed) {
+        _toast('$_firstName accepted your request', AppColor.success);
+      }
+    } catch (_) {
+      // Left as it was.
+    }
+  }
+
+  String get _firstName => _booking.draft.tasker.name.split(' ').first;
+
   /// Tracking lives on the Tasks tab, so this hands off there rather than
   /// pushing a third copy of the same task inside Home.
-  void _trackTask(BuildContext context) {
+  void _trackTask() {
     Navigator.of(context).maybePop();
     context.read<HomeViewModel>().goToTab(_tasksTabIndex);
   }
 
-  void _messageTasker(BuildContext context) => TaskerChatSheet.show(
+  /// The booking exists from the moment the request is sent — pending counts —
+  /// so the chat has a thread to open well before anything is confirmed. This
+  /// is the point of sending the request before paying: the two of them can
+  /// settle the details first.
+  void _messageTasker() => TaskerChatSheet.show(
     context,
-    tasker: confirmation.draft.tasker,
+    tasker: _booking.draft.tasker,
+    bookingId: _booking.bookingId,
+  );
+
+  /// `POST /api/bookings/:id/cancel`. Asks first — the slot is really held, and
+  /// withdrawing gives it back.
+  Future<void> _withdraw() async {
+    final bool confirmed = await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+            backgroundColor: Colors.white,
+            title: Text(
+              'Withdraw this request?',
+              style: GoogleFonts.manrope(fontWeight: FontWeight.w800),
+            ),
+            content: Text(
+              '$_firstName will no longer see it, and the slot goes back to '
+              'their calendar.',
+              style: GoogleFonts.manrope(
+                fontSize: 13.5,
+                color: AppColor.textSecondary,
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(false),
+                child: Text(
+                  'Keep it',
+                  style: GoogleFonts.manrope(color: AppColor.textSecondary),
+                ),
+              ),
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(true),
+                child: Text(
+                  'Withdraw',
+                  style: GoogleFonts.manrope(
+                    color: AppColor.danger,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ) ??
+        false;
+    if (!confirmed || !mounted) return;
+
+    setState(() => _busy = true);
+    try {
+      await _api.cancel(_booking.bookingId, reason: 'Changed my mind.');
+      if (!mounted) return;
+      setState(() => _booking = _booking.copyWith(
+            status: BookingStatus.cancelled,
+          ));
+      _toast('Request withdrawn', AppColor.textPrimary);
+    } catch (e) {
+      if (!mounted) return;
+      final ApiError error = ApiError.from(e);
+      _toast(
+        error.displayMessage.isEmpty
+            ? 'Could not withdraw the request'
+            : error.displayMessage,
+        AppColor.danger,
+      );
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  void _toast(String message, Color colour) => ToastMessages.showToast(
+    context: context,
+    bgColor: colour,
+    icon: const Icon(Icons.info_outline, color: Colors.white),
+    text: message,
   );
 
   @override
   Widget build(BuildContext context) {
+    final bool pending = _booking.isPending;
+    final bool cancelled = _booking.isCancelled;
+
     return Scaffold(
       backgroundColor: AppColor.cream,
       body: Column(
         children: [
-          const BrandTopBar(title: 'Booking Confirmed', notificationCount: 3),
+          // No count passed: the bell reads the live unread total itself.
+          BrandTopBar(
+            title: cancelled
+                ? 'Request Withdrawn'
+                : pending
+                ? 'Request Sent'
+                : 'Booking Confirmed',
+          ),
           Expanded(
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(20, 24, 20, 28),
-              children: [
-                MaxWidthBox(
-                  child: Column(
-                    children: [
-                      const _SuccessMark(),
-                      const SizedBox(height: 22),
-                      Text(
-                        'Booking Confirmed!',
-                        textAlign: TextAlign.center,
-                        style: GoogleFonts.manrope(
-                          fontSize: 27,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: -0.6,
-                          color: AppColor.primary,
+            child: RefreshIndicator(
+              color: AppColor.primary,
+              onRefresh: _refresh,
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(20, 24, 20, 28),
+                children: [
+                  MaxWidthBox(
+                    child: Column(
+                      children: [
+                        _StatusMark(status: _booking.status),
+                        const SizedBox(height: 22),
+                        Text(
+                          cancelled
+                              ? 'Request Withdrawn'
+                              : pending
+                              ? 'Request Sent!'
+                              : 'Booking Confirmed!',
+                          textAlign: TextAlign.center,
+                          style: GoogleFonts.manrope(
+                            fontSize: 27,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.6,
+                            color: cancelled
+                                ? AppColor.textSecondary
+                                : AppColor.primary,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        'Your task has been successfully booked',
-                        textAlign: TextAlign.center,
-                        style: GoogleFonts.manrope(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w600,
-                          color: AppColor.textSecondary,
+                        const SizedBox(height: 8),
+                        Text(
+                          cancelled
+                              ? 'The slot has gone back to $_firstName’s '
+                                    'calendar'
+                              : pending
+                              ? '$_firstName has your request. Nothing is '
+                                    'charged until the job is done and you '
+                                    'approve it.'
+                              : '$_firstName accepted — your task is booked',
+                          textAlign: TextAlign.center,
+                          style: GoogleFonts.manrope(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w600,
+                            color: AppColor.textSecondary,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 24),
-                      _ReceiptCard(confirmation: confirmation),
-                      const SizedBox(height: 24),
-                      _ConfirmButton(
-                        label: 'Track Task',
-                        filled: true,
-                        onTap: () => _trackTask(context),
-                      ),
-                      const SizedBox(height: 12),
-                      _ConfirmButton(
-                        label: 'Message Tasker',
-                        filled: false,
-                        onTap: () => _messageTasker(context),
-                      ),
-                    ],
+                        const SizedBox(height: 24),
+                        _ReceiptCard(confirmation: _booking),
+                        const SizedBox(height: 24),
+                        // Messaging leads while the request is pending: talking
+                        // to the tasker is the only thing that moves it along.
+                        // Tracking leads once it is booked, because then there
+                        // is something to follow.
+                        if (pending) ...[
+                          _ConfirmButton(
+                            label: 'Message $_firstName',
+                            filled: true,
+                            onTap: _messageTasker,
+                          ),
+                          const SizedBox(height: 12),
+                          _ConfirmButton(
+                            label: 'View in Tasks',
+                            filled: false,
+                            onTap: _trackTask,
+                          ),
+                          const SizedBox(height: 12),
+                          TextButton(
+                            onPressed: _busy ? null : _withdraw,
+                            child: Text(
+                              'Withdraw request',
+                              style: GoogleFonts.manrope(
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w700,
+                                color: AppColor.danger,
+                              ),
+                            ),
+                          ),
+                        ] else if (cancelled) ...[
+                          _ConfirmButton(
+                            label: 'Back to Tasks',
+                            filled: true,
+                            onTap: _trackTask,
+                          ),
+                        ] else ...[
+                          _ConfirmButton(
+                            label: 'Track Task',
+                            filled: true,
+                            onTap: _trackTask,
+                          ),
+                          const SizedBox(height: 12),
+                          _ConfirmButton(
+                            label: 'Message Tasker',
+                            filled: false,
+                            onTap: _messageTasker,
+                          ),
+                        ],
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ],
@@ -97,35 +301,51 @@ class BookingConfirmedScreen extends StatelessWidget {
   }
 }
 
-/// The green tick, ringed in white so it lifts off the cream page. Green is
-/// deliberately the only non-brand colour in the flow — it marks the one
-/// moment that is finished rather than in progress.
-class _SuccessMark extends StatelessWidget {
-  const _SuccessMark();
+/// The mark at the top of the page, which is the fastest read of where the
+/// request stands: an amber clock while the tasker has yet to answer, the
+/// green tick once they have.
+class _StatusMark extends StatelessWidget {
+  const _StatusMark({required this.status});
+
+  final BookingStatus status;
 
   @override
-  Widget build(BuildContext context) => Center(
-    child: Container(
-      height: 118,
-      width: 118,
-      decoration: BoxDecoration(
-        color: Colors.white,
-        shape: BoxShape.circle,
-        boxShadow: [
-          BoxShadow(
-            color: AppColor.success.withValues(alpha: 0.22),
-            blurRadius: 26,
-            offset: const Offset(0, 10),
-          ),
-        ],
+  Widget build(BuildContext context) {
+    final bool pending = status == BookingStatus.pending;
+    final bool cancelled = status == BookingStatus.cancelled;
+    final Color colour = cancelled
+        ? AppColor.textSecondary
+        : pending
+        ? AppColor.sand
+        : const Color(0xFF3BB54A);
+
+    return Center(
+      child: Container(
+        height: 118,
+        width: 118,
+        decoration: BoxDecoration(
+          color: Colors.white,
+          shape: BoxShape.circle,
+          boxShadow: [
+            BoxShadow(
+              color: colour.withValues(alpha: 0.22),
+              blurRadius: 26,
+              offset: const Offset(0, 10),
+            ),
+          ],
+        ),
+        child: Icon(
+          cancelled
+              ? Icons.cancel_outlined
+              : pending
+              ? Icons.schedule_rounded
+              : Icons.check_circle_outline_rounded,
+          size: 78,
+          color: colour,
+        ),
       ),
-      child: const Icon(
-        Icons.check_circle_outline_rounded,
-        size: 78,
-        color: Color(0xFF3BB54A),
-      ),
-    ),
-  );
+    );
+  }
 }
 
 class _ReceiptCard extends StatelessWidget {

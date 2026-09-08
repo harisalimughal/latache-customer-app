@@ -6,6 +6,7 @@ import 'package:latache/Utils/app_surfaces.dart';
 import 'package:latache/Utils/colors.dart';
 import 'package:latache/Utils/primary_button.dart';
 import 'package:latache/Utils/responsive.dart';
+import 'package:latache/Wallet/model/saved_payment_method.dart';
 import 'package:latache/Wallet/model/wallet_card.dart';
 import 'package:latache/Wallet/model/wallet_transaction.dart';
 
@@ -248,11 +249,17 @@ class CreditCardTile extends StatelessWidget {
   const CreditCardTile({
     super.key,
     required this.card,
+    this.holder = '',
     this.onTap,
     this.onLongPress,
   });
 
-  final WalletCard card;
+  final SavedPaymentMethod card;
+
+  /// The cardholder's name. `GET /api/payments/methods` does not carry one —
+  /// Stripe does not return it — so the account holder's name is passed in
+  /// from the profile, which is whose card it is.
+  final String holder;
   final VoidCallback? onTap;
 
   /// Long-press promotes a card to primary — a destructive-adjacent action
@@ -268,7 +275,7 @@ class CreditCardTile extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 14),
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        gradient: card.brand.gradient,
+        gradient: card.cardBrand.gradient,
         borderRadius: BorderRadius.circular(18),
         boxShadow: const [
           BoxShadow(color: Color(0x2E1B2557), blurRadius: 18, offset: Offset(0, 8)),
@@ -295,7 +302,7 @@ class CreditCardTile extends StatelessWidget {
                     ),
                     const SizedBox(height: 3),
                     Text(
-                      card.holder,
+                      holder,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: GoogleFonts.manrope(
@@ -309,7 +316,7 @@ class CreditCardTile extends StatelessWidget {
               ),
               const SizedBox(width: 10),
               Text(
-                card.brand.label,
+                card.brandLabel,
                 style: GoogleFonts.manrope(
                   fontSize: 17,
                   fontWeight: FontWeight.w800,
@@ -354,7 +361,7 @@ class CreditCardTile extends StatelessWidget {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    card.expiry,
+                    card.expiryShort,
                     style: GoogleFonts.manrope(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w700,
@@ -364,7 +371,7 @@ class CreditCardTile extends StatelessWidget {
                 ],
               ),
               const SizedBox(width: 12),
-              if (card.isPrimary)
+              if (card.isDefault)
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(
@@ -389,55 +396,6 @@ class CreditCardTile extends StatelessWidget {
   );
 }
 
-/// A one-tap provider tile (Apple Pay, stc pay, Google Pay).
-class ConnectionTile extends StatelessWidget {
-  const ConnectionTile({super.key, required this.connection, required this.onTap});
-
-  final WalletConnection connection;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => GestureDetector(
-    onTap: onTap,
-    behavior: HitTestBehavior.opaque,
-    child: Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
-      decoration: BoxDecoration(
-        color: connection.background,
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              connection.label,
-              maxLines: 1,
-              style: GoogleFonts.manrope(
-                fontSize: 15,
-                fontWeight: FontWeight.w800,
-                color: connection.foreground,
-              ),
-            ),
-          ),
-          const SizedBox(height: 3),
-          Text(
-            connection.status,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: GoogleFonts.manrope(
-              fontSize: 11,
-              fontWeight: FontWeight.w600,
-              color: connection.foreground.withValues(alpha: 0.72),
-            ),
-          ),
-        ],
-      ),
-    ),
-  );
-}
-
 /// A selectable card row — the compact list on the Wallet tab, as opposed to
 /// the full artwork on the Payment Methods screen.
 class PaymentCardRow extends StatelessWidget {
@@ -446,9 +404,15 @@ class PaymentCardRow extends StatelessWidget {
     required this.card,
     required this.selected,
     required this.onTap,
+    this.holder = '',
   });
 
-  final WalletCard card;
+  final SavedPaymentMethod card;
+
+  /// The cardholder's name. `GET /api/payments/methods` does not carry one —
+  /// Stripe does not return it — so the account holder's name is passed in
+  /// from the profile, which is whose card it is.
+  final String holder;
   final bool selected;
   final VoidCallback onTap;
 
@@ -489,7 +453,7 @@ class PaymentCardRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  card.shortLabel,
+                  card.label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: GoogleFonts.manrope(
@@ -500,7 +464,7 @@ class PaymentCardRow extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  'Expires ${card.expiry}',
+                  'Expires ${card.expiryShort}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: GoogleFonts.manrope(
@@ -614,50 +578,6 @@ class TransactionRow extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-/// Groups four digits at a time as the card number is typed, so the user can
-/// check it against the card in their hand.
-class CardNumberFormatter extends TextInputFormatter {
-  const CardNumberFormatter();
-
-  @override
-  TextEditingValue formatEditUpdate(
-    TextEditingValue oldValue,
-    TextEditingValue newValue,
-  ) {
-    final String digits = newValue.text.replaceAll(RegExp(r'\D'), '');
-    final StringBuffer out = StringBuffer();
-    for (int i = 0; i < digits.length && i < 19; i++) {
-      if (i > 0 && i % 4 == 0) out.write(' ');
-      out.write(digits[i]);
-    }
-    final String text = out.toString();
-    return TextEditingValue(
-      text: text,
-      selection: TextSelection.collapsed(offset: text.length),
-    );
-  }
-}
-
-/// Inserts the slash in "MM/YY" so the field reads like the card face.
-class ExpiryFormatter extends TextInputFormatter {
-  const ExpiryFormatter();
-
-  @override
-  TextEditingValue formatEditUpdate(
-    TextEditingValue oldValue,
-    TextEditingValue newValue,
-  ) {
-    final String digits = newValue.text.replaceAll(RegExp(r'\D'), '');
-    final String text = digits.length <= 2
-        ? digits
-        : '${digits.substring(0, 2)}/${digits.substring(2, digits.length.clamp(0, 4))}';
-    return TextEditingValue(
-      text: text,
-      selection: TextSelection.collapsed(offset: text.length),
     );
   }
 }

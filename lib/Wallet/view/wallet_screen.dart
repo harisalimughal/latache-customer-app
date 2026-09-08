@@ -9,6 +9,9 @@ import 'package:latache/Wallet/model/wallet_card.dart';
 import 'package:latache/Wallet/model/wallet_transaction.dart';
 import 'package:latache/Wallet/view/add_payment_method_screen.dart';
 import 'package:latache/Wallet/view/payment_methods_screen.dart';
+import 'package:latache/Profile/view_model/profile_view_model.dart';
+import 'package:latache/Profile/widgets/profile_skeletons.dart';
+import 'package:latache/Wallet/model/saved_payment_method.dart';
 import 'package:latache/Wallet/view_model/wallet_view_model.dart';
 import 'package:latache/Wallet/widgets/wallet_widgets.dart';
 import 'package:latache/core/toast_message.dart';
@@ -70,6 +73,9 @@ class _WalletScreenState extends State<WalletScreen> implements HomeScreenView {
   @override
   Widget build(BuildContext context) {
     final WalletViewModel model = context.watch<WalletViewModel>();
+    // The payments endpoint carries no cardholder name; the account holder's
+    // is whose card it is.
+    final String holder = context.watch<ProfileViewModel>().profile.name;
     final List<WalletTransaction> recent = model.transactions
         .take(_recentCount)
         .toList();
@@ -91,31 +97,35 @@ class _WalletScreenState extends State<WalletScreen> implements HomeScreenView {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        BalancePanel(
-                          balance: model.balance,
-                          onAddFunds: _addFunds,
-                          onWithdraw: _withdraw,
-                        ),
-                        const SizedBox(height: 14),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: MoneyTile(
-                                label: 'Money In',
-                                amount: model.moneyIn,
-                                credit: true,
+                        if (model.loading)
+                          const WalletBalanceSkeleton()
+                        else ...[
+                          BalancePanel(
+                            balance: model.balance,
+                            onAddFunds: _addFunds,
+                            onWithdraw: _withdraw,
+                          ),
+                          const SizedBox(height: 14),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: MoneyTile(
+                                  label: 'Money In',
+                                  amount: model.moneyIn,
+                                  credit: true,
+                                ),
                               ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: MoneyTile(
-                                label: 'Money Out',
-                                amount: model.moneyOut,
-                                credit: false,
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: MoneyTile(
+                                  label: 'Money Out',
+                                  amount: model.moneyOut,
+                                  credit: false,
+                                ),
                               ),
-                            ),
-                          ],
-                        ),
+                            ],
+                          ),
+                        ],
                         const SizedBox(height: 26),
                         _SectionRow(
                           title: 'Payment Methods',
@@ -124,17 +134,22 @@ class _WalletScreenState extends State<WalletScreen> implements HomeScreenView {
                               _open(const AddPaymentMethodScreen()),
                         ),
                         const SizedBox(height: 14),
-                        for (final WalletCard card in model.cards)
-                          PaymentCardRow(
-                            card: card,
-                            selected: card.id == model.selectedCardId,
-                            onTap: () => model.selectCard(card),
-                          ),
-                        if (model.cards.isEmpty && !model.loading)
-                          const EmptyStateBox(
-                            icon: Icons.credit_card_off_outlined,
-                            message: 'No cards yet — add one to pay faster.',
-                          ),
+                        if (model.loading)
+                          const CardListSkeleton(count: 1)
+                        else ...[
+                          for (final SavedPaymentMethod card in model.cards)
+                            PaymentCardRow(
+                              card: card,
+                              holder: holder,
+                              selected: card.id == model.selectedCardId,
+                              onTap: () => model.selectCard(card),
+                            ),
+                          if (model.cards.isEmpty)
+                            const EmptyStateBox(
+                              icon: Icons.credit_card_off_outlined,
+                              message: 'No cards yet — add one to pay faster.',
+                            ),
+                        ],
                         const SizedBox(height: 4),
                         _ManageCardsLink(
                           onTap: () => _open(const PaymentMethodsScreen()),
@@ -148,13 +163,17 @@ class _WalletScreenState extends State<WalletScreen> implements HomeScreenView {
                           onAction: () => _open(const _AllTransactionsScreen()),
                         ),
                         const SizedBox(height: 14),
-                        for (final WalletTransaction transaction in recent)
-                          TransactionRow(transaction: transaction),
-                        if (model.transactions.isEmpty && !model.loading)
-                          const EmptyStateBox(
-                            icon: Icons.receipt_long_outlined,
-                            message: 'Your transactions will appear here.',
-                          ),
+                        if (model.transactionsLoading)
+                          const TransactionListSkeleton()
+                        else ...[
+                          for (final WalletTransaction transaction in recent)
+                            TransactionRow(transaction: transaction),
+                          if (model.transactions.isEmpty)
+                            const EmptyStateBox(
+                              icon: Icons.receipt_long_outlined,
+                              message: 'Your transactions will appear here.',
+                            ),
+                        ],
                       ],
                     ),
                   ),

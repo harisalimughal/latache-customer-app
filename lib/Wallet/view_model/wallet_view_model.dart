@@ -2,8 +2,14 @@ import 'dart:developer';
 
 import 'package:flutter/material.dart';
 import 'package:latache/Authentications/base/contract.dart';
+import 'package:latache/Wallet/model/saved_payment_method.dart';
+import 'package:latache/Wallet/model/wallet_summary.dart';
+import 'package:latache/sdk/network/flutter_dio.dart';
+import 'package:latache/sdk/network/utils/api_error.dart';
+import 'package:latache/services/payments_service.dart';
+import 'package:latache/services/stripe_checkout.dart';
+import 'package:latache/services/wallet_service.dart';
 import 'package:latache/Home/model/payment_method.dart';
-import 'package:latache/Wallet/model/wallet_card.dart';
 import 'package:latache/Wallet/model/wallet_transaction.dart';
 
 /// The one view model behind the money in the app: the Wallet tab, the Payment
@@ -15,9 +21,28 @@ import 'package:latache/Wallet/model/wallet_transaction.dart';
 /// same number the payment step checks. That shared truth is the reason the
 /// three screens sit behind one view model rather than three.
 ///
-/// The data is seeded locally for now. When the endpoints land, swap the bodies
-/// of the private `_fetch*` methods for API calls — the views do not change.
+/// Three endpoints back it:
+///
+/// * `GET /api/payments/wallet` — the balance and the saved cards
+/// * `GET /api/payments/wallet/transactions` — the ledger
+/// * `POST /api/payments/wallet/topups` — adding funds
+///
+/// plus `PATCH`/`DELETE` on `/api/payments/methods/:id` for the cards.
 class WalletViewModel extends ChangeNotifier {
+  /// The services are injected so tests can hand in a fake [IDio] without a
+  /// network; in the app they are built on the shared [FlutterDio], which is
+  /// what attaches the bearer token.
+  WalletViewModel({
+    WalletService? wallet,
+    PaymentsService? payments,
+    StripeCheckout? stripe,
+  }) : _wallet = wallet ?? WalletService(FlutterDio()),
+       _payments = payments ?? PaymentsService(FlutterDio()),
+       _stripe = stripe ?? const StripeCheckout();
+
+  final WalletService _wallet;
+  final PaymentsService _payments;
+  final StripeCheckout _stripe;
   // ---------------------------------------------------------------------------
   // Attached views. Several screens share this view model, so each attaches on
   // init and detaches on dispose; errors surface on whichever screen is on top.
@@ -39,6 +64,17 @@ class WalletViewModel extends ChangeNotifier {
     if (_views.isNotEmpty) _views.last.showSuccess(msg);
   }
 
+  /// Every network failure ends here: the API's own message when it sent one,
+  /// and the screen's fallback when it did not.
+  void _showApiError(Object error, String fallback) {
+    final ApiError apiError = ApiError.from(error);
+    log('${apiError.statusCode} ${apiError.displayMessage}',
+        name: 'WalletViewModel');
+    _showError(
+      apiError.displayMessage.isEmpty ? fallback : apiError.displayMessage,
+    );
+  }
+
   /// Called from the Wallet tab's `initState`. Deferred to after the frame
   /// because the first `notifyListeners` would otherwise land mid-build.
   void boot() {
@@ -58,8 +94,27 @@ class WalletViewModel extends ChangeNotifier {
   double _balance = 0;
   double get balance => _balance;
 
+  WalletSummary _summary = WalletSummary.empty;
+
+  /// The whole `GET /api/payments/wallet` answer, for the figures the tiles
+  /// below the balance do not cover.
+  WalletSummary get summary => _summary;
+
+  /// The balance in the currency the backend quoted it in.
+  String get balanceLabel => _summary.availableBalance.label;
+
   List<WalletTransaction> _transactions = const [];
   List<WalletTransaction> get transactions => _transactions;
+
+  bool _transactionsLoading = true;
+  bool get transactionsLoading => _transactionsLoading;
+
+  int _transactionPage = 1;
+  int _transactionPages = 1;
+  bool _loadingMore = false;
+
+  bool get hasMoreTransactions => _transactionPage < _transactionPages;
+  bool get loadingMoreTransactions => _loadingMore;
 
   /// The two tiles under the balance. Derived from the ledger rather than
   /// stored, so they can never disagree with the transactions listed below.
@@ -79,41 +134,118 @@ class WalletViewModel extends ChangeNotifier {
   }
 
   Future<void> load() async {
+    _loading = true;
+    notifyListeners();
+
+    // Two independent calls: a failed ledger should not blank the balance, and
+    // a failed balance should not hide the ledger.
+    await Future.wait([_loadWallet(), loadTransactions()]);
+
+    _loading = false;
+    notifyListeners();
+  }
+
+  /// `GET /api/payments/wallet`
+  Future<void> _loadWallet() async {
     try {
-      _loading = true;
-      notifyListeners();
-      _balance = await _fetchBalance();
-      _cards = await _fetchCards();
-      _transactions = await _fetchTransactions();
-      _connections = await _fetchConnections();
-      _selectedCardId = _cards.isEmpty
-          ? ''
-          : _cards.firstWhere((c) => c.isPrimary, orElse: () => _cards.first).id;
+      final WalletSummary summary = await _wallet.wallet();
+      _summary = summary;
+      _balance = summary.availableBalance.amount;
+      _cards = summary.savedCards;
+      _selectedCardId = summary.defaultCardId.isNotEmpty
+          ? summary.defaultCardId
+          : (_cards.isEmpty ? '' : _cards.first.id);
     } catch (e) {
-      log(e.toString(), name: 'load | catch | WalletViewModel');
-      _showError('Could not load your wallet');
+      _showApiError(e, 'Could not load your wallet');
+    }
+  }
+
+  /// `GET /api/payments/wallet/transactions`
+  Future<void> loadTransactions({int page = 1}) async {
+    try {
+      if (page == 1) _transactionsLoading = true;
+      final TransactionPage result = await _wallet.transactions(page: page);
+      _transactions = page == 1
+          ? result.transactions
+          : [..._transactions, ...result.transactions];
+      _transactionPage = result.page;
+      _transactionPages = result.totalPages;
+    } catch (e) {
+      if (page == 1) _transactions = const [];
+      _showApiError(e, 'Could not load your transactions');
     } finally {
-      _loading = false;
+      _transactionsLoading = false;
       notifyListeners();
     }
+  }
+
+  /// Appends the next page of the ledger.
+  Future<void> loadMoreTransactions() async {
+    if (_loadingMore || !hasMoreTransactions) return;
+    _loadingMore = true;
+    notifyListeners();
+    await loadTransactions(page: _transactionPage + 1);
+    _loadingMore = false;
+    notifyListeners();
   }
 
   Future<void> refresh() => load();
 
-  /// Tops the wallet up. The ledger entry is written alongside the new balance
-  /// so the tiles and the transaction list move together.
-  Future<void> addFunds(double amount) async {
+  bool _toppingUp = false;
+  bool get toppingUp => _toppingUp;
+
+  /// `POST /api/payments/wallet/topups`, then Stripe's payment sheet.
+  ///
+  /// Two steps, because a top-up is two things. The endpoint creates a Stripe
+  /// payment intent and hands back its `clientSecret`; the customer then
+  /// confirms that intent with a card in [StripeCheckout]'s sheet. The card
+  /// never touches this app.
+  ///
+  /// Even a confirmed intent is not money in the wallet yet — Stripe settles
+  /// asynchronously and the backend credits the balance from its webhook. So
+  /// this never adds to the balance itself: it re-reads the wallet and lets
+  /// the server say what the balance now is, which may still be the old one
+  /// for a moment.
+  ///
+  /// Returns the top-up when it was paid, and null when it was not — a
+  /// cancelled sheet included, which is silent because nothing was charged.
+  Future<WalletTopUp?> addFunds(double amount) async {
     if (amount <= 0) {
       _showError('Enter an amount to add');
-      return;
+      return null;
     }
-    _applyTransaction(
-      title: 'Wallet Top-up',
-      amount: amount,
-    );
-    _showSuccess('${_money(amount)} added to your wallet');
+    try {
+      _toppingUp = true;
+      notifyListeners();
+      final WalletTopUp topUp = await _wallet.topUp(amount);
+
+      if (topUp.needsConfirmation) {
+        final PaymentOutcome outcome = await _stripe.confirmPayment(
+          clientSecret: topUp.clientSecret,
+          amountLabel: topUp.amount.label,
+        );
+        if (outcome == PaymentOutcome.cancelled) {
+          // The intent stays open on Stripe's side; the next attempt makes a
+          // new one. Nothing to say — the customer closed the sheet.
+          await _loadWallet();
+          return null;
+        }
+      }
+
+      await _loadWallet();
+      _showSuccess('${topUp.amount.label} added to your wallet');
+      return topUp;
+    } catch (e) {
+      _showApiError(e, 'Could not add funds');
+      return null;
+    } finally {
+      _toppingUp = false;
+      notifyListeners();
+    }
   }
 
+  /// No withdrawal endpoint was specified, so this reports honestly instead of
+  /// moving a balance the server does not agree with.
   Future<void> withdraw(double amount) async {
     if (amount <= 0) {
       _showError('Enter an amount to withdraw');
@@ -123,42 +255,18 @@ class WalletViewModel extends ChangeNotifier {
       _showError('That is more than your available balance');
       return;
     }
-    _applyTransaction(title: 'Withdrawal', amount: -amount);
-    _showSuccess('${_money(amount)} is on its way to your bank');
+    _showError('Withdrawals arrive with the payout endpoint');
   }
 
-  void _applyTransaction({required String title, required double amount}) {
-    _balance += amount;
-    _transactions = [
-      WalletTransaction(
-        id: DateTime.now().microsecondsSinceEpoch.toString(),
-        title: title,
-        amount: amount,
-        createdAt: DateTime.now(),
-      ),
-      ..._transactions,
-    ];
-    notifyListeners();
-  }
-
-  /// Charges the wallet for a booking. Returns false when the balance will not
-  /// cover it, so the payment step can stop before pretending it succeeded.
-  bool chargeWallet(double amount, {required String description}) {
-    if (amount > _balance) return false;
-    _applyTransaction(title: description, amount: -amount);
-    return true;
-  }
-
-  String _money(double value) => '\$${value.toStringAsFixed(2)}';
+  /// Wallet money, in the currency the backend quoted the balance in.
+  String _money(double value) =>
+      _summary.availableBalance.currency.formatExact(value);
 
   // ---------------------------------------------------------------------------
   // Saved cards and one-tap providers.
 
-  List<WalletCard> _cards = const [];
-  List<WalletCard> get cards => _cards;
-
-  List<WalletConnection> _connections = const [];
-  List<WalletConnection> get connections => _connections;
+  List<SavedPaymentMethod> _cards = const [];
+  List<SavedPaymentMethod> get cards => _cards;
 
   String _selectedCardId = '';
   String get selectedCardId => _selectedCardId;
@@ -166,112 +274,126 @@ class WalletViewModel extends ChangeNotifier {
   /// Summary for the Profile row ("Visa ··· 4242").
   String get cardSummary {
     if (_cards.isEmpty) return 'No card added';
-    final WalletCard card = _cards.firstWhere(
-      (c) => c.isPrimary,
+    final SavedPaymentMethod card = _cards.firstWhere(
+      (c) => c.isDefault,
       orElse: () => _cards.first,
     );
-    return '${card.brand.label} ··· ${card.last4}';
+    return '${card.brandLabel} ··· ${card.last4}';
   }
 
-  void selectCard(WalletCard card) {
+  void selectCard(SavedPaymentMethod card) {
     if (_selectedCardId == card.id) return;
     _selectedCardId = card.id;
     notifyListeners();
   }
 
-  /// Promotes a card to primary — the one the booking flow pre-selects.
-  void makePrimary(WalletCard card) {
-    _cards = _cards.map((c) => c.copyWith(isPrimary: c.id == card.id)).toList();
+  /// `PATCH /api/payments/methods/:id/default` — the card the booking flow
+  /// pre-selects.
+  ///
+  /// Optimistic: the radio moves at once and the call catches up. A failure
+  /// puts it back rather than leaving a default the server never recorded.
+  Future<void> makePrimary(SavedPaymentMethod card) async {
+    final List<SavedPaymentMethod> before = _cards;
+    _cards = _cards.map((c) => c.copyWith(isDefault: c.id == card.id)).toList();
     _selectedCardId = card.id;
     notifyListeners();
-    _showSuccess('${card.shortLabel} is now your primary card');
+
+    try {
+      await _payments.makeDefault(card.id);
+      _showSuccess('${card.label} is now your primary card');
+    } catch (e) {
+      _cards = before;
+      notifyListeners();
+      _showApiError(e, 'Could not change your primary card');
+    }
   }
 
-  void deleteCard(WalletCard card) {
-    final bool wasPrimary = card.isPrimary;
+  /// `DELETE /api/payments/methods/:id`
+  Future<void> deleteCard(SavedPaymentMethod card) async {
+    final List<SavedPaymentMethod> before = _cards;
+    final String previousSelection = _selectedCardId;
+
     _cards = _cards.where((c) => c.id != card.id).toList();
-    // Losing the primary promotes whatever is left, so the booking flow always
-    // has something pre-selected.
-    if (wasPrimary && _cards.isNotEmpty) {
-      _cards = [_cards.first.copyWith(isPrimary: true), ..._cards.skip(1)];
+    // Losing the default promotes whatever is left, so the booking flow always
+    // has something pre-selected. The server does the same; this keeps the
+    // screen in step until the next fetch confirms it.
+    if (card.isDefault && _cards.isNotEmpty) {
+      _cards = [_cards.first.copyWith(isDefault: true), ..._cards.skip(1)];
     }
     if (_selectedCardId == card.id) {
       _selectedCardId = _cards.isEmpty ? '' : _cards.first.id;
     }
     notifyListeners();
-    _showSuccess('${card.shortLabel} removed');
-  }
 
-  void toggleConnection(WalletConnection connection) {
-    _connections = _connections
-        .map(
-          (c) => c.id == connection.id
-              ? c.copyWith(connected: !c.connected)
-              : c,
-        )
-        .toList();
-    notifyListeners();
-    _showSuccess(
-      connection.connected
-          ? '${connection.label} disconnected'
-          : '${connection.label} connected',
-    );
+    try {
+      await _payments.remove(card.id);
+      _showSuccess('${card.label} removed');
+    } catch (e) {
+      _cards = before;
+      _selectedCardId = previousSelection;
+      notifyListeners();
+      _showApiError(e, 'Could not remove that card');
+    }
   }
 
   // ---------------------------------------------------------------------------
   // Add Payment Method form.
 
+  /// The one field of the form this app is allowed to hold. The card itself
+  /// is typed into Stripe's own widget, which never hands its contents over.
   final TextEditingController holderController = TextEditingController();
-  final TextEditingController numberController = TextEditingController();
-  final TextEditingController expiryController = TextEditingController();
-  final TextEditingController cvvController = TextEditingController();
 
   bool _savingCard = false;
   bool get savingCard => _savingCard;
 
-  /// Digits only — the spaces the field shows are presentation, and every
-  /// check below works on the raw number.
-  String get _cardDigits => numberController.text.replaceAll(RegExp(r'\D'), '');
-
-  /// Live brand detection, so the form can show the network as it is typed.
-  CardBrand get typedBrand => CardBrandX.fromNumber(_cardDigits);
+  /// Whether Stripe's card field says it has a complete, valid card. It is the
+  /// only thing this app knows about the number — not its digits, not its
+  /// brand — and it arrives through [onCardChanged].
+  bool _cardComplete = false;
+  bool get cardComplete => _cardComplete;
 
   bool get canSaveCard =>
-      !_savingCard &&
-      holderController.text.trim().isNotEmpty &&
-      _cardDigits.length >= 13 &&
-      _isValidExpiry(expiryController.text) &&
-      cvvController.text.trim().length >= 3;
+      !_savingCard && holderController.text.trim().isNotEmpty && _cardComplete;
 
   /// The CTA is enabled off [canSaveCard], so the form has to re-render as the
   /// user types for the button to light up at the right moment.
   void onFormChanged() => notifyListeners();
 
+  /// Stripe's card field reporting whether what is typed is now a usable card.
+  void onCardChanged(bool complete) {
+    if (_cardComplete == complete) return;
+    _cardComplete = complete;
+    notifyListeners();
+  }
+
   /// Empties the form for a fresh card. Deliberately silent: it runs from the
   /// screen's `initState`, before the first build, so there is nothing yet to
   /// rebuild — and notifying there would mark the provider dirty mid-build.
+  ///
+  /// Stripe's field is not cleared here — it is rebuilt empty with the screen.
   void beginAddCard() {
     holderController.clear();
-    numberController.clear();
-    expiryController.clear();
-    cvvController.clear();
+    _cardComplete = false;
   }
 
-  bool _isValidExpiry(String value) {
-    final RegExpMatch? match = RegExp(
-      r'^(\d{2})/?(\d{2})$',
-    ).firstMatch(value.trim());
-    if (match == null) return false;
-    final int month = int.parse(match.group(1)!);
-    if (month < 1 || month > 12) return false;
-    // A card that expired last month is no use, and the processor would only
-    // reject it later with a worse message.
-    final int year = 2000 + int.parse(match.group(2)!);
-    final DateTime now = DateTime.now();
-    return DateTime(year, month + 1).isAfter(DateTime(now.year, now.month));
-  }
+  /// The intent the last "Save Payment Method" started, if any.
+  PaymentSetupIntent? _setupIntent;
+  PaymentSetupIntent? get setupIntent => _setupIntent;
 
-  /// Stores the card and returns true so the caller can pop back to the list.
+  /// Starts attaching a card through `POST /api/payments/setup-intent`.
+  ///
+  /// Two steps, as with [addFunds]. The endpoint creates a Stripe setup
+  /// intent — an authorisation to charge later rather than a charge — and
+  /// Stripe's SDK then confirms it against the card in the on-screen card
+  /// field, attaching it to the customer.
+  ///
+  /// The card never reaches this app or its servers: it is typed into Stripe's
+  /// own widget and read from there by the native SDK, which is exactly what
+  /// the security note on the form promises. All this view model ever sees is
+  /// [cardComplete] and the cardholder's name.
+  ///
+  /// Returns true once the card is saved, so the screen can pop back to a list
+  /// that has actually changed.
   Future<bool> saveCard() async {
     if (!canSaveCard) {
       _showError('Fill in the card details first');
@@ -280,35 +402,26 @@ class WalletViewModel extends ChangeNotifier {
     try {
       _savingCard = true;
       notifyListeners();
-      final String digits = _cardDigits;
-      final WalletCard card = WalletCard(
-        id: DateTime.now().microsecondsSinceEpoch.toString(),
-        brand: CardBrandX.fromNumber(digits),
-        holder: holderController.text.trim(),
-        // Only the last four are kept — the rest never leaves the form, which
-        // is what the security note on the screen promises.
-        last4: digits.substring(digits.length - 4),
-        expiry: _normalisedExpiry(expiryController.text),
-        isPrimary: _cards.isEmpty,
+
+      _setupIntent = await _payments.setupIntent();
+      final PaymentOutcome outcome = await _stripe.saveCard(
+        clientSecret: _setupIntent!.clientSecret,
+        cardholderName: holderController.text.trim(),
       );
-      await _submitCard(card);
-      _cards = [..._cards, card];
-      if (_selectedCardId.isEmpty) _selectedCardId = card.id;
-      _showSuccess('${card.shortLabel} added');
+      if (outcome == PaymentOutcome.cancelled) return false;
+
+      // The list is the authority on what is saved, so it is re-read rather
+      // than having a card appended to it locally.
+      await _loadWallet();
+      _showSuccess('Card saved');
       return true;
     } catch (e) {
-      log(e.toString(), name: 'saveCard | catch | WalletViewModel');
-      _showError('Could not save that card');
+      _showApiError(e, 'Could not save that card');
       return false;
     } finally {
       _savingCard = false;
       notifyListeners();
     }
-  }
-
-  String _normalisedExpiry(String value) {
-    final String digits = value.replaceAll(RegExp(r'\D'), '');
-    return '${digits.substring(0, 2)}/${digits.substring(2)}';
   }
 
   // ---------------------------------------------------------------------------
@@ -324,13 +437,7 @@ class WalletViewModel extends ChangeNotifier {
       subtitle: 'Balance: ${_money(_balance)}',
       icon: Icons.account_balance_wallet_outlined,
     ),
-    for (final WalletCard card in _cards)
-      PaymentMethod(
-        id: card.id,
-        label: card.shortLabel,
-        subtitle: 'Expires ${card.expiry}',
-        icon: Icons.credit_card_rounded,
-      ),
+    for (final SavedPaymentMethod card in _cards) card.toPaymentMethod(),
     // Always last: the row that exists to be tapped when nothing above fits.
     const PaymentMethod(
       id: 'add_card',
@@ -344,93 +451,6 @@ class WalletViewModel extends ChangeNotifier {
   @override
   void dispose() {
     holderController.dispose();
-    numberController.dispose();
-    expiryController.dispose();
-    cvvController.dispose();
     super.dispose();
-  }
-
-  // ---------------------------------------------------------------------------
-  // Seed data, to be replaced by API calls.
-
-  Future<double> _fetchBalance() async => 1245.50;
-
-  Future<void> _submitCard(WalletCard card) async =>
-      Future<void>.delayed(const Duration(milliseconds: 400));
-
-  Future<List<WalletCard>> _fetchCards() async => const [
-    WalletCard(
-      id: 'card-1',
-      brand: CardBrand.visa,
-      holder: 'Sarah Al-Mansouri',
-      last4: '4242',
-      expiry: '08/27',
-      isPrimary: true,
-    ),
-    WalletCard(
-      id: 'card-2',
-      brand: CardBrand.mastercard,
-      holder: 'Sarah Al-Mansouri',
-      last4: '8899',
-      expiry: '12/26',
-    ),
-  ];
-
-  Future<List<WalletConnection>> _fetchConnections() async => const [
-    WalletConnection(
-      id: 'apple_pay',
-      label: 'Apple Pay',
-      background: Color(0xFF111111),
-      foreground: Colors.white,
-      connected: true,
-    ),
-    WalletConnection(
-      id: 'stc_pay',
-      label: 'stc pay',
-      background: Color(0xFF5B2D8E),
-      foreground: Colors.white,
-    ),
-    WalletConnection(
-      id: 'google_pay',
-      label: 'Google Pay',
-      background: Color(0xFF2E6FD8),
-      foreground: Colors.white,
-    ),
-  ];
-
-  Future<List<WalletTransaction>> _fetchTransactions() async {
-    final DateTime now = DateTime.now();
-    return [
-      WalletTransaction(
-        id: '1',
-        title: 'Payment to Marcus',
-        amount: -108.90,
-        createdAt: DateTime(now.year, now.month, 23),
-      ),
-      WalletTransaction(
-        id: '2',
-        title: 'Wallet Top-up',
-        amount: 500,
-        createdAt: DateTime(now.year, now.month, 20),
-      ),
-      WalletTransaction(
-        id: '3',
-        title: 'Payment to Ahmed',
-        amount: -85.50,
-        createdAt: DateTime(now.year, now.month, 18),
-      ),
-      WalletTransaction(
-        id: '4',
-        title: 'Refund from Omar',
-        amount: 50,
-        createdAt: DateTime(now.year, now.month, 12),
-      ),
-      WalletTransaction(
-        id: '5',
-        title: 'Payment to Sarah',
-        amount: -120,
-        createdAt: DateTime(now.year, now.month, 4),
-      ),
-    ];
   }
 }

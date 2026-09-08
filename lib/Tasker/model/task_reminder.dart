@@ -1,6 +1,10 @@
 import 'package:intl/intl.dart';
+import 'package:latache/Tasker/model/booking.dart';
 
 /// The beige "Next Task Reminder" card at the top of the Tasks tab.
+///
+/// Built from `GET /api/bookings/next` — the same [Booking] the list rows are
+/// built from, so the card and the row for one job can never disagree.
 class TaskReminder {
   const TaskReminder({
     required this.taskId,
@@ -14,11 +18,13 @@ class TaskReminder {
   final String service;
   final DateTime scheduledAt;
 
-  factory TaskReminder.fromJson(Map<String, dynamic> json) => TaskReminder(
-    taskId: (json['task_id'] ?? '').toString(),
-    taskerName: (json['tasker_name'] ?? '').toString(),
-    service: (json['service'] ?? '').toString(),
-    scheduledAt: DateTime.tryParse('${json['scheduled_at']}') ?? DateTime.now(),
+  /// The card refers to the tasker by first name — "Marcus is arriving soon!"
+  /// reads as a person, where the full name reads as a record.
+  factory TaskReminder.fromBooking(Booking booking) => TaskReminder(
+    taskId: booking.id,
+    taskerName: booking.counterparty.firstName,
+    service: booking.serviceName,
+    scheduledAt: booking.scheduledAt,
   );
 
   String get formattedDate => DateFormat('dd/MM/yyyy').format(scheduledAt);

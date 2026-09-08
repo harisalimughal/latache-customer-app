@@ -157,7 +157,8 @@ class _ChatHeader extends StatelessWidget {
                 photoUrl: conversation.photoUrl,
                 initials: conversation.initials,
                 size: 42,
-                online: conversation.online,
+                // No endpoint reports presence, so the dot stays off.
+                online: false,
               ),
               const SizedBox(width: 11),
               Expanded(
@@ -177,17 +178,13 @@ class _ChatHeader extends StatelessWidget {
                     ),
                     const SizedBox(height: 1),
                     Text(
-                      conversation.online
-                          ? 'Online · ${conversation.profession}'
-                          : conversation.profession,
+                      conversation.profession,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: GoogleFonts.manrope(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
-                        color: conversation.online
-                            ? AppColor.success
-                            : AppColor.textSecondary,
+                        color: AppColor.textSecondary,
                       ),
                     ),
                   ],

@@ -1,26 +1,71 @@
-import 'dart:async';
 import 'dart:developer';
 
 import 'package:flutter/material.dart';
 import 'package:latache/Authentications/base/contract.dart';
-import 'package:latache/Tasker/model/booked_task.dart';
+import 'package:latache/Tasker/model/booking.dart';
 import 'package:latache/Tasker/model/previous_tasker.dart';
 import 'package:latache/Tasker/model/task_reminder.dart';
 import 'package:latache/Tasker/model/task_review.dart';
 import 'package:latache/Tasker/model/task_stats.dart';
 import 'package:latache/core/shared_prefs.dart';
+import 'package:latache/sdk/network/flutter_dio.dart';
+import 'package:latache/sdk/network/utils/api_error.dart';
+import 'package:latache/services/bookings_service.dart';
 
 /// The three segments under the reminder card.
 enum TaskSegment { booked, history, reviews }
 
+/// One bucket's worth of loaded bookings, and where its paging has got to.
+///
+/// Each bucket is fetched and paged on its own, so "show more" on History
+/// cannot disturb what Booked Tasks is holding.
+class BucketState {
+  BucketState();
+
+  List<Booking> bookings = const [];
+  int page = 1;
+  int totalPages = 1;
+  int totalItems = 0;
+  bool loading = false;
+  bool loadingMore = false;
+
+  /// True once a fetch has come back, successfully or not. It is what tells an
+  /// empty list apart from a list that has not been asked for yet.
+  bool loaded = false;
+
+  bool get hasMore => page < totalPages;
+
+  void apply(BookingPage page_, {bool append = false}) {
+    bookings = append ? [...bookings, ...page_.bookings] : page_.bookings;
+    page = page_.page;
+    totalPages = page_.totalPages;
+    totalItems = page_.totalItems;
+    loaded = true;
+  }
+}
+
 /// Backs the Tasks tab: header stats, the next-task reminder, the
 /// booked/history/reviews segments and the previously-hired list.
 ///
-/// The data is seeded locally for now. When the endpoints land, swap the
-/// bodies of the `_fetch*` methods for API calls — the view does not change.
+/// It reads two endpoints:
+///
+/// * `GET /api/bookings?bucket=booked|ongoing|history` — the three lists
+/// * `GET /api/bookings/next` — the reminder card
+///
+/// Everything else on the tab is derived from those rather than fetched
+/// separately: the stat tiles, and the "Previously Hired" card, which is just
+/// the counterparties on your finished bookings.
 class TaskerViewModel extends ChangeNotifier {
-  late TaskerView _taskerView;
+  /// The service is injected so tests can hand in a fake [IDio] without a
+  /// network; in the app it is built on the shared [FlutterDio], which is what
+  /// attaches the bearer token.
+  TaskerViewModel({BookingsService? bookings})
+    : _bookings = bookings ?? BookingsService(FlutterDio());
+
   final SharedPrefs _sharedPrefs = SharedPrefs();
+  final BookingsService _bookings;
+
+  TaskerView? _taskerView;
 
   void init({required TaskerView taskerView}) {
     taskerView.setViewModel(this);
@@ -30,6 +75,27 @@ class TaskerViewModel extends ChangeNotifier {
     // state honest without marking the provider dirty while it is building.
     WidgetsBinding.instance.addPostFrameCallback((_) => load());
   }
+
+  void detach(TaskerView view) {
+    if (identical(_taskerView, view)) _taskerView = null;
+  }
+
+  void _showError(String msg) => _taskerView?.showError(msg);
+  void _showSuccess(String msg) => _taskerView?.showSuccess(msg);
+
+  /// Every network failure ends here: the API's own message when it sent one,
+  /// and the screen's fallback when it did not.
+  void _showApiError(Object error, String fallback) {
+    final ApiError apiError = ApiError.from(error);
+    log('${apiError.statusCode} ${apiError.displayMessage}',
+        name: 'TaskerViewModel');
+    _showError(
+      apiError.displayMessage.isEmpty ? fallback : apiError.displayMessage,
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // Loading state.
 
   bool _loading = true;
   bool get loading => _loading;
@@ -42,31 +108,56 @@ class TaskerViewModel extends ChangeNotifier {
   String _userName = '';
   String get userName => _userName;
 
-  TaskStats _stats = TaskStats.empty;
-  TaskStats get stats => _stats;
+  // ---------------------------------------------------------------------------
+  // The three buckets.
 
-  TaskReminder? _reminder;
-  TaskReminder? get reminder => _reminder;
+  final Map<BookingBucket, BucketState> _buckets = {
+    for (final BookingBucket bucket in BookingBucket.values)
+      bucket: BucketState(),
+  };
 
-  List<BookedTask> _tasks = const [];
-  List<TaskReview> _reviews = const [];
-  List<PreviousTasker> _previousTaskers = const [];
-
-  List<TaskReview> get reviews => _reviews;
-  List<PreviousTasker> get previousTaskers => _previousTaskers;
+  BucketState bucket(BookingBucket bucket) => _buckets[bucket]!;
 
   /// Upcoming bookings — the "Booked Tasks" segment.
-  List<BookedTask> get bookedTasks =>
-      _tasks.where((t) => t.isUpcoming).toList();
+  ///
+  /// Two buckets in one list on purpose: a job in progress is neither history
+  /// nor something the user should have to hunt for, so `ongoing` rides at the
+  /// top of what is coming.
+  List<Booking> get bookedTasks {
+    final List<Booking> active = [...bucket(BookingBucket.ongoing).bookings]
+      ..sort((a, b) => a.scheduledAt.compareTo(b.scheduledAt));
+    final List<Booking> upcoming = [...bucket(BookingBucket.booked).bookings]
+      ..sort((a, b) => a.scheduledAt.compareTo(b.scheduledAt));
+    return [...active, ...upcoming];
+  }
 
-  /// Everything already finished or cancelled — the "History" segment.
-  List<BookedTask> get historyTasks =>
-      _tasks.where((t) => !t.isUpcoming).toList();
+  /// Everything already finished or cancelled — the "History" segment, newest
+  /// first, which is the order a history is read in.
+  List<Booking> get historyTasks =>
+      [...bucket(BookingBucket.history).bookings]
+        ..sort((a, b) => b.scheduledAt.compareTo(a.scheduledAt));
 
-  /// The list the currently selected segment should render. Reviews have
-  /// their own shape, so that segment is handled separately in the view.
-  List<BookedTask> get visibleTasks =>
+  /// The list the currently selected segment should render. Reviews have their
+  /// own shape, so that segment is handled separately in the view.
+  List<Booking> get visibleTasks =>
       _segment == TaskSegment.history ? historyTasks : bookedTasks;
+
+  /// Whether the visible segment is still waiting on its first page.
+  bool get segmentLoading => _segment == TaskSegment.history
+      ? bucket(BookingBucket.history).loading
+      : bucket(BookingBucket.booked).loading ||
+            bucket(BookingBucket.ongoing).loading;
+
+  /// Whether the visible segment has another page to ask for.
+  bool get segmentHasMore => _segment == TaskSegment.history
+      ? bucket(BookingBucket.history).hasMore
+      : bucket(BookingBucket.booked).hasMore ||
+            bucket(BookingBucket.ongoing).hasMore;
+
+  bool get segmentLoadingMore => _segment == TaskSegment.history
+      ? bucket(BookingBucket.history).loadingMore
+      : bucket(BookingBucket.booked).loadingMore ||
+            bucket(BookingBucket.ongoing).loadingMore;
 
   TaskSegment _segment = TaskSegment.booked;
   TaskSegment get segment => _segment;
@@ -77,20 +168,175 @@ class TaskerViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
+  // ---------------------------------------------------------------------------
+  // Derived: the reminder, the stat tiles and the previously-hired list.
+
+  TaskReminder? _reminder;
+  TaskReminder? get reminder => _reminder;
+
+  Booking? _nextBooking;
+
+  /// The booking behind the reminder card, kept whole so its actions (chat,
+  /// tracking) have the tasker and the job, not just the card's wording.
+  Booking? get nextBooking => _nextBooking;
+
+  List<TaskReview> _reviews = const [];
+  List<TaskReview> get reviews => _reviews;
+
+  /// Taskers already worked with, newest first and one row each — the same
+  /// person hired three times is one entry, dated to the most recent job.
+  List<PreviousTasker> get previousTaskers {
+    final Map<String, PreviousTasker> byTasker = {};
+    for (final Booking booking in historyTasks) {
+      final String id = booking.counterparty.id;
+      if (id.isEmpty || byTasker.containsKey(id)) continue;
+      byTasker[id] = PreviousTasker.fromBooking(booking);
+    }
+    return byTasker.values.toList(growable: false);
+  }
+
+  /// The three tiles under the balance card.
+  ///
+  /// All derived from the buckets — there is no stats endpoint, and deriving
+  /// them keeps the numbers in step with the lists underneath rather than
+  /// letting the two drift.
+  TaskStats get stats => TaskStats(
+    // "Total Bookings / Active": what is booked plus what is running.
+    totalBookings:
+        bucket(BookingBucket.booked).totalItems +
+        bucket(BookingBucket.ongoing).totalItems,
+    averageRating: _averageTaskerRating,
+    completionRate: _completionRate,
+  );
+
+  /// The average rating of the taskers on your bookings.
+  ///
+  /// Not the same thing as "your average rating" — no endpoint reports that —
+  /// but it is a real number from real data, and it is the reading the tile's
+  /// "/5.0" implies. Point it at a stats endpoint when one exists.
+  double get _averageTaskerRating {
+    final List<double> ratings = [
+      for (final Booking booking in _allBookings)
+        if (booking.counterparty.rating > 0) booking.counterparty.rating,
+    ];
+    if (ratings.isEmpty) return 0;
+    return ratings.reduce((a, b) => a + b) / ratings.length;
+  }
+
+  /// Of the bookings that have finished one way or the other, how many
+  /// completed. A customer with no history yet gets 0 rather than a
+  /// flattering 100%.
+  int get _completionRate {
+    final List<Booking> finished = [
+      for (final Booking booking in bucket(BookingBucket.history).bookings)
+        if (booking.status == BookingStatus.completed ||
+            booking.status == BookingStatus.cancelled)
+          booking,
+    ];
+    if (finished.isEmpty) return 0;
+    final int completed = finished
+        .where((b) => b.status == BookingStatus.completed)
+        .length;
+    return ((completed / finished.length) * 100).round();
+  }
+
+  List<Booking> get _allBookings => [
+    for (final BucketState state in _buckets.values) ...state.bookings,
+  ];
+
+  // ---------------------------------------------------------------------------
+  // Fetching.
+
   Future<void> load() async {
+    _loading = true;
+    for (final BucketState state in _buckets.values) {
+      state.loading = true;
+    }
+    notifyListeners();
+
+    _userName = await _greetingName();
+
+    // The four calls are independent: a failed bucket must not blank the other
+    // two, and a missing reminder is not a reason to hide the lists. Run
+    // together rather than in sequence — the tab is four round trips deep, and
+    // serialising them would be four times the wait.
+    await Future.wait([
+      _loadReminder(),
+      for (final BookingBucket bucket in BookingBucket.values)
+        _loadBucket(bucket),
+    ]);
+
+    _reviews = await _fetchReviews();
+    _loading = false;
+    notifyListeners();
+  }
+
+  /// Pull-to-refresh on the Tasks tab.
+  Future<void> refresh() => load();
+
+  Future<void> _loadReminder() async {
     try {
-      setLoading(true);
-      _userName = await _greetingName();
-      _stats = await _fetchStats();
-      _tasks = await _fetchTasks();
-      _reminder = _nextReminder();
-      _reviews = await _fetchReviews();
-      _previousTaskers = await _fetchPreviousTaskers();
+      _nextBooking = await _bookings.nextBooking();
+      _reminder = _nextBooking == null
+          ? null
+          : TaskReminder.fromBooking(_nextBooking!);
     } catch (e) {
-      log(e.toString(), name: 'load | catch | TaskerViewModel');
-      _taskerView.showError('Could not load your tasks');
+      // The reminder is the one part of this tab that is genuinely optional:
+      // failing to fetch it should not put an error toast over a screen full
+      // of perfectly good bookings.
+      log(ApiError.from(e).displayMessage,
+          name: '_loadReminder | catch | TaskerViewModel');
+      _nextBooking = null;
+      _reminder = null;
+    }
+  }
+
+  Future<void> _loadBucket(BookingBucket bucket) async {
+    final BucketState state = _buckets[bucket]!;
+    try {
+      state.loading = true;
+      final BookingPage page = await _bookings.bookings(bucket);
+      state.apply(page);
+    } catch (e) {
+      state.bookings = const [];
+      state.totalItems = 0;
+      state.totalPages = 1;
+      state.loaded = true;
+      _showApiError(e, 'Could not load your ${bucket.value} tasks');
     } finally {
-      setLoading(false);
+      state.loading = false;
+      notifyListeners();
+    }
+  }
+
+  /// Appends the next page of whichever buckets the visible segment is made
+  /// of. The results already on screen stay exactly as they are on failure.
+  Future<void> loadMore() async {
+    final List<BookingBucket> buckets = _segment == TaskSegment.history
+        ? const [BookingBucket.history]
+        : const [BookingBucket.ongoing, BookingBucket.booked];
+
+    await Future.wait([
+      for (final BookingBucket bucket in buckets) _loadMoreBucket(bucket),
+    ]);
+  }
+
+  Future<void> _loadMoreBucket(BookingBucket bucket) async {
+    final BucketState state = _buckets[bucket]!;
+    if (state.loading || state.loadingMore || !state.hasMore) return;
+    try {
+      state.loadingMore = true;
+      notifyListeners();
+      final BookingPage page = await _bookings.bookings(
+        bucket,
+        page: state.page + 1,
+      );
+      state.apply(page, append: true);
+    } catch (e) {
+      _showApiError(e, 'Could not load more tasks');
+    } finally {
+      state.loadingMore = false;
+      notifyListeners();
     }
   }
 
@@ -111,81 +357,20 @@ class TaskerViewModel extends ChangeNotifier {
     }
   }
 
-  /// Pull-to-refresh on the Tasks tab.
-  Future<void> refresh() => load();
-
-  /// The soonest upcoming booking drives the reminder card, so it stays
-  /// correct as bookings are added or completed.
-  TaskReminder? _nextReminder() {
-    final List<BookedTask> upcoming = bookedTasks
-      ..sort((a, b) => a.scheduledAt.compareTo(b.scheduledAt));
-    if (upcoming.isEmpty) return null;
-    final BookedTask next = upcoming.first;
-    return TaskReminder(
-      taskId: next.id,
-      taskerName: next.taskerName.split(' ').first,
-      service: next.service,
-      scheduledAt: next.scheduledAt,
-    );
-  }
-
-  /// Actions on the reminder card. They only report back for now; wire them
-  /// to chat / tracking / notification endpoints when those exist.
+  /// Actions on the reminder card. They only report back for now; wire them to
+  /// chat / tracking / notification endpoints when those exist.
   Future<void> sendReminder() async {
     final TaskReminder? current = _reminder;
     if (current == null) return;
-    _taskerView.showSuccess('Reminder sent to ${current.taskerName}');
+    _showSuccess('Reminder sent to ${current.taskerName}');
   }
 
-  /// The wallet balance is deliberately not fetched here — `WalletViewModel`
-  /// owns the money, and this tab's header reads it from there.
-  Future<TaskStats> _fetchStats() async => const TaskStats(
-    totalBookings: 12,
-    averageRating: 4.8,
-    completionRate: 85,
-  );
-
-  Future<List<BookedTask>> _fetchTasks() async => [
-    BookedTask(
-      id: '1',
-      service: 'Electrician',
-      taskerName: 'Marcus Jensen',
-      scheduledAt: DateTime(2025, 2, 6, 10, 0),
-    ),
-    BookedTask(
-      id: '2',
-      service: 'Plumbing',
-      taskerName: 'Ahmed Al-Farsi',
-      scheduledAt: DateTime(2025, 5, 6, 14, 0),
-    ),
-    BookedTask(
-      id: '3',
-      service: 'Cleaning',
-      taskerName: 'Sarah Thompson',
-      scheduledAt: DateTime(2025, 8, 6, 9, 0),
-    ),
-    BookedTask(
-      id: '4',
-      service: 'Painting',
-      taskerName: 'Carlos Rivera',
-      scheduledAt: DateTime(2025, 12, 6, 11, 0),
-    ),
-    BookedTask(
-      id: '5',
-      service: 'Carpentry',
-      taskerName: 'Omar Haddad',
-      scheduledAt: DateTime(2024, 11, 18, 15, 30),
-      status: TaskStatus.completed,
-    ),
-    BookedTask(
-      id: '6',
-      service: 'Gardening',
-      taskerName: 'Daniel Rivera',
-      scheduledAt: DateTime(2024, 10, 2, 8, 0),
-      status: TaskStatus.cancelled,
-    ),
-  ];
-
+  /// The Reviews segment is the one part of this tab still on seeded data:
+  /// there is no endpoint for the reviews a *customer* has written.
+  /// `GET /api/taskers/:id/reviews` answers with `view: "received"` — the
+  /// reviews a tasker was given — which is a different list. Swap the body of
+  /// this method the moment a written-reviews endpoint exists; nothing else
+  /// has to change.
   Future<List<TaskReview>> _fetchReviews() async => [
     TaskReview(
       id: '1',
@@ -204,37 +389,6 @@ class TaskerViewModel extends ChangeNotifier {
       rating: 4.5,
       comment: 'Quick diagnosis on the fuse box and fair on the price.',
       createdAt: DateTime(2024, 9, 8),
-    ),
-  ];
-
-  Future<List<PreviousTasker>> _fetchPreviousTaskers() async => [
-    PreviousTasker(
-      id: '1',
-      name: 'Marcus Jensen',
-      profession: 'Electrician',
-      hiredOn: DateTime(2025, 2, 1),
-      photoUrl: 'https://i.pravatar.cc/150?img=12',
-    ),
-    PreviousTasker(
-      id: '2',
-      name: 'Ahmed Al-Farsi',
-      profession: 'Plumber',
-      hiredOn: DateTime(2025, 1, 15),
-      photoUrl: 'https://i.pravatar.cc/150?img=33',
-    ),
-    PreviousTasker(
-      id: '3',
-      name: 'Sarah Thompson',
-      profession: 'Cleaner',
-      hiredOn: DateTime(2024, 12, 20),
-      photoUrl: 'https://i.pravatar.cc/150?img=45',
-    ),
-    PreviousTasker(
-      id: '4',
-      name: 'Carlos Rivera',
-      profession: 'Painter',
-      hiredOn: DateTime(2024, 12, 5),
-      photoUrl: 'https://i.pravatar.cc/150?img=15',
     ),
   ];
 }

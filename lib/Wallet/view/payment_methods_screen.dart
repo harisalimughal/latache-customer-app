@@ -6,7 +6,9 @@ import 'package:latache/Profile/widgets/profile_widgets.dart';
 import 'package:latache/Utils/app_surfaces.dart';
 import 'package:latache/Utils/colors.dart';
 import 'package:latache/Utils/responsive.dart';
-import 'package:latache/Wallet/model/wallet_card.dart';
+import 'package:latache/Profile/view_model/profile_view_model.dart';
+import 'package:latache/Profile/widgets/profile_skeletons.dart';
+import 'package:latache/Wallet/model/saved_payment_method.dart';
 import 'package:latache/Wallet/view/add_payment_method_screen.dart';
 import 'package:latache/Wallet/view_model/wallet_view_model.dart';
 import 'package:latache/Wallet/widgets/wallet_widgets.dart';
@@ -51,7 +53,7 @@ class _PaymentMethodsScreenState extends State<PaymentMethodsScreen>
     screen: const AddPaymentMethodScreen(),
   );
 
-  Future<void> _confirmDelete(WalletCard card) async {
+  Future<void> _confirmDelete(SavedPaymentMethod card) async {
     final bool? confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -66,7 +68,7 @@ class _PaymentMethodsScreenState extends State<PaymentMethodsScreen>
           ),
         ),
         content: Text(
-          '${card.shortLabel} will no longer be available at checkout.',
+          '${card.label} will no longer be available at checkout.',
           style: GoogleFonts.manrope(
             fontSize: 13.5,
             height: 1.45,
@@ -103,6 +105,9 @@ class _PaymentMethodsScreenState extends State<PaymentMethodsScreen>
   @override
   Widget build(BuildContext context) {
     final WalletViewModel model = context.watch<WalletViewModel>();
+    // The card face shows whose card it is, and the payments endpoint does not
+    // carry a name — the account holder's is the right one.
+    final String holder = context.watch<ProfileViewModel>().profile.name;
 
     return Scaffold(
       backgroundColor: AppColor.cream,
@@ -120,57 +125,23 @@ class _PaymentMethodsScreenState extends State<PaymentMethodsScreen>
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // The one-tap providers sit above the cards: they are the
-                      // fastest way to pay, and the shortest row on the page.
-                      LayoutBuilder(
-                        builder: (context, constraints) {
-                          final bool stacked =
-                              constraints.maxWidth <
-                              300 * clampedTextScale(context);
-                          final List<Widget> tiles = [
-                            for (final WalletConnection connection
-                                in model.connections.take(2))
-                              ConnectionTile(
-                                connection: connection,
-                                onTap: () =>
-                                    model.toggleConnection(connection),
-                              ),
-                          ];
-                          if (tiles.isEmpty) return const SizedBox.shrink();
-                          if (stacked) {
-                            return Column(
-                              children: [
-                                for (final Widget tile in tiles)
-                                  Padding(
-                                    padding: const EdgeInsets.only(bottom: 12),
-                                    child: tile,
-                                  ),
-                              ],
-                            );
-                          }
-                          return Row(
-                            children: [
-                              for (int i = 0; i < tiles.length; i++) ...[
-                                if (i > 0) const SizedBox(width: 12),
-                                Expanded(child: tiles[i]),
-                              ],
-                            ],
-                          );
-                        },
-                      ),
-                      const SizedBox(height: 24),
                       const GroupLabel('Your Cards'),
-                      for (final WalletCard card in model.cards)
-                        CreditCardTile(
-                          card: card,
-                          onLongPress: () => model.makePrimary(card),
-                          onTap: () => _confirmDelete(card),
-                        ),
-                      if (model.cards.isEmpty && !model.loading)
-                        const EmptyStateBox(
-                          icon: Icons.credit_card_off_outlined,
-                          message: 'No cards saved yet.',
-                        ),
+                      if (model.loading)
+                        const CardListSkeleton()
+                      else ...[
+                        for (final SavedPaymentMethod card in model.cards)
+                          CreditCardTile(
+                            card: card,
+                            holder: holder,
+                            onLongPress: () => model.makePrimary(card),
+                            onTap: () => _confirmDelete(card),
+                          ),
+                        if (model.cards.isEmpty)
+                          const EmptyStateBox(
+                            icon: Icons.credit_card_off_outlined,
+                            message: 'No cards saved yet.',
+                          ),
+                      ],
                       const SizedBox(height: 2),
                       DashedAddTile(
                         label: 'Add New Credit/Debit Card',

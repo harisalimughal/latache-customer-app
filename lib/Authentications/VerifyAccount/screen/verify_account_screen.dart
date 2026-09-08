@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:latache/Navigation/Navigation_service.dart';
+import 'package:latache/Utils/auth_backdrop.dart';
 import 'package:latache/Utils/brand_logo.dart';
 import 'package:latache/Utils/colors.dart';
 import 'package:latache/Utils/entrance_animation.dart';
@@ -116,7 +117,7 @@ class _VerifyAccountScreenState extends State<VerifyAccountScreen> {
         decoration: const BoxDecoration(gradient: AppColor.authBackdrop),
         child: Stack(
           children: [
-            const _BackdropGlow(),
+            const AuthBackdropGlow(),
             SafeArea(
               child: Column(
                 children: [
@@ -296,43 +297,6 @@ class _ResendRow extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-/// Two soft light blooms that stop the flat terracotta wash from banding on
-/// large screens.
-class _BackdropGlow extends StatelessWidget {
-  const _BackdropGlow();
-
-  @override
-  Widget build(BuildContext context) {
-    return IgnorePointer(
-      child: Stack(
-        children: [
-          Positioned(
-            top: -90,
-            right: -70,
-            child: _blob(240, AppColor.sandLight.withValues(alpha: 0.20)),
-          ),
-          Positioned(
-            bottom: -110,
-            left: -80,
-            child: _blob(280, AppColor.primaryDark.withValues(alpha: 0.35)),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _blob(double size, Color color) {
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: RadialGradient(colors: [color, color.withValues(alpha: 0)]),
-      ),
     );
   }
 }

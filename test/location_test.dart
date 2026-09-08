@@ -10,8 +10,11 @@ import 'package:latache/Messages/view_model/chat_view_model.dart';
 import 'package:latache/Profile/view_model/profile_view_model.dart';
 import 'package:latache/Tasker/view_model/tasker_view_model.dart';
 import 'package:latache/Wallet/view_model/wallet_view_model.dart';
+import 'package:latache/services/tasker_api_service.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'support/api_fixtures.dart';
 
 const UserLocation _dubai = UserLocation(
   label: 'Dubai Marina',
@@ -34,11 +37,14 @@ const Tasker _tasker = Tasker(
 
 Widget _host(Widget child) => MultiProvider(
   providers: [
-    ChangeNotifierProvider(create: (_) => HomeViewModel()),
+    // Fake-backed: this suite is about the location shell, and a real
+    // `HomeViewModel` would send the Home tab at the network and answer with
+    // an error toast whose timer outlives the test.
+    ChangeNotifierProvider(create: (_) => homeModel(homeDio())),
     ChangeNotifierProvider(create: (_) => TaskerViewModel()),
-    ChangeNotifierProvider(create: (_) => WalletViewModel()),
-    ChangeNotifierProvider(create: (_) => ProfileViewModel()),
-    ChangeNotifierProvider(create: (_) => ChatViewModel()),
+    ChangeNotifierProvider(create: (_) => walletModel(homeDio())),
+    ChangeNotifierProvider(create: (_) => profileModel(homeDio())),
+    ChangeNotifierProvider(create: (_) => chatModel(homeDio())),
   ],
   child: MaterialApp(home: child),
 );
@@ -63,7 +69,7 @@ void main() {
   });
 
   test('selection is owed on first launch and never again after saving', () async {
-    final HomeViewModel first = HomeViewModel();
+    final HomeViewModel first = homeModel(homeDio());
     await first.loadLocation();
     expect(first.needsSelection, isTrue);
 
@@ -72,13 +78,13 @@ void main() {
     expect(first.locationLabel, 'Dubai Marina');
 
     // A fresh instance stands in for the next app launch.
-    final HomeViewModel next = HomeViewModel();
+    final HomeViewModel next = homeModel(homeDio());
     await next.loadLocation();
     expect(next.needsSelection, isFalse);
     expect(next.location?.address, _dubai.address);
 
     await next.clearLocation();
-    final HomeViewModel afterSignOut = HomeViewModel();
+    final HomeViewModel afterSignOut = homeModel(homeDio());
     await afterSignOut.loadLocation();
     expect(afterSignOut.needsSelection, isTrue);
   });
@@ -161,21 +167,22 @@ void main() {
     addTearDown(tester.view.reset);
 
     // The shell loads the location, then the booking screen inherits it.
-    final HomeViewModel home = HomeViewModel();
+    final HomeViewModel home = homeModel(homeDio());
     await home.loadLocation();
 
     await tester.pumpWidget(
       MultiProvider(
         providers: [
           ChangeNotifierProvider<HomeViewModel>.value(value: home),
-          ChangeNotifierProvider(create: (_) => WalletViewModel()),
-          ChangeNotifierProvider(create: (_) => ProfileViewModel()),
-          ChangeNotifierProvider(create: (_) => ChatViewModel()),
+          ChangeNotifierProvider(create: (_) => walletModel(homeDio())),
+          ChangeNotifierProvider(create: (_) => profileModel(homeDio())),
+          ChangeNotifierProvider(create: (_) => chatModel(homeDio())),
         ],
-        child: const MaterialApp(
+        child: MaterialApp(
           home: BookingScheduleScreen(
             tasker: _tasker,
             serviceName: 'Electrician',
+            taskerApi: TaskerApiService(homeDio()),
           ),
         ),
       ),

@@ -31,16 +31,6 @@ extension CardBrandX on CardBrand {
     ),
   };
 
-  /// Detects the network from the digits as they are typed, so the user never
-  /// has to tell us what they already told us.
-  static CardBrand fromNumber(String digits) {
-    if (digits.startsWith('4')) return CardBrand.visa;
-    if (digits.startsWith('5') || digits.startsWith('2')) {
-      return CardBrand.mastercard;
-    }
-    if (digits.startsWith('34') || digits.startsWith('37')) return CardBrand.amex;
-    return CardBrand.visa;
-  }
 }
 
 /// One saved card, as the wallet and the payment picker show it.
@@ -91,35 +81,5 @@ class WalletCard {
     last4: (json['last4'] ?? '').toString(),
     expiry: (json['expiry'] ?? '').toString(),
     isPrimary: json['is_primary'] == true,
-  );
-}
-
-/// A one-tap wallet provider (Apple Pay, stc pay, Google Pay). These are not
-/// cards — they are connections, so they carry a connected flag rather than
-/// any card detail.
-@immutable
-class WalletConnection {
-  const WalletConnection({
-    required this.id,
-    required this.label,
-    required this.background,
-    required this.foreground,
-    this.connected = false,
-  });
-
-  final String id;
-  final String label;
-  final Color background;
-  final Color foreground;
-  final bool connected;
-
-  String get status => connected ? 'Connected' : 'Not Connected';
-
-  WalletConnection copyWith({bool? connected}) => WalletConnection(
-    id: id,
-    label: label,
-    background: background,
-    foreground: foreground,
-    connected: connected ?? this.connected,
   );
 }

@@ -4,6 +4,7 @@ import 'package:latache/Authentications/base/contract.dart';
 import 'package:latache/Home/widgets/brand_top_bar.dart';
 import 'package:latache/Profile/model/app_notification.dart';
 import 'package:latache/Profile/view_model/profile_view_model.dart';
+import 'package:latache/Profile/widgets/profile_skeletons.dart';
 import 'package:latache/Profile/widgets/profile_widgets.dart';
 import 'package:latache/Utils/app_surfaces.dart';
 import 'package:latache/Utils/colors.dart';
@@ -62,7 +63,7 @@ class _NotificationsScreenState extends State<NotificationsScreen>
           Expanded(
             child: RefreshIndicator(
               color: AppColor.primary,
-              onRefresh: model.refresh,
+              onRefresh: model.refreshNotifications,
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(20, 18, 20, 28),
                 physics: const AlwaysScrollableScrollPhysics(),
@@ -71,28 +72,46 @@ class _NotificationsScreenState extends State<NotificationsScreen>
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        if (unread.isNotEmpty) ...[
-                          const GroupLabel('New'),
-                          for (final AppNotification item in unread)
-                            _NotificationCard(
-                              notification: item,
-                              onTap: () => model.markRead(item),
+                        _CategoryBar(
+                          selected: model.category,
+                          onSelect: model.setCategory,
+                        ),
+                        const SizedBox(height: 16),
+                        if (model.notificationsLoading)
+                          const NotificationListSkeleton()
+                        else ...[
+                          if (unread.isNotEmpty) ...[
+                            const GroupLabel('New'),
+                            for (final AppNotification item in unread)
+                              _NotificationCard(
+                                notification: item,
+                                onTap: () => model.markRead(item),
+                              ),
+                            const SizedBox(height: 14),
+                          ],
+                          if (earlier.isNotEmpty) ...[
+                            const GroupLabel('Earlier'),
+                            for (final AppNotification item in earlier)
+                              _NotificationCard(
+                                notification: item,
+                                onTap: () {},
+                              ),
+                          ],
+                          if (!model.hasNotifications)
+                            EmptyStateBox(
+                              icon: Icons.notifications_none_rounded,
+                              message:
+                                  model.category == NotificationCategory.all
+                                  ? 'Nothing to catch up on yet.'
+                                  : 'Nothing here under '
+                                        '${model.category.label}.',
                             ),
-                          const SizedBox(height: 14),
-                        ],
-                        if (earlier.isNotEmpty) ...[
-                          const GroupLabel('Earlier'),
-                          for (final AppNotification item in earlier)
-                            _NotificationCard(
-                              notification: item,
-                              onTap: () {},
+                          if (model.hasMoreNotifications)
+                            _LoadMoreButton(
+                              loading: model.loadingMoreNotifications,
+                              onTap: model.loadMoreNotifications,
                             ),
                         ],
-                        if (!model.hasNotifications && !model.loading)
-                          const EmptyStateBox(
-                            icon: Icons.notifications_none_rounded,
-                            message: 'Nothing to catch up on yet.',
-                          ),
                       ],
                     ),
                   ),
@@ -281,4 +300,97 @@ class _NotificationCard extends StatelessWidget {
       ),
     );
   }
+}
+
+
+/// The category filter above the feed. Each chip re-queries
+/// `GET /api/notifications?category=…` rather than filtering what is already
+/// loaded — the backend holds more rows than one page does.
+class _CategoryBar extends StatelessWidget {
+  const _CategoryBar({required this.selected, required this.onSelect});
+
+  final NotificationCategory selected;
+  final ValueChanged<NotificationCategory> onSelect;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    height: 38,
+    child: ListView.separated(
+      scrollDirection: Axis.horizontal,
+      padding: EdgeInsets.zero,
+      itemCount: NotificationCategory.values.length,
+      separatorBuilder: (context, index) => const SizedBox(width: 8),
+      itemBuilder: (context, index) {
+        final NotificationCategory category =
+            NotificationCategory.values[index];
+        final bool isSelected = category == selected;
+        return GestureDetector(
+          onTap: () => onSelect(category),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 160),
+            alignment: Alignment.center,
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            decoration: BoxDecoration(
+              color: isSelected ? AppColor.primary : Colors.white,
+              borderRadius: BorderRadius.circular(19),
+              border: Border.all(
+                color: isSelected ? AppColor.primary : AppColor.fieldBorder,
+              ),
+            ),
+            child: Text(
+              category.label,
+              style: GoogleFonts.manrope(
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                color: isSelected ? Colors.white : AppColor.textPrimary,
+              ),
+            ),
+          ),
+        );
+      },
+    ),
+  );
+}
+
+/// Pulls the next page of the feed in under the rows already on screen.
+class _LoadMoreButton extends StatelessWidget {
+  const _LoadMoreButton({required this.loading, required this.onTap});
+
+  final bool loading;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 6),
+    child: Center(
+      child: GestureDetector(
+        onTap: loading ? null : onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: AppColor.primary, width: 1.2),
+          ),
+          child: loading
+              ? const SizedBox(
+                  height: 18,
+                  width: 18,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: AppColor.primary,
+                  ),
+                )
+              : Text(
+                  'Show more',
+                  style: GoogleFonts.manrope(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                    color: AppColor.primary,
+                  ),
+                ),
+        ),
+      ),
+    ),
+  );
 }

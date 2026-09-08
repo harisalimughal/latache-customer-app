@@ -1,63 +1,76 @@
+import 'package:latache/Authentications/signup/model/Signup_model.dart';
 
+/// [AuthUser] and [AuthTokens] are the same shapes register hands back, so
+/// callers get them from here without reaching into the signup models.
+export 'package:latache/Authentications/signup/model/Signup_model.dart'
+    show AuthUser, AuthTokens;
+
+/// Response of `POST api/auth/login`:
+///
+/// ```json
+/// {"success": true,
+///  "data": {"user": {...}, "tokens": {...}},
+///  "message": "Login successful."}
+/// ```
 class LoginResponse {
-  bool? status;
-  LoginData ? message;
+  final bool success;
+  final String message;
+  final LoginData? data;
 
-  LoginResponse({this.status, this.message});
+  const LoginResponse({
+    required this.success,
+    required this.message,
+    this.data,
+  });
 
-  LoginResponse.fromJson(Map<String, dynamic> json) {
-    status = json['status'];
-    message =
-    json['message'] != null ? LoginData .fromJson(json['message']) : null;
-  }
+  factory LoginResponse.fromJson(Map<String, dynamic> json) => LoginResponse(
+        success: json['success'] == true,
+        message: json['message']?.toString() ?? '',
+        data: json['data'] is Map
+            ? LoginData.fromJson(Map<String, dynamic>.from(json['data']))
+            : null,
+      );
 
-  Map<String, dynamic> toJson() {
-    final Map<String, dynamic> data = new Map<String, dynamic>();
-    data['status'] = this.status;
-    if (this.message != null) {
-      data['message'] = this.message!.toJson();
-    }
-    return data;
+  Map<String, dynamic> toJson() => {
+        'success': success,
+        'message': message,
+        if (data != null) 'data': data!.toJson(),
+      };
+
+  AuthUser? get user => data?.user;
+  AuthTokens? get tokens => data?.tokens;
+
+  /// A session is only usable if the server actually issued an access token —
+  /// a 200 with an empty token would otherwise put the user on the dashboard
+  /// with every subsequent call unauthenticated.
+  bool get hasSession => (tokens?.accessToken ?? '').isNotEmpty;
+
+  /// An account that never cleared its emailed OTP has to finish verifying
+  /// before it reaches the dashboard.
+  bool get verificationRequired {
+    final user = this.user;
+    if (user == null) return false;
+    return !user.isVerified || user.isPendingVerification;
   }
 }
 
-class LoginData  {
-  int? id;
-  String? name;
-  String? email;
-  String? password;
-  int? role;
-  int? status;
-  String? apiToken;
+class LoginData {
+  final AuthUser? user;
+  final AuthTokens? tokens;
 
-  LoginData (
-      {this.id,
-        this.name,
-        this.email,
-        this.password,
-        this.role,
-        this.status,
-        this.apiToken});
+  const LoginData({this.user, this.tokens});
 
-  LoginData .fromJson(Map<String, dynamic> json) {
-    id = json['id'];
-    name = json['name'];
-    email = json['email'];
-    password = json['password'];
-    role = json['role'];
-    status = json['status'];
-    apiToken = json['api_token'];
-  }
+  factory LoginData.fromJson(Map<String, dynamic> json) => LoginData(
+        user: json['user'] is Map
+            ? AuthUser.fromJson(Map<String, dynamic>.from(json['user']))
+            : null,
+        tokens: json['tokens'] is Map
+            ? AuthTokens.fromJson(Map<String, dynamic>.from(json['tokens']))
+            : null,
+      );
 
-  Map<String, dynamic> toJson() {
-    final Map<String, dynamic> data = new Map<String, dynamic>();
-    data['id'] = this.id;
-    data['name'] = this.name;
-    data['email'] = this.email;
-    data['password'] = this.password;
-    data['role'] = this.role;
-    data['status'] = this.status;
-    data['api_token'] = this.apiToken;
-    return data;
-  }
+  Map<String, dynamic> toJson() => {
+        if (user != null) 'user': user!.toJson(),
+        if (tokens != null) 'tokens': tokens!.toJson(),
+      };
 }

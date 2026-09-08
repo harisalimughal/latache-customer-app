@@ -636,3 +636,148 @@ class FieldLabel extends StatelessWidget {
     ),
   );
 }
+
+/// The account facts the login response carries that the header has no room
+/// for: whether the email is verified, the role, the zip code and the birthday.
+///
+/// Rows with nothing behind them are dropped rather than shown blank, so a
+/// sparse account gets a short card instead of a list of dashes.
+class AccountDetailsCard extends StatelessWidget {
+  const AccountDetailsCard({super.key, required this.profile});
+
+  final UserProfile profile;
+
+  @override
+  Widget build(BuildContext context) {
+    final List<Widget> rows = [
+      if (profile.email.isNotEmpty)
+        _DetailRow(
+          icon: Icons.mail_outline_rounded,
+          label: 'Email',
+          value: profile.email,
+          trailing: profile.isVerified ? const _VerifiedPill() : null,
+        ),
+      if (profile.phone.isNotEmpty)
+        _DetailRow(
+          icon: Icons.phone_outlined,
+          label: 'Phone',
+          value: profile.phone,
+        ),
+      if (profile.roleLabel.isNotEmpty)
+        _DetailRow(
+          icon: Icons.badge_outlined,
+          label: 'Account Type',
+          value: profile.roleLabel,
+        ),
+      if (profile.zipCode.isNotEmpty)
+        _DetailRow(
+          icon: Icons.markunread_mailbox_outlined,
+          label: 'Zip Code',
+          value: profile.zipCode,
+        ),
+      if (profile.formattedDateOfBirth.isNotEmpty)
+        _DetailRow(
+          icon: Icons.cake_outlined,
+          label: 'Date of Birth',
+          value: profile.formattedDateOfBirth,
+        ),
+    ];
+
+    if (rows.isEmpty) return const SizedBox.shrink();
+
+    return SoftCard(
+      padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
+      child: Column(
+        children: [
+          for (int i = 0; i < rows.length; i++) ...[
+            rows[i],
+            if (i < rows.length - 1)
+              const Divider(height: 1, thickness: 1, color: AppColor.fieldBorder),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _DetailRow extends StatelessWidget {
+  const _DetailRow({
+    required this.icon,
+    required this.label,
+    required this.value,
+    this.trailing,
+  });
+
+  final IconData icon;
+  final String label;
+  final String value;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 13),
+    child: Row(
+      children: [
+        Icon(icon, size: 17, color: AppColor.primary.withValues(alpha: 0.8)),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                label,
+                style: GoogleFonts.manrope(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.3,
+                  color: AppColor.textSecondary,
+                ),
+              ),
+              const SizedBox(height: 3),
+              Text(
+                value,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: GoogleFonts.manrope(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w700,
+                  color: AppColor.textPrimary,
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (trailing != null) ...[const SizedBox(width: 10), trailing!],
+      ],
+    ),
+  );
+}
+
+/// Green tick against the email, straight off the account's `isVerified`.
+class _VerifiedPill extends StatelessWidget {
+  const _VerifiedPill();
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+    decoration: BoxDecoration(
+      color: AppColor.success.withValues(alpha: 0.10),
+      borderRadius: BorderRadius.circular(20),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const Icon(Icons.verified_rounded, size: 13, color: AppColor.success),
+        const SizedBox(width: 4),
+        Text(
+          'Verified',
+          style: GoogleFonts.manrope(
+            fontSize: 10.5,
+            fontWeight: FontWeight.w800,
+            color: AppColor.success,
+          ),
+        ),
+      ],
+    ),
+  );
+}

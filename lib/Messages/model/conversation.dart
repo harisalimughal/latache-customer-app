@@ -1,51 +1,44 @@
 import 'package:flutter/foundation.dart';
-import 'package:latache/Home/model/tasker.dart';
+import 'package:latache/Home/model/tasker_service.dart';
+import 'package:latache/Messages/model/chat_message.dart';
+import 'package:latache/Tasker/model/booking.dart';
+import 'package:latache/sdk/network/utils/paged_response.dart';
 
-/// One thread in the Messages tab: who it is with, and enough of the last
-/// message to decide whether to open it.
+/// The other person in a conversation — for a customer, the tasker.
 ///
-/// A conversation is keyed by [taskerId] rather than by its own id, because the
-/// booking screens open a chat knowing only the tasker — that is what lets the
-/// sheet and the Messages tab land in the same thread.
+/// Its phone fields only arrive once the two sides are allowed to reach each
+/// other, which is why [hasPhone] gates the call button rather than the screen
+/// assuming there is a number.
 @immutable
-class Conversation {
-  const Conversation({
-    required this.id,
-    required this.taskerId,
-    required this.name,
-    required this.profession,
-    this.photoUrl = '',
-    this.lastMessage = '',
-    this.lastMessageAt,
-    this.unreadCount = 0,
-    this.online = false,
+class ChatParticipant {
+  const ChatParticipant({
+    this.id = '',
+    this.name = '',
+    this.avatar = '',
+    this.role = '',
+    this.phoneCountryCode = '',
+    this.phoneNumber = '',
   });
 
   final String id;
-  final String taskerId;
   final String name;
-  final String profession;
-  final String photoUrl;
-  final String lastMessage;
-  final DateTime? lastMessageAt;
-  final int unreadCount;
-  final bool online;
+  final String avatar;
 
-  /// Opens a thread for a tasker the user has not messaged before — the case
-  /// the booking flow hits the first time someone taps the chat nudge.
-  factory Conversation.forTasker(Tasker tasker) => Conversation(
-    id: 'tasker-${tasker.id}',
-    taskerId: tasker.id,
-    name: tasker.name,
-    profession: tasker.profession,
-    photoUrl: tasker.photoUrl,
-    // Presence comes from the socket once it lands; until then the tasker is
-    // shown as reachable, which is what the booking screens promise.
-    online: true,
-  );
+  /// "tasker" for everything this app opens.
+  final String role;
+  final String phoneCountryCode;
+  final String phoneNumber;
 
-  /// First name only, for the sheet header where the full name would wrap.
-  String get firstName => name.split(' ').first;
+  bool get hasPhone => phoneNumber.trim().isNotEmpty;
+
+  String get fullPhoneNumber =>
+      hasPhone ? '$phoneCountryCode$phoneNumber' : '';
+
+  String get firstName {
+    final String trimmed = name.trim();
+    if (trimmed.isEmpty) return '';
+    return trimmed.split(RegExp(r'\s+')).first;
+  }
 
   String get initials {
     final List<String> parts = name.trim().split(RegExp(r'\s+'));
@@ -54,32 +47,194 @@ class Conversation {
     return '${parts.first[0]}${parts.last[0]}'.toUpperCase();
   }
 
+  static const ChatParticipant none = ChatParticipant();
+
+  factory ChatParticipant.fromJson(Map<String, dynamic> json) =>
+      ChatParticipant(
+        id: asText(json['id']),
+        name: asText(json['name']),
+        avatar: asText(json['avatar'] ?? json['profilePicture']),
+        role: asText(json['role']),
+        phoneCountryCode: asText(json['phoneCountryCode']),
+        phoneNumber: asText(json['phoneNumber']),
+      );
+
+  static ChatParticipant read(Object? value) => value is Map
+      ? ChatParticipant.fromJson(Map<String, dynamic>.from(value))
+      : none;
+}
+
+/// One thread in the Messages tab.
+///
+/// **Keyed by booking.** A conversation exists because a booking does — the
+/// API scopes every message endpoint to a `:bookingId`, and there is no way to
+/// address a thread by tasker. That is what decides where a chat can be opened
+/// from: after a booking exists, not before it.
+@immutable
+class Conversation {
+  const Conversation({
+    required this.bookingId,
+    this.otherParty = ChatParticipant.none,
+    this.service = const TaskerService(id: '', name: '', slug: ''),
+    this.bookingStatus = BookingStatus.unknown,
+    this.lastMessage,
+    this.lastMessageAt,
+    this.unreadCount = 0,
+  });
+
+  final String bookingId;
+  final ChatParticipant otherParty;
+  final TaskerService service;
+  final BookingStatus bookingStatus;
+
+  /// The last message whole, not just its text — the row needs to know whether
+  /// it was ours to draw a read tick beside it.
+  final ChatMessage? lastMessage;
+  final DateTime? lastMessageAt;
+  final int unreadCount;
+
+  /// The thread's identity, which is the booking's.
+  String get id => bookingId;
+
+  /// The tasker's id, for screens that reach for the person rather than the job.
+  String get taskerId => otherParty.id;
+
+  String get name => otherParty.name;
+  String get photoUrl => otherParty.avatar;
+  String get firstName => otherParty.firstName;
+  String get initials => otherParty.initials;
+
+  /// The row's second line: the trade this booking is for.
+  String get profession => service.name;
+
+  /// The preview text under the name.
+  String get lastMessageText => lastMessage?.body ?? '';
+
+  bool get hasUnread => unreadCount > 0;
+
+  /// Whether the thread is still live. A completed or cancelled booking keeps
+  /// its history but is no longer somewhere to start a conversation.
+  bool get isActive =>
+      bookingStatus.isUpcoming || bookingStatus == BookingStatus.inProgress;
+
   Conversation copyWith({
-    String? lastMessage,
+    ChatMessage? lastMessage,
     DateTime? lastMessageAt,
     int? unreadCount,
-    bool? online,
   }) => Conversation(
-    id: id,
-    taskerId: taskerId,
-    name: name,
-    profession: profession,
-    photoUrl: photoUrl,
+    bookingId: bookingId,
+    otherParty: otherParty,
+    service: service,
+    bookingStatus: bookingStatus,
     lastMessage: lastMessage ?? this.lastMessage,
     lastMessageAt: lastMessageAt ?? this.lastMessageAt,
     unreadCount: unreadCount ?? this.unreadCount,
-    online: online ?? this.online,
   );
 
   factory Conversation.fromJson(Map<String, dynamic> json) => Conversation(
-    id: (json['id'] ?? '').toString(),
-    taskerId: (json['tasker_id'] ?? '').toString(),
-    name: (json['name'] ?? '').toString(),
-    profession: (json['profession'] ?? '').toString(),
-    photoUrl: (json['photo'] ?? '').toString(),
-    lastMessage: (json['last_message'] ?? '').toString(),
-    lastMessageAt: DateTime.tryParse('${json['last_message_at']}'),
-    unreadCount: int.tryParse('${json['unread_count']}') ?? 0,
-    online: json['online'] == true,
+    bookingId: asText(json['bookingId']),
+    otherParty: ChatParticipant.read(json['otherParty']),
+    service: TaskerService.read(json['service']),
+    bookingStatus: BookingStatusX.from(asText(json['bookingStatus'])),
+    lastMessage: ChatMessage.read(json['lastMessage']),
+    lastMessageAt: DateTime.tryParse(asText(json['lastMessageAt']))?.toLocal(),
+    unreadCount: asInt(json['unreadCount']),
   );
+
+  /// A thread the app knows about from a booking but has not fetched yet —
+  /// what "Message Tasker" on the confirmation screen opens while the real
+  /// conversation is on its way.
+  factory Conversation.forBooking({
+    required String bookingId,
+    required ChatParticipant otherParty,
+    TaskerService? service,
+    BookingStatus status = BookingStatus.confirmed,
+  }) => Conversation(
+    bookingId: bookingId,
+    otherParty: otherParty,
+    service: service ?? const TaskerService(id: '', name: '', slug: ''),
+    bookingStatus: status,
+  );
+}
+
+/// The conversations envelope.
+@immutable
+class ConversationPage {
+  const ConversationPage({
+    required this.conversations,
+    this.page = 1,
+    this.totalItems = 0,
+    this.totalPages = 1,
+  });
+
+  final List<Conversation> conversations;
+  final int page;
+  final int totalItems;
+  final int totalPages;
+
+  bool get hasMore => page < totalPages;
+
+  static const ConversationPage empty = ConversationPage(conversations: []);
+
+  factory ConversationPage.fromJson(Map<String, dynamic> json) {
+    final PagedResponse<Conversation> paged = PagedResponse.fromJson(
+      json,
+      Conversation.fromJson,
+    );
+    return ConversationPage(
+      conversations: paged.items,
+      page: paged.page,
+      totalItems: paged.totalItems,
+      totalPages: paged.totalPages,
+    );
+  }
+}
+
+/// One page of a thread. It repeats the other party, so opening a chat from a
+/// deep link paints its header without a second call.
+@immutable
+class MessagePage {
+  const MessagePage({
+    required this.messages,
+    this.bookingId = '',
+    this.otherParty = ChatParticipant.none,
+    this.page = 1,
+    this.totalItems = 0,
+    this.totalPages = 1,
+    this.nextCursor = '',
+    this.hasMore = false,
+  });
+
+  final List<ChatMessage> messages;
+  final String bookingId;
+  final ChatParticipant otherParty;
+  final int page;
+  final int totalItems;
+  final int totalPages;
+
+  /// Cursor for the page *before* this one — a chat pages backwards into its
+  /// history, unlike a feed.
+  final String nextCursor;
+  final bool hasMore;
+
+  bool get canLoadMore => hasMore || page < totalPages;
+
+  static const MessagePage empty = MessagePage(messages: []);
+
+  factory MessagePage.fromJson(Map<String, dynamic> json) {
+    final PagedResponse<ChatMessage> paged = PagedResponse.fromJson(
+      json,
+      ChatMessage.fromJson,
+    );
+    return MessagePage(
+      messages: paged.items,
+      bookingId: asText(json['bookingId']),
+      otherParty: ChatParticipant.read(json['otherParty']),
+      page: paged.page,
+      totalItems: paged.totalItems,
+      totalPages: paged.totalPages,
+      nextCursor: asText(json['nextCursor']),
+      hasMore: json['hasMore'] == true,
+    );
+  }
 }

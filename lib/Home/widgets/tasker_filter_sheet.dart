@@ -1,56 +1,69 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:latache/Home/model/service_category.dart';
+import 'package:latache/Home/model/tasker_availability.dart';
+import 'package:latache/Home/model/tasker_query.dart';
 import 'package:latache/Home/view_model/home_view_model.dart';
+import 'package:latache/Home/widgets/home_skeletons.dart';
+import 'package:latache/Utils/app_surfaces.dart';
 import 'package:latache/Utils/colors.dart';
 import 'package:latache/Utils/primary_button.dart';
 import 'package:latache/Utils/responsive.dart';
 
-/// The sheet behind "More Filters" on the Available Taskers screen.
+/// The sheet behind the "Filters" chip on the Available Taskers screen.
 ///
-/// Today it holds one control — the hourly budget — because that is the filter
-/// the price on every result card invites. The slider works in whole dollars
-/// between the cheapest and dearest tasker actually in the results, so every
-/// position on it is a real answer rather than an arbitrary range.
+/// Every control maps onto a real `GET /api/taskers` parameter, with one
+/// deliberate exception:
+///
+/// * Task Category → `serviceSlug`
+/// * Price per hour → `minPrice` / `maxPrice`
+/// * Availability   → `date` (+ `startTime` / `endTime`)
+/// * Distance       → `radius`
+/// * **Ratings**    → applied client-side. Rating ranges are not a supported
+///   parameter on this endpoint, so the chips narrow the returned page rather
+///   than the query. That is called out under the chips so the count is never
+///   a surprise.
+///
+/// The Availability block offers Flexible / Today / a date the user names,
+/// because a single `date` is what the endpoint understands — "this week" is
+/// not a range it can be asked for.
 class TaskerFilterSheet extends StatefulWidget {
   const TaskerFilterSheet({
     super.key,
-    required this.floor,
-    required this.ceiling,
-    required this.initialRate,
-    required this.matchCount,
-    required this.totalCount,
+    required this.initialQuery,
+    required this.categories,
+    required this.priceFloor,
+    required this.priceCeiling,
+    required this.currencySymbol,
   });
 
-  final double floor;
-  final double ceiling;
+  /// The filters the results on screen were fetched with. The sheet opens on
+  /// these and hands back a modified copy.
+  final TaskerQuery initialQuery;
 
-  /// Where the slider starts — the budget already in force, or the top of the
-  /// range when none is set.
-  final double initialRate;
+  /// The trades the category chips offer, from `GET /api/services`.
+  final List<ServiceCategory> categories;
 
-  /// How many taskers a candidate budget would leave. Called as the slider
-  /// moves so the user sees what a tighter budget costs them.
-  final int Function(double rate) matchCount;
+  final double priceFloor;
+  final double priceCeiling;
+  final String currencySymbol;
 
-  /// The unfiltered total, for the "3 of 4" reading.
-  final int totalCount;
-
-  /// Returns the chosen budget, or null if the user backed out without
-  /// applying. A value equal to [ceiling] means "no budget" — the view model
-  /// treats a cap that excludes nobody as no filter at all.
-  static Future<double?> show(
+  /// Returns the query to search with, or null if the user backed out.
+  static Future<TaskerQuery?> show(
     BuildContext context, {
     required HomeViewModel model,
-  }) => showModalBottomSheet<double>(
+  }) => showModalBottomSheet<TaskerQuery>(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
     builder: (_) => TaskerFilterSheet(
-      floor: model.rateFloor,
-      ceiling: model.rateCeiling,
-      initialRate: model.maxRate,
-      matchCount: model.countWithinRate,
-      totalCount: model.categoryTaskerCount,
+      initialQuery: model.query,
+      categories: model.allCategories,
+      // A trade with no published range and no results yet still needs a
+      // slider that moves, so a sane default stands in.
+      priceFloor: model.canFilterByPrice ? model.priceFloor : 20,
+      priceCeiling: model.canFilterByPrice ? model.priceCeiling : 150,
+      currencySymbol: model.currencySymbol,
     ),
   );
 
@@ -59,190 +72,389 @@ class TaskerFilterSheet extends StatefulWidget {
 }
 
 class _TaskerFilterSheetState extends State<TaskerFilterSheet> {
-  late double _rate = widget.initialRate.clamp(widget.floor, widget.ceiling);
+  late TaskerQuery _query = widget.initialQuery;
 
-  /// One stop per dollar, so the slider lands on round numbers people think
-  /// in. Capped so a wide range does not turn into a thousand invisible steps.
-  int get _divisions =>
-      (widget.ceiling - widget.floor).round().clamp(1, 100);
+  /// The slider works in whole units of the range the sheet was opened with,
+  /// clamped so a budget carried over from a dearer trade cannot start the
+  /// thumb outside the track.
+  late RangeValues _price = RangeValues(
+    (_query.minPrice ?? widget.priceFloor).clamp(_floor, _ceiling),
+    (_query.maxPrice ?? widget.priceCeiling).clamp(_floor, _ceiling),
+  );
 
-  bool get _isFullRange => _rate >= widget.ceiling;
+  double get _floor => widget.priceFloor;
+  double get _ceiling => widget.priceCeiling;
 
-  int get _matches => widget.matchCount(_rate);
+  /// One stop per unit of currency, capped so a wide range does not become a
+  /// thousand invisible steps.
+  int get _priceDivisions => (_ceiling - _floor).round().clamp(1, 130);
 
-  void _reset() => setState(() => _rate = widget.ceiling);
+  bool get _isFullPriceRange =>
+      _price.start <= _floor && _price.end >= _ceiling;
+
+  String _money(double amount) =>
+      '${widget.currencySymbol}${amount.toStringAsFixed(0)}';
+
+  /// "$45 – $120+" — the plus marks a top-of-range end, which does not exclude
+  /// anybody above it.
+  String get _priceLabel {
+    final String end = _price.end >= _ceiling
+        ? '${_money(_ceiling)}+'
+        : _money(_price.end);
+    return '${_money(_price.start)} – $end';
+  }
+
+  void _reset() => setState(() {
+    _query = _query.reset();
+    _price = RangeValues(_floor, _ceiling);
+  });
+
+  void _selectCategory(ServiceCategory category) => setState(() {
+    // Tapping the selected trade again clears it, so the user can widen the
+    // search back to every trade without leaving the sheet.
+    final bool selected = _query.serviceSlug == category.filterSlug;
+    _query = _query.copyWith(serviceSlug: selected ? '' : category.filterSlug);
+  });
+
+  void _selectAvailability(AvailabilityChoice choice) async {
+    if (choice == AvailabilityChoice.flexible) {
+      setState(() => _query = _query.copyWith(clearDate: true));
+      return;
+    }
+    if (choice == AvailabilityChoice.today) {
+      setState(
+        () => _query = _query.copyWith(
+          availability: AvailabilityChoice.today,
+          date: DateUtils.dateOnly(DateTime.now()),
+        ),
+      );
+      return;
+    }
+
+    final DateTime first = DateUtils.dateOnly(DateTime.now());
+    final DateTime? picked = await showDatePicker(
+      context: context,
+      initialDate: _query.date ?? first,
+      firstDate: first,
+      lastDate: DateTime(first.year, first.month, first.day + 60),
+      builder: (context, child) => Theme(
+        data: Theme.of(context).copyWith(
+          colorScheme: const ColorScheme.light(
+            primary: AppColor.primary,
+            onPrimary: Colors.white,
+            onSurface: AppColor.textPrimary,
+          ),
+        ),
+        child: child!,
+      ),
+    );
+    if (picked == null || !mounted) return;
+    setState(
+      () => _query = _query.copyWith(
+        availability: AvailabilityChoice.pickDate,
+        date: picked,
+      ),
+    );
+  }
+
+  /// The time window is only offered once a day is chosen — the backend
+  /// rejects a start time with no date to hang it on.
+  Future<void> _pickWindow() async {
+    final TimeOfDay? start = await showTimePicker(
+      context: context,
+      initialTime: _parseTime(_query.startTime) ??
+          const TimeOfDay(hour: 9, minute: 0),
+      helpText: 'Earliest start',
+    );
+    if (start == null || !mounted) return;
+    final TimeOfDay? end = await showTimePicker(
+      context: context,
+      initialTime: _parseTime(_query.endTime) ??
+          TimeOfDay(hour: (start.hour + 2) % 24, minute: start.minute),
+      helpText: 'Latest finish',
+    );
+    if (!mounted) return;
+    setState(
+      () => _query = _query.copyWith(
+        startTime: _formatTime(start),
+        endTime: end == null ? '' : _formatTime(end),
+      ),
+    );
+  }
+
+  void _clearWindow() => setState(
+    () => _query = _query.copyWith(startTime: '', endTime: ''),
+  );
+
+  static TimeOfDay? _parseTime(String value) {
+    final List<String> parts = value.split(':');
+    if (parts.length != 2) return null;
+    final int? hour = int.tryParse(parts[0]);
+    final int? minute = int.tryParse(parts[1]);
+    if (hour == null || minute == null) return null;
+    return TimeOfDay(hour: hour, minute: minute);
+  }
+
+  /// "HH:mm", which is the only shape the endpoint accepts.
+  static String _formatTime(TimeOfDay time) =>
+      '${time.hour.toString().padLeft(2, '0')}:'
+      '${time.minute.toString().padLeft(2, '0')}';
+
+  void _apply() {
+    // A range that excludes nobody is sent as no range at all, so the backend
+    // is not asked to filter on the bounds of its own data.
+    final TaskerQuery applied = _isFullPriceRange
+        ? _query.copyWith(clearPrice: true)
+        : _query.copyWith(minPrice: _price.start, maxPrice: _price.end);
+    Navigator.of(context).pop(applied);
+  }
 
   @override
   Widget build(BuildContext context) => Container(
+    // Tall but never full-bleed: the strip of the results left showing is what
+    // makes this read as a filter over them rather than a new page.
+    constraints: BoxConstraints(
+      maxHeight: MediaQuery.of(context).size.height * 0.9,
+    ),
     decoration: const BoxDecoration(
       color: Colors.white,
       borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
     ),
     child: SafeArea(
       top: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
-        child: MaxWidthBox(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  height: 4,
-                  width: 42,
-                  decoration: BoxDecoration(
-                    color: AppColor.fieldBorder,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 18),
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      'Filters',
-                      style: GoogleFonts.manrope(
-                        fontSize: 19,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -0.3,
-                        color: AppColor.textPrimary,
-                      ),
-                    ),
-                  ),
-                  // Only offered once there is something to undo.
-                  if (!_isFullRange)
-                    GestureDetector(
-                      onTap: _reset,
-                      behavior: HitTestBehavior.opaque,
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 4,
-                          vertical: 4,
-                        ),
-                        child: Text(
-                          'Reset',
-                          style: GoogleFonts.manrope(
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w800,
-                            color: AppColor.primary,
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 22),
-              Text(
-                'YOUR BUDGET',
-                style: GoogleFonts.manrope(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 1.1,
-                  color: AppColor.textSecondary,
-                ),
-              ),
-              const SizedBox(height: 10),
-              _BudgetReading(rate: _rate, showingAll: _isFullRange),
-              const SizedBox(height: 6),
-              SliderTheme(
-                data: SliderTheme.of(context).copyWith(
-                  activeTrackColor: AppColor.primary,
-                  inactiveTrackColor: AppColor.fieldBorder,
-                  thumbColor: AppColor.primary,
-                  overlayColor: AppColor.primary.withValues(alpha: 0.12),
-                  valueIndicatorColor: AppColor.primary,
-                  trackHeight: 4,
-                  showValueIndicator: ShowValueIndicator.never,
-                ),
-                child: Slider(
-                  value: _rate,
-                  min: widget.floor,
-                  max: widget.ceiling,
-                  divisions: _divisions,
-                  onChanged: (value) => setState(() => _rate = value),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4),
-                child: Row(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _Header(showReset: _query.isFiltered || !_isFullPriceRange, onReset: _reset),
+          Flexible(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+              child: MaxWidthBox(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _RangeEnd(label: HomeViewModel.rateLabel(widget.floor)),
-                    const Spacer(),
-                    _RangeEnd(label: HomeViewModel.rateLabel(widget.ceiling)),
+                    const _BlockTitle('Task Category'),
+                    const SizedBox(height: 12),
+                    if (widget.categories.isEmpty)
+                      const ChipRowSkeleton()
+                    else
+                      Wrap(
+                        spacing: 10,
+                        runSpacing: 10,
+                        children: [
+                          for (final category in widget.categories)
+                            _Chip(
+                              label: category.label,
+                              selected:
+                                  _query.serviceSlug == category.filterSlug,
+                              onTap: () => _selectCategory(category),
+                            ),
+                        ],
+                      ),
+                    const SizedBox(height: 26),
+                    _BlockTitle(
+                      'Price per hour',
+                      trailing: _isFullPriceRange ? 'Any' : _priceLabel,
+                    ),
+                    const SizedBox(height: 6),
+                    RangeSlider(
+                      values: _price,
+                      min: _floor,
+                      max: _ceiling,
+                      divisions: _priceDivisions,
+                      activeColor: AppColor.primary,
+                      inactiveColor: AppColor.fieldBorder,
+                      onChanged: (values) => setState(() => _price = values),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      child: Row(
+                        children: [
+                          _Caption(_money(_floor)),
+                          const Spacer(),
+                          _Caption('${_money(_ceiling)}+'),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                    const _BlockTitle('Availability'),
+                    const SizedBox(height: 12),
+                    _AvailabilityPicker(
+                      selected: _query.availability,
+                      date: _query.date,
+                      onSelect: _selectAvailability,
+                    ),
+                    if (_query.hasDateFilter) ...[
+                      const SizedBox(height: 12),
+                      _TimeWindowRow(
+                        startTime: _query.startTime,
+                        endTime: _query.endTime,
+                        onPick: _pickWindow,
+                        onClear: _clearWindow,
+                      ),
+                    ],
+                    const SizedBox(height: 26),
+                    const _BlockTitle('Ratings'),
+                    const SizedBox(height: 12),
+                    Wrap(
+                      spacing: 10,
+                      runSpacing: 10,
+                      children: [
+                        for (final rating in const [0.0, 3.5, 4.0, 4.5])
+                          _Chip(
+                            label: rating == 0 ? 'Any' : '$rating+',
+                            icon: rating == 0 ? null : Icons.star_rounded,
+                            selected: _query.minRating == rating,
+                            onTap: () => setState(
+                              () => _query = _query.copyWith(minRating: rating),
+                            ),
+                          ),
+                      ],
+                    ),
+                    if (_query.hasRatingFilter) ...[
+                      const SizedBox(height: 10),
+                      const _Note(
+                        'Ratings are filtered on the results this app already '
+                        'has, so the count can be lower than the total.',
+                      ),
+                    ],
+                    const SizedBox(height: 26),
+                    _BlockTitle(
+                      'Distance Radius',
+                      trailing: '${_query.radiusKm} km',
+                    ),
+                    const SizedBox(height: 6),
+                    Slider(
+                      value: _query.radiusKm.toDouble().clamp(1, 50),
+                      min: 1,
+                      max: 50,
+                      divisions: 49,
+                      activeColor: AppColor.primary,
+                      inactiveColor: AppColor.fieldBorder,
+                      onChanged: (value) => setState(
+                        () => _query = _query.copyWith(radiusKm: value.round()),
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      child: Row(
+                        children: const [
+                          _Caption('1 km'),
+                          Spacer(),
+                          _Caption('50 km'),
+                        ],
+                      ),
+                    ),
                   ],
                 ),
               ),
-              const SizedBox(height: 18),
-              _MatchLine(matches: _matches, total: widget.totalCount),
-              const SizedBox(height: 20),
-              PrimaryButton(
-                label: _matches == 0 ? 'No taskers in range' : 'Show $_matches',
-                height: 52,
-                // A budget nobody meets is not worth applying — it would empty
-                // the list and leave the user to work out why.
-                onPressed: _matches == 0
-                    ? null
-                    : () => Navigator.of(context).pop(_rate),
-              ),
-            ],
+            ),
           ),
-        ),
+          StickyActionBar(
+            child: PrimaryButton(
+              label: 'Apply Filters',
+              height: 52,
+              onPressed: _apply,
+            ),
+          ),
+        ],
       ),
     ),
   );
 }
 
-/// The chosen budget, read back in plain words above the slider.
-class _BudgetReading extends StatelessWidget {
-  const _BudgetReading({required this.rate, required this.showingAll});
+class _Header extends StatelessWidget {
+  const _Header({required this.showReset, required this.onReset});
 
-  final double rate;
-
-  /// At the top of the range the cap excludes nobody, and saying "up to $45"
-  /// would imply a filter the user does not have.
-  final bool showingAll;
+  final bool showReset;
+  final VoidCallback onReset;
 
   @override
-  Widget build(BuildContext context) => Row(
-    crossAxisAlignment: CrossAxisAlignment.baseline,
-    textBaseline: TextBaseline.alphabetic,
-    children: [
-      Flexible(
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: Alignment.centerLeft,
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(8, 10, 16, 4),
+    child: Row(
+      children: [
+        IconButton(
+          onPressed: () => Navigator.of(context).pop(),
+          icon: const Icon(Icons.arrow_back_rounded, color: AppColor.primary),
+        ),
+        Expanded(
           child: Text(
-            showingAll ? 'Any rate' : HomeViewModel.rateLabel(rate),
-            maxLines: 1,
+            'Filters',
             style: GoogleFonts.manrope(
-              fontSize: 30,
+              fontSize: 19,
               fontWeight: FontWeight.w800,
-              height: 1.1,
-              letterSpacing: -0.8,
+              letterSpacing: -0.3,
               color: AppColor.primary,
             ),
           ),
         ),
-      ),
-      const SizedBox(width: 6),
-      Text(
-        showingAll ? '· showing everyone' : 'per hour or less',
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: GoogleFonts.manrope(
-          fontSize: 12.5,
-          fontWeight: FontWeight.w600,
-          color: AppColor.textSecondary,
+        // Only offered once there is something to undo.
+        if (showReset)
+          GestureDetector(
+            onTap: onReset,
+            behavior: HitTestBehavior.opaque,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+              child: Text(
+                'RESET',
+                style: GoogleFonts.manrope(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 0.6,
+                  color: AppColor.primary,
+                ),
+              ),
+            ),
+          ),
+      ],
+    ),
+  );
+}
+
+class _BlockTitle extends StatelessWidget {
+  const _BlockTitle(this.title, {this.trailing});
+
+  final String title;
+
+  /// The block's current reading, printed in brand colour on the right the way
+  /// the design pairs "Price per hour" with the chosen range.
+  final String? trailing;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      Expanded(
+        child: Text(
+          title,
+          style: GoogleFonts.manrope(
+            fontSize: 16.5,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -0.2,
+            color: AppColor.textPrimary,
+          ),
         ),
       ),
+      if (trailing != null)
+        Flexible(
+          child: Text(
+            trailing!,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.right,
+            style: GoogleFonts.manrope(
+              fontSize: 15,
+              fontWeight: FontWeight.w800,
+              color: AppColor.primary,
+            ),
+          ),
+        ),
     ],
   );
 }
 
-class _RangeEnd extends StatelessWidget {
-  const _RangeEnd({required this.label});
+class _Caption extends StatelessWidget {
+  const _Caption(this.label);
 
   final String label;
 
@@ -257,48 +469,255 @@ class _RangeEnd extends StatelessWidget {
   );
 }
 
-/// How many taskers survive the current budget, updated as the slider moves.
-class _MatchLine extends StatelessWidget {
-  const _MatchLine({required this.matches, required this.total});
+class _Note extends StatelessWidget {
+  const _Note(this.message);
 
-  final int matches;
-  final int total;
+  final String message;
 
   @override
-  Widget build(BuildContext context) {
-    final bool none = matches == 0;
-
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      decoration: BoxDecoration(
-        color: none
-            ? AppColor.danger.withValues(alpha: 0.07)
-            : AppColor.primary.withValues(alpha: 0.06),
-        borderRadius: BorderRadius.circular(12),
+  Widget build(BuildContext context) => Container(
+    width: double.infinity,
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+    decoration: softTint(AppColor.sand, radius: 10, alpha: 0.14),
+    child: Text(
+      message,
+      style: GoogleFonts.manrope(
+        fontSize: 11.5,
+        height: 1.4,
+        fontWeight: FontWeight.w600,
+        color: AppColor.textSecondary,
       ),
-      child: Row(
+    ),
+  );
+}
+
+/// The three availability choices, each of which maps onto a `date` the
+/// endpoint can actually be given.
+class _AvailabilityPicker extends StatelessWidget {
+  const _AvailabilityPicker({
+    required this.selected,
+    required this.date,
+    required this.onSelect,
+  });
+
+  final AvailabilityChoice selected;
+  final DateTime? date;
+  final ValueChanged<AvailabilityChoice> onSelect;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      Expanded(
+        child: _AvailabilityTile(
+          icon: Icons.all_inclusive_rounded,
+          label: 'Flexible',
+          selected: selected == AvailabilityChoice.flexible,
+          onTap: () => onSelect(AvailabilityChoice.flexible),
+        ),
+      ),
+      const SizedBox(width: 10),
+      Expanded(
+        child: _AvailabilityTile(
+          icon: Icons.today_rounded,
+          label: 'Today',
+          selected: selected == AvailabilityChoice.today,
+          onTap: () => onSelect(AvailabilityChoice.today),
+        ),
+      ),
+      const SizedBox(width: 10),
+      Expanded(
+        child: _AvailabilityTile(
+          icon: Icons.event_available_rounded,
+          // Once a day is chosen the tile states it, so the filter is legible
+          // without reopening the calendar.
+          label: selected == AvailabilityChoice.pickDate && date != null
+              ? TaskerAvailability.dayLabel(date!)
+              : 'Pick a date',
+          selected: selected == AvailabilityChoice.pickDate,
+          onTap: () => onSelect(AvailabilityChoice.pickDate),
+        ),
+      ),
+    ],
+  );
+}
+
+class _AvailabilityTile extends StatelessWidget {
+  const _AvailabilityTile({
+    required this.icon,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+    onTap: onTap,
+    child: Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 12),
+      decoration: BoxDecoration(
+        color: selected
+            ? AppColor.primary.withValues(alpha: 0.08)
+            : Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: selected ? AppColor.primary : AppColor.fieldBorder,
+          width: selected ? 1.4 : 1,
+        ),
+      ),
+      child: Column(
         children: [
           Icon(
-            none ? Icons.error_outline_rounded : Icons.people_alt_outlined,
-            size: 17,
-            color: none ? AppColor.danger : AppColor.primary,
+            icon,
+            size: 20,
+            color: selected ? AppColor.primary : AppColor.textSecondary,
           ),
-          const SizedBox(width: 9),
-          Expanded(
-            child: Text(
-              none
-                  ? 'Nobody in these results works at that rate'
-                  : '$matches of $total tasker${total == 1 ? '' : 's'} match',
-              style: GoogleFonts.manrope(
-                fontSize: 12.5,
-                height: 1.35,
-                fontWeight: FontWeight.w700,
-                color: none ? AppColor.danger : AppColor.textPrimary,
-              ),
+          const SizedBox(height: 7),
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: GoogleFonts.manrope(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w700,
+              color: selected ? AppColor.primary : AppColor.textSecondary,
             ),
           ),
         ],
+      ),
+    ),
+  );
+}
+
+/// The optional `startTime` / `endTime` window under a chosen date.
+class _TimeWindowRow extends StatelessWidget {
+  const _TimeWindowRow({
+    required this.startTime,
+    required this.endTime,
+    required this.onPick,
+    required this.onClear,
+  });
+
+  final String startTime;
+  final String endTime;
+  final VoidCallback onPick;
+  final VoidCallback onClear;
+
+  @override
+  Widget build(BuildContext context) {
+    final bool set = startTime.isNotEmpty;
+    final String label = !set
+        ? 'Any time that day'
+        : endTime.isEmpty
+        ? 'From $startTime'
+        : '$startTime – $endTime';
+
+    return GestureDetector(
+      onTap: onPick,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        decoration: BoxDecoration(
+          color: AppColor.fieldFill,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: AppColor.fieldBorder),
+        ),
+        child: Row(
+          children: [
+            const Icon(
+              Icons.schedule_rounded,
+              size: 18,
+              color: AppColor.primary,
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: GoogleFonts.manrope(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: AppColor.textPrimary,
+                ),
+              ),
+            ),
+            if (set)
+              GestureDetector(
+                onTap: onClear,
+                behavior: HitTestBehavior.opaque,
+                child: const Padding(
+                  padding: EdgeInsets.all(4),
+                  child: Icon(
+                    Icons.close_rounded,
+                    size: 16,
+                    color: AppColor.textSecondary,
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A pill in the category or rating rows.
+class _Chip extends StatelessWidget {
+  const _Chip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+    this.icon,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+  final IconData? icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final Color foreground = selected ? Colors.white : AppColor.textPrimary;
+
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        decoration: BoxDecoration(
+          color: selected ? AppColor.primary : Colors.white,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: selected ? AppColor.primary : AppColor.fieldBorder,
+          ),
+          boxShadow: selected ? AppShadows.primary : null,
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (icon != null) ...[
+              Icon(
+                icon,
+                size: 15,
+                color: selected ? Colors.white : AppColor.sand,
+              ),
+              const SizedBox(width: 5),
+            ],
+            Text(
+              label,
+              style: GoogleFonts.manrope(
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                color: foreground,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

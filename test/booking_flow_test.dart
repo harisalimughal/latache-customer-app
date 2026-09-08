@@ -4,6 +4,8 @@ import 'package:latache/Home/model/booking_confirmation.dart';
 import 'package:latache/Home/model/booking_draft.dart';
 import 'package:latache/Home/model/service_category.dart';
 import 'package:latache/Home/model/tasker.dart';
+import 'package:latache/Home/model/tasker_query.dart';
+import 'package:latache/Home/model/user_location.dart';
 import 'package:latache/Home/view/available_taskers_screen.dart';
 import 'package:latache/Home/view/booking_confirmed_screen.dart';
 import 'package:latache/Home/view/booking_schedule_screen.dart';
@@ -14,17 +16,24 @@ import 'package:latache/Home/view_model/home_view_model.dart';
 import 'package:latache/Messages/view_model/chat_view_model.dart';
 import 'package:latache/Profile/view_model/profile_view_model.dart';
 import 'package:latache/Wallet/view_model/wallet_view_model.dart';
+import 'package:latache/services/booking_api_service.dart';
+import 'package:latache/services/payments_service.dart';
+import 'package:latache/services/tasker_api_service.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'support/api_fixtures.dart';
+import 'support/fake_dio.dart';
+
 const ServiceCategory _category = ServiceCategory(
-  id: 'electrician',
+  id: '2',
   label: 'Electrician',
   icon: Icons.bolt_rounded,
+  slug: 'electrician',
 );
 
 const Tasker _tasker = Tasker(
-  id: '1',
+  id: '42',
   name: 'Marcus Jensen',
   profession: 'Electrician',
   title: 'Master Electrician',
@@ -35,11 +44,20 @@ const Tasker _tasker = Tasker(
   distanceKm: 2.3,
   hourlyRate: 45,
   isElite: true,
+  eliteBadgeVisible: true,
+  serviceSlug: 'ceiling-fan-installation',
   availability: 'Today 3:00 PM',
   experienceYears: 5,
   about: 'Licensed electrician with over 5 years of experience.',
   skills: ['Wiring', 'Fixtures', 'Emergency Repair', 'Installation'],
   certifications: ['Licensed Master Electrician', 'Background Verified'],
+);
+
+const UserLocation _location = UserLocation(
+  label: 'Dubai Marina',
+  address: 'Dubai Marina, Dubai',
+  latitude: 25.0805,
+  longitude: 55.1403,
 );
 
 final BookingDraft _draft = BookingDraft(
@@ -51,18 +69,19 @@ final BookingDraft _draft = BookingDraft(
   address: '123 Main St, Apt 4B, Dubai',
 );
 
-/// The five booking screens, each in the state the flow hands it.
-Map<String, Widget> _screens() => {
+/// The booking screens, each in the state the flow hands it.
+Map<String, Widget> _screens(FakeDio dio) => {
   'available taskers': const AvailableTaskersScreen(category: _category),
   'tasker profile': const TaskerProfileScreen(
     tasker: _tasker,
     serviceName: 'Electrician',
   ),
-  'booking schedule': const BookingScheduleScreen(
+  'booking schedule': BookingScheduleScreen(
     tasker: _tasker,
     serviceName: 'Electrician',
+    taskerApi: TaskerApiService(dio),
   ),
-  'cost estimate': CostEstimateScreen(model: BookingViewModel.forDraft(_draft)),
+  'cost estimate': CostEstimateScreen(model: _draftModel(dio)),
   'booking confirmed': BookingConfirmedScreen(
     confirmation: BookingConfirmation(
       taskId: '#TK-2025-0234',
@@ -72,23 +91,52 @@ Map<String, Widget> _screens() => {
   ),
 };
 
-Widget _host(Widget child, {double textScale = 1.0, HomeViewModel? home}) =>
-    MultiProvider(
-  providers: [
-    ChangeNotifierProvider<HomeViewModel>(
-      create: (_) => home ?? HomeViewModel(),
-    ),
-    ChangeNotifierProvider(create: (_) => WalletViewModel()),
-    ChangeNotifierProvider(create: (_) => ProfileViewModel()),
-    ChangeNotifierProvider(create: (_) => ChatViewModel()),
-  ],
-  child: MaterialApp(
-    home: MediaQuery(
-      data: MediaQueryData(textScaler: TextScaler.linear(textScale)),
-      child: child,
-    ),
-  ),
+/// A booking model entered straight on the payment step, wired to [dio] so
+/// the quote and the saved cards are answered without a network.
+BookingViewModel _draftModel(FakeDio dio) => BookingViewModel.forDraft(
+  _draft,
+  bookingApi: BookingApiService(dio),
+  paymentsApi: PaymentsService(dio),
 );
+
+/// A booking model on the schedule step, wired the same way.
+BookingViewModel _scheduleModel(FakeDio dio) => BookingViewModel(
+  tasker: _tasker,
+  serviceName: 'Electrician',
+  taskerApi: TaskerApiService(dio),
+  bookingApi: BookingApiService(dio),
+  paymentsApi: PaymentsService(dio),
+);
+
+Widget _host(
+  Widget child, {
+  double textScale = 1.0,
+  HomeViewModel? home,
+  WalletViewModel? wallet,
+}) => MultiProvider(
+      providers: [
+        ChangeNotifierProvider<HomeViewModel>(
+          create: (_) => home ?? homeModel(homeDio()),
+        ),
+        ChangeNotifierProvider(create: (_) => wallet ?? walletModel(homeDio())),
+        ChangeNotifierProvider(create: (_) => profileModel(homeDio())),
+        ChangeNotifierProvider(create: (_) => chatModel(homeDio())),
+      ],
+      child: MaterialApp(
+        home: MediaQuery(
+          data: MediaQueryData(textScaler: TextScaler.linear(textScale)),
+          child: child,
+        ),
+      ),
+    );
+
+/// Lets the deferred post-frame fetches run and the results land, so the
+/// screen under test is past its skeleton before anything is asserted.
+Future<void> _settleFetch(WidgetTester tester) async {
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 400));
+  await tester.pump(const Duration(milliseconds: 400));
+}
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
@@ -110,10 +158,9 @@ void main() {
         tester.view.devicePixelRatio = 1.0;
         addTearDown(tester.view.reset);
 
-        for (final screen in _screens().entries) {
+        for (final screen in _screens(homeDio()).entries) {
           await tester.pumpWidget(_host(screen.value, textScale: scale));
-          await tester.pump();
-          await tester.pump(const Duration(milliseconds: 400));
+          await _settleFetch(tester);
           expect(tester.takeException(), isNull, reason: screen.key);
 
           // Scroll the page to lay out everything below the fold.
@@ -128,188 +175,284 @@ void main() {
     }
   }
 
-  testWidgets('tasker list filters and shows both actions', (tester) async {
+  testWidgets('the results screen searches the tapped trade and lists it', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 932);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final FakeDio dio = homeDio();
+    final HomeViewModel home = homeModel(dio);
+    await tester.pumpWidget(
+      _host(const AvailableTaskersScreen(category: _category), home: home),
+    );
+    await _settleFetch(tester);
+
+    // The tapped trade is what the endpoint was asked for.
+    final taskerCall = dio.gets.firstWhere((g) => g.url == 'api/taskers');
+    expect(taskerCall.query!['serviceSlug'], 'electrician');
+    expect(taskerCall.query!['sort'], 'nearest');
+    expect(taskerCall.query!['radius'], 15);
+
+    expect(home.categoryTaskers, hasLength(2));
+    expect(find.text('2 taskers available near you'), findsOneWidget);
+    expect(find.text('Marcus Jensen'), findsOneWidget);
+    expect(find.text('View Profile'), findsWidgets);
+    expect(find.text('Book Now'), findsWidgets);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the sort chips re-run the search on the backend', (tester) async {
+    tester.view.physicalSize = const Size(390, 932);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final FakeDio dio = homeDio();
+    final HomeViewModel home = homeModel(dio);
+    await tester.pumpWidget(
+      _host(const AvailableTaskersScreen(category: _category), home: home),
+    );
+    await _settleFetch(tester);
+
+    // The chip strip scrolls, so bring the chip into view before tapping.
+    await tester.ensureVisible(find.text('Elite Only'));
+    await tester.pump();
+    await tester.tap(find.text('Elite Only'));
+    await _settleFetch(tester);
+
+    final last = dio.gets.lastWhere((g) => g.url == 'api/taskers');
+    expect(last.query!['isElite'], isTrue);
+    expect(last.query!['sort'], 'rating_desc');
+    expect(home.filter, TaskerFilter.eliteOnly);
+
+    await tester.ensureVisible(find.text('Top Rated'));
+    await tester.pump();
+    await tester.tap(find.text('Top Rated'));
+    await _settleFetch(tester);
+
+    final rated = dio.gets.lastWhere((g) => g.url == 'api/taskers');
+    expect(rated.query!['sort'], 'rating_desc');
+    // Leaving Elite Only drops the flag rather than leaving it stuck on.
+    expect(rated.query!.containsKey('isElite'), isFalse);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('applying filters sends them and lights the chip', (tester) async {
+    tester.view.physicalSize = const Size(390, 932);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final FakeDio dio = homeDio();
+    final HomeViewModel home = homeModel(dio);
+    await tester.pumpWidget(
+      _host(const AvailableTaskersScreen(category: _category), home: home),
+    );
+    await _settleFetch(tester);
+
+    expect(find.text('More Filters'), findsOneWidget);
+
+    home.applyQuery(
+      home.query.copyWith(minPrice: 20, maxPrice: 60, radiusKm: 25),
+    );
+    await _settleFetch(tester);
+
+    final last = dio.gets.lastWhere((g) => g.url == 'api/taskers');
+    expect(last.query!['minPrice'], 20);
+    expect(last.query!['maxPrice'], 60);
+    expect(last.query!['radius'], 25);
+
+    expect(home.hasActiveFilters, isTrue);
+    expect(home.activeFilterCount, 2);
+    expect(find.text('Filters (2)'), findsOneWidget);
+    expect(find.text('2 taskers match your filters'), findsOneWidget);
+
+    // The chip clears everything in one tap.
+    await tester.ensureVisible(find.byIcon(Icons.close_rounded));
+    await tester.pump();
+    await tester.tap(find.byIcon(Icons.close_rounded));
+    await _settleFetch(tester);
+
+    expect(home.hasActiveFilters, isFalse);
+    expect(find.text('More Filters'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a failed search says so and shows an empty state', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 932);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final FakeDio dio = homeDio();
+    dio.stub(
+      'api/taskers',
+      FakeDio.notFound('/api/taskers', status: 500),
+    );
+    final HomeViewModel home = homeModel(dio);
+    await tester.pumpWidget(
+      _host(const AvailableTaskersScreen(category: _category), home: home),
+    );
+    await _settleFetch(tester);
+
+    expect(home.categoryTaskers, isEmpty);
+    expect(home.categoryLoading, isFalse);
+    expect(
+      find.text('No taskers are working in this area yet.'),
+      findsOneWidget,
+    );
+    // Let the failure toast expire before the tree goes away.
+    await tester.pump(const Duration(seconds: 4));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the profile fills itself in from the detail and review calls', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 932);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final FakeDio dio = homeDio();
+    final HomeViewModel home = homeModel(dio);
+    await tester.pumpWidget(
+      _host(
+        const TaskerProfileScreen(tasker: _tasker, serviceName: 'Electrician'),
+        home: home,
+      ),
+    );
+    await _settleFetch(tester);
+
+    expect(
+      dio.gets.map((g) => g.url),
+      containsAll(<String>['api/taskers/42', 'api/taskers/42/reviews']),
+    );
+
+    // The detail call replaces the card's short bio and skills.
+    expect(home.profileTasker!.about, 'Reliable professional.');
+    expect(home.profileTasker!.skills, ['Electrical', 'Installation']);
+    // The distance the search computed survives the merge.
+    expect(home.profileTasker!.distanceKm, 2.3);
+
+    // The heading quotes the endpoint's total, not the page size.
+    expect(home.reviewCount, 37);
+    expect(find.text('Reviews (37)'), findsOneWidget);
+    expect(find.text('Excellent work.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('hearting a tasker posts, and un-hearting deletes', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 932);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final FakeDio dio = homeDio(favorites: {'items': [], 'totalItems': 0});
+    final HomeViewModel home = homeModel(dio);
+    await tester.pumpWidget(
+      _host(const AvailableTaskersScreen(category: _category), home: home),
+    );
+    await _settleFetch(tester);
+
+    final Tasker marcus = home.categoryTaskers.first;
+    expect(marcus.isFavorite, isFalse);
+
+    await home.toggleFavorite(marcus);
+    await tester.pump();
+    expect(dio.posts, ['api/favorites/taskers/42']);
+    expect(home.categoryTaskers.first.isFavorite, isTrue);
+
+    await home.toggleFavorite(home.categoryTaskers.first);
+    await tester.pump();
+    expect(dio.deletes, ['api/favorites/taskers/42']);
+    expect(home.categoryTaskers.first.isFavorite, isFalse);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a failed heart flips back rather than lying', (tester) async {
+    tester.view.physicalSize = const Size(390, 932);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final FakeDio dio = homeDio(favorites: {'items': [], 'totalItems': 0});
+    dio.stub(
+      'api/favorites/taskers/42',
+      FakeDio.notFound('/api/favorites/taskers/42', status: 500),
+    );
+    final HomeViewModel home = homeModel(dio);
+    await tester.pumpWidget(
+      _host(const AvailableTaskersScreen(category: _category), home: home),
+    );
+    await _settleFetch(tester);
+
+    await home.toggleFavorite(home.categoryTaskers.first);
+    await tester.pump();
+    expect(home.categoryTaskers.first.isFavorite, isFalse);
+    await tester.pump(const Duration(seconds: 4));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the schedule screen offers the tasker\'s published slots', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
 
-    await tester.pumpWidget(_host(const AvailableTaskersScreen(category: _category)));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
-
-    expect(find.text('4 taskers available near you'), findsOneWidget);
-    expect(find.text('View Profile'), findsWidgets);
-    expect(find.text('Book Now'), findsWidgets);
-
-    // Elite Only drops the two non-elite taskers. The chip strip scrolls, so
-    // bring it into view before tapping.
-    await tester.ensureVisible(find.text('Elite Only'));
-    await tester.pump();
-    await tester.tap(find.text('Elite Only'));
-    await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('2 taskers available near you'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('the budget filter narrows the list by hourly rate', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(390, 932);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.reset);
-
-    final HomeViewModel home = HomeViewModel();
-    await tester.pumpWidget(
-      _host(const AvailableTaskersScreen(category: _category), home: home),
-    );
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
-
-    // The seeded rates run $29–$45, so the slider has a real range to work in.
-    expect(home.rateFloor, 29);
-    expect(home.rateCeiling, 45);
-    expect(home.canFilterByRate, isTrue);
-    expect(find.text('More Filters'), findsOneWidget);
-    expect(find.text('4 taskers available near you'), findsOneWidget);
-
-    // The chip strip scrolls, so bring the chip into view before tapping.
-    await tester.ensureVisible(find.text('More Filters'));
-    await tester.pump();
-    await tester.tap(find.text('More Filters'));
-    await tester.pumpAndSettle();
-
-    // The sheet opens on the full range, so it starts by excluding nobody.
-    expect(find.text('Any rate'), findsOneWidget);
-    expect(find.text('4 of 4 taskers match'), findsOneWidget);
-
-    // Drag the slider left to tighten the budget.
-    await tester.drag(find.byType(Slider), const Offset(-70, 0));
-    await tester.pumpAndSettle();
-    expect(find.text('Any rate'), findsNothing);
-
-    await tester.tap(find.textContaining('Show '));
-    await tester.pumpAndSettle();
-
-    // A cap is in force, and it is doing something.
-    expect(home.hasRateFilter, isTrue);
-    expect(home.maxRate, lessThan(45));
-    expect(home.resultCount, lessThan(4));
-    expect(home.resultCount, home.categoryTaskers.length);
-    // Every survivor is inside the budget.
-    for (final tasker in home.categoryTaskers) {
-      expect(tasker.hourlyRate, lessThanOrEqualTo(home.maxRate));
-    }
-    // The chip now states the cap instead of saying "More Filters".
-    expect(find.text('More Filters'), findsNothing);
-    expect(find.text(home.rateFilterLabel), findsOneWidget);
-    expect(find.textContaining('under'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('the budget chip clears itself in one tap', (tester) async {
-    tester.view.physicalSize = const Size(390, 932);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.reset);
-
-    final HomeViewModel home = HomeViewModel();
-    await tester.pumpWidget(
-      _host(const AvailableTaskersScreen(category: _category), home: home),
-    );
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
-
-    home.setMaxRate(35);
-    await tester.pump(const Duration(milliseconds: 300));
-
-    // $29 and $32 are inside a $35 budget; $38 and $45 are not.
-    expect(home.resultCount, 2);
-    expect(find.text('2 taskers under \$35/hr near you'), findsOneWidget);
-    expect(find.text('Up to \$35'), findsOneWidget);
-
-    await tester.ensureVisible(find.byIcon(Icons.close_rounded));
-    await tester.pump();
-    await tester.tap(find.byIcon(Icons.close_rounded));
-    await tester.pump(const Duration(milliseconds: 300));
-
-    expect(home.hasRateFilter, isFalse);
-    expect(home.resultCount, 4);
-    expect(find.text('More Filters'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('a budget survives sorting and combines with Elite Only', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(390, 932);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.reset);
-
-    final HomeViewModel home = HomeViewModel();
-    await tester.pumpWidget(
-      _host(const AvailableTaskersScreen(category: _category), home: home),
-    );
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
-
-    home.setMaxRate(40);
-    await tester.pump(const Duration(milliseconds: 300));
-    expect(home.resultCount, 3);
-
-    // Switching the sort keeps the budget rather than quietly dropping it.
-    await tester.ensureVisible(find.text('Top Rated'));
-    await tester.pump();
-    await tester.tap(find.text('Top Rated'));
-    await tester.pump(const Duration(milliseconds: 300));
-    expect(home.hasRateFilter, isTrue);
-    expect(home.resultCount, 3);
-
-    // Elite Only leaves one elite tasker inside a $40 budget: the $38 one.
-    await tester.ensureVisible(find.text('Elite Only'));
-    await tester.pump();
-    await tester.tap(find.text('Elite Only'));
-    await tester.pump(const Duration(milliseconds: 300));
-    expect(home.resultCount, 1);
-    expect(home.categoryTaskers.single.hourlyRate, 38);
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('opening a different category starts without a budget', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(390, 932);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.reset);
-
-    final HomeViewModel home = HomeViewModel();
-    await tester.pumpWidget(
-      _host(const AvailableTaskersScreen(category: _category), home: home),
-    );
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
-
-    home.setMaxRate(30);
-    await tester.pump(const Duration(milliseconds: 300));
-    expect(home.hasRateFilter, isTrue);
-
-    // A budget set while shopping for one trade must not follow the user into
-    // another, where the going rate is different.
+    final FakeDio dio = homeDio();
     await tester.pumpWidget(
       _host(
-        const AvailableTaskersScreen(
-          category: ServiceCategory(
-            id: 'plumbing',
-            label: 'Plumbing',
-            icon: Icons.plumbing_rounded,
-          ),
+        BookingScheduleScreen(
+          tasker: _tasker,
+          serviceName: 'Electrician',
+          taskerApi: TaskerApiService(dio),
         ),
-        home: home,
       ),
     );
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
+    await _settleFetch(tester);
 
-    expect(home.hasRateFilter, isFalse);
-    expect(home.resultCount, 4);
+    expect(
+      dio.gets.single.url,
+      'api/taskers/42/availability',
+    );
+    // The AM/PM labels the backend sent, not times parsed on the client.
+    expect(find.text('9:00 AM'), findsOneWidget);
+    expect(find.text('11:00 AM'), findsOneWidget);
+    expect(find.text('Times shown in Africa/Casablanca'), findsOneWidget);
+
+    await tester.tap(find.text('9:00 AM'));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a tasker with no published calendar says so', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final FakeDio dio = FakeDio(
+      routes: {
+        'api/taskers/42/availability': {
+          'taskerId': '42',
+          'timezone': 'Africa/Casablanca',
+          'days': [],
+        },
+      },
+    );
+    await tester.pumpWidget(
+      _host(
+        BookingScheduleScreen(
+          tasker: _tasker,
+          serviceName: 'Electrician',
+          taskerApi: TaskerApiService(dio),
+        ),
+      ),
+    );
+    await _settleFetch(tester);
+
+    expect(find.textContaining('has not published any times'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -321,10 +464,15 @@ void main() {
     addTearDown(tester.view.reset);
 
     await tester.pumpWidget(
-      _host(const BookingScheduleScreen(tasker: _tasker, serviceName: 'Electrician')),
+      _host(
+        BookingScheduleScreen(
+          tasker: _tasker,
+          serviceName: 'Electrician',
+          taskerApi: TaskerApiService(homeDio()),
+        ),
+      ),
     );
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
+    await _settleFetch(tester);
 
     // Urgency switches without disturbing the rest of the form.
     await tester.tap(find.text('Emergency'));
@@ -337,9 +485,6 @@ void main() {
     expect(find.text('Cost Estimate'), findsNothing);
     // Let the "pick a date" toast expire so it does not outlive the test.
     await tester.pump(const Duration(seconds: 4));
-
-    await tester.tap(find.text('09:00 AM'));
-    await tester.pump(const Duration(milliseconds: 300));
     expect(tester.takeException(), isNull);
   });
 
@@ -349,44 +494,335 @@ void main() {
     addTearDown(tester.view.reset);
 
     await tester.pumpWidget(
-      _host(const BookingScheduleScreen(tasker: _tasker, serviceName: 'Electrician')),
+      _host(
+        BookingScheduleScreen(
+          tasker: _tasker,
+          serviceName: 'Electrician',
+          taskerApi: TaskerApiService(homeDio()),
+        ),
+      ),
     );
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
+    await _settleFetch(tester);
 
     await tester.tap(find.text('Hi, Your Tasker Marcus!'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Tasker Marcus'), findsOneWidget);
-    expect(find.text('Chat online'), findsOneWidget);
-    expect(find.text('Share a message'), findsOneWidget);
+    // Chat is scoped to a booking, and there is not one yet on this step — so
+    // the sheet explains that rather than offering a composer with nowhere to
+    // post.
+    expect(find.text('Chat opens once you book'), findsOneWidget);
+    expect(find.textContaining('as soon as this one is confirmed'),
+        findsOneWidget);
+    expect(find.text('Share a message'), findsNothing);
 
-    await tester.enterText(find.byType(TextField).last, 'What time can you start?');
-    await tester.pump();
-    await tester.tap(find.byIcon(Icons.send_rounded));
+    await tester.tap(find.text('Back to booking'));
     await tester.pumpAndSettle();
-    expect(find.text('What time can you start?'), findsOneWidget);
+    expect(find.text('Select Date & Time'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('cost estimate derives every line from one estimate', (tester) async {
+  testWidgets('cost estimate derives every line from one estimate', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(390, 932);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
 
-    await tester.pumpWidget(
-      _host(CostEstimateScreen(model: BookingViewModel.forDraft(_draft))),
-    );
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
+    final FakeDio dio = homeDio();
+    await tester.pumpWidget(_host(CostEstimateScreen(model: _draftModel(dio)))); 
+    await _settleFetch(tester);
+
+    // Entered directly on this step, the screen prices itself against the
+    // quote endpoint rather than showing the local fallback.
+    expect(dio.posts, contains('api/bookings/quote'));
 
     expect(find.text('Ceiling Fan Installation'), findsOneWidget);
     expect(find.text('June 02, 2025'), findsOneWidget);
-    expect(find.text('\$45.00'), findsOneWidget);
-    expect(find.text('\$90.00'), findsOneWidget);
-    expect(find.text('\$9.00'), findsOneWidget);
-    expect(find.text('\$108.90'), findsOneWidget);
-    expect(find.text('Confirm & Pay \$108.90'), findsOneWidget);
+    // Every figure is the backend's, not the client's arithmetic.
+    expect(find.text('\$45.00'), findsOneWidget);   // hourly rate
+    expect(find.text('\$90.00'), findsOneWidget);   // service total
+    expect(find.text('\$10.80'), findsOneWidget);   // platform fee
+    expect(find.text('\$10.00'), findsOneWidget);   // tip
+    expect(find.text('\$5.00'), findsOneWidget);    // donation
+    expect(find.text('\$115.80'), findsOneWidget);  // total
+    expect(find.text('Send Request · \$115.80'), findsOneWidget);
+    // A 0% tax rate drops the row instead of printing a zero.
+    expect(find.textContaining('Tax ('), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('continue to payment prices the booking before it navigates', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 932);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final FakeDio dio = homeDio();
+    final HomeViewModel home = homeModel(dio);
+    await home.setLocation(_location);
+
+    await tester.pumpWidget(
+      _host(
+        BookingScheduleScreen(
+          tasker: _tasker,
+          serviceName: 'Electrician',
+          taskerApi: TaskerApiService(dio),
+          bookingApi: BookingApiService(dio),
+          paymentsApi: PaymentsService(dio),
+        ),
+        home: home,
+      ),
+    );
+    await _settleFetch(tester);
+
+    // Nothing picked yet, so nothing has been priced.
+    expect(dio.posts, isEmpty);
+
+    await tester.tap(find.text('9:00 AM'));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.text('Continue to Payment'));
+    await _settleFetch(tester);
+
+    // The quote went out with the slot's 24-hour start, not its caption.
+    expect(dio.posts, contains('api/bookings/quote'));
+    final Map<String, dynamic> body = Map<String, dynamic>.from(
+      dio.postBodies['api/bookings/quote'] as Map,
+    );
+    expect(body['taskerId'], '42');
+    expect(body['serviceSlug'], 'ceiling-fan-installation');
+    expect(body['date'], availabilityDate);
+    expect(body['time'], '09:00');
+
+    // And only a priced booking moves on.
+    expect(find.text('Cost Estimate'), findsOneWidget);
+    // Every figure on it is the backend's.
+    expect(find.text('\$115.80'), findsOneWidget);
+    expect(find.text('Send Request · \$115.80'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('sending the request creates a pending booking, and pays nothing',
+      (tester) async {
+    tester.view.physicalSize = const Size(390, 932);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final FakeDio dio = homeDio();
+    // POST routes are matched longest-prefix-first, so the quote keeps its own
+    // answer while `api/bookings` takes the creation.
+    dio.postRoutes['api/bookings/quote'] = quoteBody;
+    dio.postRoutes['api/bookings'] = createdBookingBody;
+    dio.stub('api/bookings/901', createdBookingBody);
+
+    final WalletViewModel wallet = walletModel(dio);
+    await wallet.load();
+    final double before = wallet.balance;
+
+    await tester.pumpWidget(
+      _host(CostEstimateScreen(model: _draftModel(dio)), wallet: wallet),
+    );
+    await _settleFetch(tester);
+
+    await tester.tap(find.text('Send Request · \$115.80'));
+    await tester.pumpAndSettle();
+
+    // The request went to the bookings endpoint, carrying the slot the quote
+    // was taken against and the source that will settle it later.
+    expect(dio.posts, contains('api/bookings'));
+    final Map<String, dynamic> body = Map<String, dynamic>.from(
+      dio.postBodies['api/bookings'] as Map,
+    );
+    expect(body['taskerId'], '42');
+    expect(body['date'], _draft.apiDate);
+    expect(body['time'], _draft.apiTime);
+    // The saved default card is pre-selected, so the source is Stripe's —
+    // recorded now, charged only when the job is done.
+    expect(body['paymentSource'], 'stripe');
+    // Retried on a flaky connection, this must not book the slot twice.
+    expect(dio.postHeaders['api/bookings']!['Idempotency-Key'], isNotEmpty);
+
+    // It is a request, not a booking: the tasker has not answered yet.
+    expect(find.text('Request Sent!'), findsOneWidget);
+    expect(find.text('Booking Confirmed!'), findsNothing);
+    // And nothing to track until they do.
+    expect(find.text('Track Task'), findsNothing);
+    // Above all, no money moved.
+    expect(wallet.balance, before);
+    // Lets the success toast expire, so its timer does not outlive the tree.
+    await tester.pump(const Duration(seconds: 4));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the request turns into a booking when the tasker accepts', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 932);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final FakeDio dio = homeDio();
+    // What `GET /api/bookings/901` says the tasker has done.
+    dio.stub('api/bookings/901', acceptedBookingBody);
+
+    await tester.pumpWidget(
+      _host(
+        BookingConfirmedScreen(
+          confirmation: BookingConfirmation(
+            taskId: '#TK-2026-0901',
+            bookingId: '901',
+            draft: _draft,
+            totalPaid: 115.80,
+          ),
+          bookingApi: BookingApiService(dio),
+        ),
+      ),
+    );
+    await _settleFetch(tester);
+
+    // The screen asked, and re-read itself as booked.
+    expect(dio.gets.map((g) => g.url), contains('api/bookings/901'));
+    expect(find.text('Booking Confirmed!'), findsOneWidget);
+    expect(find.text('Track Task'), findsOneWidget);
+    expect(find.text('Withdraw request'), findsNothing);
+    await tester.pump(const Duration(seconds: 4));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a pending request can be withdrawn', (tester) async {
+    tester.view.physicalSize = const Size(390, 932);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final FakeDio dio = homeDio();
+    dio.stub('api/bookings/901', createdBookingBody);
+
+    await tester.pumpWidget(
+      _host(
+        BookingConfirmedScreen(
+          confirmation: BookingConfirmation(
+            taskId: '#TK-2026-0901',
+            bookingId: '901',
+            draft: _draft,
+            totalPaid: 115.80,
+          ),
+          bookingApi: BookingApiService(dio),
+        ),
+      ),
+    );
+    await _settleFetch(tester);
+
+    // Chatting the tasker is the first thing offered: it is what moves a
+    // pending request along.
+    expect(find.text('Message Marcus'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Withdraw request'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Withdraw request'));
+    await tester.pumpAndSettle();
+    // It asks before giving the slot back.
+    expect(find.text('Withdraw this request?'), findsOneWidget);
+    await tester.tap(find.text('Withdraw'));
+    await tester.pumpAndSettle();
+
+    expect(dio.posts, contains('api/bookings/901/cancel'));
+    final Map<String, dynamic> body = Map<String, dynamic>.from(
+      dio.postBodies['api/bookings/901/cancel'] as Map,
+    );
+    // The endpoint requires one, so one is always sent.
+    expect(body['reason'], isNotEmpty);
+    expect(find.text('Request Withdrawn'), findsWidgets);
+    await tester.pump(const Duration(seconds: 4));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a failed quote keeps the user on the schedule step', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 932);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final FakeDio dio = homeDio();
+    dio.stub(
+      'api/bookings/quote',
+      FakeDio.notFound('/api/bookings/quote', status: 422),
+    );
+    // A booking needs somewhere to send the tasker before it can be priced.
+    final HomeViewModel home = homeModel(dio);
+    await home.setLocation(_location);
+
+    await tester.pumpWidget(
+      _host(
+        BookingScheduleScreen(
+          tasker: _tasker,
+          serviceName: 'Electrician',
+          taskerApi: TaskerApiService(dio),
+          bookingApi: BookingApiService(dio),
+          paymentsApi: PaymentsService(dio),
+        ),
+        home: home,
+      ),
+    );
+    await _settleFetch(tester);
+
+    await tester.tap(find.text('9:00 AM'));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.text('Continue to Payment'));
+    await _settleFetch(tester);
+
+    // The quote was attempted and refused, so the flow stays put rather than
+    // opening a Cost Estimate screen that cannot state a cost.
+    expect(dio.posts, contains('api/bookings/quote'));
+    expect(find.text('Select Date & Time'), findsOneWidget);
+    expect(find.text('Cost Estimate'), findsNothing);
+    await tester.pump(const Duration(seconds: 4));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the payment picker lists the saved card, default first', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 932);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final FakeDio dio = homeDio();
+    final BookingViewModel model = _draftModel(dio);
+    await tester.pumpWidget(_host(CostEstimateScreen(model: model)));
+    await _settleFetch(tester);
+
+    expect(dio.gets.map((g) => g.url), contains('api/payments/methods'));
+    expect(find.text('Latache Wallet'), findsOneWidget);
+    expect(find.text('Visa •••• 4242'), findsOneWidget);
+    expect(find.text('Expires 12/28 · Default'), findsOneWidget);
+    // The nominated method is what the picker opens on.
+    expect(model.selectedMethodId, 'pm_123');
+    // And the "add a card" row still closes the list.
+    expect(find.text('Credit/Debit Card'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a failed card list still leaves the wallet as a way to pay', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 932);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final FakeDio dio = homeDio();
+    dio.stub(
+      'api/payments/methods',
+      FakeDio.notFound('/api/payments/methods', status: 500),
+    );
+
+    final BookingViewModel model = _draftModel(dio);
+    await tester.pumpWidget(_host(CostEstimateScreen(model: model)));
+    await _settleFetch(tester);
+
+    expect(find.text('Latache Wallet'), findsOneWidget);
+    expect(model.selectedMethodId, 'wallet');
+    await tester.pump(const Duration(seconds: 4));
     expect(tester.takeException(), isNull);
   });
 }

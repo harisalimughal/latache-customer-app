@@ -1,7 +1,11 @@
-import 'package:flutter/widgets.dart';
 import 'package:intl/intl.dart';
+import 'package:latache/Tasker/model/booking.dart';
 
 /// A row in the "Previously Hired" card.
+///
+/// Derived from the history bucket rather than fetched: the taskers you have
+/// worked with are exactly the counterparties on your finished bookings, so a
+/// separate endpoint would only be a second source of the same truth.
 class PreviousTasker {
   const PreviousTasker({
     required this.id,
@@ -19,12 +23,14 @@ class PreviousTasker {
   final DateTime hiredOn;
   final String photoUrl;
 
-  factory PreviousTasker.fromJson(Map<String, dynamic> json) => PreviousTasker(
-    id: (json['id'] ?? '').toString(),
-    name: (json['name'] ?? '').toString(),
-    profession: (json['profession'] ?? '').toString(),
-    hiredOn: DateTime.tryParse('${json['hired_on']}') ?? DateTime.now(),
-    photoUrl: (json['photo'] ?? '').toString(),
+  /// The chip on the right names the trade they did *this* job under, which
+  /// is what the user remembers them for.
+  factory PreviousTasker.fromBooking(Booking booking) => PreviousTasker(
+    id: booking.counterparty.id,
+    name: booking.counterparty.name,
+    profession: booking.serviceName,
+    hiredOn: booking.scheduledAt,
+    photoUrl: booking.counterparty.photoUrl,
   );
 
   /// "01/02/2025 · Saturday"
@@ -36,7 +42,7 @@ class PreviousTasker {
   String get initials {
     final parts = name.trim().split(RegExp(r'\s+'));
     if (parts.isEmpty || parts.first.isEmpty) return '?';
-    if (parts.length == 1) return parts.first.characters.first.toUpperCase();
+    if (parts.length == 1) return parts.first.substring(0, 1).toUpperCase();
     return '${parts.first[0]}${parts.last[0]}'.toUpperCase();
   }
 }
