@@ -70,68 +70,10 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen>
   }
 
   Future<void> _rename(SavedAddress address) async {
-    final TextEditingController controller = TextEditingController(
-      text: address.label,
-    );
     final String? label = await showDialog<String>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Text(
-          'Rename address',
-          style: GoogleFonts.manrope(
-            fontSize: 18,
-            fontWeight: FontWeight.w800,
-            color: AppColor.textPrimary,
-          ),
-        ),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          textCapitalization: TextCapitalization.words,
-          style: GoogleFonts.manrope(
-            fontSize: 15,
-            fontWeight: FontWeight.w600,
-            color: AppColor.textPrimary,
-          ),
-          decoration: InputDecoration(
-            hintText: 'Home, Office, Mum’s place…',
-            hintStyle: GoogleFonts.manrope(
-              fontSize: 14,
-              color: AppColor.textSecondary,
-            ),
-            focusedBorder: const UnderlineInputBorder(
-              borderSide: BorderSide(color: AppColor.primary, width: 1.4),
-            ),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: Text(
-              'Cancel',
-              style: GoogleFonts.manrope(
-                fontWeight: FontWeight.w700,
-                color: AppColor.textSecondary,
-              ),
-            ),
-          ),
-          TextButton(
-            onPressed: () =>
-                Navigator.of(dialogContext).pop(controller.text.trim()),
-            child: Text(
-              'Save',
-              style: GoogleFonts.manrope(
-                fontWeight: FontWeight.w800,
-                color: AppColor.primary,
-              ),
-            ),
-          ),
-        ],
-      ),
+      builder: (_) => _RenameAddressDialog(address: address),
     );
-    controller.dispose();
     if (label != null && label.isNotEmpty) {
       await _provider.renameAddress(address, label);
     }
@@ -484,3 +426,165 @@ class _IconAction extends StatelessWidget {
     ),
   );
 }
+
+/// "Rename address" — the one dialog in the app that takes typing.
+///
+/// A widget of its own rather than an `AlertDialog` built inline, because the
+/// text controller has to outlive the pop. Disposing it as soon as
+/// `showDialog` returned killed it while the dialog was still animating out
+/// and the field it belongs to was still mounted and rebuilding, which threw
+/// "A TextEditingController was used after being disposed" mid-build and left
+/// the half-built subtree to fail its own teardown a frame later with
+/// `'_dependents.isEmpty': is not true`. Owned here, the controller goes when
+/// the field does.
+class _RenameAddressDialog extends StatefulWidget {
+  const _RenameAddressDialog({required this.address});
+
+  final SavedAddress address;
+
+  @override
+  State<_RenameAddressDialog> createState() => _RenameAddressDialogState();
+}
+
+class _RenameAddressDialogState extends State<_RenameAddressDialog> {
+  late final TextEditingController _controller = TextEditingController(
+    text: widget.address.label,
+  );
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _save() {
+    final String label = _controller.text.trim();
+    // An empty name would leave the row with nothing to call itself, and the
+    // caller drops it anyway — so closing on nothing means "cancel".
+    Navigator.of(context).pop(label.isEmpty ? null : label);
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    backgroundColor: Colors.white,
+    surfaceTintColor: Colors.transparent,
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+    titlePadding: const EdgeInsets.fromLTRB(22, 22, 22, 0),
+    contentPadding: const EdgeInsets.fromLTRB(22, 14, 22, 0),
+    actionsPadding: const EdgeInsets.fromLTRB(14, 8, 14, 14),
+    title: Row(
+      children: [
+        Container(
+          height: 38,
+          width: 38,
+          decoration: softTint(AppColor.primary, radius: 12),
+          child: Icon(
+            widget.address.kind.icon,
+            size: 19,
+            color: AppColor.primary,
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Text(
+            'Rename address',
+            style: GoogleFonts.manrope(
+              fontSize: 17.5,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -0.3,
+              color: AppColor.textPrimary,
+            ),
+          ),
+        ),
+      ],
+    ),
+    content: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          widget.address.fullAddress,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: GoogleFonts.manrope(
+            fontSize: 12.5,
+            height: 1.4,
+            fontWeight: FontWeight.w600,
+            color: AppColor.textSecondary,
+          ),
+        ),
+        const SizedBox(height: 14),
+        TextField(
+          controller: _controller,
+          autofocus: true,
+          textCapitalization: TextCapitalization.words,
+          textInputAction: TextInputAction.done,
+          onSubmitted: (_) => _save(),
+          cursorColor: AppColor.primary,
+          style: GoogleFonts.manrope(
+            fontSize: 15,
+            fontWeight: FontWeight.w700,
+            color: AppColor.textPrimary,
+          ),
+          decoration: InputDecoration(
+            isDense: true,
+            filled: true,
+            fillColor: AppColor.fieldFill,
+            contentPadding: const EdgeInsets.symmetric(
+              vertical: 14,
+              horizontal: 16,
+            ),
+            hintText: 'Home, Office, Mum’s place…',
+            hintStyle: GoogleFonts.manrope(
+              fontSize: 14.5,
+              fontWeight: FontWeight.w500,
+              color: AppColor.textSecondary,
+            ),
+            border: _fieldBorder(AppColor.fieldBorder),
+            enabledBorder: _fieldBorder(AppColor.fieldBorder),
+            focusedBorder: _fieldBorder(AppColor.primary, 1.4),
+          ),
+        ),
+      ],
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.of(context).pop(),
+        child: Text(
+          'Cancel',
+          style: GoogleFonts.manrope(
+            fontSize: 14,
+            fontWeight: FontWeight.w700,
+            color: AppColor.textSecondary,
+          ),
+        ),
+      ),
+      TextButton(
+        onPressed: _save,
+        style: TextButton.styleFrom(
+          backgroundColor: AppColor.primary,
+          foregroundColor: Colors.white,
+          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+        ),
+        child: Text(
+          'Save',
+          style: GoogleFonts.manrope(
+            fontSize: 14,
+            fontWeight: FontWeight.w800,
+            color: Colors.white,
+          ),
+        ),
+      ),
+    ],
+  );
+}
+
+/// The rounded field outline the rest of the app's inputs use.
+OutlineInputBorder _fieldBorder(Color color, [double width = 1]) =>
+    OutlineInputBorder(
+      borderRadius: BorderRadius.circular(14),
+      borderSide: BorderSide(color: color, width: width),
+    );

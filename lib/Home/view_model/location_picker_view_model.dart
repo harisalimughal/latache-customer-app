@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:developer';
-import 'dart:math' show Random;
 
 import 'package:flutter/material.dart';
 import 'package:latache/Authentications/base/contract.dart';
@@ -17,11 +16,6 @@ class LocationPickerViewModel extends ChangeNotifier {
   late LocationPickerView _locationPickerView;
 
   final TextEditingController searchController = TextEditingController();
-
-  /// Google bills the keystrokes of one search plus the detail lookup that
-  /// follows as a single session when they share a token. A new token is
-  /// minted after each pick.
-  String _sessionToken = _newSessionToken();
 
   Timer? _debounce;
 
@@ -73,10 +67,7 @@ class LocationPickerViewModel extends ChangeNotifier {
     try {
       _searching = true;
       notifyListeners();
-      final List<UserLocation> results = await _service.searchPlaces(
-        _query,
-        sessionToken: _sessionToken,
-      );
+      final List<UserLocation> results = await _service.searchPlaces(_query);
       // A slow response for an older query must not overwrite the newer one.
       if (!hasQuery) return;
       _suggestions = results;
@@ -100,9 +91,7 @@ class LocationPickerViewModel extends ChangeNotifier {
     try {
       _resolving = true;
       notifyListeners();
-      final UserLocation resolved = await _service.resolvePlace(suggestion);
-      _sessionToken = _newSessionToken();
-      return resolved;
+      return await _service.resolvePlace(suggestion);
     } catch (e) {
       log(e.toString(), name: 'select | catch | LocationPickerViewModel');
       _locationPickerView.showError('Could not open that address');
@@ -135,14 +124,6 @@ class LocationPickerViewModel extends ChangeNotifier {
       _resolving = false;
       notifyListeners();
     }
-  }
-
-  static String _newSessionToken() {
-    final Random random = Random();
-    return List<String>.generate(
-      4,
-      (_) => random.nextInt(1 << 32).toRadixString(16),
-    ).join();
   }
 
   @override

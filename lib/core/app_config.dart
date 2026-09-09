@@ -1,7 +1,11 @@
 /// Build-time configuration.
 ///
-/// The Google key is supplied with `--dart-define` rather than being written
-/// into the source, so it never lands in the repository:
+/// Nothing here is required to run the app. Address search goes through
+/// `PhotonGeocoder`, which is free and keyless; the Google key below is only
+/// read when `LocationService` is built with `GoogleGeocoder()` instead.
+///
+/// If you do switch back, the key is supplied with `--dart-define` rather than
+/// being written into the source, so it never lands in the repository:
 ///
 /// ```
 /// flutter run --dart-define-from-file=dart_defines.json
@@ -11,8 +15,9 @@
 /// In Android Studio the same file goes in
 /// *Run > Edit Configurations > Additional run args*.
 ///
-/// The key must have these APIs enabled in Google Cloud Console, and should be
-/// restricted to the app's Android package + SHA-1 and iOS bundle id:
+/// The Cloud project must have **billing enabled** and these APIs turned on,
+/// and the key should be restricted by API rather than by Android package —
+/// an app-restricted key rejects the plain HTTP calls the geocoder makes:
 ///   * Places API (New) — address search
 ///   * Geocoding API    — turning the device's coordinates into an address
 class AppConfig {
@@ -22,7 +27,7 @@ class AppConfig {
     'GOOGLE_MAPS_API_KEY',
   );
 
-  /// Location search degrades to a clear message instead of failing silently
+  /// Google lookups degrade to a clear message instead of failing silently
   /// when the app was built without the key.
   static bool get hasGoogleMapsKey => googleMapsApiKey.isNotEmpty;
 }

@@ -7,6 +7,7 @@ import 'package:latache/Home/view_model/home_view_model.dart';
 import 'package:latache/Messages/view_model/chat_view_model.dart';
 import 'package:latache/Navigation/Navigation_service.dart';
 import 'package:latache/Utils/app_scroll_behavior.dart';
+import 'package:latache/Utils/app_theme.dart';
 import 'package:latache/Profile/view_model/profile_view_model.dart';
 import 'package:latache/Wallet/view_model/wallet_view_model.dart';
 import 'package:latache/Tasker/view_model/tasker_view_model.dart';
@@ -90,6 +91,9 @@ class MyApp extends StatelessWidget {
               return  MaterialApp(
 
                 debugShowCheckedModeBanner: false,
+                // Without this the app runs on stock Material defaults, whose
+                // seed colour is purple — see [AppTheme].
+                theme: AppTheme.light,
                 // Android's clamp-and-stretch overscroll on every platform, so
                 // an iPhone cannot drag a list off the scaffold.
                 scrollBehavior: const AppScrollBehavior(),
