@@ -15,6 +15,7 @@ import 'package:latache/Wallet/view_model/wallet_view_model.dart';
 import 'package:latache/sdk/network/utils/api_error.dart';
 import 'package:latache/sdk/network/utils/config.dart';
 import 'package:latache/services/dashboard_service.dart';
+import 'package:latache/core/session.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -33,6 +34,9 @@ Widget _host(Widget child, {HomeViewModel? home, TaskerViewModel? tasker}) =>
         ChangeNotifierProvider(create: (_) => walletModel(homeDio())),
         ChangeNotifierProvider(create: (_) => profileModel(homeDio())),
         ChangeNotifierProvider(create: (_) => chatModel(homeDio())),
+        // The header gates the balance on the session; this suite is about a
+        // signed-in dashboard.
+        ChangeNotifierProvider(create: (_) => memberSession(homeDio())),
       ],
       child: MaterialApp(home: child),
     );

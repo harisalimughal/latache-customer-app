@@ -35,6 +35,14 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen>
     super.initState();
     _provider = Provider.of(context, listen: false);
     _provider.init(view: this);
+    // Re-read the list every time the screen opens, rather than trusting the
+    // copy the Profile tab fetched at launch. An address can be added from
+    // outside this screen — the Home tab keeps a first-run location as one —
+    // and the account is shared with other devices, so what this view model
+    // last saw is not necessarily what the account now holds.
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _provider.refreshAddresses(),
+    );
   }
 
   @override
@@ -48,14 +56,17 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen>
   Future<void> _addAddress() async {
     final UserLocation? picked = await LocationPickerSheet.show(context);
     if (picked == null) return;
-    _provider.addAddress(location: picked);
+    await _provider.addAddress(location: picked);
   }
 
+  /// Tapping a row makes it the default, here and app-wide. The service
+  /// location only moves once the backend has accepted the change, so the
+  /// tasker search is never pointed at an address that failed to save.
   Future<void> _makeDefault(SavedAddress address) async {
     if (address.isDefault) return;
     final HomeViewModel home = context.read<HomeViewModel>();
-    final UserLocation location = _provider.setDefaultAddress(address);
-    await home.setLocation(location);
+    final UserLocation? location = await _provider.setDefaultAddress(address);
+    if (location != null) await home.setLocation(location);
   }
 
   Future<void> _rename(SavedAddress address) async {
@@ -122,7 +133,7 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen>
     );
     controller.dispose();
     if (label != null && label.isNotEmpty) {
-      _provider.renameAddress(address, label);
+      await _provider.renameAddress(address, label);
     }
   }
 
@@ -172,7 +183,51 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen>
         ],
       ),
     );
-    if (confirmed == true) _provider.deleteAddress(address);
+    if (confirmed != true) return;
+
+    // Whether the app is currently sending taskers here has to be read before
+    // the row goes, while there is still something to compare against.
+    final HomeViewModel home = context.read<HomeViewModel>();
+    final bool wasServiceLocation = address.matches(home.location);
+
+    if (!await _provider.deleteAddress(address)) return;
+    if (!wasServiceLocation) return;
+
+    // The app was pointed at the address just deleted. Left alone it would go
+    // on showing it — and outlive a restart, since `loadLocation()` prefers
+    // the stored copy over the account. Move to whatever is now the default,
+    // or ask again when nothing is left.
+    final SavedAddress? next = _provider.defaultAddress;
+    if (next != null) {
+      await home.setLocation(next.toUserLocation());
+      return;
+    }
+
+    // Nothing left to fall back to. The app cannot show taskers, price a job
+    // or send anyone anywhere without a location, so it asks now rather than
+    // carrying on in a state it cannot serve.
+    await home.forgetLocation();
+    if (mounted) await _askForLocation(home);
+  }
+
+  /// Asks until there is an answer — the same mandatory loop the dashboard
+  /// runs on first launch, because the app is in the same state: it has
+  /// nowhere to work.
+  ///
+  /// The sheet is not dismissible while mandatory, but a failed lookup closes
+  /// it empty, which is why this loops rather than asking once.
+  Future<void> _askForLocation(HomeViewModel home) async {
+    while (mounted && home.needsSelection) {
+      final UserLocation? picked = await LocationPickerSheet.show(
+        context,
+        mandatory: true,
+      );
+      if (picked == null) continue;
+      // Their first address again, so it is kept on the account rather than
+      // only on this device — otherwise deleting the last one would quietly
+      // put them back to having none.
+      await home.setLocation(picked, save: true);
+    }
   }
 
   @override
@@ -202,7 +257,7 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen>
                           onRename: () => _rename(address),
                           onDelete: () => _confirmDelete(address),
                         ),
-                      if (model.addresses.isEmpty && !model.loading)
+                      if (model.addresses.isEmpty && !model.addressesLoading)
                         const EmptyStateBox(
                           icon: Icons.place_outlined,
                           message: 'No saved addresses yet.',
@@ -251,7 +306,7 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen>
     if (!mounted) return;
     ToastMessages.showToast(
       context: context,
-      bgColor: AppColor.success,
+      bgColor: AppColor.toastSuccess,
       icon: const Icon(Icons.check_circle_outline, color: Colors.white),
       text: msg,
     );

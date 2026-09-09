@@ -24,6 +24,18 @@ class SharedPrefs {
     String roleID = 'Role Id';
     String serviceLocationKey = 'service_location';
 
+    /// Guest browsing session. The token itself is **not** kept here — it goes
+    /// into [accessCodeKey] with every other bearer token, so every existing
+    /// service authenticates a guest without knowing one exists. These record
+    /// what that token is and when it stops being usable.
+    String guestIdKey        = 'guest_id';
+    String guestExpiresKey   = 'guest_expires_at';
+    String isGuestKey        = 'is_guest';
+
+    /// A stable id for this install, sent when minting a guest token so the
+    /// backend can recognise a returning device. Generated once and kept.
+    String deviceIdKey       = 'device_id';
+
 
 
 
@@ -100,6 +112,52 @@ class SharedPrefs {
     Future getPassword() async{
       final prefs = await SharedPreferences.getInstance();
       return prefs.getString(userPasswordKey);
+    }
+
+    /// Records the guest session behind the token now in [accessCodeKey].
+    Future<void> saveGuestSession({
+      required String guestId,
+      required String expiresAt,
+    }) async {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(guestIdKey, guestId);
+      await prefs.setString(guestExpiresKey, expiresAt);
+      await prefs.setBool(isGuestKey, true);
+    }
+
+    Future<String?> getGuestId() async {
+      final prefs = await SharedPreferences.getInstance();
+      return prefs.getString(guestIdKey);
+    }
+
+    Future<String?> getGuestExpiry() async {
+      final prefs = await SharedPreferences.getInstance();
+      return prefs.getString(guestExpiresKey);
+    }
+
+    Future<bool> getIsGuest() async {
+      final prefs = await SharedPreferences.getInstance();
+      return prefs.getBool(isGuestKey) ?? false;
+    }
+
+    /// Called when a real account takes over the session, so nothing later
+    /// mistakes a signed-in user for a guest.
+    Future<void> clearGuestSession() async {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(guestIdKey);
+      await prefs.remove(guestExpiresKey);
+      await prefs.remove(isGuestKey);
+    }
+
+    /// The install's own id, minted on first use and stable thereafter.
+    Future<String> deviceId() async {
+      final prefs = await SharedPreferences.getInstance();
+      final String? existing = prefs.getString(deviceIdKey);
+      if (existing != null && existing.isNotEmpty) return existing;
+      final String minted =
+          '${DateTime.now().microsecondsSinceEpoch}-${identityHashCode(prefs)}';
+      await prefs.setString(deviceIdKey, minted);
+      return minted;
     }
 
     Future<void> saveAccessCode(String code)async{

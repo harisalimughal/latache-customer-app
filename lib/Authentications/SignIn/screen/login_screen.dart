@@ -14,6 +14,7 @@ import 'package:latache/Utils/textfield.dart';
 import 'package:latache/core/toast_message.dart';
 import 'package:latache/locator.dart';
 import 'package:latache/navigation/router_path.dart' as router;
+import 'package:latache/core/session.dart';
 import 'package:provider/provider.dart';
 
 /// Caps the form width so it stays readable on tablets and in landscape.
@@ -65,15 +66,7 @@ class _LoginState extends State<Login> implements LoginView {
 
   void _goToRegister() => _navigationService.navigateTo(router.Signup);
 
-  void _continueAsGuest() {
-    _navigationService.navigateTo(router.Homescreen);
-    // ToastMessages.showToast(
-    //   context: context,
-    //   bgColor: AppColor.primary,
-    //   icon: const Icon(Icons.person_outline, color: Colors.white),
-    //   text: 'Guest access is coming soon',
-    // );
-  }
+
 
   /// Carries whatever is already in the email field so the reset flow does not
   /// ask for the address a second time.
@@ -290,17 +283,19 @@ class _LoginState extends State<Login> implements LoginView {
                                       ),
                                     ],
                                   ),
-                                  const SizedBox(height: 10),
-                                  GestureDetector(
-                                    behavior: HitTestBehavior.opaque,
-                                    onTap: _continueAsGuest,
+                                  const SizedBox(height: 6),
+                                  // The catalogue is public, so this screen is
+                                  // never a dead end — someone who signed out,
+                                  // or who is not ready to commit, can still
+                                  // look around.
+                                  TextButton(
+                                    onPressed: _browseAsGuest,
                                     child: Text(
-                                      'Enter As a Guest',
-                                      textAlign: TextAlign.center,
+                                      'Continue as guest',
                                       style: GoogleFonts.manrope(
-                                        fontSize: 15,
+                                        fontSize: 13.5,
                                         fontWeight: FontWeight.w700,
-                                        color: AppColor.primary,
+                                        color: AppColor.textSecondary,
                                       ),
                                     ),
                                   ),
@@ -388,6 +383,18 @@ class _LoginState extends State<Login> implements LoginView {
     );
   }
 
+  /// Into the app without an account. A guest token is minted if there is not
+  /// already a live one, so the dashboard's calls authenticate the same way a
+  /// member's do — the difference is only what [SignInGate] allows.
+  Future<void> _browseAsGuest() async {
+    final SessionViewModel session = context.read<SessionViewModel>();
+    if (await session.startAsGuest()) {
+      if (mounted) _goHome();
+      return;
+    }
+    showError('Could not start browsing. Please check your connection.');
+  }
+
   @override
   gotoScreen(String goto, String routeType) {
     // Auth is done, so the destination replaces login instead of stacking on
@@ -399,7 +406,29 @@ class _LoginState extends State<Login> implements LoginView {
           arguments: email);
       return;
     }
-    _navigationService.navigatePushReplace(router.Homescreen);
+    // A real account now owns the session, so the guest record goes and the
+    // gates come down.
+    context.read<SessionViewModel>().signedIn();
+    _goHome();
+  }
+
+  /// Into the dashboard, without ever building a second one.
+  ///
+  /// A guest who hits a gate already has a dashboard underneath this screen.
+  /// Pushing another — even with the old routes removed — has both alive
+  /// during the transition, and the nav bar package hangs a
+  /// `GlobalKey<ScaffoldState>` off each, which Flutter rejects. Popping back
+  /// to the one that is already there is also simply what should happen: it
+  /// listens to the session and re-reads the account the moment it changes.
+  void _goHome() {
+    final NavigatorState navigator = Navigator.of(context, rootNavigator: true);
+    if (navigator.canPop()) {
+      navigator.pop();
+      return;
+    }
+    // Login is the root — reached from the splash, or after logging out — so
+    // there is no dashboard to go back to.
+    _navigationService.navigateAndClearStack(router.Homescreen);
   }
 
   @override
@@ -421,7 +450,7 @@ class _LoginState extends State<Login> implements LoginView {
   showSuccess(String msg) {
     ToastMessages.showToast(
       context: context,
-      bgColor: AppColor.success,
+      bgColor: AppColor.toastSuccess,
       icon: const Icon(Icons.check_circle_outline, color: Colors.white),
       text: msg,
     );

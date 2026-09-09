@@ -221,7 +221,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
     if (!mounted) return;
     ToastMessages.showToast(
       context: context,
-      bgColor: AppColor.success,
+      bgColor: AppColor.toastSuccess,
       icon: const Icon(Icons.mark_email_read_outlined, color: Colors.white),
       text: msg,
     );

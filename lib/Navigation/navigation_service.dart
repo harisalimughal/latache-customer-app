@@ -20,6 +20,21 @@ class NavigationService {
     return navigatorKey.currentState
         ?.pushReplacementNamed(routeName, arguments: arguments);
   }
+  /// Makes [routeName] the only route in the stack.
+  ///
+  /// This is what the dashboard needs. `pushReplacementNamed` only replaces the
+  /// route on top, so signing in from a gate — guest dashboard → login →
+  /// dashboard — would leave the guest's dashboard underneath. Two
+  /// `PersistentTabView`s alive at once share the nav bar package's
+  /// `GlobalKey<ScaffoldState>`, and Flutter throws on the duplicate.
+  Future<dynamic>? navigateAndClearStack(String routeName, {dynamic arguments}) {
+    return navigatorKey.currentState?.pushNamedAndRemoveUntil(
+      routeName,
+      (route) => false,
+      arguments: arguments,
+    );
+  }
+
   //
   // Future<dynamic> pushNamedAndRemoveUntil(String til, String routName) {
   //   try {

@@ -20,6 +20,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:latache/Wallet/widgets/wallet_widgets.dart';
 
+import 'package:latache/Home/model/user_location.dart';
+import 'package:latache/Home/view/location_picker_sheet.dart';
+import 'package:latache/Profile/model/saved_address.dart';
+import 'package:latache/core/session.dart';
+import 'package:latache/sdk/network/utils/config.dart';
+
 import 'support/api_fixtures.dart';
 import 'support/fake_dio.dart';
 
@@ -45,6 +51,10 @@ Widget _host(
     ),
     ChangeNotifierProvider<ChatViewModel>(
       create: (_) => chat ?? chatModel(homeDio()),
+    ),
+    // Screens gate on the session; this suite is about signed-in behaviour.
+    ChangeNotifierProvider<SessionViewModel>(
+      create: (_) => memberSession(homeDio()),
     ),
   ],
   child: MaterialApp(
@@ -232,6 +242,187 @@ void main() {
     expect(find.text('Log out?'), findsNothing);
     expect(profile.profile.email, 'sarah@example.com');
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('opening saved addresses re-reads them from the account', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 932);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    // The view model is already booted and holding one address — the state the
+    // Profile tab leaves it in after launch.
+    final FakeDio dio = homeDio(
+      addresses: {
+        'totalItems': 1,
+        'items': [addressItem()],
+      },
+    );
+    final ProfileViewModel profile = profileModel(dio);
+    await profile.loadAddresses();
+    expect(profile.addresses, hasLength(1));
+
+    // Meanwhile an address is added elsewhere — the Home tab keeps a first-run
+    // location as one — so the account now holds two.
+    dio.stub(ADDRESSES, addressesBody);
+
+    await tester.pumpWidget(
+      _host(const SavedAddressesScreen(), home: HomeViewModel(), profile: profile),
+    );
+    await _settle(tester);
+
+    // Opening the screen is enough; it used to take a restart, because
+    // `boot()` runs once per app run and this screen never fetched.
+    expect(find.text('Office'), findsOneWidget);
+    expect(profile.addresses, hasLength(2));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('deleting the address in use moves the app off it', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 932);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final FakeDio dio = homeDio();
+    final ProfileViewModel profile = profileModel(dio);
+    await profile.loadAddresses();
+
+    // The app is sending taskers to "Home" — the address about to be deleted.
+    final HomeViewModel home = HomeViewModel();
+    await home.setLocation(profile.addresses.first.toUserLocation());
+
+    await tester.pumpWidget(
+      _host(const SavedAddressesScreen(), home: home, profile: profile),
+    );
+    await _settle(tester);
+
+    await tester.tap(find.byIcon(Icons.delete_outline_rounded).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Remove'));
+    await tester.pumpAndSettle();
+
+    // It would otherwise go on showing a deleted address — and outlive a
+    // restart, since the stored copy outranks the account.
+    expect(profile.addresses.map((a) => a.label), ['Office']);
+    expect(home.location?.label, 'Office');
+    await tester.pump(const Duration(seconds: 4));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('deleting the last address asks where the user is again', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 932);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final FakeDio dio = homeDio(
+      addresses: {
+        'totalItems': 1,
+        'items': [addressItem()],
+      },
+    );
+    final ProfileViewModel profile = profileModel(dio);
+    await profile.loadAddresses();
+
+    // The real boot path: nothing stored, so the location comes from the one
+    // saved address — which is exactly the address about to be deleted.
+    final HomeViewModel home = homeModel(dio);
+    await home.loadLocation();
+    expect(home.location?.label, 'Home');
+
+    await tester.pumpWidget(
+      _host(const SavedAddressesScreen(), home: home, profile: profile),
+    );
+    await _settle(tester);
+
+    await tester.tap(find.byIcon(Icons.delete_outline_rounded).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Remove'));
+    await tester.pumpAndSettle();
+
+    // Nothing left to fall back to, so the app admits it does not know and
+    // the picker is owed again.
+    expect(profile.addresses, isEmpty);
+    expect(home.location, isNull);
+    expect(home.needsSelection, isTrue);
+    await tester.pump(const Duration(seconds: 4));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('deleting an address the app is not using leaves it alone', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 932);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final ProfileViewModel profile = profileModel(homeDio());
+    await profile.loadAddresses();
+
+    final HomeViewModel home = HomeViewModel();
+    await home.setLocation(
+      const UserLocation(label: 'Gym', address: 'Olaya Street'),
+    );
+
+    await tester.pumpWidget(
+      _host(const SavedAddressesScreen(), home: home, profile: profile),
+    );
+    await _settle(tester);
+
+    await tester.tap(find.byIcon(Icons.delete_outline_rounded).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Remove'));
+    await tester.pumpAndSettle();
+
+    // Deleting some other address is no reason to move the user.
+    expect(home.location?.label, 'Gym');
+    await tester.pump(const Duration(seconds: 4));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('deleting the last address opens the picker, not just a flag', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 932);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    // One address, and the app is working from it.
+    final FakeDio dio = homeDio(
+      addresses: {
+        'totalItems': 1,
+        'items': [addressItem()],
+      },
+    );
+    final HomeViewModel home = homeModel(dio);
+    final ProfileViewModel profile = profileModel(dio);
+    await home.loadLocation();
+    await home.setLocation(
+      SavedAddress.fromJson(addressItem()).toUserLocation(),
+    );
+    expect(home.needsSelection, isFalse);
+
+    await tester.pumpWidget(
+      _host(const SavedAddressesScreen(), home: home, profile: profile),
+    );
+    await _settle(tester);
+
+    await tester.tap(find.byIcon(Icons.delete_outline_rounded));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Remove'));
+    await tester.pumpAndSettle();
+
+    // `needsSelection` going true is not enough on its own: nothing re-runs
+    // the dashboard's picker loop once that screen is built, so the delete
+    // site has to ask. This is the half the user actually sees.
+    expect(find.byType(LocationPickerSheet), findsOneWidget);
+
+    // Let the toast and the sheet's animations finish inside the test.
+    await tester.pump(const Duration(seconds: 4));
   });
 
   testWidgets('choosing a default address moves the app-wide location', (

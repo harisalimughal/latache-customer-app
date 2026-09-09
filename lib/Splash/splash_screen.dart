@@ -10,6 +10,7 @@ import 'package:latache/Utils/brand_logo.dart';
 import 'package:latache/Utils/colors.dart';
 import 'package:latache/core/shared_prefs.dart';
 import 'package:latache/core/toast_message.dart';
+import 'package:latache/core/session.dart';
 import 'package:latache/locator.dart';
 import 'package:latache/main/main_view_model/start_view_model.dart';
 import 'package:latache/navigation/router_path.dart' as routes;
@@ -115,8 +116,23 @@ class _SplashscreenState extends State<Splashscreen> with TickerProviderStateMix
       return;
     }
 
+    // Nobody is signed in — which is not a reason to stop them at a login
+    // screen. `POST /api/guest/token` gets a real bearer token for browsing,
+    // and the app opens on the dashboard the way it would for a member. Only
+    // the parts that belong to a person are gated, by [SignInGate].
+    final SessionViewModel session = context.read<SessionViewModel>();
+    final bool browsing = await session.startAsGuest();
+
     await Future.delayed(const Duration(milliseconds: 2200));
     if (!mounted) return;
+
+    if (browsing) {
+      _navigationService.navigateAndClearStack(routes.Homescreen);
+      return;
+    }
+
+    // The guest token could not be minted, so every call the dashboard makes
+    // would 401. Signing in is the only way forward, so that is where they go.
     Navigator.pushReplacement(
       context,
       PageTransition(
@@ -253,7 +269,9 @@ class _SplashscreenState extends State<Splashscreen> with TickerProviderStateMix
       );
       return;
     }
-    _navigationService.navigatePushReplace(routes.Homescreen);
+    // A replayed session is a real account, so the gates come down.
+    context.read<SessionViewModel>().signedIn();
+    _navigationService.navigateAndClearStack(routes.Homescreen);
   }
 
   @override

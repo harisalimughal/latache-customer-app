@@ -24,6 +24,15 @@ class AppColor {
   static const success = Color(0xFF2E9E6B);
   static const danger = Color(0xFFD2523F);
 
+  /// The background of a success toast.
+  ///
+  /// Brand terracotta rather than [success] green: a confirmation is the app
+  /// speaking, not a status signal, and a green slab is the one thing on
+  /// screen that belongs to no other part of the palette. [success] stays
+  /// green for the places where green *means* something — a wallet credit
+  /// against a red debit, an online dot, a strong password.
+  static const toastSuccess = primary;
+
   /// Warm terracotta wash used behind the verify / register cards.
   static const authBackdrop = LinearGradient(
     begin: Alignment.topCenter,

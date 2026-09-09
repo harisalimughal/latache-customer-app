@@ -297,6 +297,57 @@ picker falls back to it and the toast explains the rest.
 
 ---
 
+## 6b. Sending the request — `POST /api/bookings`
+
+`BookingRequest` builds the endpoint's published body. It was previously written
+against an unpublished schema and sent a **`slotId`**, which the endpoint rejects
+outright:
+
+```json
+{"statusCode": 400, "code": "VALIDATION_ERROR",
+ "errors": [{"field": "slotId", "messages": ["property slotId should not exist"]}]}
+```
+
+The chosen slot still decides *when* the job happens — it just travels as the
+`date` and `time` it resolved to, not as an id. `BookingDraft.slotId` is kept as
+local state (it is how the schedule screen remembers the tap), but it never
+leaves the device.
+
+### The body now sent
+
+```json
+{"taskerId": "42", "serviceSlug": "cleaning", "serviceOptionId": "7",
+ "date": "2026-09-12", "time": "09:00",
+ "paymentSource": "stripe", "stripePaymentMethodId": "pm_123",
+ "location": {"label": "12 Olaya St, Riyadh", "lat": 24.7136, "lng": 46.6753},
+ "bookingDetails": {"venueAddress": "12 Olaya St",
+                    "description": "Ring the bell twice", "attachments": []}}
+```
+
+| Field | Where it comes from |
+|-------|--------------------|
+| `serviceOptionId` | **The quote's own `serviceOption.id`**, not a client choice. The backend resolved the variant when it priced the job; sending a different one would book something other than what was quoted. |
+| `stripePaymentMethodId` | The selected row's id — a saved method's id already *is* a Stripe `pm_…`. Sent only when `paymentSource` is `stripe`; naming a card next to `wallet` or `cash` would name one the backend is not going to charge. |
+| `location` | The picked `UserLocation`. Note the **short keys**: this endpoint takes `lat` / `lng`, unlike `/api/taskers` and `/api/addresses`, which take `latitude` / `longitude`. |
+| `bookingDetails.venueAddress` | The draft's address. |
+| `bookingDetails.description` | The "Additional notes" field — this is where `notes` went; it was never a top-level field. **Required**: the endpoint answers `description must be longer than or equal to 1 characters` whenever `bookingDetails` is present without one. Notes are optional on the schedule screen, so a blank one falls back to the **service name** — what the job actually is, rather than a placeholder that tells the tasker nothing. A details object with no description is dropped entirely rather than sent incomplete. |
+
+`city`, `area` and `apartmentSuite` are omitted: the Google Places picker hands
+over one formatted line, and no screen collects a suite. `attachments` is always
+sent as `[]` so the field exists for the chat to add to later.
+
+### `pending` is the point, not a stall
+
+The response comes back `"status": "pending"` **by design** — this is a request
+the tasker accepts or declines, i.e. a quote sent to them. The app already says
+so: the confirmation screen reads **"Request Sent!"**, not "Booking Confirmed!",
+offers no "Track Task" button, and moves no money. `BookingViewModel.refreshStatus()`
+re-reads `GET /api/bookings/:id`, and the screen flips to the confirmed wording
+when the status becomes `confirmed`. Two tests in `booking_flow_test.dart` pin
+both halves of that.
+
+---
+
 ## 7. Dashboard overview — one call, three things the app used to guess
 
 `GET /api/dashboard/overview` replaced three local sources:
@@ -411,7 +462,8 @@ half-empty `Booking`.
 | `lib/Utils/shimmer.dart` | Darker skeleton base (`#E8DFD4`); the old `fieldFill` was near-invisible on the white cards most skeletons sit in |
 | `lib/Home/view_model/booking_view_model.dart` | Slots come from `/availability`; a slot now carries its backend `id` and 24-hour times, not just a label. `continueToPayment()` is now async and quotes before it returns; `loadPayment()` fetches the saved cards; added `refreshQuote()`, `quoting`, `quote`, `savedMethods` |
 | `lib/Home/model/cost_estimate.dart` | Rebuilt around explicit amounts: `CostEstimate.fromQuote()` (the real one) and `CostEstimate.derived()` (the offline fallback, same numbers as before). Added surcharge / tip / donation, `timeLabel`, `currency`, `fromQuote`, `minimumBillingApplied`, `taxInclusive` |
-| `lib/Home/model/booking_draft.dart` | Added `slotId`, `startTime`, `endTime`, `serviceSlug`, `apiDate`, `apiTime` and `to24Hour()` |
+| `lib/Home/model/booking_draft.dart` | Added `slotId`, `startTime`, `endTime`, `serviceSlug`, `apiDate`, `apiTime` and `to24Hour()`. `slotId` is local only — it is never sent (§6b) |
+| `lib/Home/model/booking_request.dart` | Rewritten to the published `POST /api/bookings` schema: `slotId` removed, `serviceOptionId` / `stripePaymentMethodId` / `location` / `bookingDetails` added; `notes` became `bookingDetails.description` |
 | `lib/Home/model/currency.dart` | Added `Currency.fromCode()` (for the quote's bare code) and `formatExact()` (two decimals, for money about to be charged) |
 | `lib/Home/view/cost_estimate_screen.dart` | Quote-driven rows with the optional ones hidden when zero, currency-aware money, breakdown + picker skeletons, a fallback notice, minimum-billing line, and an escrow note driven by `chargeTiming` |
 | `lib/Home/view/home_screen.dart` | Category tap → Available Taskers; skeletons |
@@ -472,10 +524,10 @@ without a network. `BookingScheduleScreen` passes `taskerApi` / `bookingApi` /
 
 ## 11. Not done / next up
 
-- **Submitting the booking** — `BookingViewModel._submitBooking()` is still the local
-  placeholder that mints a `#TK-…` id. No `POST /api/bookings` was specified, so
-  "Confirm & Pay" does not yet create anything on the backend. This is the one gap
-  left in the flow.
+- ~~**Submitting the booking**~~ — done; `POST /api/bookings` is wired. See §6b for
+  the body it sends and why there is no `slotId` in it.
+- **`city` / `area` / `apartmentSuite` on a booking's location** — the picker cannot
+  produce them; see §6b.
 - **A tip / donation control.** The quote endpoint accepts `tipAmount` and
   `donationAmount`, and `refreshQuote(tip:, donation:)` is wired to re-price — but
   nothing on screen sets them yet, because the design has no control for it.

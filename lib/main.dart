@@ -1,11 +1,4 @@
-//
-// import 'package:cosmochat/Authentications/SignIn/viewmodel/signin_viewmodel.dart';
-// import 'package:cosmochat/Authentications/signup/view_model/signup_view_model.dart';
-// import 'package:cosmochat/Splash/splash_screen.dart';
-// import 'package:cosmochat/Templates/View%20Model/SmartEditor.dart';
-// import 'package:cosmochat/Templates/View%20Model/open_ai_view_model.dart';
-// import 'package:cosmochat/core/shared_prefs.dart';
-// import 'package:cosmochat/main/main_view_model/start_view_model.dart';
+
 import 'package:flutter/material.dart';
 import 'package:latache/Authentications/ForgotPassword/view_model/forgot_password_view_model.dart';
 import 'package:latache/Authentications/SignIn/viewmodel/signin_viewmodel.dart';
@@ -26,6 +19,7 @@ import 'package:provider/provider.dart'; // Import the provider package
 
 import 'Navigation/router.dart' as routes;
 import 'l10n/app_localizations.dart';
+import 'package:latache/core/session.dart';
 
 
 Future<void> main() async {
@@ -73,6 +67,9 @@ class MyApp extends StatelessWidget {
     return MultiProvider(
         providers: [
 
+          // Provided first: every gate in the app reads it, and the splash
+          // decides it before anything else is built.
+          ChangeNotifierProvider(create: (_) => SessionViewModel()),
           ChangeNotifierProvider(create: (_) => SignUpViewModel()),
           ChangeNotifierProvider(create: (_) => SignInViewModel()),
           ChangeNotifierProvider(create: (_) => ForgotPasswordViewModel()),

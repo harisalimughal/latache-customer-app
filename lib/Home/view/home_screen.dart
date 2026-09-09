@@ -19,6 +19,7 @@ import 'package:latache/Utils/textfield.dart';
 import 'package:latache/Wallet/view_model/wallet_view_model.dart';
 import 'package:latache/core/toast_message.dart';
 import 'package:persistent_bottom_nav_bar_v2/persistent_bottom_nav_bar_v2.dart';
+import 'package:latache/core/session.dart';
 import 'package:provider/provider.dart';
 
 /// First tab of the dashboard: greeting header with the wallet balance, a
@@ -42,7 +43,8 @@ class _HomeScreenState extends State<HomeScreen> implements HomeScreenView {
     _provider.bootHome();
     // Idempotent, and the dashboard shell normally gets there first. It is
     // repeated here so a header shown outside the shell still fetches what it
-    // is waiting on, rather than shimmering forever.
+    // is waiting on, rather than shimmering forever. A no-op for a guest —
+    // [HomeViewModel.readsAccount] is what decides that, not this call site.
     _provider.bootOverview();
   }
 
@@ -108,10 +110,15 @@ class _HomeScreenState extends State<HomeScreen> implements HomeScreenView {
               loading: model.overviewLoading,
               // No count passed: the bell reads the live unread total itself.
               children: [
+                // A guest has no wallet, so there is no balance to show —
+                // and a zero here would read as an account with no money
+                // rather than no account.
+                if (!context.watch<SessionViewModel>().isMember)
+                  const SizedBox.shrink()
                 // The balance holds its shape until the dashboard states it,
                 // rather than printing the wallet's local stand-in as though
                 // it were this account's money.
-                if (model.overviewLoading)
+                else if (model.overviewLoading)
                   const BalanceCardSkeleton()
                 else
                   BalanceCard(
@@ -221,7 +228,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeScreenView {
     if (!mounted) return;
     ToastMessages.showToast(
       context: context,
-      bgColor: AppColor.success,
+      bgColor: AppColor.toastSuccess,
       icon: const Icon(Icons.check_circle_outline, color: Colors.white),
       text: msg,
     );

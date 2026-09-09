@@ -565,6 +565,11 @@ class BookingViewModel extends ChangeNotifier {
           draft,
           serviceSlug: _serviceSlug,
           paymentSource: _paymentSource,
+          // The variant the quote priced, not one the client chose — booking a
+          // different option than the one quoted would change the price.
+          serviceOptionId: _quote?.serviceOption.id ?? '',
+          stripePaymentMethodId: _stripePaymentMethodId,
+          location: _location,
           tipAmount: _tipAmount,
           donationAmount: _donationAmount,
         ),
@@ -597,6 +602,14 @@ class BookingViewModel extends ChangeNotifier {
     'cash' => PaymentSource.cash,
     _ => PaymentSource.stripe,
   };
+
+  /// The card to charge when the work is approved.
+  ///
+  /// A saved method's own id is already a Stripe `pm_…`, so the selected row
+  /// *is* the payment method id — except for the two sentinel rows, which name
+  /// no card.
+  String get _stripePaymentMethodId =>
+      _paymentSource == PaymentSource.stripe ? _selectedMethodId : '';
 
   /// Re-reads the booking so the screen can say whether the tasker has
   /// accepted. Silent on failure: a poll that could not reach the server is

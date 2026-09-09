@@ -10,6 +10,7 @@ import 'package:latache/Tasker/view/tasker_screen.dart';
 import 'package:latache/Wallet/view/wallet_screen.dart';
 import 'package:latache/Wallet/view_model/wallet_view_model.dart';
 import 'package:latache/Tasker/view_model/tasker_view_model.dart';
+import 'package:latache/core/session.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -26,6 +27,9 @@ Widget _host(Widget child, {double textScale = 1.0}) => MultiProvider(
     ChangeNotifierProvider(create: (_) => walletModel(homeDio())),
     ChangeNotifierProvider(create: (_) => profileModel(homeDio())),
     ChangeNotifierProvider(create: (_) => chatModel(homeDio())),
+    // Screens gate on the session; these suites are about signed-in
+    // behaviour, so it is resolved as a member.
+    ChangeNotifierProvider(create: (_) => memberSession(homeDio())),
   ],
   child: MaterialApp(
     home: MediaQuery(

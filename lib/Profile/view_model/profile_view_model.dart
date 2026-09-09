@@ -10,7 +10,9 @@ import 'package:latache/Profile/model/user_profile.dart';
 import 'package:latache/core/shared_prefs.dart';
 import 'package:latache/sdk/network/flutter_dio.dart';
 import 'package:latache/sdk/network/utils/api_error.dart';
+import 'package:latache/sdk/network/utils/paged_response.dart';
 import 'package:latache/services/account_service.dart';
+import 'package:latache/services/addresses_service.dart';
 import 'package:latache/services/notifications_service.dart';
 
 /// The one view model behind the Profile side of the app: the Profile tab, the
@@ -24,9 +26,7 @@ import 'package:latache/services/notifications_service.dart';
 ///
 /// * `GET|PATCH /api/auth/me` — the account, and the Personal Information form
 /// * `GET /api/notifications` (+ `/unread-count`, `/:id/read`, `/read-all`)
-///
-/// Saved addresses are the one part still seeded locally; no endpoint was
-/// specified for them.
+/// * `GET|POST /api/addresses` (+ `PATCH|DELETE /:id`) — Saved Addresses
 class ProfileViewModel extends ChangeNotifier {
   /// The services are injected so tests can hand in a fake [IDio] without a
   /// network; in the app they are built on the shared [FlutterDio], which is
@@ -34,12 +34,15 @@ class ProfileViewModel extends ChangeNotifier {
   ProfileViewModel({
     AccountService? account,
     NotificationsService? notifications,
+    AddressesService? addresses,
   }) : _account = account ?? AccountService(FlutterDio()),
-       _notificationsApi = notifications ?? NotificationsService(FlutterDio());
+       _notificationsApi = notifications ?? NotificationsService(FlutterDio()),
+       _addressesApi = addresses ?? AddressesService(FlutterDio());
 
   final SharedPrefs _sharedPrefs = SharedPrefs();
   final AccountService _account;
   final NotificationsService _notificationsApi;
+  final AddressesService _addressesApi;
 
   // ---------------------------------------------------------------------------
   // Attached views. Several screens share this view model, so each attaches on
@@ -99,11 +102,10 @@ class ProfileViewModel extends ChangeNotifier {
     // The cached login account paints the header immediately; `GET
     // /api/auth/me` then replaces it with what the server actually holds.
     _profile = await _cachedProfile();
-    _addresses = await _fetchAddresses();
 
-    // Two independent calls: a failed account should not blank the feed, and a
-    // failed feed should not hide the account.
-    await Future.wait([_loadAccount(), loadNotifications()]);
+    // Three independent calls: a failed account should not blank the feed, and
+    // a failed feed should not hide the account or the addresses.
+    await Future.wait([_loadAccount(), loadNotifications(), loadAddresses()]);
 
     _loading = false;
     notifyListeners();
@@ -247,9 +249,19 @@ class ProfileViewModel extends ChangeNotifier {
 
   // ---------------------------------------------------------------------------
   // Saved addresses.
+  //
+  // Every mutation is applied to the list first and sent afterwards: these are
+  // one-tap actions on a list the user is looking at, so waiting on the network
+  // before the row moves would read as the tap not having landed. A failure
+  // puts the previous list back and says why.
 
   List<SavedAddress> _addresses = const [];
   List<SavedAddress> get addresses => _addresses;
+
+  bool _addressesLoading = true;
+
+  /// True until the first fetch comes back, successfully or not.
+  bool get addressesLoading => _addressesLoading;
 
   int get addressCount => _addresses.length;
 
@@ -263,70 +275,183 @@ class ProfileViewModel extends ChangeNotifier {
     return null;
   }
 
+  /// `GET /api/addresses` — the saved places, default first.
+  Future<void> loadAddresses() async {
+    try {
+      _addressesLoading = true;
+      notifyListeners();
+      final PagedResponse<SavedAddress> page = await _addressesApi.addresses();
+      _addresses = page.items;
+    } catch (e) {
+      // The rows already on screen stay. This runs on every open, so a failed
+      // re-read would otherwise replace a correct list with "No saved
+      // addresses yet." — which is not a blank state, it is a false one. The
+      // toast says what actually happened.
+      _showApiError(e, 'Could not load your saved addresses');
+    } finally {
+      _addressesLoading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> refreshAddresses() => loadAddresses();
+
+  /// `PATCH /api/addresses/:id` with `isDefault: true`.
+  ///
   /// Marks one address as the default and hands back the location the rest of
-  /// the app should now work against. The caller applies it to the app-wide
-  /// service location, which keeps the two view models independent.
-  UserLocation setDefaultAddress(SavedAddress address) {
-    _addresses = _addresses
-        .map((a) => a.copyWith(isDefault: a.id == address.id))
-        .toList();
+  /// the app should now work against; the caller applies it to the app-wide
+  /// service location, which keeps the two view models independent. Returns
+  /// null when the change did not stick, so the caller leaves the app-wide
+  /// location where it was.
+  ///
+  /// The backend clears the flag on whichever address held it, so only the one
+  /// being promoted is sent — but the local list has to be corrected for both,
+  /// or two rows would wear the badge until the next fetch.
+  Future<UserLocation?> setDefaultAddress(SavedAddress address) async {
+    if (address.isDefault) return address.toUserLocation();
+
+    final List<SavedAddress> before = _addresses;
+    _addresses = _promoteDefault(_addresses, address.id);
     notifyListeners();
-    _showSuccess('${address.label} is now your default address');
-    return address.toUserLocation();
-  }
 
-  /// Adds a place picked from the location sheet. The first address saved
-  /// becomes the default on its own — a lone address that is not the default
-  /// would be a puzzle rather than a choice.
-  void addAddress({required UserLocation location, AddressKind? kind}) {
-    final AddressKind resolved = kind ?? _kindFor(location.label);
-    final SavedAddress address = SavedAddress(
-      id: DateTime.now().microsecondsSinceEpoch.toString(),
-      kind: resolved,
-      label: location.label.isEmpty ? resolved.defaultLabel : location.label,
-      address: location.displayAddress,
-      isDefault: _addresses.isEmpty,
-    );
-    _addresses = [..._addresses, address];
-    notifyListeners();
-    _showSuccess('${address.label} saved');
-  }
-
-  /// Guesses the kind from what the place is called, so a place named "Office"
-  /// gets the briefcase without the user picking an icon.
-  AddressKind _kindFor(String label) {
-    final String lower = label.toLowerCase();
-    if (lower.contains('home') || lower.contains('house')) {
-      return AddressKind.home;
+    try {
+      final SavedAddress saved = await _addressesApi.update(
+        address.id,
+        const AddressRequest(isDefault: true),
+      );
+      _addresses = _promoteDefault(
+        [for (final SavedAddress a in _addresses) a.id == saved.id ? saved : a],
+        saved.id,
+      );
+      notifyListeners();
+      _showSuccess('${saved.label} is now your default address');
+      return saved.toUserLocation();
+    } catch (e) {
+      _addresses = before;
+      notifyListeners();
+      _showApiError(e, 'Could not set that as your default address');
+      return null;
     }
-    if (lower.contains('office') || lower.contains('work')) {
-      return AddressKind.office;
-    }
-    return AddressKind.other;
   }
 
-  void renameAddress(SavedAddress address, String label) {
+  /// Exactly one row wears the flag, and the one that does leads the list.
+  List<SavedAddress> _promoteDefault(List<SavedAddress> from, String id) {
+    final List<SavedAddress> marked = [
+      for (final SavedAddress a in from) a.copyWith(isDefault: a.id == id),
+    ];
+    marked.sort((a, b) {
+      if (a.isDefault == b.isDefault) return 0;
+      return a.isDefault ? -1 : 1;
+    });
+    return marked;
+  }
+
+  /// `POST /api/addresses` — adds a place picked from the location sheet.
+  ///
+  /// The first address saved becomes the default on its own: a lone address
+  /// that is not the default would be a puzzle rather than a choice.
+  ///
+  /// The picker hands over one formatted address rather than a broken-out
+  /// street, city and area, so the whole line is sent as `address` and the
+  /// other two are left for the backend to fill in from the coordinates.
+  /// Returns the stored address, or null when it could not be saved.
+  Future<SavedAddress?> addAddress({
+    required UserLocation location,
+    String? label,
+  }) async {
+    final String line = location.displayAddress.trim();
+    if (line.isEmpty) {
+      _showError('That place has no address to save');
+      return null;
+    }
+
+    final String name = (label ?? location.label).trim();
+    final bool first = _addresses.isEmpty;
+
+    try {
+      final SavedAddress saved = await _addressesApi.create(
+        AddressRequest(
+          label: name.isEmpty
+              ? AddressKindX.forLabel(line).defaultLabel
+              : name,
+          address: line,
+          latitude: location.latitude,
+          longitude: location.longitude,
+          // Only asserted for the first one. Sending `false` otherwise would
+          // be the client deciding an existing default should stay, which is
+          // the backend's call to make.
+          isDefault: first ? true : null,
+        ),
+      );
+      _addresses = saved.isDefault
+          ? _promoteDefault([..._addresses, saved], saved.id)
+          : [..._addresses, saved];
+      notifyListeners();
+      _showSuccess('${saved.label} saved');
+      return saved;
+    } catch (e) {
+      _showApiError(e, 'Could not save that address');
+      return null;
+    }
+  }
+
+  /// `PATCH /api/addresses/:id` — renames one address.
+  Future<void> renameAddress(SavedAddress address, String label) async {
     final String trimmed = label.trim();
-    if (trimmed.isEmpty) return;
-    _addresses = _addresses
-        .map((a) => a.id == address.id ? a.copyWith(label: trimmed) : a)
-        .toList();
+    if (trimmed.isEmpty || trimmed == address.label) return;
+
+    final List<SavedAddress> before = _addresses;
+    _addresses = [
+      for (final SavedAddress a in _addresses)
+        a.id == address.id ? a.copyWith(label: trimmed) : a,
+    ];
     notifyListeners();
+
+    try {
+      final SavedAddress saved = await _addressesApi.update(
+        address.id,
+        AddressRequest(label: trimmed),
+      );
+      _addresses = [
+        for (final SavedAddress a in _addresses) a.id == saved.id ? saved : a,
+      ];
+      notifyListeners();
+    } catch (e) {
+      _addresses = before;
+      notifyListeners();
+      _showApiError(e, 'Could not rename that address');
+    }
   }
 
+  /// `DELETE /api/addresses/:id`.
+  ///
   /// Deleting the default promotes whatever is left, so the app is never left
-  /// without somewhere to send a tasker.
-  void deleteAddress(SavedAddress address) {
-    final bool wasDefault = address.isDefault;
-    _addresses = _addresses.where((a) => a.id != address.id).toList();
-    if (wasDefault && _addresses.isNotEmpty) {
-      _addresses = [
-        _addresses.first.copyWith(isDefault: true),
-        ..._addresses.skip(1),
-      ];
-    }
+  /// without somewhere to send a tasker. That promotion is local only — the
+  /// backend picks its own successor, and the next fetch is what settles it.
+  ///
+  /// Returns whether the address is gone, so a caller holding the app-wide
+  /// service location knows whether it now points at something deleted. The
+  /// view model does not touch that location itself: only the caller has the
+  /// [HomeViewModel], which is what keeps the two independent.
+  Future<bool> deleteAddress(SavedAddress address) async {
+    final List<SavedAddress> before = _addresses;
+    final List<SavedAddress> remaining =
+        _addresses.where((a) => a.id != address.id).toList();
+    _addresses = address.isDefault && remaining.isNotEmpty
+        ? _promoteDefault(remaining, remaining.first.id)
+        : remaining;
     notifyListeners();
-    _showSuccess('${address.label} removed');
+
+    try {
+      await _addressesApi.remove(address.id);
+      _showSuccess('${address.label} removed');
+      return true;
+    } catch (e) {
+      _addresses = before;
+      notifyListeners();
+      _showApiError(e, 'Could not remove that address');
+      return false;
+    }
   }
 
   // ---------------------------------------------------------------------------
@@ -523,7 +648,7 @@ class ProfileViewModel extends ChangeNotifier {
   }
 
   // ---------------------------------------------------------------------------
-  // Seed data, to be replaced by API calls.
+  // The cached account, read before the network answers.
 
   /// The account as it was cached at sign-in — name, email, phone, photo, join
   /// date and the three counts.
@@ -584,22 +709,4 @@ class ProfileViewModel extends ChangeNotifier {
       return '';
     }
   }
-
-  Future<List<SavedAddress>> _fetchAddresses() async => const [
-    SavedAddress(
-      id: '1',
-      kind: AddressKind.home,
-      label: 'Home',
-      address: 'Al-Malqa District, Building 42',
-      city: 'Riyadh',
-      isDefault: true,
-    ),
-    SavedAddress(
-      id: '2',
-      kind: AddressKind.office,
-      label: 'Office',
-      address: 'King Abdullah Financial District',
-      city: 'Riyadh',
-    ),
-  ];
 }

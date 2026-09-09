@@ -14,6 +14,7 @@ import 'package:latache/Wallet/view/payment_methods_screen.dart';
 import 'package:latache/Wallet/view_model/wallet_view_model.dart';
 import 'package:latache/core/toast_message.dart';
 import 'package:persistent_bottom_nav_bar_v2/persistent_bottom_nav_bar_v2.dart';
+import 'package:latache/core/session.dart';
 import 'package:provider/provider.dart';
 import 'package:latache/Navigation/router_path.dart' as routes;
 
@@ -60,8 +61,15 @@ class _ProfileScreenState extends State<ProfileScreen>
 
     final NavigatorState navigator = Navigator.of(context, rootNavigator: true);
     final HomeViewModel home = context.read<HomeViewModel>();
+    final SessionViewModel session = context.read<SessionViewModel>();
     await _provider.logOut();
     await home.clearLocation();
+    // Back to browsing rather than dead-ending on a login screen: the
+    // catalogue is public, and someone who has just left their account is
+    // exactly who might look around before deciding to come back. The login
+    // screen is still where they land — they asked to sign out — but a guest
+    // token is waiting behind it, so "Keep browsing" works.
+    await session.signedOut();
     if (!mounted) return;
     navigator.pushNamedAndRemoveUntil(routes.Login, (route) => false);
   }
@@ -210,7 +218,7 @@ class _ProfileScreenState extends State<ProfileScreen>
     if (!mounted) return;
     ToastMessages.showToast(
       context: context,
-      bgColor: AppColor.success,
+      bgColor: AppColor.toastSuccess,
       icon: const Icon(Icons.check_circle_outline, color: Colors.white),
       text: msg,
     );

@@ -78,7 +78,7 @@ class _BookingConfirmedScreenState extends State<BookingConfirmedScreen> {
       if (!mounted || status == _booking.status) return;
       setState(() => _booking = _booking.copyWith(status: status));
       if (_booking.isConfirmed) {
-        _toast('$_firstName accepted your request', AppColor.success);
+        _toast('$_firstName accepted your request', AppColor.toastSuccess);
       }
     } catch (_) {
       // Left as it was.

@@ -16,6 +16,8 @@ import 'package:latache/Utils/colors.dart';
 import 'package:latache/core/toast_message.dart';
 import 'package:persistent_bottom_nav_bar_v2/persistent_bottom_nav_bar_v2.dart';
 import 'package:latache/Navigation/router.dart' as routes;
+import 'package:latache/core/session.dart';
+import 'package:latache/core/sign_in_gate.dart';
 import 'package:provider/provider.dart';
 
 /// Shell that hosts the five bottom-nav tabs. Each tab keeps its own navigator
@@ -30,6 +32,7 @@ class DashboardScreen extends StatefulWidget {
 class _DashboardScreenState extends State<DashboardScreen>
     implements HomeScreenView {
   late HomeViewModel _provider;
+  late SessionViewModel _session;
 
   @override
   void initState() {
@@ -39,11 +42,12 @@ class _DashboardScreenState extends State<DashboardScreen>
     // The wallet balance and the notification badge appear on tabs that are
     // not the Wallet or Profile tab, so the shell warms both rather than
     // leaving Home to show a zero until those tabs are first opened.
-    context.read<WalletViewModel>().boot();
-    context.read<ProfileViewModel>().boot();
-    // Same reasoning: `GET /api/dashboard/overview` carries the greeting, the
-    // balance and the stat tiles, and those are read by Home *and* Tasks.
-    _provider.bootOverview();
+    // A guest signing in comes *back* to this screen rather than getting a new
+    // one, so the account data has to be fetched when the session changes,
+    // not only when the shell is built.
+    _session = context.read<SessionViewModel>();
+    _session.addListener(_onSessionChanged);
+    _loadAccountData();
     // Runs after the first frame so the dashboard is painted behind the sheet
     // rather than the app opening on a grey screen with a modal on top.
     WidgetsBinding.instance.addPostFrameCallback((_) => _ensureLocation());
@@ -51,8 +55,34 @@ class _DashboardScreenState extends State<DashboardScreen>
 
   @override
   void dispose() {
+    _session.removeListener(_onSessionChanged);
     _provider.detach(this);
     super.dispose();
+  }
+
+  /// Fetches what belongs to an account, once there is one.
+  ///
+  /// Skipped entirely for a guest: these are account calls, and a guest would
+  /// be firing them to be told 401 for data no screen of theirs can reach.
+  /// The view models' own `boot()` guards make this safe to call again.
+  void _loadAccountData() {
+    // Told before anything is asked for, so the Home and Tasks tabs — built by
+    // the tab view whether or not a guest can open them — do not fire the
+    // overview either.
+    _provider.readsAccount = _session.isMember;
+    if (!_session.isMember) return;
+    // The wallet balance and the notification badge appear on tabs that are
+    // not the Wallet or Profile tab, so the shell warms both rather than
+    // leaving Home to show a zero until those tabs are first opened.
+    context.read<WalletViewModel>().boot();
+    context.read<ProfileViewModel>().boot();
+    // `GET /api/dashboard/overview` carries the greeting, the balance and the
+    // stat tiles, and those are read by Home *and* Tasks.
+    _provider.bootOverview();
+  }
+
+  void _onSessionChanged() {
+    if (mounted) _loadAccountData();
   }
 
   /// First launch has no saved location, so the user is asked for one before
@@ -71,9 +101,44 @@ class _DashboardScreenState extends State<DashboardScreen>
         mandatory: true,
       );
       if (picked == null) continue;
-      await _provider.setLocation(picked);
+      // First run: this is the customer's only location, so it is kept on the
+      // account as their default address rather than only on this device.
+      await _provider.setLocation(picked, save: true);
       if (mounted) showSuccess('Showing taskers near ${picked.label}');
     }
+  }
+
+  /// What each tab beyond Home needs an account for, or empty when it is open
+  /// to everyone.
+  ///
+  /// Home is the catalogue and stays public. The other four are a person's
+  /// own bookings, messages, money and account — a guest has none of them, so
+  /// the tab would open on an empty screen and a 401 rather than on anything
+  /// worth showing.
+  static const List<String> _tabNeeds = [
+    '',
+    'see your tasks',
+    'message your taskers',
+    'use your wallet',
+    'see your profile',
+  ];
+
+  /// Guests are bounced off the tabs that belong to an account.
+  ///
+  /// The tab view has already switched by the time this runs, so it switches
+  /// back — the sheet then explains why. Jumping back is deferred to after the
+  /// frame because the controller is mid-notification here.
+  void _onTabChanged(int index) {
+    final String needs = index < _tabNeeds.length ? _tabNeeds[index] : '';
+    if (needs.isNotEmpty && !context.read<SessionViewModel>().isMember) {
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        if (!mounted) return;
+        _provider.goToTab(0);
+        await SignInGate.require(context, reason: needs);
+      });
+      return;
+    }
+    _provider.setTabIndex(index);
   }
 
   /// Every tab gets its own navigator fed by the app's `generateRoute`, so a
@@ -145,7 +210,7 @@ class _DashboardScreenState extends State<DashboardScreen>
     backgroundColor: AppColor.cream,
     handleAndroidBackButtonPress: true,
     stateManagement: true,
-    onTabChanged: _provider.setTabIndex,
+    onTabChanged: _onTabChanged,
     navBarBuilder: (navBarConfig) => LatacheNavBar(
       navBarConfig: navBarConfig,
       height: 68,
@@ -188,7 +253,7 @@ class _DashboardScreenState extends State<DashboardScreen>
     if (!mounted) return;
     ToastMessages.showToast(
       context: context,
-      bgColor: AppColor.success,
+      bgColor: AppColor.toastSuccess,
       icon: const Icon(Icons.check_circle_outline, color: Colors.white),
       text: msg,
     );

@@ -19,6 +19,7 @@ import 'package:latache/Wallet/view_model/wallet_view_model.dart';
 import 'package:latache/services/booking_api_service.dart';
 import 'package:latache/services/payments_service.dart';
 import 'package:latache/services/tasker_api_service.dart';
+import 'package:latache/core/session.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -121,6 +122,9 @@ Widget _host(
         ChangeNotifierProvider(create: (_) => wallet ?? walletModel(homeDio())),
         ChangeNotifierProvider(create: (_) => profileModel(homeDio())),
         ChangeNotifierProvider(create: (_) => chatModel(homeDio())),
+    // Screens gate on the session; these suites are about signed-in
+    // behaviour, so it is resolved as a member.
+    ChangeNotifierProvider(create: (_) => memberSession(homeDio())),
       ],
       child: MaterialApp(
         home: MediaQuery(
@@ -627,7 +631,7 @@ void main() {
     await tester.tap(find.text('Send Request · \$115.80'));
     await tester.pumpAndSettle();
 
-    // The request went to the bookings endpoint, carrying the slot the quote
+    // The request went to the bookings endpoint, carrying the moment the quote
     // was taken against and the source that will settle it later.
     expect(dio.posts, contains('api/bookings'));
     final Map<String, dynamic> body = Map<String, dynamic>.from(
@@ -639,6 +643,17 @@ void main() {
     // The saved default card is pre-selected, so the source is Stripe's —
     // recorded now, charged only when the job is done.
     expect(body['paymentSource'], 'stripe');
+    // The endpoint rejects `slotId` outright ("property slotId should not
+    // exist"); the slot travels as the date and time it resolved to.
+    expect(body.containsKey('slotId'), isFalse);
+    // The variant the quote priced, so the booking is for what was quoted.
+    expect(body['serviceOptionId'], '7');
+    // The selected card's id is already a Stripe `pm_…`.
+    expect(body['stripePaymentMethodId'], 'pm_123');
+    expect(
+      Map<String, dynamic>.from(body['location'] as Map)['label'],
+      isNotEmpty,
+    );
     // Retried on a flaky connection, this must not book the slot twice.
     expect(dio.postHeaders['api/bookings']!['Idempotency-Key'], isNotEmpty);
 

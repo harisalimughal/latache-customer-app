@@ -3,7 +3,11 @@ import 'package:latache/Tasker/view_model/tasker_view_model.dart';
 import 'package:latache/services/bookings_service.dart';
 import 'package:latache/Profile/view_model/profile_view_model.dart';
 import 'package:latache/Wallet/view_model/wallet_view_model.dart';
+import 'package:latache/core/session.dart';
+import 'package:latache/core/shared_prefs.dart';
 import 'package:latache/services/account_service.dart';
+import 'package:latache/services/guest_service.dart';
+import 'package:latache/services/addresses_service.dart';
 import 'package:latache/Messages/view_model/chat_view_model.dart';
 import 'package:latache/services/conversations_service.dart';
 import 'package:latache/services/dashboard_service.dart';
@@ -840,6 +844,69 @@ Object Function(Map<String, dynamic>?) bookingsRoute({
 };
 
 /// A [FakeDio] with every Home endpoint stubbed from the fixtures above.
+/// One row of `GET /api/addresses`.
+Map<String, dynamic> addressItem({
+  String id = 'addr_001',
+  String label = 'Home',
+  bool isDefault = true,
+  String address = 'Al-Malqa District, Building 42',
+  String city = 'Riyadh',
+  String area = 'Al-Malqa District',
+  double latitude = 24.7136,
+  double longitude = 46.6753,
+}) => {
+  'id': id,
+  'label': label,
+  'isDefault': isDefault,
+  'address': address,
+  'city': city,
+  'area': area,
+  'latitude': latitude,
+  'longitude': longitude,
+  'createdAt': '2026-09-01T10:00:00.000Z',
+  'updatedAt': '2026-09-01T10:00:00.000Z',
+};
+
+/// The two addresses the Saved Addresses screen is designed around: a default
+/// "Home" and an "Office" that is not the default.
+final Map<String, dynamic> addressesBody = {
+  'page': 1,
+  'limit': 20,
+  'totalItems': 2,
+  'totalPages': 1,
+  'items': [
+    addressItem(),
+    addressItem(
+      id: 'addr_002',
+      label: 'Office',
+      isDefault: false,
+      address: 'King Abdullah Financial District',
+      area: 'Al Aqiq',
+      latitude: 24.7625,
+      longitude: 46.6425,
+    ),
+  ],
+};
+
+/// `PATCH|DELETE /api/addresses/:id`. The id is read back out of the path, so
+/// promoting "Office" answers with the Office row now holding the flag —
+/// which is what the list is rebuilt from.
+Object addressByIdRoute() => (String url, Map<String, dynamic>? _) {
+  final String id = url.split('/').last;
+  if (id == 'addr_002') {
+    return addressItem(
+      id: 'addr_002',
+      label: 'Office',
+      isDefault: true,
+      address: 'King Abdullah Financial District',
+      area: 'Al Aqiq',
+      latitude: 24.7625,
+      longitude: 46.6425,
+    );
+  }
+  return addressItem(isDefault: true);
+};
+
 FakeDio homeDio({
   Object? overview,
   Map<String, dynamic>? services,
@@ -847,6 +914,7 @@ FakeDio homeDio({
   Map<String, dynamic>? favorites,
   Object? quote,
   Object? paymentMethods,
+  Object? addresses,
 }) => FakeDio(
   routes: {
     'api/dashboard/overview': overview ?? overviewBody,
@@ -886,9 +954,12 @@ FakeDio homeDio({
         notificationItem(id: url.split('/')[2], isRead: true),
     'api/notifications/read-all': const {'updated': 2},
     'api/notifications': notificationsBody,
+    'api/addresses/': addressByIdRoute(),
+    'api/addresses': addresses ?? addressesBody,
     'api/auth/me': authMeBody,
   },
   postRoutes: {
+    'api/guest/token': guestTokenBody(),
     // Sending answers with the stored message, echoing back the client id the
     // caller minted — which is what the optimistic bubble is matched on.
     'api/conversations/': (String url, dynamic data) {
@@ -916,7 +987,31 @@ FakeDio homeDio({
 ProfileViewModel profileModel(FakeDio dio) => ProfileViewModel(
   account: AccountService(dio),
   notifications: NotificationsService(dio),
+  addresses: AddressesService(dio),
 );
+
+/// The body of `POST /api/guest/token`.
+Map<String, dynamic> guestTokenBody({
+  String guestId = 'guest_5f3d9a2b1c4e0f6a8b7d2c1e',
+  String token = 'guest-opaque-token',
+  String expiresAt = '2027-09-06T12:00:00.000Z',
+}) => {'guestId': guestId, 'token': token, 'expiresAt': expiresAt};
+
+/// A [SessionViewModel] wired to [dio], already resolved to a **member** —
+/// which is what most screens are tested as, and what the app is once someone
+/// has signed in.
+SessionViewModel memberSession(FakeDio dio) {
+  final SessionViewModel session = SessionViewModel(
+    guests: GuestService(dio),
+    prefs: SharedPrefs(),
+  );
+  session.signedIn();
+  return session;
+}
+
+/// A [SessionViewModel] that has not signed anyone in, for the guest gates.
+SessionViewModel guestSession(FakeDio dio) =>
+    SessionViewModel(guests: GuestService(dio), prefs: SharedPrefs());
 
 /// A [ChatViewModel] wired to [dio] instead of the network.
 ChatViewModel chatModel(FakeDio dio) =>
@@ -968,4 +1063,5 @@ HomeViewModel homeModel(FakeDio dio) => HomeViewModel(
   catalog: ServiceCatalogService(dio),
   taskerApi: TaskerApiService(dio),
   favorites: FavoritesService(dio),
+  addresses: AddressesService(dio),
 );

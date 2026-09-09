@@ -88,6 +88,16 @@ class FakeDio implements IDio {
     return _respond(url, fallback: const {'ok': true});
   }
 
+  /// The public transport — no bearer attached — which `POST /api/guest/token`
+  /// and the auth endpoints use. Recorded alongside the authenticated posts so
+  /// a test can assert on the body either way.
+  @override
+  Future iLogin(
+    String url, {
+    dynamic data,
+    Map<String, dynamic>? queryParameters,
+  }) => iPost(url, data: data, queryParameters: queryParameters);
+
   /// The most specific registered prefix for [url], or null.
   String? _longestMatch(String url, Map<String, Object> from) {
     final List<String> matches = from.keys

@@ -14,6 +14,7 @@ import 'package:latache/Utils/colors.dart';
 import 'package:latache/Utils/responsive.dart';
 import 'package:latache/core/toast_message.dart';
 import 'package:persistent_bottom_nav_bar_v2/persistent_bottom_nav_bar_v2.dart';
+import 'package:latache/core/sign_in_gate.dart';
 import 'package:provider/provider.dart';
 
 /// Opened from "View Profile": the tasker's full story and their reviews, with
@@ -57,14 +58,26 @@ class _TaskerProfileScreenState extends State<TaskerProfileScreen>
     super.dispose();
   }
 
-  void _openBooking(Tasker tasker) => pushScreen(
-    context,
-    withNavBar: true,
-    screen: BookingScheduleScreen(
-      tasker: tasker,
-      serviceName: widget.serviceName,
-    ),
-  );
+  /// Booking is where a guest has to become a member: everything up to here —
+  /// the profile, the reviews, the rates — is theirs to read.
+  Future<void> _openBooking(Tasker tasker) async {
+    if (!await SignInGate.require(context, reason: 'book a tasker')) return;
+    if (!mounted) return;
+    pushScreen(
+      context,
+      withNavBar: true,
+      screen: BookingScheduleScreen(
+        tasker: tasker,
+        serviceName: widget.serviceName,
+      ),
+    );
+  }
+
+  /// A heart is stored against the account, so it needs one.
+  Future<void> _toggleFavorite(HomeViewModel model, Tasker tasker) async {
+    if (!await SignInGate.require(context, reason: 'save taskers')) return;
+    await model.toggleFavorite(tasker);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -97,7 +110,7 @@ class _TaskerProfileScreenState extends State<TaskerProfileScreen>
                         else
                           _ProfileCard(
                             tasker: tasker,
-                            onFavorite: () => model.toggleFavorite(tasker),
+                            onFavorite: () => _toggleFavorite(model, tasker),
                           ),
                         if (tasker.workImages.isNotEmpty) ...[
                           const SizedBox(height: 24),
@@ -163,7 +176,7 @@ class _TaskerProfileScreenState extends State<TaskerProfileScreen>
     if (!mounted) return;
     ToastMessages.showToast(
       context: context,
-      bgColor: AppColor.success,
+      bgColor: AppColor.toastSuccess,
       icon: const Icon(Icons.check_circle_outline, color: Colors.white),
       text: msg,
     );

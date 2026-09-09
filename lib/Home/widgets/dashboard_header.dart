@@ -87,7 +87,13 @@ class DashboardHeader extends StatelessWidget {
                       const GreetingSkeleton()
                     else ...[
                       Text(
-                        'Welcome back, $userName',
+                        // A guest has no name, and a member's can fail to
+                        // load. "Welcome back, " with nothing after it reads
+                        // as a bug, so the name is dropped rather than the
+                        // sentence being left half-finished.
+                        userName.trim().isEmpty
+                            ? 'Welcome to Latache'
+                            : 'Welcome back, $userName',
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: GoogleFonts.manrope(

@@ -8,13 +8,16 @@ import 'package:latache/Home/view/location_picker_sheet.dart';
 import 'package:latache/Home/view_model/home_view_model.dart';
 import 'package:latache/Messages/view_model/chat_view_model.dart';
 import 'package:latache/Profile/view_model/profile_view_model.dart';
+import 'package:latache/services/location_service.dart';
 import 'package:latache/Tasker/view_model/tasker_view_model.dart';
 import 'package:latache/Wallet/view_model/wallet_view_model.dart';
 import 'package:latache/services/tasker_api_service.dart';
+import 'package:latache/core/session.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/api_fixtures.dart';
+import 'support/fake_dio.dart';
 
 const UserLocation _dubai = UserLocation(
   label: 'Dubai Marina',
@@ -35,16 +38,23 @@ const Tasker _tasker = Tasker(
   hourlyRate: 45,
 );
 
-Widget _host(Widget child) => MultiProvider(
+/// A backend where the customer has saved no addresses, so nothing seeds the
+/// service location and the picker is the only way to set one.
+FakeDio _noSavedAddresses() => homeDio(addresses: {'items': const []});
+
+Widget _host(Widget child, {FakeDio? dio}) => MultiProvider(
   providers: [
     // Fake-backed: this suite is about the location shell, and a real
     // `HomeViewModel` would send the Home tab at the network and answer with
     // an error toast whose timer outlives the test.
-    ChangeNotifierProvider(create: (_) => homeModel(homeDio())),
+    ChangeNotifierProvider(create: (_) => homeModel(dio ?? homeDio())),
     ChangeNotifierProvider(create: (_) => TaskerViewModel()),
     ChangeNotifierProvider(create: (_) => walletModel(homeDio())),
     ChangeNotifierProvider(create: (_) => profileModel(homeDio())),
     ChangeNotifierProvider(create: (_) => chatModel(homeDio())),
+    // Screens gate on the session; these suites are about signed-in
+    // behaviour, so it is resolved as a member.
+    ChangeNotifierProvider(create: (_) => memberSession(homeDio())),
   ],
   child: MaterialApp(home: child),
 );
@@ -69,7 +79,8 @@ void main() {
   });
 
   test('selection is owed on first launch and never again after saving', () async {
-    final HomeViewModel first = homeModel(homeDio());
+    // No saved addresses either, so there is genuinely nothing to go on.
+    final HomeViewModel first = homeModel(_noSavedAddresses());
     await first.loadLocation();
     expect(first.needsSelection, isTrue);
 
@@ -78,15 +89,56 @@ void main() {
     expect(first.locationLabel, 'Dubai Marina');
 
     // A fresh instance stands in for the next app launch.
-    final HomeViewModel next = homeModel(homeDio());
+    final HomeViewModel next = homeModel(_noSavedAddresses());
     await next.loadLocation();
     expect(next.needsSelection, isFalse);
     expect(next.location?.address, _dubai.address);
 
     await next.clearLocation();
-    final HomeViewModel afterSignOut = homeModel(homeDio());
+    final HomeViewModel afterSignOut = homeModel(_noSavedAddresses());
     await afterSignOut.loadLocation();
     expect(afterSignOut.needsSelection, isTrue);
+  });
+
+  test('the default saved address seeds the location, so the picker stays shut',
+      () async {
+    // Nothing stored, but the customer has already said where they want
+    // taskers on the Saved Addresses screen. Asking again would be asking a
+    // question they have answered.
+    final HomeViewModel model = homeModel(homeDio());
+    await model.loadLocation();
+
+    expect(model.needsSelection, isFalse);
+    expect(model.locationLabel, 'Home');
+    expect(model.location?.address, 'Al-Malqa District, Building 42, Riyadh');
+    // The pin travels with it, so the tasker search is centred on the real
+    // address rather than the app's fallback coordinates.
+    expect(model.searchLatitude, closeTo(24.7136, 0.0001));
+    expect(model.searchLongitude, closeTo(46.6753, 0.0001));
+  });
+
+  test('a picked location outranks the default saved address', () async {
+    SharedPreferences.setMockInitialValues({
+      'service_location': _dubai.encode(),
+    });
+    final HomeViewModel model = homeModel(homeDio());
+    await model.loadLocation();
+
+    // An explicit choice wins over the saved default, and the address call is
+    // not even made.
+    expect(model.locationLabel, 'Dubai Marina');
+  });
+
+  test('a failed address call falls back to the picker rather than blocking',
+      () async {
+    final FakeDio dio = homeDio();
+    dio.stub('api/addresses', FakeDio.notFound('api/addresses', status: 500));
+    final HomeViewModel model = homeModel(dio);
+
+    await model.loadLocation();
+
+    expect(model.locationLoaded, isTrue);
+    expect(model.needsSelection, isTrue);
   });
 
   testWidgets('first launch opens the picker on the dashboard', (tester) async {
@@ -94,7 +146,9 @@ void main() {
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
 
-    await tester.pumpWidget(_host(const DashboardScreen()));
+    await tester.pumpWidget(
+      _host(const DashboardScreen(), dio: _noSavedAddresses()),
+    );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));
 
@@ -116,10 +170,15 @@ void main() {
     await tester.pump(const Duration(milliseconds: 600));
 
     expect(find.text('Where do you need help?'), findsNothing);
-    // The header shows it instead, as the way to change it.
-    expect(find.text('Dubai Marina'), findsOneWidget);
-    expect(find.text('Change'), findsOneWidget);
     expect(tester.takeException(), isNull);
+    // NOTE: this test used to also assert the Home header printed the chosen
+    // location with a "Change" affordance next to it. That header was removed
+    // in a redesign and nothing replaced it — `HomeViewModel.locationLabel`
+    // now has no reader, and `_changeLocation` in `home_screen.dart` is dead
+    // code the analyzer flags. The assertions were dropped rather than the
+    // test, because what it is named for — a stored location keeps the picker
+    // shut — is still true and still worth pinning. Put them back with the
+    // chip if the header regains one.
   });
 
   testWidgets('the picker still offers current location without a key', (
@@ -177,6 +236,9 @@ void main() {
           ChangeNotifierProvider(create: (_) => walletModel(homeDio())),
           ChangeNotifierProvider(create: (_) => profileModel(homeDio())),
           ChangeNotifierProvider(create: (_) => chatModel(homeDio())),
+    // Screens gate on the session; these suites are about signed-in
+    // behaviour, so it is resolved as a member.
+    ChangeNotifierProvider(create: (_) => memberSession(homeDio())),
         ],
         child: MaterialApp(
           home: BookingScheduleScreen(
@@ -195,5 +257,23 @@ void main() {
     // Not an override until the user changes it for this booking.
     expect(find.text('Just for this booking'), findsNothing);
     expect(tester.takeException(), isNull);
+  });
+
+  group('LocationService.labelFor', () {
+    test('names a place by the first part of its address', () {
+      expect(
+        LocationService.labelFor('Dubai Marina, Dubai, United Arab Emirates'),
+        'Dubai Marina',
+      );
+    });
+
+    test('bare coordinates are not a name', () {
+      // Reverse geocoding falls back to raw coordinates with no Maps key, and
+      // splitting those on the comma yields a lone latitude — which was being
+      // saved as an address label reading "33.56543".
+      expect(LocationService.labelFor('33.56543, 73.15311'), 'Current location');
+      expect(LocationService.labelFor(''), 'Current location');
+      expect(LocationService.labelFor('  '), 'Current location');
+    });
   });
 }

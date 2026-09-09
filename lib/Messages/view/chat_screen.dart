@@ -117,7 +117,7 @@ class _ChatScreenState extends State<ChatScreen> implements HomeScreenView {
     if (!mounted) return;
     ToastMessages.showToast(
       context: context,
-      bgColor: AppColor.success,
+      bgColor: AppColor.toastSuccess,
       icon: const Icon(Icons.check_circle_outline, color: Colors.white),
       text: msg,
     );

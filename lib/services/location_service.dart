@@ -1,6 +1,7 @@
 import 'dart:developer';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:latache/Home/model/user_location.dart';
 import 'package:latache/core/app_config.dart';
@@ -143,7 +144,7 @@ class LocationService {
       position.longitude,
     );
     return UserLocation(
-      label: address.isEmpty ? 'Current location' : address.split(',').first,
+      label: labelFor(address),
       address: address,
       latitude: position.latitude,
       longitude: position.longitude,
@@ -179,6 +180,20 @@ class LocationService {
         timeLimit: Duration(seconds: 15),
       ),
     );
+  }
+
+  /// The short name for a device location: the first part of the street
+  /// address ("Dubai Marina" out of "Dubai Marina, Dubai, UAE").
+  ///
+  /// [_reverseGeocode] falls back to bare coordinates when there is no Maps
+  /// key or the lookup fails, and splitting *those* on the comma yields a lone
+  /// latitude — "33.56543" — which is no kind of name for a place and reads as
+  /// a bug once it is saved as an address. Anything without a letter in it is
+  /// not a name, so it gets the generic one instead.
+  @visibleForTesting
+  static String labelFor(String address) {
+    final String first = address.split(',').first.trim();
+    return RegExp(r'[A-Za-z]').hasMatch(first) ? first : 'Current location';
   }
 
   /// Coordinates to a street address. Falls back to the raw coordinates rather

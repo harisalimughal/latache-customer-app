@@ -44,8 +44,24 @@ String bookingCancel(String id) => '$BOOKINGS/$id/cancel';
 /// How many bookings one page of a bucket holds.
 const int BOOKINGS_PAGE_LIMIT = 20;
 
+/// A browsing session for someone who has not signed up.
+///
+/// Public: it is the one call the app can make with no credential at all, and
+/// what it answers with is the credential every other call then travels with.
+const String GUEST_TOKEN = 'api/guest/token';
+
 // the signed-in account
 const String AUTH_ME = 'api/auth/me';
+
+// the customer's saved addresses, offered in Saved Addresses and the booking
+// form
+const String ADDRESSES = 'api/addresses';
+
+String addressById(String id) => '$ADDRESSES/$id';
+
+/// How many saved addresses one page holds. A customer keeps a handful, so a
+/// single page is effectively the whole list.
+const int ADDRESSES_PAGE_LIMIT = 20;
 
 // the notification feed the bell opens
 const String NOTIFICATIONS = 'api/notifications';

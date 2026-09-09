@@ -2,12 +2,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:latache/Home/model/booking_draft.dart';
 import 'package:latache/Home/model/booking_quote.dart';
 import 'package:latache/Home/model/booking_quote_request.dart';
+import 'package:latache/Home/model/booking_request.dart';
 import 'package:latache/Home/model/cost_estimate.dart';
 import 'package:latache/Home/model/service_category.dart';
 import 'package:latache/Home/model/tasker.dart';
 import 'package:latache/Home/model/tasker_availability.dart';
 import 'package:latache/Home/model/tasker_query.dart';
 import 'package:latache/Home/model/tasker_review.dart';
+import 'package:latache/Home/model/user_location.dart';
 import 'package:latache/sdk/network/utils/api_error.dart';
 import 'package:latache/sdk/network/utils/config.dart';
 import 'package:latache/sdk/network/utils/paged_response.dart';
@@ -439,6 +441,261 @@ void main() {
       );
       expect(draft.apiDate, '2026-09-12');
       expect(draft.apiTime, '09:00');
+    });
+  });
+
+  group('BookingRequest', () {
+    const Tasker marcus = Tasker(
+      id: '42',
+      name: 'Marcus',
+      profession: '',
+      photoUrl: '',
+      rating: 0,
+      jobsDone: 0,
+      distanceKm: 0,
+      hourlyRate: 0,
+    );
+
+    BookingDraft draftWith({String notes = '', String address = '12 Olaya St'}) =>
+        BookingDraft(
+          tasker: marcus,
+          serviceName: 'Cleaning',
+          urgency: ServiceUrgency.normal,
+          date: DateTime(2026, 9, 12),
+          timeSlot: '9:00 AM',
+          address: address,
+          notes: notes,
+          slotId: '101',
+          startTime: '09:00',
+          endTime: '11:00',
+          serviceSlug: 'cleaning',
+        );
+
+    test('never sends slotId — the endpoint rejects the property', () {
+      // The draft carries one, because the time strip picked a real slot. It
+      // reaches the endpoint as the date and time it resolved to, and not as
+      // an id: `POST /api/bookings` answers 400 "property slotId should not
+      // exist".
+      final Map<String, dynamic> body = BookingRequest.fromDraft(
+        draftWith(),
+        serviceSlug: 'cleaning',
+        paymentSource: PaymentSource.stripe,
+      ).toJson();
+
+      expect(body.containsKey('slotId'), isFalse);
+      expect(body['date'], '2026-09-12');
+      expect(body['time'], '09:00');
+    });
+
+    test('sends the schema the endpoint documents', () {
+      final Map<String, dynamic> body = BookingRequest.fromDraft(
+        draftWith(notes: 'Ring the bell twice'),
+        serviceSlug: 'cleaning',
+        paymentSource: PaymentSource.stripe,
+        serviceOptionId: '7',
+        stripePaymentMethodId: 'pm_123',
+        location: const UserLocation(
+          label: 'Home',
+          address: '12 Olaya St, Riyadh',
+          latitude: 24.7136,
+          longitude: 46.6753,
+        ),
+        tipAmount: 10,
+        donationAmount: 5,
+      ).toJson();
+
+      expect(body['taskerId'], '42');
+      expect(body['serviceSlug'], 'cleaning');
+      expect(body['serviceOptionId'], '7');
+      expect(body['paymentSource'], 'stripe');
+      expect(body['stripePaymentMethodId'], 'pm_123');
+      expect(body['tipAmount'], 10);
+      expect(body['donationAmount'], 5);
+      // `lat`/`lng` here, not the `latitude`/`longitude` the tasker and
+      // address endpoints use.
+      expect(body['location'], {
+        'label': '12 Olaya St, Riyadh',
+        'lat': 24.7136,
+        'lng': 46.6753,
+      });
+      expect(body['bookingDetails'], {
+        'venueAddress': '12 Olaya St',
+        'description': 'Ring the bell twice',
+        'attachments': <Map<String, dynamic>>[],
+      });
+    });
+
+    test('an empty notes field falls back to the service being booked', () {
+      // The endpoint rejects a `bookingDetails` without a description —
+      // "description must be longer than or equal to 1 characters" — but
+      // "Additional notes" is optional on the schedule screen, so most
+      // bookings have none.
+      final Map<String, dynamic> body = BookingRequest.fromDraft(
+        draftWith(),
+        serviceSlug: 'cleaning',
+        paymentSource: PaymentSource.wallet,
+      ).toJson();
+
+      final Map<String, dynamic> details = Map<String, dynamic>.from(
+        body['bookingDetails'] as Map,
+      );
+      expect(details['description'], 'Cleaning');
+      expect((details['description'] as String).length, greaterThanOrEqualTo(1));
+    });
+
+    test('bookingDetails is never sent without a description', () {
+      // A venue address on its own cannot travel: the object would fail the
+      // endpoint's validation, so it is dropped rather than sent incomplete.
+      const BookingDetailsRequest addressOnly = BookingDetailsRequest(
+        venueAddress: '12 Olaya St',
+      );
+      expect(addressOnly.isEmpty, isTrue);
+
+      final Map<String, dynamic> body = BookingRequest(
+        taskerId: '42',
+        serviceSlug: 'cleaning',
+        date: '2026-09-12',
+        time: '09:00',
+        paymentSource: PaymentSource.wallet,
+        details: addressOnly,
+      ).toJson();
+
+      expect(body.containsKey('bookingDetails'), isFalse);
+    });
+
+    test('the notes field travels as bookingDetails.description', () {
+      final Map<String, dynamic> body = BookingRequest.fromDraft(
+        draftWith(notes: '  Gate code 4321  '),
+        serviceSlug: 'cleaning',
+        paymentSource: PaymentSource.cash,
+      ).toJson();
+
+      final Map<String, dynamic> details = Map<String, dynamic>.from(
+        body['bookingDetails'] as Map,
+      );
+      expect(details['description'], 'Gate code 4321');
+      expect(body.containsKey('notes'), isFalse);
+    });
+
+    test('a card is only named when the card is what pays', () {
+      Map<String, dynamic> bodyFor(PaymentSource source) =>
+          BookingRequest.fromDraft(
+            draftWith(),
+            serviceSlug: 'cleaning',
+            paymentSource: source,
+            stripePaymentMethodId: 'pm_123',
+          ).toJson();
+
+      expect(bodyFor(PaymentSource.stripe)['stripePaymentMethodId'], 'pm_123');
+      expect(
+        bodyFor(PaymentSource.wallet).containsKey('stripePaymentMethodId'),
+        isFalse,
+      );
+      expect(
+        bodyFor(PaymentSource.cash).containsKey('stripePaymentMethodId'),
+        isFalse,
+      );
+    });
+
+    test('a draft with no pin still sends the address it does have', () {
+      final Map<String, dynamic> body = BookingRequest.fromDraft(
+        draftWith(),
+        serviceSlug: 'cleaning',
+        paymentSource: PaymentSource.stripe,
+      ).toJson();
+
+      expect(body['location'], {'label': '12 Olaya St'});
+    });
+
+    test('sends no property outside the documented schema', () {
+      // `POST /api/bookings` rejects unknown properties outright — that is how
+      // `slotId` surfaced, as 400 "property slotId should not exist". So the
+      // body is pinned to the published field list rather than merely spot
+      // checked: a field invented here fails this test instead of production.
+      const Set<String> allowed = {
+        'taskerId',
+        'serviceSlug',
+        'serviceOptionId',
+        'paymentSource',
+        'stripePaymentMethodId',
+        'tipAmount',
+        'donationAmount',
+        'donationDropoffRequested',
+        'location',
+        'date',
+        'time',
+        'bookingDetails',
+      };
+      const Set<String> allowedLocation = {'label', 'lat', 'lng', 'city', 'area'};
+      const Set<String> allowedDetails = {
+        'venueAddress',
+        'apartmentSuite',
+        'description',
+        'attachments',
+      };
+
+      // Everything populated, so no field can slip past by being omitted.
+      final Map<String, dynamic> body = BookingRequest(
+        taskerId: '42',
+        serviceSlug: 'cleaning',
+        serviceOptionId: '7',
+        date: '2026-09-12',
+        time: '09:00',
+        paymentSource: PaymentSource.stripe,
+        stripePaymentMethodId: 'pm_123',
+        location: const BookingLocation(
+          label: '12 Olaya St',
+          latitude: 24.7136,
+          longitude: 46.6753,
+          city: 'Riyadh',
+          area: 'Olaya',
+        ),
+        details: const BookingDetailsRequest(
+          venueAddress: '12 Olaya St',
+          apartmentSuite: 'Apt 4B',
+          description: 'Ring the bell twice',
+        ),
+        tipAmount: 10,
+        donationAmount: 5,
+        donationDropoffRequested: true,
+      ).toJson();
+
+      expect(body.keys.toSet().difference(allowed), isEmpty);
+      expect(
+        Map<String, dynamic>.from(body['location'] as Map)
+            .keys
+            .toSet()
+            .difference(allowedLocation),
+        isEmpty,
+      );
+      expect(
+        Map<String, dynamic>.from(body['bookingDetails'] as Map)
+            .keys
+            .toSet()
+            .difference(allowedDetails),
+        isEmpty,
+      );
+    });
+
+    test('an empty extra is left out rather than sent as zero', () {
+      final Map<String, dynamic> body = BookingRequest.fromDraft(
+        draftWith(address: ''),
+        serviceSlug: 'cleaning',
+        paymentSource: PaymentSource.stripe,
+      ).toJson();
+
+      expect(body.containsKey('tipAmount'), isFalse);
+      expect(body.containsKey('donationAmount'), isFalse);
+      expect(body.containsKey('donationDropoffRequested'), isFalse);
+      expect(body.containsKey('serviceOptionId'), isFalse);
+      // No address at all, so no location object to send.
+      expect(body.containsKey('location'), isFalse);
+      // The details survive without one: the description still describes the
+      // job, and it is the field the endpoint insists on.
+      expect(Map<String, dynamic>.from(body['bookingDetails'] as Map), {
+        'description': 'Cleaning',
+        'attachments': <Map<String, dynamic>>[],
+      });
     });
   });
 

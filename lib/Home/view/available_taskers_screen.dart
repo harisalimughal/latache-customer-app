@@ -16,6 +16,7 @@ import 'package:latache/Utils/colors.dart';
 import 'package:latache/Utils/responsive.dart';
 import 'package:latache/core/toast_message.dart';
 import 'package:persistent_bottom_nav_bar_v2/persistent_bottom_nav_bar_v2.dart';
+import 'package:latache/core/sign_in_gate.dart';
 import 'package:provider/provider.dart';
 
 /// Opened from a service category on Home: everyone nearby who does that job.
@@ -73,14 +74,26 @@ class _AvailableTaskersScreenState extends State<AvailableTaskersScreen>
     ),
   );
 
-  void _openBooking(Tasker tasker) => pushScreen(
-    context,
-    withNavBar: true,
-    screen: BookingScheduleScreen(
-      tasker: tasker,
-      serviceName: _provider.serviceName,
-    ),
-  );
+  /// Booking is where a guest has to become a member; browsing the results is
+  /// not.
+  Future<void> _openBooking(Tasker tasker) async {
+    if (!await SignInGate.require(context, reason: 'book a tasker')) return;
+    if (!mounted) return;
+    pushScreen(
+      context,
+      withNavBar: true,
+      screen: BookingScheduleScreen(
+        tasker: tasker,
+        serviceName: _provider.serviceName,
+      ),
+    );
+  }
+
+  /// A heart is stored against the account, so it needs one.
+  Future<void> _toggleFavorite(HomeViewModel model, Tasker tasker) async {
+    if (!await SignInGate.require(context, reason: 'save taskers')) return;
+    await model.toggleFavorite(tasker);
+  }
 
   /// Opens the filter sheet. It is available while the first page is still
   /// loading — every control maps onto a query parameter, so the user can
@@ -144,7 +157,7 @@ class _AvailableTaskersScreenState extends State<AvailableTaskersScreen>
                           for (final tasker in model.categoryTaskers)
                             _TaskerResultCard(
                               tasker: tasker,
-                              onFavorite: () => model.toggleFavorite(tasker),
+                              onFavorite: () => _toggleFavorite(model, tasker),
                               onViewProfile: () => _openProfile(tasker),
                               onBookNow: () => _openBooking(tasker),
                             ),
@@ -213,7 +226,7 @@ class _AvailableTaskersScreenState extends State<AvailableTaskersScreen>
     if (!mounted) return;
     ToastMessages.showToast(
       context: context,
-      bgColor: AppColor.success,
+      bgColor: AppColor.toastSuccess,
       icon: const Icon(Icons.check_circle_outline, color: Colors.white),
       text: msg,
     );

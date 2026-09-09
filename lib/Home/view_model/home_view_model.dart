@@ -8,11 +8,13 @@ import 'package:latache/Home/model/tasker.dart';
 import 'package:latache/Home/model/tasker_query.dart';
 import 'package:latache/Home/model/tasker_review.dart';
 import 'package:latache/Home/model/user_location.dart';
+import 'package:latache/Profile/model/saved_address.dart';
 import 'package:latache/core/shared_prefs.dart';
 import 'package:latache/sdk/network/flutter_dio.dart';
 import 'package:latache/sdk/network/utils/api_error.dart';
 import 'package:latache/sdk/network/utils/config.dart';
 import 'package:latache/sdk/network/utils/paged_response.dart';
+import 'package:latache/services/addresses_service.dart';
 import 'package:latache/services/dashboard_service.dart';
 import 'package:latache/services/favorites_service.dart';
 import 'package:latache/services/service_catalog_service.dart';
@@ -58,6 +60,7 @@ extension TaskerFilterX on TaskerFilter {
 /// * `GET /api/services` — the Home category grid
 /// * `GET /api/taskers` (+ `/:id`, `/:id/reviews`) — the results and profile
 /// * `GET|POST|DELETE /api/favorites/taskers` — the hearts
+/// * `GET /api/addresses` — seeds the service location at launch
 class HomeViewModel extends ChangeNotifier {
   /// The services are injected so tests can hand in a fake [IDio] without a
   /// network; in the app they are built on the shared [FlutterDio], which is
@@ -67,16 +70,19 @@ class HomeViewModel extends ChangeNotifier {
     ServiceCatalogService? catalog,
     TaskerApiService? taskerApi,
     FavoritesService? favorites,
+    AddressesService? addresses,
   }) : _dashboard = dashboard ?? DashboardService(FlutterDio()),
        _catalog = catalog ?? ServiceCatalogService(FlutterDio()),
        _taskerApi = taskerApi ?? TaskerApiService(FlutterDio()),
-       _favorites = favorites ?? FavoritesService(FlutterDio());
+       _favorites = favorites ?? FavoritesService(FlutterDio()),
+       _addresses = addresses ?? AddressesService(FlutterDio());
 
   final SharedPrefs _sharedPrefs = SharedPrefs();
   final DashboardService _dashboard;
   final ServiceCatalogService _catalog;
   final TaskerApiService _taskerApi;
   final FavoritesService _favorites;
+  final AddressesService _addresses;
 
   // ---------------------------------------------------------------------------
   // Attached views
@@ -160,6 +166,19 @@ class HomeViewModel extends ChangeNotifier {
   double get searchLatitude => _location?.latitude ?? FALLBACK_LATITUDE;
   double get searchLongitude => _location?.longitude ?? FALLBACK_LONGITUDE;
 
+  /// Where the app is centred at launch, in order of authority:
+  ///
+  /// 1. **A location the user picked**, from shared preferences. An explicit
+  ///    choice outranks everything else.
+  /// 2. **Their default saved address**, from `GET /api/addresses`. They have
+  ///    already told the app where they want taskers; asking again on a fresh
+  ///    install would be asking a question that is already answered.
+  /// 3. Nothing — [needsSelection] goes true and the picker opens.
+  ///
+  /// Step 2 is deliberately **not** written to shared preferences: leaving it
+  /// unstored means the default address stays authoritative, so changing it on
+  /// the Saved Addresses screen moves the whole app on the next launch rather
+  /// than being shadowed by a stale copy.
   Future<void> loadLocation() async {
     try {
       // Bounded so a stalled storage read cannot leave the dashboard waiting
@@ -171,15 +190,64 @@ class HomeViewModel extends ChangeNotifier {
     } catch (e) {
       log(e.toString(), name: 'loadLocation | catch | HomeViewModel');
       _location = null;
-    } finally {
-      _locationLoaded = true;
-      notifyListeners();
+    }
+
+    _location ??= await _defaultSavedAddress();
+
+    _locationLoaded = true;
+    notifyListeners();
+  }
+
+  /// The customer's default saved address as a service location, or null when
+  /// they have none, are signed out, or the call fails.
+  ///
+  /// Silent on failure by design: this runs before the first frame, and the
+  /// only consequence of not answering is the picker opening — which is the
+  /// same thing that happens to a customer with no addresses at all. A toast
+  /// here would be reporting a problem the user cannot act on.
+  Future<UserLocation?> _defaultSavedAddress() async {
+    // A guest has no saved addresses; the picker is the only way they set one.
+    if (!readsAccount) return null;
+    try {
+      final PagedResponse<SavedAddress> page = await _addresses
+          .addresses()
+          .timeout(const Duration(seconds: 5));
+      // Recorded so [setLocation] knows whether a first-run pick is this
+      // account's first address. Only set on a call that actually answered: a
+      // failed fetch leaves it pessimistic, so a network blip cannot cause a
+      // duplicate row to be created.
+      _accountHasAddresses = page.items.isNotEmpty;
+      if (page.items.isEmpty) return null;
+      // The service sorts the default to the front; the search covers an
+      // account whose rows somehow name none.
+      final SavedAddress address = page.items.firstWhere(
+        (a) => a.isDefault,
+        orElse: () => page.items.first,
+      );
+      return address.toUserLocation();
+    } catch (e) {
+      log(e.toString(), name: '_defaultSavedAddress | catch | HomeViewModel');
+      return null;
     }
   }
 
+  /// Whether `GET /api/addresses` has been seen to hold at least one row.
+  ///
+  /// Pessimistic by default: [setLocation] only writes a new address when this
+  /// is known to be false, so an unanswered fetch means nothing is written
+  /// rather than something being written twice.
+  bool _accountHasAddresses = true;
+
   /// Stores the picked location. The in-memory value is updated first so the
   /// UI never waits on the disk write to reflect the user's choice.
-  Future<void> setLocation(UserLocation location) async {
+  ///
+  /// Pass [save] to also keep it as a saved address — `POST /api/addresses`.
+  /// That is for the **first-run picker only**, where the customer has no
+  /// address at all and the place they name is, by definition, their default.
+  /// A later change of location does not save: someone browsing taskers in
+  /// another district has not asked for a new address book entry, and silently
+  /// writing one would move the default out from under their bookings.
+  Future<void> setLocation(UserLocation location, {bool save = false}) async {
     _location = location;
     notifyListeners();
     try {
@@ -187,13 +255,70 @@ class HomeViewModel extends ChangeNotifier {
     } catch (e) {
       log(e.toString(), name: 'setLocation | catch | HomeViewModel');
     }
+    if (save) await _saveAsAddress(location);
+  }
+
+  /// `POST /api/addresses` — keeps a first-run location as the customer's
+  /// default saved address, so the next launch reads it back from the account
+  /// rather than asking again, and it is there to pick on the booking form.
+  ///
+  /// Silent either way. The user asked to set their location, not to manage an
+  /// address book: a toast for a write they did not request would be noise,
+  /// and a failure costs them nothing they can see — the location still works,
+  /// it is just held on the device instead of the account.
+  Future<void> _saveAsAddress(UserLocation location) async {
+    if (_accountHasAddresses) return;
+    final String line = location.displayAddress.trim();
+    if (line.isEmpty) return;
+
+    try {
+      await _addresses.create(
+        AddressRequest(
+          label: location.label.trim().isEmpty
+              ? 'Current location'
+              : location.label.trim(),
+          address: line,
+          latitude: location.latitude,
+          longitude: location.longitude,
+          isDefault: true,
+        ),
+      );
+      _accountHasAddresses = true;
+    } catch (e) {
+      log(ApiError.from(e).displayMessage,
+          name: '_saveAsAddress | catch | HomeViewModel');
+    }
   }
 
   /// Used on sign-out, so the next user is asked where they are.
   Future<void> clearLocation() async {
     _location = null;
+    // The next account starts unknown, not inheriting this one's answer.
+    _accountHasAddresses = true;
     notifyListeners();
     await _sharedPrefs.clearServiceLocation();
+  }
+
+  /// The customer deleted the address the app was working from, and has none
+  /// left. Drops the cached location so the picker asks again.
+  ///
+  /// The cached location is a *copy* of the address, not a reference to it, so
+  /// deleting the address alone leaves the app pointed at somewhere the account
+  /// no longer holds — and it survives a restart, because [loadLocation]
+  /// prefers the stored copy over the account.
+  ///
+  /// Unlike [clearLocation], which hands the app to the next user, this records
+  /// that the account now holds **no** addresses: the place picked next is this
+  /// customer's first, and worth keeping on the account rather than only here.
+  Future<void> forgetLocation() async {
+    _location = null;
+    _accountHasAddresses = false;
+    notifyListeners();
+    try {
+      await _sharedPrefs.clearServiceLocation();
+    } catch (e) {
+      log(e.toString(), name: 'forgetLocation | catch | HomeViewModel');
+    }
   }
 
   // ---------------------------------------------------------------------------
@@ -237,8 +362,23 @@ class HomeViewModel extends ChangeNotifier {
   /// wallet and the profile: the greeting, the balance and the metrics appear
   /// on tabs that are not Home, so leaving the Home tab to fetch them would
   /// leave the Tasks tab showing derived numbers until Home was first opened.
+  /// Whether the app is acting as someone with an account.
+  ///
+  /// `GET /api/dashboard/overview` carries the greeting, the balance and the
+  /// stat tiles — all of which belong to a person. Three screens boot it (the
+  /// shell, Home and Tasks, since any of them can be the first one built), so
+  /// the guard lives here rather than being repeated at each call site and
+  /// forgotten at the next one.
+  ///
+  /// Defaults to true: a view model with no shell above it — a screen under
+  /// test, a header rendered on its own — behaves as it always has. The
+  /// dashboard turns it off for a guest, and back on when they sign in.
+  /// A plain field, deliberately: nothing renders from it, and it is set from
+  /// the shell's `initState`, where a `notifyListeners` would land mid-build.
+  bool readsAccount = true;
+
   void bootOverview() {
-    if (_overviewBooted) return;
+    if (_overviewBooted || !readsAccount) return;
     _overviewBooted = true;
     // Deferred to after the frame: this runs from the shell's `initState`, and
     // the first `notifyListeners` would otherwise land mid-build.
@@ -374,6 +514,10 @@ class HomeViewModel extends ChangeNotifier {
   /// The greeting is cosmetic, so a storage hiccup falls back to a neutral
   /// name instead of taking the whole screen down with it.
   Future<String> _greetingName() async {
+    // A guest has no name to be greeted by, and "Welcome back" is wrong for
+    // someone who has never been here. The header says something else when
+    // this is empty.
+    if (!readsAccount) return '';
     try {
       // Bounded so a stalled storage read cannot hold the screen in its
       // loading state indefinitely.
@@ -596,6 +740,16 @@ class HomeViewModel extends ChangeNotifier {
   /// Tasks tab's derived tiles — so the dashboard still renders correctly, and
   /// a toast would be complaining about something the user cannot see.
   Future<void> _loadOverview() async {
+    // The greeting, the balance and the stat tiles all belong to a person.
+    // [readsAccount] is the one place that decides whether there is one.
+    if (!readsAccount) {
+      _overview = null;
+      // Resolved, not pending: there is deliberately nothing to fetch. Leaving
+      // this false is the same forever-shimmer the `finally` below exists to
+      // prevent — the header would spin on a call that is never made.
+      _overviewLoaded = true;
+      return;
+    }
     try {
       _overview = await _dashboard.overview();
     } catch (e) {
@@ -613,6 +767,11 @@ class HomeViewModel extends ChangeNotifier {
   /// endpoint simply has no saved taskers — not something to interrupt the
   /// dashboard for, so the failure is logged and swallowed.
   Future<void> _loadFavorites() async {
+    // A guest has no hearts, and asking for them is a 401 for an empty list.
+    if (!readsAccount) {
+      _favoriteIds = const {};
+      return;
+    }
     try {
       _favoriteIds = await _favorites.favoriteIds();
     } catch (e) {
