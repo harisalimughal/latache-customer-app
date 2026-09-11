@@ -20,13 +20,22 @@ import 'package:latache/core/sign_in_gate.dart';
 import 'package:provider/provider.dart';
 
 /// Opened from a service category on Home: everyone nearby who does that job.
+/// Or, as [AvailableTaskersScreen.all] — "View All" on Home's Featured
+/// Taskers — everyone nearby, whatever they do.
 ///
-/// Backed by the shared [HomeViewModel]: `openCategory` resets the results to
-/// the tapped category, so this screen needs no view model of its own.
+/// Backed by the shared [HomeViewModel]: `openCategory` / `openAllTaskers`
+/// reset the results, so this screen needs no view model of its own. Either
+/// way the list pages in as it is scrolled.
 class AvailableTaskersScreen extends StatefulWidget {
-  const AvailableTaskersScreen({super.key, required this.category});
+  const AvailableTaskersScreen({
+    super.key,
+    required ServiceCategory this.category,
+  });
 
-  final ServiceCategory category;
+  const AvailableTaskersScreen.all({super.key}) : category = null;
+
+  /// Null for the whole directory.
+  final ServiceCategory? category;
 
   @override
   State<AvailableTaskersScreen> createState() => _AvailableTaskersScreenState();
@@ -41,7 +50,16 @@ class _AvailableTaskersScreenState extends State<AvailableTaskersScreen>
     super.initState();
     _provider = Provider.of(context, listen: false);
     _provider.init(view: this);
-    _provider.openCategory(widget.category);
+    _open();
+  }
+
+  void _open() {
+    final ServiceCategory? category = widget.category;
+    if (category == null) {
+      _provider.openAllTaskers();
+    } else {
+      _provider.openCategory(category);
+    }
   }
 
   @override
@@ -51,9 +69,7 @@ class _AvailableTaskersScreenState extends State<AvailableTaskersScreen>
     // if this screen is rebuilt in place with a different category the results
     // behind it have to follow — otherwise it shows plumbers under a heading
     // that says electricians.
-    if (oldWidget.category.id != widget.category.id) {
-      _provider.openCategory(widget.category);
-    }
+    if (oldWidget.category?.id != widget.category?.id) _open();
   }
 
   @override
@@ -62,15 +78,19 @@ class _AvailableTaskersScreenState extends State<AvailableTaskersScreen>
     super.dispose();
   }
 
+  /// What a booking from here is for: the trade the user tapped on Home —
+  /// also the `serviceSlug` these results were searched with — or, in the
+  /// all-taskers directory, the tasker's own trade.
+  String _serviceFor(Tasker tasker) =>
+      _provider.serviceName.isEmpty ? tasker.profession : _provider.serviceName;
+
   /// Everything opens inside the current tab, so the nav bar stays on screen.
-  /// The booking is named after the trade the user tapped on Home, which is
-  /// also the `serviceSlug` these results were searched with.
   void _openProfile(Tasker tasker) => pushScreen(
     context,
     withNavBar: true,
     screen: TaskerProfileScreen(
       tasker: tasker,
-      serviceName: _provider.serviceName,
+      serviceName: _serviceFor(tasker),
     ),
   );
 
@@ -84,7 +104,7 @@ class _AvailableTaskersScreenState extends State<AvailableTaskersScreen>
       withNavBar: true,
       screen: BookingScheduleScreen(
         tasker: tasker,
-        serviceName: _provider.serviceName,
+        serviceName: _serviceFor(tasker),
       ),
     );
   }
@@ -93,6 +113,18 @@ class _AvailableTaskersScreenState extends State<AvailableTaskersScreen>
   Future<void> _toggleFavorite(HomeViewModel model, Tasker tasker) async {
     if (!await SignInGate.require(context, reason: 'save taskers')) return;
     await model.toggleFavorite(tasker);
+  }
+
+  /// How close to the end, in pixels, the next page is asked for — early
+  /// enough that it has usually landed before the user reaches it.
+  static const double _loadMoreThreshold = 400;
+
+  bool _onScroll(ScrollNotification notification) {
+    if (notification.metrics.extentAfter < _loadMoreThreshold) {
+      // Guarded inside: a no-op while loading or when nothing is left.
+      _provider.loadMoreTaskers();
+    }
+    return false;
   }
 
   /// Opens the filter sheet. It is available while the first page is still
@@ -114,7 +146,11 @@ class _AvailableTaskersScreenState extends State<AvailableTaskersScreen>
       backgroundColor: AppColor.cream,
       body: Column(
         children: [
-          const BrandTopBar(title: 'Available Taskers'),
+          BrandTopBar(
+            title: widget.category == null
+                ? 'All Taskers'
+                : 'Available Taskers',
+          ),
           _FilterBar(
             selected: model.filter,
             onSelect: model.setFilter,
@@ -129,74 +165,81 @@ class _AvailableTaskersScreenState extends State<AvailableTaskersScreen>
             child: RefreshIndicator(
               color: AppColor.primary,
               onRefresh: model.refreshCategory,
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(20, 18, 20, 28),
-                physics: const AlwaysScrollableScrollPhysics(),
-                children: [
-                  MaxWidthBox(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          model.categoryLoading
-                              ? 'Finding taskers near you…'
-                              : model.resultLabel,
-                          style: GoogleFonts.manrope(
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w600,
-                            color: AppColor.textSecondary,
+              child: NotificationListener<ScrollNotification>(
+                onNotification: _onScroll,
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(20, 18, 20, 28),
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  children: [
+                    MaxWidthBox(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            model.categoryLoading
+                                ? 'Finding taskers near you…'
+                                : model.resultLabel,
+                            style: GoogleFonts.manrope(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w600,
+                              color: AppColor.textSecondary,
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 14),
-                        // The search runs on the backend, so the wait is a real
-                        // round trip: the page holds the shape of the cards
-                        // that are coming rather than emptying out.
-                        if (model.categoryLoading)
-                          const TaskerResultSkeleton()
-                        else ...[
-                          for (final tasker in model.categoryTaskers)
-                            _TaskerResultCard(
-                              tasker: tasker,
-                              onFavorite: () => _toggleFavorite(model, tasker),
-                              onViewProfile: () => _openProfile(tasker),
-                              onBookNow: () => _openBooking(tasker),
-                            ),
-                          if (model.categoryTaskers.isEmpty) ...[
-                            EmptyStateBox(
-                              icon: Icons.person_search_outlined,
-                              // Filters are the usual reason a nearby search
-                              // comes back empty, so the message names them
-                              // rather than leaving the user to guess.
-                              message: model.hasActiveFilters
-                                  ? 'No taskers match these filters. Try '
-                                        'widening the distance or the price.'
-                                  : 'No taskers are working in this area yet.',
-                            ),
-                            if (model.hasActiveFilters)
-                              Center(
-                                child: TextButton(
-                                  onPressed: model.resetFilters,
-                                  child: Text(
-                                    'Clear filters',
-                                    style: GoogleFonts.manrope(
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w800,
-                                      color: AppColor.primary,
+                          const SizedBox(height: 14),
+                          // The search runs on the backend, so the wait is a real
+                          // round trip: the page holds the shape of the cards
+                          // that are coming rather than emptying out.
+                          if (model.categoryLoading)
+                            const TaskerResultSkeleton()
+                          else ...[
+                            for (final tasker in model.categoryTaskers)
+                              _TaskerResultCard(
+                                tasker: tasker,
+                                onFavorite: () =>
+                                    _toggleFavorite(model, tasker),
+                                onViewProfile: () => _openProfile(tasker),
+                                onBookNow: () => _openBooking(tasker),
+                              ),
+                            if (model.categoryTaskers.isEmpty) ...[
+                              EmptyStateBox(
+                                icon: Icons.person_search_outlined,
+                                // Filters are the usual reason a nearby search
+                                // comes back empty, so the message names them
+                                // rather than leaving the user to guess.
+                                message: model.hasActiveFilters
+                                    ? 'No taskers match these filters. Try '
+                                          'widening the distance or the price.'
+                                    : 'No taskers are working in this area yet.',
+                              ),
+                              if (model.hasActiveFilters)
+                                Center(
+                                  child: TextButton(
+                                    onPressed: model.resetFilters,
+                                    child: Text(
+                                      'Clear filters',
+                                      style: GoogleFonts.manrope(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w800,
+                                        color: AppColor.primary,
+                                      ),
                                     ),
                                   ),
                                 ),
+                            ],
+                            // Scrolling near the end fetches the next page by
+                            // itself; the button stays as the visible sign there
+                            // is more, and for anyone who stops short of it.
+                            if (model.hasMoreTaskers)
+                              _LoadMoreButton(
+                                loading: model.loadingMore,
+                                onTap: model.loadMoreTaskers,
                               ),
                           ],
-                          if (model.hasMoreTaskers)
-                            _LoadMoreButton(
-                              loading: model.loadingMore,
-                              onTap: model.loadMoreTaskers,
-                            ),
                         ],
-                      ],
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),

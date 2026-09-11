@@ -7,6 +7,11 @@ import 'package:latache/Home/widgets/dashboard_header.dart';
 import 'package:latache/Home/widgets/home_skeletons.dart';
 import 'package:latache/Home/view/tasker_profile_screen.dart';
 import 'package:latache/Home/view_model/home_view_model.dart';
+import 'package:latache/Home/widgets/latache_nav_bar.dart';
+import 'package:latache/Messages/view/messages_screen.dart';
+import 'package:latache/Profile/view/profile_screen.dart';
+import 'package:latache/Tasker/view/tasker_screen.dart';
+import 'package:latache/Wallet/view/wallet_screen.dart';
 import 'package:latache/Messages/view_model/chat_view_model.dart';
 import 'package:latache/Profile/view_model/profile_view_model.dart';
 import 'package:latache/Tasker/view_model/tasker_view_model.dart';
@@ -25,13 +30,23 @@ import 'support/fake_dio.dart';
 
 /// Every view model shares one [FakeDio], so a test can assert on which
 /// endpoints the whole shell did and did not reach.
-Widget _host(Widget child, {required SessionViewModel session, FakeDio? dio}) {
+Widget _host(
+  Widget child, {
+  required SessionViewModel session,
+  FakeDio? dio,
+  HomeViewModel? home,
+  TaskerViewModel? tasker,
+}) {
   final FakeDio shared = dio ?? homeDio();
   return MultiProvider(
     providers: [
       ChangeNotifierProvider<SessionViewModel>.value(value: session),
-      ChangeNotifierProvider(create: (_) => homeModel(shared)),
-      ChangeNotifierProvider(create: (_) => TaskerViewModel()),
+      ChangeNotifierProvider<HomeViewModel>(
+        create: (_) => home ?? homeModel(shared),
+      ),
+      ChangeNotifierProvider<TaskerViewModel>(
+        create: (_) => tasker ?? TaskerViewModel(),
+      ),
       ChangeNotifierProvider(create: (_) => walletModel(shared)),
       ChangeNotifierProvider(create: (_) => profileModel(shared)),
       ChangeNotifierProvider(create: (_) => chatModel(shared)),
@@ -432,6 +447,130 @@ void main() {
       expect(called, contains(SERVICES));
     });
 
+
+    // Each account tab, what it would fetch, and what the sheet says it needs.
+    // A guest used to be let onto the tab and bounced back off it, which built
+    // the tab's screen on the way — firing these calls, and flashing the tab.
+    const List<(int, String, String, Type, List<String>)> accountTabs = [
+      (1, 'Tasks', 'see your tasks', TaskerScreen, [NEXT_BOOKING, BOOKINGS]),
+      (2, 'Messages', 'message your taskers', MessagesScreen,
+          [CONVERSATIONS, CONVERSATIONS_UNREAD_COUNT]),
+      (3, 'Wallet', 'use your wallet', WalletScreen,
+          [WALLET, WALLET_TRANSACTIONS]),
+      (4, 'Profile', 'see your profile', ProfileScreen,
+          [AUTH_ME, NOTIFICATIONS, ADDRESSES]),
+    ];
+
+    Finder navItem(String label) => find.descendant(
+      of: find.byType(LatacheNavBar),
+      matching: find.text(label),
+    );
+
+    Future<(FakeDio, SessionViewModel, HomeViewModel)> openAsGuest(
+      WidgetTester tester,
+    ) async {
+      tester.view.physicalSize = const Size(390, 932);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      SharedPreferences.setMockInitialValues({
+        'service_location': const UserLocation(
+          label: 'Dubai Marina',
+          address: 'Dubai Marina, Dubai',
+          latitude: 25.08,
+          longitude: 55.14,
+        ).encode(),
+      });
+      final FakeDio dio = homeDio();
+      final SessionViewModel session = guestSession(dio);
+      await session.startAsGuest();
+      final HomeViewModel home = homeModel(dio);
+
+      await tester.pumpWidget(_host(
+        const DashboardScreen(),
+        session: session,
+        dio: dio,
+        home: home,
+        tasker: taskerModel(dio),
+      ));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      return (dio, session, home);
+    }
+
+    for (final (int tab, String label, String reason, Type screen,
+        List<String> endpoints) in accountTabs) {
+      testWidgets('a guest tapping $label stays on Home and is asked to sign in',
+          (tester) async {
+        final (FakeDio dio, _, HomeViewModel home) = await openAsGuest(tester);
+
+        await tester.tap(navItem(label));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 500));
+
+        // The tab never switched, so its screen was never built — and a screen
+        // that was never built has fired nothing.
+        expect(home.tabController.index, 0);
+        expect(find.byType(screen), findsNothing);
+        expect(find.text('Sign in to $reason'), findsOneWidget);
+        final List<String> called = dio.gets.map((g) => g.url).toList();
+        for (final String endpoint in endpoints) {
+          expect(called, isNot(contains(endpoint)),
+              reason: 'a guest tapping $label must not call $endpoint');
+        }
+        expect(tester.takeException(), isNull);
+        await tester.pump(const Duration(seconds: 4));
+      });
+
+      testWidgets('once signed in, $label opens and loads', (tester) async {
+        final (FakeDio dio, SessionViewModel session, HomeViewModel home) =
+            await openAsGuest(tester);
+
+        // Refused first, as a guest — then "Keep browsing", sign in, try again.
+        await tester.tap(navItem(label));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 500));
+        await tester.tap(find.text('Keep browsing'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 500));
+
+        await session.signedIn();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 500));
+
+        await tester.tap(navItem(label));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 500));
+
+        expect(home.tabController.index, tab);
+        expect(find.byType(screen), findsOneWidget);
+        final List<String> called = dio.gets.map((g) => g.url).toList();
+        for (final String endpoint in endpoints) {
+          expect(called, contains(endpoint),
+              reason: '$label should load $endpoint once signed in');
+        }
+        expect(tester.takeException(), isNull);
+        await tester.pump(const Duration(seconds: 4));
+      });
+    }
+
+    testWidgets('a button cannot walk a guest into an account tab either', (
+      tester,
+    ) async {
+      final (_, _, HomeViewModel home) = await openAsGuest(tester);
+
+      // The header avatar opens Profile through `goToTab`, not the nav bar.
+      home.goToTab(4);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+
+      expect(home.tabController.index, 0);
+      expect(find.byType(ProfileScreen), findsNothing);
+      expect(find.text('Sign in to see your profile'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.pump(const Duration(seconds: 4));
+    });
+
     testWidgets('signing in loads the account without a new dashboard', (
       tester,
     ) async {
@@ -474,6 +613,77 @@ void main() {
       expect(called, contains(AUTH_ME));
       expect(tester.takeException(), isNull);
       await tester.pump(const Duration(seconds: 4));
+    });
+  });
+
+  // Home reads the hearts while there is no account — a guest, or the moment
+  // after login before the session has caught up — and a heart is exactly
+  // where a guest is most likely to be sent to sign in.
+  group('hearts across signing in', () {
+    Tasker byId(HomeViewModel home, String id) =>
+        home.taskers.firstWhere((t) => t.id == id);
+
+    test('hearting a tasker straight after signing in at the gate', () async {
+      final FakeDio dio = homeDio();
+      final HomeViewModel home = homeModel(dio);
+      home.readsAccount = false;
+      await home.load();
+
+      // The gate signs them in, then hands straight back to the heart.
+      home.readsAccount = true;
+      await home.toggleFavorite(byId(home, '43'));
+
+      // This threw "Cannot change an unmodifiable set": the hearts read
+      // without an account were `const {}`, and the heart writes into them.
+      expect(byId(home, '43').isFavorite, isTrue);
+      expect(dio.posts, contains('api/favorites/taskers/43'));
+    });
+
+    test('signing in brings back the taskers the account already saved',
+        () async {
+      final FakeDio dio = homeDio();
+      final HomeViewModel home = homeModel(dio);
+      home.readsAccount = false;
+      await home.load();
+      expect(byId(home, '42').isFavorite, isFalse);
+
+      home.readsAccount = true;
+      await pumpEventQueue();
+
+      // Marcus is saved on the account. Without the re-read he stayed
+      // unhearted until Home was next loaded from scratch.
+      expect(byId(home, '42').isFavorite, isTrue);
+      expect(dio.gets.map((g) => g.url), contains(FAVORITE_TASKERS));
+    });
+
+    test('a heart saved while the hearts are being re-read survives the answer',
+        () async {
+      final FakeDio dio = homeDio();
+      final HomeViewModel home = homeModel(dio);
+      home.readsAccount = false;
+      await home.load();
+
+      // Every call now takes a moment, so the re-read signing in starts is
+      // still in flight when the heart is saved — and answers without it.
+      dio.delay = const Duration(milliseconds: 50);
+      home.readsAccount = true;
+      final Future<void> saving = home.toggleFavorite(byId(home, '43'));
+      await saving;
+      await Future<void>.delayed(const Duration(milliseconds: 120));
+
+      expect(byId(home, '43').isFavorite, isTrue);
+      expect(home.isFavorite('43'), isTrue);
+      // And the account's own hearts arrived too.
+      expect(byId(home, '42').isFavorite, isTrue);
+    });
+
+    test('a guest who never signs in makes no favourites call', () async {
+      final FakeDio dio = homeDio();
+      final HomeViewModel home = homeModel(dio);
+      home.readsAccount = false;
+      await home.load();
+
+      expect(dio.gets.map((g) => g.url), isNot(contains(FAVORITE_TASKERS)));
     });
   });
 }

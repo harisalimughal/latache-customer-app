@@ -8,6 +8,7 @@ import 'package:latache/core/shared_prefs.dart';
 import 'package:latache/services/account_service.dart';
 import 'package:latache/services/guest_service.dart';
 import 'package:latache/services/addresses_service.dart';
+import 'package:latache/services/uploads_service.dart';
 import 'package:latache/Messages/view_model/chat_view_model.dart';
 import 'package:latache/services/conversations_service.dart';
 import 'package:latache/services/dashboard_service.dart';
@@ -988,6 +989,7 @@ ProfileViewModel profileModel(FakeDio dio) => ProfileViewModel(
   account: AccountService(dio),
   notifications: NotificationsService(dio),
   addresses: AddressesService(dio),
+  uploads: UploadsService(dio),
 );
 
 /// The body of `POST /api/guest/token`.
@@ -1025,12 +1027,34 @@ class FakeStripe extends StripeCheckout {
   final PaymentOutcome outcome;
   final List<String> confirmed = [];
 
+  /// How the last top-up was paid: `'sheet'` for a new card, or the saved
+  /// card's id — and the status the backend handed it over in.
+  String paidWith = '';
+  String paidInStatus = '';
+
+  /// Set to make [payWithSavedCard] fail the way a declined card does.
+  Object? savedCardError;
+
   @override
   Future<PaymentOutcome> confirmPayment({
     required String clientSecret,
     String? amountLabel,
   }) async {
     confirmed.add(clientSecret);
+    paidWith = 'sheet';
+    return outcome;
+  }
+
+  @override
+  Future<PaymentOutcome> payWithSavedCard({
+    required String clientSecret,
+    required String paymentMethodId,
+    String status = '',
+  }) async {
+    confirmed.add(clientSecret);
+    paidWith = paymentMethodId;
+    paidInStatus = status;
+    if (savedCardError != null) throw savedCardError!;
     return outcome;
   }
 

@@ -40,6 +40,15 @@ class SavedPaymentMethod {
 
   bool get isCard => type.toLowerCase() == 'card';
 
+  /// A card is good through the last day of its expiry month. A card whose
+  /// date was not sent is not treated as expired — nothing says it is.
+  bool get isExpired {
+    if (expYear <= 0 || expMonth <= 0) return false;
+    final DateTime now = DateTime.now();
+    final int year = expYear < 100 ? 2000 + expYear : expYear;
+    return year < now.year || (year == now.year && expMonth < now.month);
+  }
+
   /// "Visa •••• 4242" — the same wording the Wallet tab uses for a saved card,
   /// so one card reads identically in both places.
   String get label {

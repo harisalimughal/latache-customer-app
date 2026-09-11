@@ -3,6 +3,8 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:latache/Authentications/base/contract.dart';
 import 'package:latache/Home/widgets/brand_top_bar.dart';
 import 'package:latache/Profile/view_model/profile_view_model.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:latache/Profile/widgets/photo_picker.dart';
 import 'package:latache/Profile/widgets/profile_widgets.dart';
 import 'package:latache/Utils/app_surfaces.dart';
 import 'package:latache/Utils/colors.dart';
@@ -17,7 +19,14 @@ import 'package:provider/provider.dart';
 /// Backed by the shared [ProfileViewModel], which owns the controllers — so
 /// saving here updates the header on the tab behind with nothing in between.
 class PersonalInformationScreen extends StatefulWidget {
-  const PersonalInformationScreen({super.key});
+  const PersonalInformationScreen({
+    super.key,
+    this.pickPhoto = pickProfilePhoto,
+  });
+
+  /// Where a new profile photo comes from — the system camera or library by
+  /// default. A test hands in its own.
+  final PhotoPicker pickPhoto;
 
   @override
   State<PersonalInformationScreen> createState() =>
@@ -67,6 +76,32 @@ class _PersonalInformationScreenState extends State<PersonalInformationScreen>
     if (picked != null) _provider.setDateOfBirth(picked);
   }
 
+  /// Camera or library, then up and onto the account. The avatar shows the
+  /// picked photo straight away, under a spinner, until it is saved.
+  Future<void> _changePhoto() async {
+    if (_provider.uploadingPhoto) return;
+    final ImageSource? source = await PhotoSourceSheet.show(context);
+    if (source == null) return;
+    final PickedPhoto? photo;
+    try {
+      photo = await widget.pickPhoto(source);
+    } catch (e) {
+      // Refused camera or library access is the usual reason; the system has
+      // already asked, so this just says why nothing happened.
+      final String what = source == ImageSource.camera ? 'camera' : 'photos';
+      showError(
+        'Latache could not open your $what. Check its access in Settings.',
+      );
+      return;
+    }
+    if (photo == null) return;
+    await _provider.changePhoto(
+      bytes: photo.bytes,
+      filename: photo.filename,
+      mimeType: photo.mimeType,
+    );
+  }
+
   Future<void> _save() async {
     final bool saved = await _provider.saveProfile();
     if (saved && mounted) Navigator.of(context).maybePop();
@@ -95,14 +130,17 @@ class _PersonalInformationScreenState extends State<PersonalInformationScreen>
                             AccountAvatar(
                               profile: model.profile,
                               size: 96,
-                              onCameraTap: model.changePhoto,
+                              preview: model.pendingPhoto,
+                              onCameraTap: _changePhoto,
                             ),
                             const SizedBox(height: 10),
                             GestureDetector(
-                              onTap: model.changePhoto,
+                              onTap: _changePhoto,
                               behavior: HitTestBehavior.opaque,
                               child: Text(
-                                'Change Profile Photo',
+                                model.uploadingPhoto
+                                    ? 'Uploading photo…'
+                                    : 'Change Profile Photo',
                                 style: GoogleFonts.manrope(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w700,

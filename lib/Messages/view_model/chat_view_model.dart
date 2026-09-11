@@ -7,6 +7,7 @@ import 'package:latache/Messages/model/conversation.dart';
 import 'package:latache/sdk/network/flutter_dio.dart';
 import 'package:latache/sdk/network/utils/api_error.dart';
 import 'package:latache/services/conversations_service.dart';
+import 'package:latache/core/account_boot.dart';
 
 /// The one view model behind every conversation in the app: the Messages tab,
 /// the full chat thread, and the chat sheet the booking screens pull up.
@@ -19,7 +20,7 @@ import 'package:latache/services/conversations_service.dart';
 /// **Threads are keyed by booking.** Every endpoint is addressed by
 /// `:bookingId`, so a conversation cannot be opened for a tasker alone — see
 /// [openForBooking].
-class ChatViewModel extends ChangeNotifier {
+class ChatViewModel extends ChangeNotifier with AccountBoot {
   /// The service is injected so tests can hand in a fake [IDio] without a
   /// network; in the app it is built on the shared [FlutterDio], which is what
   /// attaches the bearer token.
@@ -56,15 +57,14 @@ class ChatViewModel extends ChangeNotifier {
     );
   }
 
-  /// Called from the Messages tab's `initState`. Deferred to after the frame
-  /// because the first `notifyListeners` would otherwise land mid-build.
-  void boot() {
-    if (_booted) return;
-    _booted = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) => load());
-  }
+  @override
+  bool get hasView => _views.isNotEmpty;
 
-  bool _booted = false;
+  @override
+  void settleWithoutAccount() {
+    _loading = false;
+    notifyListeners();
+  }
 
   // ---------------------------------------------------------------------------
   // The conversation list.
@@ -104,7 +104,9 @@ class ChatViewModel extends ChangeNotifier {
   bool get hasMoreConversations => _page < _totalPages;
   bool get loadingMoreConversations => _loadingMore;
 
+  @override
   Future<void> load() async {
+    markBooted();
     _loading = true;
     notifyListeners();
     // Two independent calls: a failed badge should not blank the list.

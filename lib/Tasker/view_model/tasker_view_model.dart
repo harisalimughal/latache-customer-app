@@ -11,6 +11,7 @@ import 'package:latache/core/shared_prefs.dart';
 import 'package:latache/sdk/network/flutter_dio.dart';
 import 'package:latache/sdk/network/utils/api_error.dart';
 import 'package:latache/services/bookings_service.dart';
+import 'package:latache/core/account_boot.dart';
 
 /// The three segments under the reminder card.
 enum TaskSegment { booked, history, reviews }
@@ -55,7 +56,7 @@ class BucketState {
 /// Everything else on the tab is derived from those rather than fetched
 /// separately: the stat tiles, and the "Previously Hired" card, which is just
 /// the counterparties on your finished bookings.
-class TaskerViewModel extends ChangeNotifier {
+class TaskerViewModel extends ChangeNotifier with AccountBoot {
   /// The service is injected so tests can hand in a fake [IDio] without a
   /// network; in the app it is built on the shared [FlutterDio], which is what
   /// attaches the bearer token.
@@ -70,11 +71,14 @@ class TaskerViewModel extends ChangeNotifier {
   void init({required TaskerView taskerView}) {
     taskerView.setViewModel(this);
     _taskerView = taskerView;
-    // `init` runs from the view's `initState`, so the first `notifyListeners`
-    // would land mid-build. Deferring to after the frame keeps the loading
-    // state honest without marking the provider dirty while it is building.
-    WidgetsBinding.instance.addPostFrameCallback((_) => load());
+    boot();
   }
+
+  @override
+  bool get hasView => _taskerView != null;
+
+  @override
+  void settleWithoutAccount() => setLoading(false);
 
   void detach(TaskerView view) {
     if (identical(_taskerView, view)) _taskerView = null;
@@ -247,7 +251,9 @@ class TaskerViewModel extends ChangeNotifier {
   // ---------------------------------------------------------------------------
   // Fetching.
 
+  @override
   Future<void> load() async {
+    markBooted();
     _loading = true;
     for (final BucketState state in _buckets.values) {
       state.loading = true;
@@ -359,10 +365,48 @@ class TaskerViewModel extends ChangeNotifier {
 
   /// Actions on the reminder card. They only report back for now; wire them to
   /// chat / tracking / notification endpoints when those exist.
-  Future<void> sendReminder() async {
-    final TaskReminder? current = _reminder;
+  ///
+  /// [reminder] is the card it was pressed on — the carousel holds several —
+  /// and defaults to the next booking's.
+  Future<void> sendReminder([TaskReminder? reminder]) async {
+    final TaskReminder? current = reminder ?? _reminder;
     if (current == null) return;
     _showSuccess('Reminder sent to ${current.taskerName}');
+  }
+
+  /// The most cards the carousel at the top of the tab pages through. It is a
+  /// glance at what is coming, not a second list — Booked Tasks, just below,
+  /// has every one.
+  static const int maxUpcomingCards = 5;
+
+  /// Every booking still ahead, soonest first, for the swipeable cards at the
+  /// top of the tab — not just the one `GET /api/bookings/next` names.
+  ///
+  /// Built from what the tab has already fetched: the Ongoing bucket for jobs
+  /// under way, which lead, since that is where someone is right now; then the
+  /// Booked bucket's requests and bookings by date. The next booking is folded
+  /// in too, in case it sits beyond the first page of Booked. So there is no
+  /// extra request, and a card can never disagree with its row in the list.
+  List<Booking> get upcomingBookings {
+    final Map<String, Booking> byId = {};
+    void add(Booking booking) => byId.putIfAbsent(booking.id, () => booking);
+
+    final List<Booking> underway = [
+      for (final Booking b in bucket(BookingBucket.ongoing).bookings)
+        if (b.isActive) b,
+    ]..sort((a, b) => a.scheduledAt.compareTo(b.scheduledAt));
+    final List<Booking> ahead = [
+      for (final Booking b in bucket(BookingBucket.booked).bookings)
+        if (b.isUpcoming) b,
+      if (_nextBooking != null && _nextBooking!.isUpcoming) _nextBooking!,
+    ]..sort((a, b) => a.scheduledAt.compareTo(b.scheduledAt));
+
+    underway.forEach(add);
+    ahead.forEach(add);
+    // Nothing in the buckets — they failed, or are still empty — but the
+    // next booking answered: that one card is still worth showing.
+    if (byId.isEmpty && _nextBooking != null) add(_nextBooking!);
+    return byId.values.take(maxUpcomingCards).toList(growable: false);
   }
 
   /// The Reviews segment is the one part of this tab still on seeded data:

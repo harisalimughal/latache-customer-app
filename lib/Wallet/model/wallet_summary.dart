@@ -109,12 +109,17 @@ class WalletTopUp {
   final String clientSecret;
   final Money amount;
 
-  /// Stripe's own state, e.g. `requires_payment_method`, `succeeded`.
+  /// Stripe's own state, e.g. `requires_payment_method`, `requires_action`,
+  /// `processing`, `succeeded`.
   final String status;
 
-  /// True when the top-up still needs a card confirmed against it — which is
-  /// the documented example's state, and the usual one.
-  bool get needsConfirmation => status != 'succeeded';
+  /// True when the customer still has something to do before the money moves
+  /// — enter a card, pick one, or approve it with their bank — which is the
+  /// documented example's state, and the usual one.
+  ///
+  /// `processing` is not one of those: Stripe already has the payment, and a
+  /// second confirmation of it would be refused.
+  bool get needsConfirmation => status != 'succeeded' && status != 'processing';
 
   factory WalletTopUp.fromJson(Map<String, dynamic> json) => WalletTopUp(
     transactionId: asText(json['transactionId']),

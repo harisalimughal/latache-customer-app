@@ -7,15 +7,18 @@ import 'package:latache/Home/view/location_picker_sheet.dart';
 import 'package:latache/Home/view_model/home_view_model.dart';
 import 'package:latache/Home/widgets/latache_nav_bar.dart';
 import 'package:latache/Messages/view/messages_screen.dart';
+import 'package:latache/Messages/view_model/chat_view_model.dart';
 import 'package:latache/Profile/view/profile_screen.dart';
 import 'package:latache/Profile/view_model/profile_view_model.dart';
 import 'package:latache/Tasker/view/tasker_screen.dart';
+import 'package:latache/Tasker/view_model/tasker_view_model.dart';
 import 'package:latache/Wallet/view/wallet_screen.dart';
 import 'package:latache/Wallet/view_model/wallet_view_model.dart';
 import 'package:latache/Utils/colors.dart';
 import 'package:latache/core/toast_message.dart';
 import 'package:persistent_bottom_nav_bar_v2/persistent_bottom_nav_bar_v2.dart';
 import 'package:latache/Navigation/router.dart' as routes;
+import 'package:latache/core/account_boot.dart';
 import 'package:latache/core/session.dart';
 import 'package:latache/core/sign_in_gate.dart';
 import 'package:provider/provider.dart';
@@ -47,6 +50,10 @@ class _DashboardScreenState extends State<DashboardScreen>
     // not only when the shell is built.
     _session = context.read<SessionViewModel>();
     _session.addListener(_onSessionChanged);
+    // Tabs are also switched from inside the app — the header avatar opens
+    // Profile, a booking confirmation opens Tasks — so those go through the
+    // same gate as the nav bar.
+    _provider.tabGuard = _mayOpen;
     _loadAccountData();
     // Runs after the first frame so the dashboard is painted behind the sheet
     // rather than the app opening on a grey screen with a modal on top.
@@ -56,6 +63,7 @@ class _DashboardScreenState extends State<DashboardScreen>
   @override
   void dispose() {
     _session.removeListener(_onSessionChanged);
+    if (_provider.tabGuard == _mayOpen) _provider.tabGuard = null;
     _provider.detach(this);
     super.dispose();
   }
@@ -70,6 +78,19 @@ class _DashboardScreenState extends State<DashboardScreen>
     // the tab view whether or not a guest can open them — do not fire the
     // overview either.
     _provider.readsAccount = _session.isMember;
+    // The four account tabs. A guest does reach them: the gate bounces them
+    // off, but the tab view builds the screen first, and each screen asks to
+    // load from `initState`. Telling them here keeps those calls from going
+    // out, and signing in re-boots any tab the guest touched — see
+    // [AccountBoot].
+    for (final AccountBoot tab in <AccountBoot>[
+      context.read<TaskerViewModel>(),
+      context.read<ChatViewModel>(),
+      context.read<WalletViewModel>(),
+      context.read<ProfileViewModel>(),
+    ]) {
+      tab.readsAccount = _session.isMember;
+    }
     if (!_session.isMember) return;
     // The wallet balance and the notification badge appear on tabs that are
     // not the Wallet or Profile tab, so the shell warms both rather than
@@ -123,23 +144,28 @@ class _DashboardScreenState extends State<DashboardScreen>
     'see your profile',
   ];
 
-  /// Guests are bounced off the tabs that belong to an account.
+  /// Whether [index] may be opened — asked *before* the tab switches.
   ///
-  /// The tab view has already switched by the time this runs, so it switches
-  /// back — the sheet then explains why. Jumping back is deferred to after the
-  /// frame because the controller is mid-notification here.
-  void _onTabChanged(int index) {
+  /// A member may open anything, and anyone may open Home. A guest tapping an
+  /// account tab is shown what they would be signing in for, and the tab does
+  /// not change underneath them.
+  ///
+  /// It used to be asked afterwards: the tab view switched, the gate bounced
+  /// the guest back to Home, and the sheet explained why. But switching is
+  /// what builds a tab's screen, so by the time the guest was bounced its
+  /// `initState` had already fired that tab's account calls — and the tab
+  /// visibly flashed in on the way. Deciding first means the screen is never
+  /// built for someone who cannot use it.
+  bool _mayOpen(int index) {
     final String needs = index < _tabNeeds.length ? _tabNeeds[index] : '';
-    if (needs.isNotEmpty && !context.read<SessionViewModel>().isMember) {
-      WidgetsBinding.instance.addPostFrameCallback((_) async {
-        if (!mounted) return;
-        _provider.goToTab(0);
-        await SignInGate.require(context, reason: needs);
-      });
-      return;
-    }
-    _provider.setTabIndex(index);
+    if (needs.isEmpty || _session.isMember) return true;
+    SignInGate.require(context, reason: needs);
+    return false;
   }
+
+  /// Keeps the view model's idea of the current tab in step with the tab
+  /// view. Only reached for a tab [_mayOpen] allowed.
+  void _onTabChanged(int index) => _provider.setTabIndex(index);
 
   /// Every tab gets its own navigator fed by the app's `generateRoute`, so a
   /// `Navigator.of(context).pushNamed(...)` from inside a tab pushes *within*
@@ -212,7 +238,13 @@ class _DashboardScreenState extends State<DashboardScreen>
     stateManagement: true,
     onTabChanged: _onTabChanged,
     navBarBuilder: (navBarConfig) => LatacheNavBar(
-      navBarConfig: navBarConfig,
+      // Taps are vetted before the tab view hears about them, so a refused
+      // tab is never switched to, and so never built.
+      navBarConfig: navBarConfig.copyWith(
+        onItemSelected: (index) {
+          if (_mayOpen(index)) navBarConfig.onItemSelected(index);
+        },
+      ),
       height: 68,
       navBarDecoration: const NavBarDecoration(
         color: Colors.white,

@@ -241,7 +241,13 @@ class Tasker {
       workImages: asStringList(json['workImages']),
       vehicles: asStringList(json['vehicles']),
       eliteTier: EliteTier.read(json['eliteTier']),
-      eliteBadgeVisible: json['eliteProfileBadgeVisible'] == true,
+      // Honoured wherever the backend sends it, so an elite tasker it does not
+      // want advertised is not badged. `GET /api/favorites/taskers` sends only
+      // `isElite`, with no flag to honour, and there `isElite` is the whole
+      // answer — without this, every elite saved tasker lost their badge.
+      eliteBadgeVisible: json.containsKey('eliteProfileBadgeVisible')
+          ? json['eliteProfileBadgeVisible'] == true
+          : json['isElite'] == true,
       elitePerks: asStringList(json['elitePerks']),
       location: TaskerLocation.read(json['location']),
       currency: currency ?? Currency.read(json['currency']),
@@ -267,7 +273,13 @@ class Tasker {
   }
 
   /// The rate quoted for the trade being searched, falling back to the
-  /// tasker's headline `pricePerHour`.
+  /// tasker's headline `pricePerHour`, then to their first priced service.
+  ///
+  /// The last step is for payloads that carry neither a slug nor a headline
+  /// rate — `GET /api/favorites/taskers` sends only the services with their
+  /// rates — where the card would otherwise print "$0" for someone who
+  /// charges $18 an hour. It matches [_professionFrom], which already names
+  /// the first service in that case, so the trade and its price agree.
   static double _rateFrom(
     List<TaskerService> services,
     String slug,
@@ -278,7 +290,12 @@ class Tasker {
         return service.hourlyRate;
       }
     }
-    return asDouble(json['pricePerHour']);
+    final double headline = asDouble(json['pricePerHour']);
+    if (headline > 0) return headline;
+    for (final TaskerService service in services) {
+      if (service.hourlyRate > 0) return service.hourlyRate;
+    }
+    return 0;
   }
 
   /// "ceiling-fan-installation" → "Ceiling Fan Installation".
@@ -367,6 +384,10 @@ class Tasker {
   );
 
   /// Fallback for the avatar when [photoUrl] is empty or fails to load.
+  /// "Marcus" out of "Marcus Johnson" — for copy that speaks of the person
+  /// rather than the record ("Marcus removed from saved").
+  String get firstName => name.trim().split(RegExp(r'\s+')).first;
+
   String get initials {
     final parts = name.trim().split(RegExp(r'\s+'));
     if (parts.isEmpty || parts.first.isEmpty) return '?';

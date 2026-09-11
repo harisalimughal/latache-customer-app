@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:latache/Tasker/model/booking.dart';
 import 'package:latache/Tasker/model/previous_tasker.dart';
 import 'package:latache/Tasker/model/task_reminder.dart';
+import 'package:latache/Messages/view/chat_screen.dart';
 import 'package:latache/Tasker/view/tasker_screen.dart';
 import 'package:latache/Tasker/view_model/tasker_view_model.dart';
 import 'package:latache/Home/view_model/home_view_model.dart';
@@ -18,24 +19,32 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'support/api_fixtures.dart';
 import 'support/fake_dio.dart';
 
-Widget _host(Widget child, {TaskerViewModel? tasker}) => MultiProvider(
-  providers: [
-    ChangeNotifierProvider(create: (_) => homeModel(homeDio())),
-    ChangeNotifierProvider<TaskerViewModel>(
-      create: (_) => tasker ?? taskerModel(homeDio()),
-    ),
-    ChangeNotifierProvider(create: (_) => walletModel(homeDio())),
-    ChangeNotifierProvider(create: (_) => profileModel(homeDio())),
-    ChangeNotifierProvider(create: (_) => chatModel(homeDio())),
-  ],
-  child: MaterialApp(home: child),
-);
+Widget _host(Widget child, {TaskerViewModel? tasker, ChatViewModel? chat}) =>
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => homeModel(homeDio())),
+        ChangeNotifierProvider<TaskerViewModel>(
+          create: (_) => tasker ?? taskerModel(homeDio()),
+        ),
+        ChangeNotifierProvider(create: (_) => walletModel(homeDio())),
+        ChangeNotifierProvider(create: (_) => profileModel(homeDio())),
+        ChangeNotifierProvider<ChatViewModel>(
+          create: (_) => chat ?? chatModel(homeDio()),
+        ),
+      ],
+      child: MaterialApp(home: child),
+    );
 
 Future<void> _settle(WidgetTester tester) async {
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 400));
   await tester.pump(const Duration(milliseconds: 400));
 }
+
+/// Inside the reminder carousel. It lays every card out once more, invisibly,
+/// to size itself — so a finder on the whole tree sees each card twice.
+Finder _onCards(Finder finder) =>
+    find.descendant(of: find.byType(PageView), matching: finder);
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
@@ -297,7 +306,11 @@ void main() {
       // First name only — the card is talking about a person.
       expect(reminder.taskerName, 'Marcus');
       expect(reminder.service, 'Electrician');
-      expect(reminder.headline, 'Marcus is arriving soon!');
+      // Accepted, so tracking is open; the headline's wording depends on the
+      // day, and has its own tests in reminder_card_test.dart.
+      expect(reminder.stage, ReminderStage.confirmed);
+      expect(reminder.canTrack, isTrue);
+      expect(reminder.headline, startsWith('Marcus is'));
       expect(model.nextBooking!.counterparty.hasPhone, isTrue);
     });
 
@@ -414,17 +427,49 @@ void main() {
       await tester.pumpWidget(_host(const TaskerScreen(), tasker: model));
       await _settle(tester);
 
-      expect(find.text('Marcus is arriving soon!'), findsOneWidget);
+      expect(_onCards(find.text(model.reminder!.headline)), findsOneWidget);
+      expect(_onCards(find.text('Next Task Reminder')), findsWidgets);
       // The tiles state the dashboard's reported metrics, which the fake also
       // stubs. The derived fallback has its own coverage in
       // dashboard_overview_test.dart.
       expect(find.text('2'), findsWidgets);
       expect(find.text('92%'), findsOneWidget);
 
-      await tester.scrollUntilVisible(find.text('Booked Tasks'), 300);
+      await tester.scrollUntilVisible(
+        find.text('Booked Tasks'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
       await tester.pump();
       expect(find.text('In Progress'), findsOneWidget);
       expect(find.text('With Marcus Jensen'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('Start Chat on the reminder opens that booking\'s thread', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(390, 932);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      final ChatViewModel chat = chatModel(homeDio());
+      await tester.pumpWidget(
+        _host(const TaskerScreen(), tasker: taskerModel(homeDio()), chat: chat),
+      );
+      await _settle(tester);
+
+      await tester.tap(_onCards(find.text('Start Chat')).first);
+      await tester.pumpAndSettle();
+
+      // The button used to push a placeholder reading "Your conversation with
+      // Marcus will open here". It now opens the real thread for the booking
+      // the card is about — the same one the Messages tab shows.
+      // The first card is the job under way — it leads the carousel — and
+      // its Start Chat opens that booking's thread, not the next one's.
+      expect(chat.active, isNotNull);
+      expect(chat.active!.bookingId, '236');
+      expect(find.byType(ChatScreen), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
@@ -449,10 +494,14 @@ void main() {
       await tester.pumpWidget(_host(const TaskerScreen(), tasker: taskerModel(dio)));
       await _settle(tester);
 
-      await tester.scrollUntilVisible(find.text('Booked Tasks'), 300);
+      await tester.scrollUntilVisible(
+        find.text('Booked Tasks'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
       await tester.pump();
       expect(find.text('You have no booked tasks yet.'), findsOneWidget);
-      expect(find.text('Marcus is arriving soon!'), findsNothing);
+      expect(find.text('Next Task Reminder'), findsNothing);
       expect(tester.takeException(), isNull);
     });
   });

@@ -6,6 +6,9 @@ import 'package:latache/Home/view/tab_placeholder_screen.dart';
 import 'package:latache/Home/view_model/home_view_model.dart';
 import 'package:latache/Home/widgets/dashboard_header.dart';
 import 'package:latache/Home/widgets/home_skeletons.dart';
+import 'package:latache/Messages/model/conversation.dart';
+import 'package:latache/Messages/view/chat_screen.dart';
+import 'package:latache/Messages/view_model/chat_view_model.dart';
 import 'package:latache/Tasker/model/booking.dart';
 import 'package:latache/Tasker/model/task_stats.dart';
 import 'package:latache/Tasker/model/previous_tasker.dart';
@@ -60,6 +63,31 @@ class _TaskerScreenState extends State<TaskerScreen> implements TaskerView {
     super.dispose();
   }
 
+  /// Opens the thread for the reminder's booking, the same one the Messages
+  /// tab and the booking sheet show.
+  ///
+  /// Seeded from the booking's counterparty so the header names the tasker on
+  /// the first frame; `GET /api/conversations/:bookingId` replaces it with the
+  /// server's copy a moment later.
+  void _startChat(Booking booking) {
+    final BookingCounterparty tasker = booking.counterparty;
+    context.read<ChatViewModel>().openForBooking(
+      booking.id,
+      seed: Conversation.forBooking(
+        bookingId: booking.id,
+        otherParty: ChatParticipant(
+          id: tasker.id,
+          name: tasker.name,
+          avatar: tasker.photoUrl,
+          role: 'tasker',
+        ),
+        service: booking.service,
+        status: booking.status,
+      ),
+    );
+    pushScreen(context, withNavBar: true, screen: const ChatScreen());
+  }
+
   /// Everything opens inside this tab, so the nav bar stays on screen.
   void _openInTab(String title, IconData icon, String message) {
     pushScreen(
@@ -72,6 +100,9 @@ class _TaskerScreenState extends State<TaskerScreen> implements TaskerView {
   @override
   Widget build(BuildContext context) {
     final TaskerViewModel model = context.watch<TaskerViewModel>();
+    // Every booking still ahead — requests waiting on a tasker and bookings
+    // they accepted — one swipeable card each.
+    final List<Booking> upcoming = model.upcomingBookings;
     // The dashboard overview is app-wide, so this header and Home's read the
     // same greeting, balance and metrics from the one place.
     final HomeViewModel home = context.watch<HomeViewModel>();
@@ -128,24 +159,28 @@ class _TaskerScreenState extends State<TaskerScreen> implements TaskerView {
                 padding: EdgeInsets.fromLTRB(16, 18, 16, 0),
                 child: MaxWidthBox(child: ReminderCardSkeleton()),
               )
-            else if (model.reminder != null)
+            else if (upcoming.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 18, 16, 0),
                 child: MaxWidthBox(
-                  child: _ReminderCard(
-                    reminder: model.reminder!,
-                    onStartChat: () => _openInTab(
-                      'Chat',
-                      Icons.chat_bubble_outline,
-                      'Your conversation with ${model.reminder!.taskerName} '
-                          'will open here.',
-                    ),
-                    onTrack: () => _openInTab(
-                      'Track ${model.reminder!.taskerName}',
-                      Icons.location_on_outlined,
-                      'Live tracking for this task will show here.',
-                    ),
-                    onSendReminder: model.sendReminder,
+                  child: _ReminderCarousel(
+                    count: upcoming.length,
+                    cardAt: (index) {
+                      final Booking booking = upcoming[index];
+                      final TaskReminder reminder = TaskReminder.fromBooking(
+                        booking,
+                      );
+                      return _ReminderCard(
+                        reminder: reminder,
+                        onStartChat: () => _startChat(booking),
+                        onTrack: () => _openInTab(
+                          'Track ${reminder.taskerName}',
+                          Icons.location_on_outlined,
+                          'Live tracking for this task will show here.',
+                        ),
+                        onSendReminder: () => model.sendReminder(reminder),
+                      );
+                    },
                   ),
                 ),
               ),
@@ -403,7 +438,9 @@ class _StatTile extends StatelessWidget {
   );
 }
 
-/// The sand "Next Task Reminder" panel with its three actions.
+/// One upcoming booking on the sand panel: what stage it is at, when, and
+/// what can be done about it — which depends on whether the tasker has
+/// accepted.
 class _ReminderCard extends StatelessWidget {
   const _ReminderCard({
     required this.reminder,
@@ -446,97 +483,22 @@ class _ReminderCard extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 18),
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                // In the carousel every card is as tall as the tallest, so a
+                // shorter card's buttons settle at the bottom, level with the
+                // cards either side of it.
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 7,
-                    ),
-                    decoration: BoxDecoration(
-                      color: _reminderChipFill,
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(
-                          Icons.notifications_active_rounded,
-                          size: 15,
-                          color: AppColor.primary,
-                        ),
-                        const SizedBox(width: 6),
-                        Flexible(
-                          child: Text(
-                            'Next Task Reminder',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: GoogleFonts.manrope(
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: 0.1,
-                              color: AppColor.primary,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  Text(
-                    reminder.headline,
-                    style: GoogleFonts.manrope(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w800,
-                      height: 1.2,
-                      letterSpacing: -0.3,
-                      color: AppColor.primary,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    reminder.body,
-                    style: GoogleFonts.manrope(
-                      fontSize: 13.5,
-                      height: 1.45,
-                      color: AppColor.primaryDark.withValues(alpha: 0.85),
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  // Time and date sit on white slips so they stay readable
-                  // where the sand gradient is at its darkest.
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
+                  _ReminderDetails(reminder: reminder),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      _ReminderSlip(
-                        icon: Icons.access_time_rounded,
-                        label: reminder.formattedTime,
-                      ),
-                      _ReminderSlip(
-                        icon: Icons.calendar_today_outlined,
-                        label: reminder.formattedDate,
-                      ),
+                      const SizedBox(height: 16),
+                      if (reminder.stage == ReminderStage.awaitingAcceptance)
+                        ..._awaitingActions()
+                      else
+                        ..._bookedActions(),
                     ],
-                  ),
-                  const SizedBox(height: 16),
-                  _ReminderAction(
-                    label: 'Start Chat',
-                    icon: Icons.chat_bubble_outline_rounded,
-                    onTap: onStartChat,
-                  ),
-                  const SizedBox(height: 10),
-                  _ReminderAction(
-                    label: 'Track ${reminder.taskerName}',
-                    icon: Icons.location_on_outlined,
-                    onTap: onTrack,
-                  ),
-                  const SizedBox(height: 10),
-                  _ReminderAction(
-                    label: 'Send Reminder',
-                    icon: Icons.check_rounded,
-                    onTap: onSendReminder,
-                    filled: true,
                   ),
                 ],
               ),
@@ -544,6 +506,400 @@ class _ReminderCard extends StatelessWidget {
           ],
         ),
       ),
+    ),
+  );
+
+  List<Widget> _awaitingActions() => [
+    // A pending request moves when the two of them talk, so messaging the
+    // tasker is the one thing to do — and the card's main button.
+    _ReminderAction(
+      label: 'Message ${reminder.taskerName}',
+      icon: Icons.chat_bubble_outline_rounded,
+      onTap: onStartChat,
+      filled: true,
+    ),
+    const SizedBox(height: 10),
+    // Shown but locked, so the customer learns where tracking will be and
+    // what unlocks it — rather than finding a "Track" that follows someone
+    // who has not said yes.
+    _ReminderAction(
+      label: 'Track ${reminder.taskerName}',
+      icon: Icons.lock_outline_rounded,
+      onTap: null,
+    ),
+    const SizedBox(height: 8),
+    Text(
+      'Tracking opens once ${reminder.taskerName} accepts.',
+      textAlign: TextAlign.center,
+      style: GoogleFonts.manrope(
+        fontSize: 12,
+        fontWeight: FontWeight.w600,
+        color: AppColor.primaryDark.withValues(alpha: 0.7),
+      ),
+    ),
+  ];
+
+  List<Widget> _bookedActions() => [
+    _ReminderAction(
+      label: 'Start Chat',
+      icon: Icons.chat_bubble_outline_rounded,
+      onTap: onStartChat,
+    ),
+    const SizedBox(height: 10),
+    _ReminderAction(
+      label: 'Track ${reminder.taskerName}',
+      icon: Icons.location_on_outlined,
+      onTap: onTrack,
+    ),
+    const SizedBox(height: 10),
+    _ReminderAction(
+      label: 'Send Reminder',
+      icon: Icons.check_rounded,
+      onTap: onSendReminder,
+      filled: true,
+    ),
+  ];
+}
+
+/// The top of a reminder card: the stage chip, what is happening, when, and —
+/// for a request still waiting — where it has got to.
+class _ReminderDetails extends StatelessWidget {
+  const _ReminderDetails({required this.reminder});
+
+  final TaskReminder reminder;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+        decoration: BoxDecoration(
+          color: _reminderChipFill,
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              switch (reminder.stage) {
+                ReminderStage.awaitingAcceptance => Icons.hourglass_top_rounded,
+                ReminderStage.confirmed => Icons.notifications_active_rounded,
+                ReminderStage.underway => Icons.handyman_rounded,
+              },
+              size: 15,
+              color: AppColor.primary,
+            ),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                reminder.badge,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: GoogleFonts.manrope(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 0.1,
+                  color: AppColor.primary,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+      const SizedBox(height: 14),
+      Text(
+        reminder.headline,
+        style: GoogleFonts.manrope(
+          fontSize: 20,
+          fontWeight: FontWeight.w800,
+          height: 1.2,
+          letterSpacing: -0.3,
+          color: AppColor.primary,
+        ),
+      ),
+      const SizedBox(height: 6),
+      Text(
+        reminder.body,
+        style: GoogleFonts.manrope(
+          fontSize: 13.5,
+          height: 1.45,
+          color: AppColor.primaryDark.withValues(alpha: 0.85),
+        ),
+      ),
+      const SizedBox(height: 14),
+      // Time and date sit on white slips so they stay readable where the sand
+      // gradient is at its darkest.
+      Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          _ReminderSlip(
+            icon: Icons.access_time_rounded,
+            label: reminder.formattedTime,
+          ),
+          _ReminderSlip(
+            icon: Icons.calendar_today_outlined,
+            label: reminder.formattedDate,
+          ),
+        ],
+      ),
+      if (reminder.stage == ReminderStage.awaitingAcceptance) ...[
+        const SizedBox(height: 16),
+        _RequestProgress(taskerName: reminder.taskerName),
+      ],
+    ],
+  );
+}
+
+/// Every upcoming booking as its own card, swiped sideways.
+///
+/// The next card peeks in from the right edge — the cue that there is more to
+/// swipe to — and the dots underneath say how many and which one this is. One
+/// booking gets the card on its own, with none of that.
+///
+/// Pending and booked cards differ in height, and a carousel whose height
+/// jumps as it is swiped reads as broken. So every card is laid out once,
+/// invisibly, to find the tallest; all of them take that height, and the
+/// buttons of the shorter ones settle to the bottom, level with the rest.
+class _ReminderCarousel extends StatefulWidget {
+  const _ReminderCarousel({required this.count, required this.cardAt});
+
+  final int count;
+  final Widget Function(int index) cardAt;
+
+  @override
+  State<_ReminderCarousel> createState() => _ReminderCarouselState();
+}
+
+class _ReminderCarouselState extends State<_ReminderCarousel> {
+  /// How much of the width one card takes; the rest is the next card peeking.
+  static const double _cardWidth = 0.92;
+
+  /// The gap before the next card, and room underneath for the card's shadow,
+  /// which the page view would otherwise clip.
+  static const EdgeInsets _pagePadding = EdgeInsets.fromLTRB(0, 2, 10, 14);
+
+  late final PageController _controller = PageController(
+    viewportFraction: _cardWidth,
+  );
+  int _index = 0;
+
+  @override
+  void didUpdateWidget(covariant _ReminderCarousel oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // A request withdrawn or accepted elsewhere can shorten the list under
+    // the card being looked at.
+    if (_index >= widget.count) _index = widget.count - 1;
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (widget.count == 1) return widget.cardAt(0);
+
+    return Column(
+      children: [
+        Stack(
+          children: [
+            // The sizer: every card, stacked and invisible, at exactly the
+            // width a page gives it. The tallest decides the carousel's height.
+            Visibility(
+              visible: false,
+              maintainSize: true,
+              maintainAnimation: true,
+              maintainState: true,
+              // Full width, so the stack — which takes its size from this —
+              // is as wide as the carousel. Left to itself it would shrink to
+              // the card's width, the pages would come out narrower than the
+              // cards measured here, and their text would wrap past the height
+              // this found.
+              child: Align(
+                alignment: Alignment.topLeft,
+                child: FractionallySizedBox(
+                  widthFactor: _cardWidth,
+                  child: Padding(
+                    padding: _pagePadding,
+                    child: Stack(
+                      children: [
+                        for (int i = 0; i < widget.count; i++)
+                          widget.cardAt(i),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            Positioned.fill(
+              child: Semantics(
+                label: 'Upcoming tasks, ${_index + 1} of ${widget.count}',
+                child: PageView.builder(
+                  controller: _controller,
+                  // The first card lines up with the list below it rather than
+                  // sitting centred with a gap on its left.
+                  padEnds: false,
+                  itemCount: widget.count,
+                  onPageChanged: (index) => setState(() => _index = index),
+                  itemBuilder: (context, index) =>
+                      Padding(padding: _pagePadding, child: widget.cardAt(index)),
+                ),
+              ),
+            ),
+          ],
+        ),
+        _PageDots(count: widget.count, index: _index),
+      ],
+    );
+  }
+}
+
+/// Which card of how many: the current one a stretched pill, the rest dots.
+class _PageDots extends StatelessWidget {
+  const _PageDots({required this.count, required this.index});
+
+  final int count;
+  final int index;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisAlignment: MainAxisAlignment.center,
+    children: [
+      for (int i = 0; i < count; i++)
+        AnimatedContainer(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOut,
+          margin: const EdgeInsets.symmetric(horizontal: 3),
+          height: 7,
+          width: i == index ? 20 : 7,
+          decoration: BoxDecoration(
+            color: i == index
+                ? AppColor.primary
+                : AppColor.primary.withValues(alpha: 0.22),
+            borderRadius: BorderRadius.circular(4),
+          ),
+        ),
+    ],
+  );
+}
+
+/// Requested → Accepted → Job day, for a request still waiting on the tasker.
+///
+/// The step the customer is on is the one they cannot act on alone, so the
+/// strip says plainly that the ball is with the tasker — which is the thing a
+/// pending booking most needs to get across.
+class _RequestProgress extends StatelessWidget {
+  const _RequestProgress({required this.taskerName});
+
+  final String taskerName;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.fromLTRB(12, 12, 12, 10),
+    decoration: BoxDecoration(
+      color: Colors.white.withValues(alpha: 0.55),
+      borderRadius: BorderRadius.circular(16),
+    ),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Expanded(
+          child: _ProgressStep(label: 'Requested', state: _StepState.done),
+        ),
+        _ProgressLine(active: true),
+        Expanded(
+          child: _ProgressStep(
+            label: '$taskerName accepts',
+            state: _StepState.current,
+          ),
+        ),
+        _ProgressLine(active: false),
+        const Expanded(
+          child: _ProgressStep(label: 'Job day', state: _StepState.upcoming),
+        ),
+      ],
+    ),
+  );
+}
+
+enum _StepState { done, current, upcoming }
+
+class _ProgressStep extends StatelessWidget {
+  const _ProgressStep({required this.label, required this.state});
+
+  final String label;
+  final _StepState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final bool reached = state != _StepState.upcoming;
+    return Column(
+      children: [
+        Container(
+          height: 24,
+          width: 24,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: state == _StepState.done
+                ? AppColor.primary
+                : Colors.white,
+            border: Border.all(
+              color: reached ? AppColor.primary : AppColor.fieldBorder,
+              width: state == _StepState.current ? 2 : 1.4,
+            ),
+          ),
+          child: switch (state) {
+            _StepState.done => const Icon(
+              Icons.check_rounded,
+              size: 14,
+              color: Colors.white,
+            ),
+            _StepState.current => const Icon(
+              Icons.more_horiz_rounded,
+              size: 14,
+              color: AppColor.primary,
+            ),
+            _StepState.upcoming => null,
+          },
+        ),
+        const SizedBox(height: 6),
+        Text(
+          label,
+          maxLines: 2,
+          textAlign: TextAlign.center,
+          overflow: TextOverflow.ellipsis,
+          style: GoogleFonts.manrope(
+            fontSize: 11,
+            height: 1.25,
+            fontWeight: state == _StepState.current
+                ? FontWeight.w800
+                : FontWeight.w600,
+            color: reached ? AppColor.primaryDark : AppColor.textSecondary,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// The rule between two steps, level with the dots.
+class _ProgressLine extends StatelessWidget {
+  const _ProgressLine({required this.active});
+
+  final bool active;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 22,
+    height: 2,
+    margin: const EdgeInsets.only(top: 11),
+    decoration: BoxDecoration(
+      color: active ? AppColor.primary : AppColor.fieldBorder,
+      borderRadius: BorderRadius.circular(1),
     ),
   );
 }
@@ -590,56 +946,74 @@ class _ReminderAction extends StatelessWidget {
 
   final String label;
   final IconData icon;
-  final VoidCallback onTap;
 
-  /// The primary action ("Send Reminder") is solid terracotta; the other two
-  /// are white pills so only one action pulls the eye.
+  /// Null draws the action locked: there, but not yet available.
+  final VoidCallback? onTap;
+
+  /// The primary action is solid terracotta; the rest are white pills so only
+  /// one action pulls the eye.
   final bool filled;
 
   @override
   Widget build(BuildContext context) {
-    final Color foreground = filled ? Colors.white : AppColor.textPrimary;
+    final bool enabled = onTap != null;
+    final Color foreground = filled
+        ? Colors.white
+        : enabled
+        ? AppColor.textPrimary
+        : AppColor.textSecondary;
 
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        width: double.infinity,
-        constraints: const BoxConstraints(minHeight: 48),
-        alignment: Alignment.center,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        decoration: BoxDecoration(
-          color: filled ? null : Colors.white,
-          gradient: filled ? AppColor.primaryGradient : null,
-          borderRadius: BorderRadius.circular(24),
-          boxShadow: filled
-              ? AppShadows.primary
-              : const [
-                  BoxShadow(
-                    color: Color(0x14000000),
-                    blurRadius: 8,
-                    offset: Offset(0, 3),
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          width: double.infinity,
+          constraints: const BoxConstraints(minHeight: 48),
+          alignment: Alignment.center,
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          decoration: BoxDecoration(
+            color: filled
+                ? null
+                : Colors.white.withValues(alpha: enabled ? 1 : 0.45),
+            gradient: filled ? AppColor.primaryGradient : null,
+            borderRadius: BorderRadius.circular(24),
+            border: enabled
+                ? null
+                : Border.all(color: Colors.white.withValues(alpha: 0.8)),
+            boxShadow: filled
+                ? AppShadows.primary
+                : enabled
+                ? const [
+                    BoxShadow(
+                      color: Color(0x14000000),
+                      blurRadius: 8,
+                      offset: Offset(0, 3),
+                    ),
+                  ]
+                : null,
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 17, color: foreground),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.manrope(
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w800,
+                    color: foreground,
                   ),
-                ],
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 17, color: foreground),
-            const SizedBox(width: 8),
-            Flexible(
-              child: Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
-                style: GoogleFonts.manrope(
-                  fontSize: 14.5,
-                  fontWeight: FontWeight.w800,
-                  color: foreground,
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

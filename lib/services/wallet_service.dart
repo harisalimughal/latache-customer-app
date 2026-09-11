@@ -75,7 +75,17 @@ class WalletService {
   ///
   /// The returned [WalletTopUp] is a Stripe payment intent, not money in the
   /// wallet: the balance moves only once that intent is confirmed and settles.
-  Future<WalletTopUp> topUp(double amount, {String? idempotencyKey}) async {
+  ///
+  /// [paymentMethodId] is a saved card's `pm_…`, sent as
+  /// `stripePaymentMethodId` — the same field `POST /api/bookings` charges a
+  /// saved card with — so the backend can create the intent against that card.
+  /// Left out for a new card, which the customer then types into Stripe's
+  /// sheet.
+  Future<WalletTopUp> topUp(
+    double amount, {
+    String? paymentMethodId,
+    String? idempotencyKey,
+  }) async {
     if (amount <= 0) {
       throw ApiError(message: 'Enter an amount to add.');
     }
@@ -84,7 +94,11 @@ class WalletService {
     try {
       result = await _dio.iPost(
         WALLET_TOPUPS,
-        data: {'amount': amount},
+        data: {
+          'amount': amount,
+          if (paymentMethodId != null && paymentMethodId.isNotEmpty)
+            'stripePaymentMethodId': paymentMethodId,
+        },
         headers: {'Idempotency-Key': idempotencyKey ?? newIdempotencyKey()},
       );
     } catch (e) {

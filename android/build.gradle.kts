@@ -18,6 +18,14 @@ subprojects {
 subprojects {
     project.evaluationDependsOn(":app")
 }
+// stripe_android pulls in stripe-android-issuing-push-provisioning, which depends on
+// play-services-tapandpay — a private Google artifact not on any public Maven repo.
+// We don't use Issuing push provisioning, so drop it to keep release lint resolvable.
+subprojects {
+    configurations.configureEach {
+        exclude(group = "com.google.android.gms", module = "play-services-tapandpay")
+    }
+}
 
 tasks.register<Delete>("clean") {
     delete(rootProject.layout.buildDirectory)

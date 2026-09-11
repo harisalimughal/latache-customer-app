@@ -405,9 +405,15 @@ class PaymentCardRow extends StatelessWidget {
     required this.selected,
     required this.onTap,
     this.holder = '',
+    this.enabled = true,
   });
 
   final SavedPaymentMethod card;
+
+  /// Off for a card that cannot be charged — an expired one. It stays listed,
+  /// dimmed and saying why, rather than vanishing and leaving the customer
+  /// wondering where their card went.
+  final bool enabled;
 
   /// The cardholder's name. `GET /api/payments/methods` does not carry one —
   /// Stripe does not return it — so the account holder's name is passed in
@@ -418,73 +424,78 @@ class PaymentCardRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => GestureDetector(
-    onTap: onTap,
+    onTap: enabled ? onTap : null,
     behavior: HitTestBehavior.opaque,
-    child: Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: selected ? Colors.white : AppColor.fieldFill,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: selected ? AppColor.primary : AppColor.fieldBorder,
-          width: selected ? 1.5 : 1,
-        ),
-        boxShadow: selected ? AppShadows.card : null,
-      ),
-      child: Row(
-        children: [
-          Container(
-            height: 40,
-            width: 40,
-            decoration: softTint(
-              selected ? AppColor.primary : AppColor.textSecondary,
-              radius: 11,
-            ),
-            child: Icon(
-              Icons.credit_card_rounded,
-              size: 19,
-              color: selected ? AppColor.primary : AppColor.textSecondary,
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  card.label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.manrope(
-                    fontSize: 14.5,
-                    fontWeight: FontWeight.w800,
-                    color: AppColor.textPrimary,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  'Expires ${card.expiryShort}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.manrope(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w600,
-                    color: AppColor.textSecondary,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 10),
-          Icon(
-            selected
-                ? Icons.radio_button_checked_rounded
-                : Icons.radio_button_unchecked_rounded,
-            size: 21,
+    child: Opacity(
+      opacity: enabled ? 1 : 0.5,
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: selected ? Colors.white : AppColor.fieldFill,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
             color: selected ? AppColor.primary : AppColor.fieldBorder,
+            width: selected ? 1.5 : 1,
           ),
-        ],
+          boxShadow: selected ? AppShadows.card : null,
+        ),
+        child: Row(
+          children: [
+            Container(
+              height: 40,
+              width: 40,
+              decoration: softTint(
+                selected ? AppColor.primary : AppColor.textSecondary,
+                radius: 11,
+              ),
+              child: Icon(
+                Icons.credit_card_rounded,
+                size: 19,
+                color: selected ? AppColor.primary : AppColor.textSecondary,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    card.label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.manrope(
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w800,
+                      color: AppColor.textPrimary,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    enabled
+                        ? 'Expires ${card.expiryShort}'
+                        : 'Expired ${card.expiryShort}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.manrope(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                      color: AppColor.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 10),
+            Icon(
+              selected
+                  ? Icons.radio_button_checked_rounded
+                  : Icons.radio_button_unchecked_rounded,
+              size: 21,
+              color: selected ? AppColor.primary : AppColor.fieldBorder,
+            ),
+          ],
+        ),
       ),
     ),
   );
@@ -806,5 +817,382 @@ class _PresetChip extends StatelessWidget {
         ),
       ),
     ),
+  );
+}
+
+/// How the customer chose to pay for a top-up: one of their saved cards, or a
+/// new one typed into Stripe's sheet.
+@immutable
+class TopUpPayment {
+  const TopUpPayment.savedCard(String this.paymentMethodId);
+  const TopUpPayment.newCard() : paymentMethodId = null;
+
+  /// The saved card's `pm_…`, or null for a new card.
+  final String? paymentMethodId;
+
+  bool get isNewCard => paymentMethodId == null;
+}
+
+/// "Pay with" — the step between choosing an amount and paying it.
+///
+/// Lists the saved cards with the default already chosen, so the usual top-up
+/// is the amount and then one tap, and "New card" beneath them for anything
+/// else. An expired card stays listed but cannot be chosen.
+class TopUpMethodSheet extends StatefulWidget {
+  const TopUpMethodSheet({
+    super.key,
+    required this.amount,
+    required this.cards,
+  });
+
+  final double amount;
+  final List<SavedPaymentMethod> cards;
+
+  /// Resolves to the choice, or null if the customer backed out.
+  static Future<TopUpPayment?> show(
+    BuildContext context, {
+    required double amount,
+    required List<SavedPaymentMethod> cards,
+  }) => showModalBottomSheet<TopUpPayment>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Colors.transparent,
+    builder: (_) => TopUpMethodSheet(amount: amount, cards: cards),
+  );
+
+  @override
+  State<TopUpMethodSheet> createState() => _TopUpMethodSheetState();
+}
+
+class _TopUpMethodSheetState extends State<TopUpMethodSheet> {
+  /// Stands for "New card" in [_selected], next to the saved cards' ids.
+  static const String _newCard = '';
+
+  late String _selected = _initialChoice();
+
+  /// The default card if it can be charged, then any card that can, and a new
+  /// card only when none can.
+  String _initialChoice() {
+    final List<SavedPaymentMethod> usable = [
+      for (final SavedPaymentMethod card in widget.cards)
+        if (!card.isExpired) card,
+    ];
+    if (usable.isEmpty) return _newCard;
+    return usable
+        .firstWhere((card) => card.isDefault, orElse: () => usable.first)
+        .id;
+  }
+
+  void _pay() => Navigator.of(context).pop(
+    _selected == _newCard
+        ? const TopUpPayment.newCard()
+        : TopUpPayment.savedCard(_selected),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final MediaQueryData media = MediaQuery.of(context);
+    return Container(
+      // Tall enough for a handful of cards; a longer list scrolls inside it.
+      constraints: BoxConstraints(maxHeight: media.size.height * 0.85),
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+          child: MaxWidthBox(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    height: 4,
+                    width: 42,
+                    decoration: BoxDecoration(
+                      color: AppColor.fieldBorder,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 18),
+                Text(
+                  'Pay with',
+                  style: GoogleFonts.manrope(
+                    fontSize: 19,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.3,
+                    color: AppColor.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Adding ${_money(widget.amount)} to your wallet',
+                  style: GoogleFonts.manrope(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: AppColor.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: 18),
+                Flexible(
+                  child: ListView(
+                    shrinkWrap: true,
+                    padding: EdgeInsets.zero,
+                    children: [
+                      _SheetLabel('Saved cards'),
+                      const SizedBox(height: 10),
+                      for (final SavedPaymentMethod card in widget.cards)
+                        PaymentCardRow(
+                          card: card,
+                          enabled: !card.isExpired,
+                          selected: _selected == card.id,
+                          onTap: () => setState(() => _selected = card.id),
+                        ),
+                      const SizedBox(height: 4),
+                      _NewCardRow(
+                        selected: _selected == _newCard,
+                        onTap: () => setState(() => _selected = _newCard),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Row(
+                  children: [
+                    const Icon(
+                      Icons.lock_outline_rounded,
+                      size: 14,
+                      color: AppColor.textSecondary,
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        _selected == _newCard
+                            ? 'You will enter the card on Stripe’s secure form. '
+                                  'Latache never sees the number.'
+                            : 'Charged to this card through Stripe. Your bank '
+                                  'may ask you to approve it.',
+                        style: GoogleFonts.manrope(
+                          fontSize: 11.5,
+                          height: 1.35,
+                          fontWeight: FontWeight.w600,
+                          color: AppColor.textSecondary,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                PrimaryButton(
+                  label: _selected == _newCard
+                      ? 'Continue to card details'
+                      : 'Pay ${_money(widget.amount)}',
+                  icon: _selected == _newCard
+                      ? Icons.arrow_forward_rounded
+                      : Icons.lock_rounded,
+                  height: 52,
+                  onPressed: _pay,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SheetLabel extends StatelessWidget {
+  const _SheetLabel(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Text(
+    text.toUpperCase(),
+    style: GoogleFonts.manrope(
+      fontSize: 11,
+      fontWeight: FontWeight.w800,
+      letterSpacing: 1.0,
+      color: AppColor.textSecondary,
+    ),
+  );
+}
+
+/// "New card", drawn in the same shape as a [PaymentCardRow] so the two read
+/// as one list of choices.
+class _NewCardRow extends StatelessWidget {
+  const _NewCardRow({required this.selected, required this.onTap});
+
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+    onTap: onTap,
+    behavior: HitTestBehavior.opaque,
+    child: Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: selected ? Colors.white : AppColor.fieldFill,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: selected ? AppColor.primary : AppColor.fieldBorder,
+          width: selected ? 1.5 : 1,
+        ),
+        boxShadow: selected ? AppShadows.card : null,
+      ),
+      child: Row(
+        children: [
+          Container(
+            height: 40,
+            width: 40,
+            decoration: softTint(
+              selected ? AppColor.primary : AppColor.textSecondary,
+              radius: 11,
+            ),
+            child: Icon(
+              Icons.add_card_rounded,
+              size: 19,
+              color: selected ? AppColor.primary : AppColor.textSecondary,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'New card',
+                  style: GoogleFonts.manrope(
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w800,
+                    color: AppColor.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'Pay with a card that is not saved',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.manrope(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: AppColor.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 10),
+          Icon(
+            selected
+                ? Icons.radio_button_checked_rounded
+                : Icons.radio_button_unchecked_rounded,
+            size: 21,
+            color: selected ? AppColor.primary : AppColor.fieldBorder,
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// Over the wallet while a top-up is in flight: a dimmed, untouchable page and
+/// a card saying what is being added and which step it is on.
+///
+/// Untouchable on purpose — a second Add Funds, or a card removed mid-charge,
+/// would start something the first one has not finished. For a new card,
+/// Stripe's own sheet opens over this during the paying step.
+class TopUpProgress extends StatelessWidget {
+  const TopUpProgress({
+    super.key,
+    required this.amount,
+    required this.status,
+  });
+
+  /// "$100.00".
+  final String amount;
+
+  /// What is happening right now — "Charging Visa •••• 4242…".
+  final String status;
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    children: [
+      const ModalBarrier(dismissible: false, color: Color(0x73000000)),
+      Center(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 40),
+          child: Semantics(
+            liveRegion: true,
+            label: 'Adding $amount to your wallet. $status',
+            child: Container(
+              constraints: const BoxConstraints(maxWidth: 320),
+              padding: const EdgeInsets.fromLTRB(24, 26, 24, 24),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(22),
+                boxShadow: AppShadows.card,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const SizedBox(
+                    height: 38,
+                    width: 38,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 3,
+                      color: AppColor.primary,
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  Text(
+                    'Adding $amount',
+                    textAlign: TextAlign.center,
+                    style: GoogleFonts.manrope(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.2,
+                      color: AppColor.textPrimary,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 200),
+                    child: Text(
+                      status,
+                      key: ValueKey(status),
+                      textAlign: TextAlign.center,
+                      style: GoogleFonts.manrope(
+                        fontSize: 13,
+                        height: 1.4,
+                        fontWeight: FontWeight.w600,
+                        color: AppColor.textSecondary,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Text(
+                    'Please keep the app open.',
+                    textAlign: TextAlign.center,
+                    style: GoogleFonts.manrope(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w600,
+                      color: AppColor.textSecondary.withValues(alpha: 0.8),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    ],
   );
 }

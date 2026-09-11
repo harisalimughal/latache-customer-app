@@ -16,17 +16,33 @@ class FavoritesService {
 
   final IDio _dio;
 
-  /// `GET /api/favorites/taskers` — the saved list.
+  /// The most a page may hold. The endpoint accepts 1–100, and the Home load
+  /// asks for the whole allowance: one request then fills the hearts on every
+  /// card *and* the saved list, rather than a small page for one and a big one
+  /// for the other.
+  static const int maxPageSize = 100;
+
+  /// `GET /api/favorites/taskers?page=&limit=` — one page of the saved list.
   ///
   /// Each row wraps the tasker in a favourite record (`{"id": "fav_001",
-  /// "tasker": {...}}`), so the tasker is unwrapped here and comes back as the
-  /// same [Tasker] every other screen works with, already hearted.
-  Future<List<Tasker>> favorites({int page = 1, int limit = 20}) async {
+  /// "tasker": {...}, "createdAt": ...}`), so the tasker is unwrapped here and
+  /// comes back as the same [Tasker] every other screen works with, already
+  /// hearted. The paging fields come back too, so the Saved Taskers screen
+  /// knows whether there is another page to ask for.
+  Future<PagedResponse<Tasker>> favorites({
+    int page = 1,
+    int limit = 20,
+  }) async {
     dynamic result;
     try {
       result = await _dio.iGet(
         FAVORITE_TASKERS,
-        queryParameters: {'page': page, 'limit': limit},
+        queryParameters: {
+          // Clamped to what the endpoint accepts, so a bad caller gets the
+          // nearest valid page rather than a 400.
+          'page': page < 1 ? 1 : page,
+          'limit': limit.clamp(1, maxPageSize),
+        },
       );
     } catch (e) {
       final ApiError error = ApiError.from(e);
@@ -49,13 +65,21 @@ class FavoritesService {
         ).copyWith(isFavorite: true);
       },
     );
-    return paged.items.whereType<Tasker>().toList(growable: false);
+    return PagedResponse<Tasker>(
+      // A record whose tasker is missing — deleted since it was saved — is
+      // dropped rather than drawn as a blank card.
+      items: paged.items.whereType<Tasker>().toList(growable: false),
+      page: paged.page,
+      limit: paged.limit,
+      totalItems: paged.totalItems,
+      totalPages: paged.totalPages,
+    );
   }
 
   /// The ids alone, which is all the list screens need to draw a filled heart.
   Future<Set<String>> favoriteIds() async {
-    final List<Tasker> saved = await favorites(limit: 100);
-    return saved.map((tasker) => tasker.id).toSet();
+    final PagedResponse<Tasker> saved = await favorites(limit: maxPageSize);
+    return saved.items.map((tasker) => tasker.id).toSet();
   }
 
   /// `POST /api/favorites/taskers/:taskerId`.

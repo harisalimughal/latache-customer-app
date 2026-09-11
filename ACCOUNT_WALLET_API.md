@@ -126,6 +126,53 @@ how the wallet showed money that did not exist.
 second tap — must not charge twice. Pass the same key to retry *the same* top-up; a
 fresh one is minted per call otherwise.
 
+**Add Funds lets the customer pick a saved card — ⚠️ confirm with backend.** After the
+amount, a customer with saved cards gets a "Pay with" sheet: their cards (default
+pre-selected, expired ones shown but not selectable) and "New card" beneath. With no
+saved cards the new-card form opens straight after the amount, as before.
+
+* **New card** — unchanged: `POST /api/payments/wallet/topups {"amount": 100}`, then
+  Stripe's payment sheet. No customer is passed to the sheet, so it doesn't list the
+  saved cards again after the customer chose not to use them.
+* **Saved card** — the card's `pm_…` goes to the backend in the same field
+  `POST /api/bookings` uses:
+
+```json
+{ "amount": 100, "stripePaymentMethodId": "pm_123" }
+```
+
+  The app then finishes the payment according to the `status` that comes back:
+
+| `status` | What the app does |
+|---|---|
+| `succeeded` / `processing` | Nothing more — the backend charged the card. Re-reads the wallet. |
+| `requires_action` | The backend confirmed with the card and the bank wants approval (3-D Secure). `Stripe.handleNextAction` shows it. |
+| `requires_payment_method` / `requires_confirmation` | The backend only created the intent. The app confirms it with the saved card (`confirmPayment` + `cardFromMethodId`); Stripe runs any 3-D Secure step. |
+
+**What the backend needs to confirm:**
+
+1. `stripePaymentMethodId` is accepted on this endpoint (it is an assumption, borrowed
+   from bookings). Ideally the backend confirms the intent with it and answers
+   `succeeded` or `requires_action`.
+2. Either way, the intent **must be created with `customer`** set to the user's Stripe
+   customer (the `cus_…` from `POST /api/payments/setup-intent`). A saved card is
+   attached to that customer, and Stripe refuses to charge it on an intent that has no
+   customer — the app would show Stripe's error.
+
+**Profile photo.** "Change Profile Photo" (or the camera badge) offers Take photo /
+Choose from library. The picked image is shrunk on the device to 1024px (JPEG, quality
+85), uploaded with `POST /api/uploads/single` (`multipart/form-data`, `folder:
+customer-profiles`), and the `secureUrl` it returns is saved with `PATCH /api/auth/me
+{"profilePicture": "<secureUrl>"}` — the photo alone, never the rest of the form. It
+saves the moment it is picked, and the avatar shows it at once under a spinner until
+it lands. `GET /api/auth/me` already reads `profilePicture` back.
+
+The upload goes through the API rather than the signed direct-to-Cloudinary route
+(`/api/uploads/single/signature`), which the API recommends for full-size phone photos
+because serverless hosts cap request bodies. Shrinking first keeps the file to a few
+hundred KB, well inside that. If larger uploads are ever needed (documents, work
+photos), switch `UploadsService` to the signed route.
+
 **Direction comes from `balanceDelta`, not `amount`.** `amount.amount` is always
 positive — it is the size of the movement. Only `balanceDelta` says which way it went,
 and it alone drives the arrow, the colour and the leading + or −.
@@ -310,9 +357,6 @@ saved address now seeds the search with real coordinates instead of just text.
 - **Apple Pay / stc pay / Google Pay** connections — no endpoint lists or connects
   them; the toggle is a client-side flag.
 - **Withdrawals** — see §5.
-- **Photo upload** — "Change Profile Photo" still reports that it needs the media
-  endpoint. `PATCH /api/auth/me` accepts a `profilePicture` **URL**, so the missing
-  piece is the upload that produces one.
 
 ---
 

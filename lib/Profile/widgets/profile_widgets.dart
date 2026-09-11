@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -19,10 +21,16 @@ class AccountAvatar extends StatelessWidget {
     required this.profile,
     this.size = 74,
     this.onCameraTap,
+    this.preview,
   });
 
   final UserProfile profile;
   final double size;
+
+  /// A photo on its way up: drawn in place of the current one, under a
+  /// spinner, so the change shows the moment it is picked rather than after
+  /// the upload.
+  final Uint8List? preview;
 
   /// When null the camera badge is left off — the Profile tab shows the photo,
   /// only the form offers to change it.
@@ -60,7 +68,26 @@ class AccountAvatar extends StatelessWidget {
               ),
             ),
             child: ClipOval(
-              child: profile.photoUrl.isEmpty
+              child: preview != null
+                  ? Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        Image.memory(preview!, fit: BoxFit.cover),
+                        Container(
+                          color: Colors.black.withValues(alpha: 0.35),
+                          alignment: Alignment.center,
+                          child: SizedBox(
+                            height: size * 0.3,
+                            width: size * 0.3,
+                            child: const CircularProgressIndicator(
+                              strokeWidth: 2.6,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                      ],
+                    )
+                  : profile.photoUrl.isEmpty
                   ? fallback
                   : CachedNetworkImage(
                       imageUrl: profile.photoUrl,

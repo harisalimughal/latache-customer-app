@@ -1,5 +1,5 @@
 
-const String BASE_URL             = 'https://latache-backend.vercel.app/';
+const String BASE_URL             = 'https://api.xn--latche-yta.com/';
 String ChatBASE_URL = "https://api.openai.com/v1";
 
 const String Apikey               = '';
@@ -52,6 +52,10 @@ const String GUEST_TOKEN = 'api/guest/token';
 
 // the signed-in account
 const String AUTH_ME = 'api/auth/me';
+
+// one file up to Cloudinary through the API, answered with its `secureUrl` —
+// how a profile photo becomes the URL `PATCH /api/auth/me` takes
+const String UPLOADS_SINGLE = 'api/uploads/single';
 
 // the customer's saved addresses, offered in Saved Addresses and the booking
 // form
@@ -131,6 +135,9 @@ const int WIDE_SEARCH_RADIUS_KM    = 25;
 /// The Home grid shows the first nine active categories.
 const int HOME_CATEGORY_LIMIT = 9;
 const int TASKER_PAGE_LIMIT   = 9;
+// Featured Taskers on Home: a short list, with "View All" paging through the
+// rest in pages of [TASKER_PAGE_LIMIT].
+const int HOME_FEATURED_LIMIT = 5;
 
 
 

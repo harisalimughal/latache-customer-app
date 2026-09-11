@@ -36,7 +36,12 @@ class StripeCheckout {
     await Stripe.instance.applySettings();
   }
 
-  /// Presents the payment sheet for a payment intent — the top-up flow.
+  /// Presents the payment sheet for a payment intent — a top-up paid with a
+  /// new card.
+  ///
+  /// No customer is passed in, deliberately. The sheet would then list the
+  /// customer's saved cards, and the only way here is the customer having just
+  /// chosen "New card" over those very cards in the app's own picker.
   Future<PaymentOutcome> confirmPayment({
     required String clientSecret,
     String? amountLabel,
@@ -45,6 +50,66 @@ class StripeCheckout {
     fallback: 'The payment could not be completed.',
     amountLabel: amountLabel,
   );
+
+  /// Pays a payment intent with a card the customer already saved — a top-up
+  /// where they picked one of their cards instead of typing a new one.
+  ///
+  /// The backend was sent the card with the top-up, and [status] is how far it
+  /// got with it:
+  ///
+  /// * `requires_action` — it confirmed the intent with the card, and the bank
+  ///   wants the customer to approve (3-D Secure). Stripe shows that step.
+  /// * anything else still open — it only created the intent, so the intent
+  ///   is confirmed here with the saved card's id. Stripe runs any 3-D Secure
+  ///   step itself. Nothing is typed: the card is already on the account.
+  ///
+  /// No card number passes through the app either way; only the `pm_…` id,
+  /// which is a reference, not a card.
+  Future<PaymentOutcome> payWithSavedCard({
+    required String clientSecret,
+    required String paymentMethodId,
+    String status = '',
+  }) async {
+    const String fallback = 'The payment could not be completed.';
+    if (clientSecret.isEmpty || paymentMethodId.isEmpty) {
+      throw ApiError(message: fallback);
+    }
+    try {
+      final PaymentIntent intent = status == 'requires_action'
+          ? await Stripe.instance.handleNextAction(clientSecret)
+          : await Stripe.instance.confirmPayment(
+              paymentIntentClientSecret: clientSecret,
+              data: PaymentMethodParams.cardFromMethodId(
+                paymentMethodData: PaymentMethodDataCardFromMethod(
+                  paymentMethodId: paymentMethodId,
+                ),
+              ),
+            );
+      return switch (intent.status) {
+        // Processing is Stripe having accepted it: the balance follows from
+        // the backend's webhook, as it does for a new card.
+        PaymentIntentsStatus.Succeeded ||
+        PaymentIntentsStatus.Processing ||
+        PaymentIntentsStatus.RequiresCapture => PaymentOutcome.paid,
+        // Back to needing a card means this one was refused.
+        PaymentIntentsStatus.RequiresPaymentMethod => throw ApiError(
+          message:
+              'Your card was declined. Try another card or add a new one.',
+        ),
+        _ => throw ApiError(message: fallback),
+      };
+    } on StripeException catch (e) {
+      // Closing the bank's approval screen is a cancel, not an error.
+      if (e.error.code == FailureCode.Canceled) return PaymentOutcome.cancelled;
+      log('${e.error.code} ${e.error.message}', name: 'StripeCheckout');
+      throw ApiError(message: _message(e, fallback));
+    } on ApiError {
+      rethrow;
+    } catch (e) {
+      log('$e', name: 'StripeCheckout');
+      throw ApiError(message: fallback);
+    }
+  }
 
   /// Saves the card currently typed into the on-screen `CardFormField`
   /// against a setup intent — the Add Payment Method form.

@@ -1,4 +1,5 @@
 import 'dart:developer';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:latache/Authentications/base/contract.dart';
@@ -13,7 +14,9 @@ import 'package:latache/sdk/network/utils/api_error.dart';
 import 'package:latache/sdk/network/utils/paged_response.dart';
 import 'package:latache/services/account_service.dart';
 import 'package:latache/services/addresses_service.dart';
+import 'package:latache/services/uploads_service.dart';
 import 'package:latache/services/notifications_service.dart';
+import 'package:latache/core/account_boot.dart';
 
 /// The one view model behind the Profile side of the app: the Profile tab, the
 /// Personal Information form, Saved Addresses and the notification feed.
@@ -27,7 +30,7 @@ import 'package:latache/services/notifications_service.dart';
 /// * `GET|PATCH /api/auth/me` — the account, and the Personal Information form
 /// * `GET /api/notifications` (+ `/unread-count`, `/:id/read`, `/read-all`)
 /// * `GET|POST /api/addresses` (+ `PATCH|DELETE /:id`) — Saved Addresses
-class ProfileViewModel extends ChangeNotifier {
+class ProfileViewModel extends ChangeNotifier with AccountBoot {
   /// The services are injected so tests can hand in a fake [IDio] without a
   /// network; in the app they are built on the shared [FlutterDio], which is
   /// what attaches the bearer token.
@@ -35,12 +38,15 @@ class ProfileViewModel extends ChangeNotifier {
     AccountService? account,
     NotificationsService? notifications,
     AddressesService? addresses,
+    UploadsService? uploads,
   }) : _account = account ?? AccountService(FlutterDio()),
        _notificationsApi = notifications ?? NotificationsService(FlutterDio()),
-       _addressesApi = addresses ?? AddressesService(FlutterDio());
+       _addressesApi = addresses ?? AddressesService(FlutterDio()),
+       _uploads = uploads ?? UploadsService(FlutterDio());
 
   final SharedPrefs _sharedPrefs = SharedPrefs();
   final AccountService _account;
+  final UploadsService _uploads;
   final NotificationsService _notificationsApi;
   final AddressesService _addressesApi;
 
@@ -76,15 +82,14 @@ class ProfileViewModel extends ChangeNotifier {
     );
   }
 
-  /// Called once from the Profile tab's `initState`. Deferred to after the
-  /// frame because the first `notifyListeners` would otherwise land mid-build.
-  void boot() {
-    if (_booted) return;
-    _booted = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) => load());
-  }
+  @override
+  bool get hasView => _views.isNotEmpty;
 
-  bool _booted = false;
+  @override
+  void settleWithoutAccount() {
+    _loading = false;
+    notifyListeners();
+  }
 
   // ---------------------------------------------------------------------------
   // The account itself.
@@ -95,7 +100,9 @@ class ProfileViewModel extends ChangeNotifier {
   UserProfile _profile = UserProfile.empty;
   UserProfile get profile => _profile;
 
+  @override
   Future<void> load() async {
+    markBooted();
     _loading = true;
     notifyListeners();
 
@@ -242,10 +249,56 @@ class ProfileViewModel extends ChangeNotifier {
     }
   }
 
-  /// Photo upload needs the media endpoint, which is not built yet. The button
-  /// stays visible so the screen is complete, and says so honestly.
-  void changePhoto() =>
-      _showError('Photo upload arrives with the media endpoint');
+  /// The photo being uploaded, shown in the avatar straight away so the change
+  /// is visible before the network catches up. Null when nothing is in flight.
+  Uint8List? _pendingPhoto;
+  Uint8List? get pendingPhoto => _pendingPhoto;
+
+  bool get uploadingPhoto => _pendingPhoto != null;
+
+  /// Sets a new profile photo: up to Cloudinary through
+  /// `POST /api/uploads/single`, then its URL onto the account with
+  /// `PATCH /api/auth/me`.
+  ///
+  /// Saved on its own, not with the form's "Save Changes" — the way a changed
+  /// avatar works everywhere else, and so a half-edited form is never sent
+  /// along with it. The picker has already shrunk the image, which keeps it
+  /// well inside what the upload route accepts.
+  ///
+  /// Returns whether the account now shows the new photo. On failure the old
+  /// photo stays, and the reason is shown.
+  Future<bool> changePhoto({
+    required Uint8List bytes,
+    required String filename,
+    required String mimeType,
+  }) async {
+    if (uploadingPhoto) return false;
+    _pendingPhoto = bytes;
+    notifyListeners();
+    try {
+      final UploadedFile file = await _uploads.uploadSingle(
+        bytes: bytes,
+        filename: filename,
+        mimeType: mimeType,
+        folder: UploadFolder.customerProfiles,
+      );
+      final AuthUser saved = await _account.updateMe(
+        UpdateProfileRequest(profilePicture: file.secureUrl),
+      );
+      // The server's version, as with every save — and the avatar in the
+      // header, the Profile tab and this form all read it from here.
+      _profile = UserProfile.fromAuthUser(saved);
+      await _cacheAccount(saved);
+      _showSuccess('Profile photo updated');
+      return true;
+    } catch (e) {
+      _showApiError(e, 'Could not update your photo');
+      return false;
+    } finally {
+      _pendingPhoto = null;
+      notifyListeners();
+    }
+  }
 
   // ---------------------------------------------------------------------------
   // Saved addresses.
@@ -631,7 +684,7 @@ class ProfileViewModel extends ChangeNotifier {
       _profile = UserProfile.empty;
       _addresses = const [];
       _notifications = const [];
-      _booted = false;
+      resetBoot();
       notifyListeners();
     } catch (e) {
       log(e.toString(), name: 'logOut | catch | ProfileViewModel');

@@ -49,13 +49,33 @@ class _WalletScreenState extends State<WalletScreen> implements HomeScreenView {
   void _open(Widget screen) =>
       pushScreen(context, withNavBar: true, screen: screen);
 
+  /// The amount, then — for a customer with saved cards — which card to pay
+  /// with. Without any, there is nothing to choose between, and the new-card
+  /// form opens straight after the amount, as it always has.
   Future<void> _addFunds() async {
+    final List<SavedPaymentMethod> cards = [
+      for (final SavedPaymentMethod method in _provider.cards)
+        if (method.isCard) method,
+    ];
     final double? amount = await AmountSheet.show(
       context,
       title: 'Add funds',
-      actionLabel: 'Add to wallet',
+      actionLabel: cards.isEmpty ? 'Add to wallet' : 'Continue',
     );
-    if (amount != null) await _provider.addFunds(amount);
+    if (amount == null || !mounted) return;
+
+    TopUpPayment payment = const TopUpPayment.newCard();
+    if (cards.isNotEmpty) {
+      final TopUpPayment? chosen = await TopUpMethodSheet.show(
+        context,
+        amount: amount,
+        cards: cards,
+      );
+      // Backing out of "Pay with" cancels the top-up, not just the choice.
+      if (chosen == null) return;
+      payment = chosen;
+    }
+    await _provider.addFunds(amount, paymentMethodId: payment.paymentMethodId);
   }
 
   Future<void> _withdraw() async {
@@ -82,105 +102,125 @@ class _WalletScreenState extends State<WalletScreen> implements HomeScreenView {
 
     return Scaffold(
       backgroundColor: AppColor.cream,
-      body: Column(
+      body: Stack(
         children: [
-          const BrandTopBar(title: 'My Wallet', showBack: false),
-          Expanded(
-            child: RefreshIndicator(
-              color: AppColor.primary,
-              onRefresh: model.refresh,
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(20, 18, 20, 28),
-                physics: const AlwaysScrollableScrollPhysics(),
-                children: [
-                  MaxWidthBox(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        if (model.loading)
-                          const WalletBalanceSkeleton()
-                        else ...[
-                          BalancePanel(
-                            balance: model.balance,
-                            onAddFunds: _addFunds,
-                            onWithdraw: _withdraw,
-                          ),
-                          const SizedBox(height: 14),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: MoneyTile(
-                                  label: 'Money In',
-                                  amount: model.moneyIn,
-                                  credit: true,
-                                ),
+          Column(
+            children: [
+              const BrandTopBar(title: 'My Wallet', showBack: false),
+              Expanded(
+                child: RefreshIndicator(
+                  color: AppColor.primary,
+                  onRefresh: model.refresh,
+                  child: ListView(
+                    padding: const EdgeInsets.fromLTRB(20, 18, 20, 28),
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    children: [
+                      MaxWidthBox(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            if (model.loading)
+                              const WalletBalanceSkeleton()
+                            else ...[
+                              BalancePanel(
+                                balance: model.balance,
+                                onAddFunds: _addFunds,
+                                onWithdraw: _withdraw,
                               ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: MoneyTile(
-                                  label: 'Money Out',
-                                  amount: model.moneyOut,
-                                  credit: false,
-                                ),
+                              const SizedBox(height: 14),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: MoneyTile(
+                                      label: 'Money In',
+                                      amount: model.moneyIn,
+                                      credit: true,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: MoneyTile(
+                                      label: 'Money Out',
+                                      amount: model.moneyOut,
+                                      credit: false,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ],
-                          ),
-                        ],
-                        const SizedBox(height: 26),
-                        _SectionRow(
-                          title: 'Payment Methods',
-                          actionLabel: '+ Add New',
-                          onAction: () =>
-                              _open(const AddPaymentMethodScreen()),
-                        ),
-                        const SizedBox(height: 14),
-                        if (model.loading)
-                          const CardListSkeleton(count: 1)
-                        else ...[
-                          for (final SavedPaymentMethod card in model.cards)
-                            PaymentCardRow(
-                              card: card,
-                              holder: holder,
-                              selected: card.id == model.selectedCardId,
-                              onTap: () => model.selectCard(card),
+                            const SizedBox(height: 26),
+                            _SectionRow(
+                              title: 'Payment Methods',
+                              actionLabel: '+ Add New',
+                              onAction: () =>
+                                  _open(const AddPaymentMethodScreen()),
                             ),
-                          if (model.cards.isEmpty)
-                            const EmptyStateBox(
-                              icon: Icons.credit_card_off_outlined,
-                              message: 'No cards yet — add one to pay faster.',
+                            const SizedBox(height: 14),
+                            if (model.loading)
+                              const CardListSkeleton(count: 1)
+                            else ...[
+                              for (final SavedPaymentMethod card in model.cards)
+                                PaymentCardRow(
+                                  card: card,
+                                  holder: holder,
+                                  selected: card.id == model.selectedCardId,
+                                  onTap: () => model.selectCard(card),
+                                ),
+                              if (model.cards.isEmpty)
+                                const EmptyStateBox(
+                                  icon: Icons.credit_card_off_outlined,
+                                  message: 'No cards yet — add one to pay faster.',
+                                ),
+                            ],
+                            const SizedBox(height: 4),
+                            _ManageCardsLink(
+                              onTap: () => _open(const PaymentMethodsScreen()),
                             ),
-                        ],
-                        const SizedBox(height: 4),
-                        _ManageCardsLink(
-                          onTap: () => _open(const PaymentMethodsScreen()),
-                        ),
-                        const SizedBox(height: 26),
-                        _SectionRow(
-                          title: 'Recent Transactions',
-                          actionLabel: model.transactions.length > _recentCount
-                              ? 'View All'
-                              : '',
-                          onAction: () => _open(const _AllTransactionsScreen()),
-                        ),
-                        const SizedBox(height: 14),
-                        if (model.transactionsLoading)
-                          const TransactionListSkeleton()
-                        else ...[
-                          for (final WalletTransaction transaction in recent)
-                            TransactionRow(transaction: transaction),
-                          if (model.transactions.isEmpty)
-                            const EmptyStateBox(
-                              icon: Icons.receipt_long_outlined,
-                              message: 'Your transactions will appear here.',
+                            const SizedBox(height: 26),
+                            _SectionRow(
+                              title: 'Recent Transactions',
+                              actionLabel: model.transactions.length > _recentCount
+                                  ? 'View All'
+                                  : '',
+                              onAction: () => _open(const _AllTransactionsScreen()),
                             ),
-                        ],
-                      ],
-                    ),
+                            const SizedBox(height: 14),
+                            if (model.transactionsLoading)
+                              const TransactionListSkeleton()
+                            else ...[
+                              for (final WalletTransaction transaction in recent)
+                                TransactionRow(transaction: transaction),
+                              if (model.transactions.isEmpty)
+                                const EmptyStateBox(
+                                  icon: Icons.receipt_long_outlined,
+                                  message: 'Your transactions will appear here.',
+                                ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
-                ],
+                ),
+              ),
+            ],
+          ),
+          // Every wait of a top-up — creating it, charging the card, reading
+          // back the balance — used to pass with nothing on screen reacting.
+          if (model.toppingUp)
+            Positioned.fill(
+              child: TopUpProgress(
+                amount: model.topUpAmount,
+                status: switch (model.topUpStage) {
+                  TopUpStage.preparing => 'Preparing your payment…',
+                  TopUpStage.paying => model.topUpCard.isEmpty
+                      ? 'Confirming your payment…'
+                      : 'Charging ${model.topUpCard}…',
+                  TopUpStage.updating ||
+                  TopUpStage.idle => 'Updating your balance…',
+                },
               ),
             ),
-          ),
         ],
       ),
     );

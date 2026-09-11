@@ -13,6 +13,8 @@ import 'package:latache/Home/view/cost_estimate_screen.dart';
 import 'package:latache/Home/view/tasker_profile_screen.dart';
 import 'package:latache/Home/view_model/booking_view_model.dart';
 import 'package:latache/Home/view_model/home_view_model.dart';
+import 'package:latache/Tasker/model/task_reminder.dart';
+import 'package:latache/Tasker/view_model/tasker_view_model.dart';
 import 'package:latache/Messages/view_model/chat_view_model.dart';
 import 'package:latache/Profile/view_model/profile_view_model.dart';
 import 'package:latache/Wallet/view_model/wallet_view_model.dart';
@@ -114,10 +116,16 @@ Widget _host(
   double textScale = 1.0,
   HomeViewModel? home,
   WalletViewModel? wallet,
+  TaskerViewModel? tasker,
 }) => MultiProvider(
       providers: [
         ChangeNotifierProvider<HomeViewModel>(
           create: (_) => home ?? homeModel(homeDio()),
+        ),
+        // App-level in `main.dart`: the confirmation screen tells it about the
+        // booking just made.
+        ChangeNotifierProvider<TaskerViewModel>(
+          create: (_) => tasker ?? taskerModel(homeDio()),
         ),
         ChangeNotifierProvider(create: (_) => wallet ?? walletModel(homeDio())),
         ChangeNotifierProvider(create: (_) => profileModel(homeDio())),
@@ -700,6 +708,48 @@ void main() {
     expect(find.text('Booking Confirmed!'), findsOneWidget);
     expect(find.text('Track Task'), findsOneWidget);
     expect(find.text('Withdraw request'), findsNothing);
+    await tester.pump(const Duration(seconds: 4));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the Tasks tab hears about the booking just made', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 932);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final FakeDio dio = homeDio();
+    dio.stub('api/bookings/901', createdBookingBody);
+    // The Tasks tab loaded before this booking existed: nothing next.
+    final FakeDio tasksDio = homeDio();
+    tasksDio.stub('api/bookings/next', const <String, dynamic>{});
+    final TaskerViewModel tasker = taskerModel(tasksDio);
+    await tasker.load();
+    expect(tasker.reminder, isNull);
+
+    // The request lands, and the next booking is now this one.
+    tasksDio.stub('api/bookings/next', bookingItem(id: '901', status: 'pending'));
+    await tester.pumpWidget(
+      _host(
+        BookingConfirmedScreen(
+          confirmation: BookingConfirmation(
+            taskId: '#TK-2026-0901',
+            bookingId: '901',
+            draft: _draft,
+            totalPaid: 115.80,
+          ),
+          bookingApi: BookingApiService(dio),
+        ),
+        tasker: tasker,
+      ),
+    );
+    await _settleFetch(tester);
+
+    // "View in Tasks" used to open on the list from before this booking, and
+    // the request only appeared after restarting the app.
+    expect(tasker.reminder?.taskId, '901');
+    expect(tasker.reminder?.stage, ReminderStage.awaitingAcceptance);
     await tester.pump(const Duration(seconds: 4));
     expect(tester.takeException(), isNull);
   });

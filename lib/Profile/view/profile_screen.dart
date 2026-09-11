@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:latache/Authentications/base/contract.dart';
+import 'package:latache/Home/view/saved_taskers_screen.dart';
 import 'package:latache/Home/view/tab_placeholder_screen.dart';
 import 'package:latache/Home/view_model/home_view_model.dart';
 import 'package:latache/Profile/view/personal_information_screen.dart';
@@ -74,6 +75,15 @@ class _ProfileScreenState extends State<ProfileScreen>
     navigator.pushNamedAndRemoveUntil(routes.Login, (route) => false);
   }
 
+  /// "3 saved", or — before anyone is saved — how to start, so the row
+  /// explains itself instead of reading "0".
+  String _savedTaskersSummary(HomeViewModel home) {
+    if (!home.savedLoaded) return 'Your favourite taskers';
+    final int count = home.savedTaskerCount;
+    if (count == 0) return 'Tap the heart on a tasker to save them';
+    return count == 1 ? '1 saved' : '$count saved';
+  }
+
   Future<bool> _askToLogOut() => showConfirmDialog(
         context,
         icon: Icons.logout_rounded,
@@ -88,6 +98,9 @@ class _ProfileScreenState extends State<ProfileScreen>
   Widget build(BuildContext context) {
     final ProfileViewModel model = context.watch<ProfileViewModel>();
     final WalletViewModel wallet = context.watch<WalletViewModel>();
+    // The saved taskers live on Home's view model, which already loaded them
+    // for the hearts — so the count here is free, and moves with every heart.
+    final HomeViewModel home = context.watch<HomeViewModel>();
 
     return Scaffold(
       backgroundColor: AppColor.cream,
@@ -127,6 +140,12 @@ class _ProfileScreenState extends State<ProfileScreen>
                       title: 'Saved Addresses',
                       subtitle: model.addressSummary,
                       onTap: () => _open(const SavedAddressesScreen()),
+                    ),
+                    SettingsRow(
+                      icon: Icons.favorite_border_rounded,
+                      title: 'Saved Taskers',
+                      subtitle: _savedTaskersSummary(home),
+                      onTap: () => _open(const SavedTaskersScreen()),
                     ),
                     SettingsRow(
                       icon: Icons.credit_card_rounded,

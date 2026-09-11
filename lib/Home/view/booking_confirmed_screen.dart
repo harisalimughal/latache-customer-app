@@ -6,6 +6,7 @@ import 'package:latache/Home/widgets/brand_top_bar.dart';
 import 'package:latache/Home/widgets/tasker_widgets.dart';
 import 'package:latache/Messages/widgets/tasker_chat_sheet.dart';
 import 'package:latache/Tasker/model/booking.dart';
+import 'package:latache/Tasker/view_model/tasker_view_model.dart';
 import 'package:latache/Utils/app_surfaces.dart';
 import 'package:latache/Utils/colors.dart';
 import 'package:latache/Utils/responsive.dart';
@@ -63,9 +64,26 @@ class _BookingConfirmedScreenState extends State<BookingConfirmedScreen> {
   @override
   void initState() {
     super.initState();
-    // The tasker may have accepted between the request landing and this screen
-    // being looked at, so the first thing it does is ask.
-    WidgetsBinding.instance.addPostFrameCallback((_) => _refresh());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      // Every booking made in the app ends on this screen, so this is where
+      // the Tasks tab hears that there is a new one.
+      _refreshTasks();
+      // The tasker may have accepted between the request landing and this
+      // screen being looked at, so the first thing it does is ask.
+      _refresh();
+    });
+  }
+
+  /// Tells the Tasks tab — the reminder card, the Booked Tasks list and the
+  /// stat tiles — that its bookings have changed.
+  ///
+  /// The shell loads that tab once and keeps it alive, so it does not notice
+  /// a booking made elsewhere on its own. "View in Tasks" used to open it on
+  /// the list from before this booking existed, and the new request only
+  /// appeared after the app was restarted.
+  void _refreshTasks() {
+    context.read<TaskerViewModel>().refresh();
+    context.read<HomeViewModel>().refreshOverview();
   }
 
   /// Silent on failure: this screen is already showing the last thing it knew
@@ -77,6 +95,9 @@ class _BookingConfirmedScreenState extends State<BookingConfirmedScreen> {
       final BookingStatus status = await _api.status(_booking.bookingId);
       if (!mounted || status == _booking.status) return;
       setState(() => _booking = _booking.copyWith(status: status));
+      // Accepted since the Tasks tab last looked: its card changes from
+      // "waiting" to the booking, and tracking opens up.
+      _refreshTasks();
       if (_booking.isConfirmed) {
         _toast('$_firstName accepted your request', AppColor.toastSuccess);
       }
@@ -154,6 +175,8 @@ class _BookingConfirmedScreenState extends State<BookingConfirmedScreen> {
       setState(() => _booking = _booking.copyWith(
             status: BookingStatus.cancelled,
           ));
+      // Gone from Booked Tasks, and off the reminder card.
+      _refreshTasks();
       _toast('Request withdrawn', AppColor.textPrimary);
     } catch (e) {
       if (!mounted) return;

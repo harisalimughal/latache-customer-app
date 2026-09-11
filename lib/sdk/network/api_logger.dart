@@ -37,6 +37,14 @@ class ApiLogger extends Interceptor {
     'accesstoken',
     'refreshtoken',
     'clientsecret',
+    // What lets the payment sheet read a customer's saved cards — a live
+    // credential for that customer until it expires. `secret` covers the key
+    // arriving as Stripe's whole ephemeral-key object rather than its value.
+    'ephemeralkey',
+    'ephemeralkeysecret',
+    'customerephemeralkeysecret',
+    'customersessionclientsecret',
+    'secret',
     'cvv',
     'cardnumber',
     'number',

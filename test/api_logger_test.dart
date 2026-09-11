@@ -104,6 +104,24 @@ void main() {
       expect(body, isNot(contains('abc.def.ghi')));
     });
 
+    test('the keys that unlock a customer\'s saved cards', () {
+      final String body = logger.formatBody({
+        'customerId': 'cus_123',
+        'ephemeralKey': 'ek_test_flat',
+        'customerSessionClientSecret': 'cuss_secret_example',
+        // Stripe's sample servers send the whole key object.
+        'customer': {
+          'ephemeralKey': {'id': 'ephkey_1', 'secret': 'ek_test_nested'},
+        },
+      });
+
+      expect(body, isNot(contains('ek_test_flat')));
+      expect(body, isNot(contains('cuss_secret_example')));
+      expect(body, isNot(contains('ek_test_nested')));
+      // The customer id is an identifier, not a credential — still readable.
+      expect(body, contains('cus_123'));
+    });
+
     test('secrets inside a list of objects', () {
       final String body = logger.formatBody([
         {'password': 'one'},

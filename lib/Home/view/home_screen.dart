@@ -6,8 +6,9 @@ import 'package:latache/Home/model/tasker.dart';
 import 'package:latache/Home/model/user_location.dart';
 import 'package:latache/Home/view/available_taskers_screen.dart';
 import 'package:latache/Home/view/location_picker_sheet.dart';
-import 'package:latache/Home/view/tab_placeholder_screen.dart';
+import 'package:latache/Home/view/saved_taskers_screen.dart';
 import 'package:latache/Home/view/tasker_profile_screen.dart';
+import 'package:latache/Home/widgets/saved_tasker_widgets.dart';
 import 'package:latache/Home/view_model/home_view_model.dart';
 import 'package:latache/Home/widgets/dashboard_header.dart';
 import 'package:latache/Home/widgets/home_skeletons.dart';
@@ -55,15 +56,6 @@ class _HomeScreenState extends State<HomeScreen> implements HomeScreenView {
     super.dispose();
   }
 
-  /// Everything opens inside this tab, so the nav bar stays on screen.
-  void _openInTab(String title, IconData icon, String message) {
-    pushScreen(
-      context,
-      withNavBar: true,
-      screen: TabPlaceholderScreen(title: title, icon: icon, message: message),
-    );
-  }
-
   /// A category is the entry point of the booking flow, and it opens straight
   /// onto the people who do that work: `GET /api/taskers?serviceSlug=…` is the
   /// question the tap is actually asking.
@@ -86,6 +78,20 @@ class _HomeScreenState extends State<HomeScreen> implements HomeScreenView {
     context,
     withNavBar: true,
     screen: TaskerProfileScreen(tasker: tasker, serviceName: tasker.profession),
+  );
+
+  /// Home shows a handful; this is everyone, paged in as it is scrolled,
+  /// with the same sort chips and filters as a category.
+  void _openAllTaskers() => pushScreen(
+    context,
+    withNavBar: true,
+    screen: const AvailableTaskersScreen.all(),
+  );
+
+  void _openSavedTaskers() => pushScreen(
+    context,
+    withNavBar: true,
+    screen: const SavedTaskersScreen(),
   );
 
   @override
@@ -168,16 +174,28 @@ class _HomeScreenState extends State<HomeScreen> implements HomeScreenView {
                         ),
                         const SizedBox(height: 28),
                       ],
+                      // The shortcut past the categories for someone who
+                      // already knows who they want. Members only, and only
+                      // once they have saved someone — an empty rail would be
+                      // an advert for a feature, not a shortcut. Hidden while
+                      // searching, since it is not a search result.
+                      if (context.watch<SessionViewModel>().isMember &&
+                          model.searchQuery.isEmpty &&
+                          model.savedTaskersPreview.isNotEmpty) ...[
+                        SavedTaskersRail(
+                          taskers: model.savedTaskersPreview,
+                          total: model.savedTaskerCount,
+                          onOpen: _openTasker,
+                          onSeeAll: _openSavedTaskers,
+                        ),
+                        const SizedBox(height: 28),
+                      ],
                       if (model.taskers.isNotEmpty) ...[
                         SectionHeading(
                           title: 'Featured Taskers',
                           subtitle: 'Top rated around you this week',
                           trailing: GestureDetector(
-                            onTap: () => _openInTab(
-                              'Featured Taskers',
-                              Icons.people_alt_outlined,
-                              'The full tasker directory will be listed here.',
-                            ),
+                            onTap: _openAllTaskers,
                             child: const GhostPill(label: 'View All'),
                           ),
                         ),

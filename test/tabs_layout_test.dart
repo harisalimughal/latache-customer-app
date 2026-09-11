@@ -91,7 +91,13 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
 
     // The list sits below the fold, so scroll it into the viewport first.
-    await tester.scrollUntilVisible(find.text('Booked Tasks'), 300);
+    // `.first`: the page's own list. The reminder carousel is a (horizontal)
+    // scrollable too.
+    await tester.scrollUntilVisible(
+      find.text('Booked Tasks'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.pump();
     // The booked bucket and the ongoing one share this segment, with the job
     // that is running now at the top.

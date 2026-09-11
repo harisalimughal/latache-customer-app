@@ -133,8 +133,20 @@ class HomeViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Decides whether a tab may be opened, and says why not when it may not.
+  ///
+  /// Installed by the dashboard, which is what knows about the session and the
+  /// sign-in sheet. Null outside it, where every tab is open.
+  bool Function(int index)? tabGuard;
+
   /// Switches tab programmatically, e.g. a Home shortcut opening Tasks.
-  void goToTab(int index) => tabController.jumpToTab(index);
+  ///
+  /// Asks [tabGuard] first, exactly as a tap on the nav bar does, so a guest
+  /// cannot be walked into an account tab by a button instead of the bar.
+  void goToTab(int index) {
+    if (tabGuard?.call(index) == false) return;
+    tabController.jumpToTab(index);
+  }
 
   // ---------------------------------------------------------------------------
   // Service location: the one address the whole app works against.
@@ -373,9 +385,20 @@ class HomeViewModel extends ChangeNotifier {
   /// Defaults to true: a view model with no shell above it — a screen under
   /// test, a header rendered on its own — behaves as it always has. The
   /// dashboard turns it off for a guest, and back on when they sign in.
-  /// A plain field, deliberately: nothing renders from it, and it is set from
-  /// the shell's `initState`, where a `notifyListeners` would land mid-build.
-  bool readsAccount = true;
+  /// Setting it never notifies synchronously: it is set from the shell's
+  /// `initState`, where a `notifyListeners` would land mid-build.
+  bool get readsAccount => _readsAccount;
+  bool _readsAccount = true;
+
+  set readsAccount(bool value) {
+    if (_readsAccount == value) return;
+    _readsAccount = value;
+    // Hearts read while there was no account are an empty stand-in, not the
+    // account's saved taskers. Signing in — at the gate on the heart itself,
+    // most often — has to fetch the real ones, or every tasker they already
+    // saved shows unsaved.
+    if (value && _favoritesWithoutAccount) refreshFavorites();
+  }
 
   void bootOverview() {
     if (_overviewBooted || !readsAccount) return;
@@ -496,7 +519,8 @@ class HomeViewModel extends ChangeNotifier {
           latitude: searchLatitude,
           longitude: searchLongitude,
           sort: TaskerSort.nearest,
-          limit: TASKER_PAGE_LIMIT,
+          // A handful on Home; "View All" pages through the rest.
+          limit: HOME_FEATURED_LIMIT,
         ),
       );
       _featuredTaskers = _withFavorites(page.taskers);
@@ -627,7 +651,17 @@ class HomeViewModel extends ChangeNotifier {
   /// Called from the results screen's `initState`, so the fields are set
   /// synchronously (visible in the first build) and the fetch is deferred to
   /// after the frame.
-  void openCategory(ServiceCategory category) {
+  void openCategory(ServiceCategory category) => _openSearch(category);
+
+  /// "View All" on Home's Featured Taskers: the same search, filters, sort and
+  /// paging as a category, just not narrowed to one trade — so the directory
+  /// opens on the very taskers Home was showing, and carries on from there.
+  void openAllTaskers() => _openSearch(null);
+
+  /// Whether the results are the whole directory rather than one trade.
+  bool get showingAllTaskers => _category == null;
+
+  void _openSearch(ServiceCategory? category) {
     _category = category;
     _categoryResults = const [];
     _totalResults = 0;
@@ -636,7 +670,7 @@ class HomeViewModel extends ChangeNotifier {
     // Filters set while shopping for an electrician should not silently follow
     // the user into cleaning, where the going rate and the trades differ.
     _query = TaskerQuery(
-      serviceSlug: category.filterSlug,
+      serviceSlug: category?.filterSlug ?? '',
       latitude: searchLatitude,
       longitude: searchLongitude,
       sort: TaskerFilter.nearest.sort,
@@ -727,11 +761,149 @@ class HomeViewModel extends ChangeNotifier {
   }
 
   // ---------------------------------------------------------------------------
-  // Favourites: the heart on every card, backed by /api/favorites/taskers.
+  // Favourites: the heart on every card, and the Saved Taskers list behind it,
+  // both backed by /api/favorites/taskers.
+  //
+  // One request serves all of it. The Home load asks for a full page of saved
+  // taskers, and that page fills the hearts on every card, the "Your Saved
+  // Taskers" rail on Home, the count on the Profile tab and the first page of
+  // the Saved Taskers screen — so a heart flipped anywhere is flipped
+  // everywhere, which is the reason all of this lives on one view model.
 
   Set<String> _favoriteIds = <String>{};
 
+  /// True when [_favoriteIds] was filled without an account — empty because
+  /// there was nobody to ask, not because nothing is saved.
+  bool _favoritesWithoutAccount = false;
+
   bool isFavorite(String taskerId) => _favoriteIds.contains(taskerId);
+
+  /// How many saved taskers the Home rail shows before "See All".
+  static const int savedRailSize = 10;
+
+  /// The saved list, in the order the endpoint gives it.
+  ///
+  /// Unhearting a tasker does not take them off this list: the row stays, with
+  /// an empty heart, until the list is next read from the server. That is the
+  /// undo — a mis-tap on the Saved Taskers screen is one more tap to put back,
+  /// rather than a row that vanished from under the thumb.
+  List<Tasker> _savedTaskers = const [];
+  List<Tasker> get savedTaskers => _savedTaskers;
+
+  /// The ones still saved, for the Home rail, which is a shortcut to people
+  /// you want to book — not a place to leave the ones you have just let go.
+  List<Tasker> get savedTaskersPreview => _savedTaskers
+      .where((tasker) => tasker.isFavorite)
+      .take(savedRailSize)
+      .toList(growable: false);
+
+  /// The account's total, which can be more than has been loaded. Moved by
+  /// every heart as it flips, so the Profile row agrees with the screen.
+  int _savedTotal = 0;
+  int get savedTaskerCount => _savedTotal < 0 ? 0 : _savedTotal;
+
+  int _savedPage = 0;
+  int _savedTotalPages = 1;
+  bool get savedHasMore => _savedPage < _savedTotalPages;
+
+  /// Whether a read has come back yet, successfully or not. Tells "no saved
+  /// taskers" apart from "not asked yet", so an empty screen never flashes
+  /// before the first answer.
+  bool _savedLoaded = false;
+  bool get savedLoaded => _savedLoaded;
+
+  bool _savedLoading = false;
+  bool get savedLoading => _savedLoading;
+
+  bool _savedLoadingMore = false;
+  bool get savedLoadingMore => _savedLoadingMore;
+
+  /// The last read failed. With nothing on screen the Saved Taskers screen
+  /// shows it; with a list already there, that list is kept.
+  bool _savedFailed = false;
+  bool get savedFailed => _savedFailed;
+
+  /// Re-reads the hearts and re-stamps every tasker on screen with them.
+  /// Returns whether the read succeeded.
+  Future<bool> refreshFavorites() async {
+    final bool ok = await _loadFavorites();
+    // A heart flipped while this was in flight is newer than the answer. The
+    // usual case is the reason this exists: a guest taps a heart, signs in at
+    // the gate — which starts this read — and the gate then saves the heart,
+    // whose write the read had already raced past. So a tasker hearted on
+    // screen but missing from the answer is kept saved, and kept on the list.
+    for (final Tasker tasker in [
+      ..._categoryResults,
+      ..._featuredTaskers,
+      ?_profileTasker,
+    ]) {
+      if (!tasker.isFavorite || _favoriteIds.contains(tasker.id)) continue;
+      _favoriteIds = {..._favoriteIds, tasker.id};
+      if (!_savedTaskers.any((saved) => saved.id == tasker.id)) {
+        _savedTaskers = [tasker, ..._savedTaskers];
+        _savedTotal++;
+      }
+    }
+    _restampFavorites();
+    notifyListeners();
+    return ok;
+  }
+
+  /// Pull-to-refresh and first open on the Saved Taskers screen.
+  ///
+  /// Every open reads afresh: the list is only as good as its last read, and
+  /// this is also what finally drops the rows unhearted since then.
+  Future<void> refreshSavedTaskers() async {
+    if (_savedLoading) return;
+    _savedLoading = true;
+    notifyListeners();
+    final bool ok = await refreshFavorites();
+    _savedLoading = false;
+    notifyListeners();
+    // An empty screen shows its own error state; a list the user is already
+    // looking at stays put, and only then is a toast the way to say so.
+    if (!ok && _savedTaskers.isNotEmpty) {
+      _showError('Could not refresh your saved taskers');
+    }
+  }
+
+  /// The next page, for the Saved Taskers screen as it scrolls to the end.
+  Future<void> loadMoreSavedTaskers() async {
+    if (!savedHasMore || _savedLoadingMore || _savedLoading || !readsAccount) {
+      return;
+    }
+    _savedLoadingMore = true;
+    notifyListeners();
+    try {
+      final PagedResponse<Tasker> page = await _favorites.favorites(
+        page: _savedPage + 1,
+        limit: FavoritesService.maxPageSize,
+      );
+      // Saving someone shifts every later row down a place, so the next page
+      // can repeat the last one of this page. Each tasker is listed once.
+      final Set<String> listed = {for (final Tasker t in _savedTaskers) t.id};
+      _savedTaskers = [
+        ..._savedTaskers,
+        for (final Tasker tasker in page.items)
+          if (!listed.contains(tasker.id)) tasker,
+      ];
+      _favoriteIds = {
+        ..._favoriteIds,
+        for (final Tasker tasker in page.items) tasker.id,
+      };
+      _savedPage = page.page;
+      _savedTotalPages = page.totalPages;
+      _savedTotal = page.totalItems;
+      // A saved tasker from beyond the first page may be on screen elsewhere,
+      // drawn with an empty heart until now.
+      _restampFavorites();
+    } catch (e) {
+      _showApiError(e, 'Could not load more saved taskers');
+    } finally {
+      _savedLoadingMore = false;
+      notifyListeners();
+    }
+  }
 
   /// Read once per Home load.
   ///
@@ -763,21 +935,49 @@ class HomeViewModel extends ChangeNotifier {
     }
   }
 
-  /// Read once per Home load. A signed-out user or a backend without the
-  /// endpoint simply has no saved taskers — not something to interrupt the
-  /// dashboard for, so the failure is logged and swallowed.
-  Future<void> _loadFavorites() async {
+  /// Read once per Home load, and again whenever the Saved Taskers screen is
+  /// opened or pulled. Returns whether the read succeeded.
+  ///
+  /// A failure is logged rather than shown: on Home the hearts and the rail
+  /// are extras, not something to interrupt the dashboard for. What was
+  /// already loaded is kept, so a failed refresh cannot empty a list the user
+  /// is looking at.
+  Future<bool> _loadFavorites() async {
     // A guest has no hearts, and asking for them is a 401 for an empty list.
     if (!readsAccount) {
-      _favoriteIds = const {};
-      return;
+      // A growable set, not `const {}`: the heart writes into this, and a
+      // guest who taps one signs in at the gate and lands straight in
+      // [toggleFavorite]. A const set there threw "Cannot change an
+      // unmodifiable set".
+      _favoriteIds = <String>{};
+      _savedTaskers = const [];
+      _savedTotal = 0;
+      _savedPage = 0;
+      _savedTotalPages = 1;
+      _savedFailed = false;
+      _savedLoaded = true;
+      _favoritesWithoutAccount = true;
+      return true;
     }
+    _favoritesWithoutAccount = false;
     try {
-      _favoriteIds = await _favorites.favoriteIds();
+      final PagedResponse<Tasker> page = await _favorites.favorites(
+        limit: FavoritesService.maxPageSize,
+      );
+      _savedTaskers = page.items;
+      _savedTotal = page.totalItems;
+      _savedPage = page.page;
+      _savedTotalPages = page.totalPages;
+      _favoriteIds = {for (final Tasker tasker in page.items) tasker.id};
+      _savedFailed = false;
+      return true;
     } catch (e) {
       log(ApiError.from(e).displayMessage,
           name: '_loadFavorites | catch | HomeViewModel');
-      _favoriteIds = <String>{};
+      _savedFailed = true;
+      return false;
+    } finally {
+      _savedLoaded = true;
     }
   }
 
@@ -790,16 +990,24 @@ class HomeViewModel extends ChangeNotifier {
           : tasker,
   ];
 
+  void _restampFavorites() {
+    _categoryResults = _withFavorites(_categoryResults);
+    _featuredTaskers = _withFavorites(_featuredTaskers);
+    if (_profileTasker != null) {
+      _profileTasker = _withFavorites([_profileTasker!]).single;
+    }
+  }
+
   /// Optimistic: the heart flips immediately and the call to persist it
   /// catches up. A failure puts it back and says so, rather than leaving the
   /// user looking at a heart the server never recorded.
   ///
-  /// One tasker can be on screen in three places at once (featured list,
-  /// category results, open profile); flipping it here keeps all of them in
-  /// agreement — the payoff of sharing one view model.
+  /// One tasker can be on screen in four places at once (featured list,
+  /// category results, open profile, saved list); flipping it here keeps all
+  /// of them in agreement — the payoff of sharing one view model.
   Future<void> toggleFavorite(Tasker tasker) async {
     final bool saving = !tasker.isFavorite;
-    _applyFavorite(tasker.id, saving);
+    _applyFavorite(tasker, saving);
     try {
       if (saving) {
         await _favorites.add(tasker.id);
@@ -807,7 +1015,7 @@ class HomeViewModel extends ChangeNotifier {
         await _favorites.remove(tasker.id);
       }
     } catch (e) {
-      _applyFavorite(tasker.id, !saving);
+      _applyFavorite(tasker, !saving);
       _showApiError(
         e,
         saving ? 'Could not save this tasker' : 'Could not remove this tasker',
@@ -815,17 +1023,36 @@ class HomeViewModel extends ChangeNotifier {
     }
   }
 
-  void _applyFavorite(String taskerId, bool saved) {
-    if (saved) {
-      _favoriteIds.add(taskerId);
-    } else {
-      _favoriteIds.remove(taskerId);
-    }
+  void _applyFavorite(Tasker tasker, bool saved) {
+    final String taskerId = tasker.id;
+    final bool wasSaved = _favoriteIds.contains(taskerId);
+    // Replaced rather than edited in place, so it cannot matter where the set
+    // came from — a service returning `Set.unmodifiable`, a `const {}` — the
+    // heart still flips.
+    //
+    // Spelled out rather than `{...ids}..remove(id)`: a cascade binds looser
+    // than `?:`, so that form removed the id on *both* branches — hearting a
+    // tasker added them and took them straight back out of this set.
+    _favoriteIds = saved
+        ? {..._favoriteIds, taskerId}
+        : {
+            for (final String id in _favoriteIds)
+              if (id != taskerId) id,
+          };
+    if (saved != wasSaved) _savedTotal += saved ? 1 : -1;
+
     Tasker flip(Tasker t) =>
         t.id == taskerId ? t.copyWith(isFavorite: saved) : t;
     _categoryResults = _categoryResults.map(flip).toList();
     _featuredTaskers = _featuredTaskers.map(flip).toList();
     if (_profileTasker != null) _profileTasker = flip(_profileTasker!);
+    // Unhearted rows stay on the saved list (see [savedTaskers]); a newly
+    // hearted tasker goes to the top, where the rail on Home shows them at
+    // once rather than after the next reload.
+    _savedTaskers = _savedTaskers.map(flip).toList();
+    if (saved && !_savedTaskers.any((t) => t.id == taskerId)) {
+      _savedTaskers = [tasker.copyWith(isFavorite: true), ..._savedTaskers];
+    }
     notifyListeners();
   }
 

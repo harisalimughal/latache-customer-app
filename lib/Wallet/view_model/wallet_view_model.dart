@@ -11,6 +11,22 @@ import 'package:latache/services/stripe_checkout.dart';
 import 'package:latache/services/wallet_service.dart';
 import 'package:latache/Home/model/payment_method.dart';
 import 'package:latache/Wallet/model/wallet_transaction.dart';
+import 'package:latache/core/account_boot.dart';
+
+/// The steps of a top-up, each a wait worth naming on screen.
+enum TopUpStage {
+  idle,
+
+  /// `POST /api/payments/wallet/topups` — before any card is involved.
+  preparing,
+
+  /// Stripe taking the money: its own sheet for a new card, or a quiet charge
+  /// — perhaps with the bank's approval screen — for a saved one.
+  paying,
+
+  /// Re-reading the wallet, so the balance shown is the server's.
+  updating,
+}
 
 /// The one view model behind the money in the app: the Wallet tab, the Payment
 /// Methods screen reached from either Wallet or Profile, and the Add Payment
@@ -28,7 +44,7 @@ import 'package:latache/Wallet/model/wallet_transaction.dart';
 /// * `POST /api/payments/wallet/topups` — adding funds
 ///
 /// plus `PATCH`/`DELETE` on `/api/payments/methods/:id` for the cards.
-class WalletViewModel extends ChangeNotifier {
+class WalletViewModel extends ChangeNotifier with AccountBoot {
   /// The services are injected so tests can hand in a fake [IDio] without a
   /// network; in the app they are built on the shared [FlutterDio], which is
   /// what attaches the bearer token.
@@ -75,15 +91,14 @@ class WalletViewModel extends ChangeNotifier {
     );
   }
 
-  /// Called from the Wallet tab's `initState`. Deferred to after the frame
-  /// because the first `notifyListeners` would otherwise land mid-build.
-  void boot() {
-    if (_booted) return;
-    _booted = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) => load());
-  }
+  @override
+  bool get hasView => _views.isNotEmpty;
 
-  bool _booted = false;
+  @override
+  void settleWithoutAccount() {
+    _loading = false;
+    notifyListeners();
+  }
 
   // ---------------------------------------------------------------------------
   // Balance and activity.
@@ -133,7 +148,9 @@ class WalletViewModel extends ChangeNotifier {
         .fold(0.0, (sum, t) => sum + t.amount.abs());
   }
 
+  @override
   Future<void> load() async {
+    markBooted();
     _loading = true;
     notifyListeners();
 
@@ -191,15 +208,43 @@ class WalletViewModel extends ChangeNotifier {
 
   Future<void> refresh() => load();
 
-  bool _toppingUp = false;
-  bool get toppingUp => _toppingUp;
+  TopUpStage _topUpStage = TopUpStage.idle;
 
-  /// `POST /api/payments/wallet/topups`, then Stripe's payment sheet.
+  /// Where the top-up in flight has got to, for the progress card the wallet
+  /// shows over itself — each step is a wait the customer would otherwise
+  /// spend looking at a screen that has not reacted to their tap.
+  TopUpStage get topUpStage => _topUpStage;
+
+  bool get toppingUp => _topUpStage != TopUpStage.idle;
+
+  String _topUpAmount = '';
+
+  /// "$100.00" — the amount being added, for the progress card's heading.
+  String get topUpAmount => _topUpAmount;
+
+  String _topUpCard = '';
+
+  /// "Visa •••• 4242" when a saved card is paying, so the card can say which
+  /// one is being charged. Empty for a new card.
+  String get topUpCard => _topUpCard;
+
+  void _setTopUpStage(TopUpStage stage) {
+    _topUpStage = stage;
+    notifyListeners();
+  }
+
+  /// `POST /api/payments/wallet/topups`, then Stripe to take the money.
   ///
   /// Two steps, because a top-up is two things. The endpoint creates a Stripe
-  /// payment intent and hands back its `clientSecret`; the customer then
-  /// confirms that intent with a card in [StripeCheckout]'s sheet. The card
-  /// never touches this app.
+  /// payment intent and hands back its `clientSecret`; the intent is then paid
+  /// in one of two ways, by the customer's choice in the "Pay with" sheet:
+  ///
+  /// * [paymentMethodId] set — a saved card. Its id goes to the backend with
+  ///   the top-up, and [StripeCheckout.payWithSavedCard] finishes the payment
+  ///   with it, including any bank approval. Nothing is typed.
+  /// * null — a new card, typed into Stripe's own payment sheet.
+  ///
+  /// The card number never touches this app in either case.
   ///
   /// Even a confirmed intent is not money in the wallet yet — Stripe settles
   /// asynchronously and the backend credits the balance from its webhook. So
@@ -208,38 +253,63 @@ class WalletViewModel extends ChangeNotifier {
   /// for a moment.
   ///
   /// Returns the top-up when it was paid, and null when it was not — a
-  /// cancelled sheet included, which is silent because nothing was charged.
-  Future<WalletTopUp?> addFunds(double amount) async {
+  /// cancelled sheet or bank approval included, which is silent because
+  /// nothing was charged.
+  Future<WalletTopUp?> addFunds(double amount, {String? paymentMethodId}) async {
     if (amount <= 0) {
       _showError('Enter an amount to add');
       return null;
     }
+    // A second tap while one is in flight would start a second charge.
+    if (toppingUp) return null;
+    _topUpAmount = _money(amount);
+    _topUpCard = paymentMethodId == null
+        ? ''
+        : _cards
+              .firstWhere(
+                (card) => card.id == paymentMethodId,
+                orElse: () => SavedPaymentMethod(id: paymentMethodId),
+              )
+              .label;
     try {
-      _toppingUp = true;
-      notifyListeners();
-      final WalletTopUp topUp = await _wallet.topUp(amount);
+      _setTopUpStage(TopUpStage.preparing);
+      final WalletTopUp topUp = await _wallet.topUp(
+        amount,
+        paymentMethodId: paymentMethodId,
+      );
 
       if (topUp.needsConfirmation) {
-        final PaymentOutcome outcome = await _stripe.confirmPayment(
-          clientSecret: topUp.clientSecret,
-          amountLabel: topUp.amount.label,
-        );
+        _setTopUpStage(TopUpStage.paying);
+        final PaymentOutcome outcome = paymentMethodId == null
+            ? await _stripe.confirmPayment(
+                clientSecret: topUp.clientSecret,
+                amountLabel: topUp.amount.label,
+              )
+            : await _stripe.payWithSavedCard(
+                clientSecret: topUp.clientSecret,
+                paymentMethodId: paymentMethodId,
+                status: topUp.status,
+              );
         if (outcome == PaymentOutcome.cancelled) {
           // The intent stays open on Stripe's side; the next attempt makes a
           // new one. Nothing to say — the customer closed the sheet.
+          _setTopUpStage(TopUpStage.updating);
           await _loadWallet();
           return null;
         }
       }
 
-      await _loadWallet();
+      _setTopUpStage(TopUpStage.updating);
+      // The ledger as well as the balance: the top-up is a new row in Recent
+      // Transactions, which otherwise waited for a pull to refresh.
+      await Future.wait([_loadWallet(), loadTransactions()]);
       _showSuccess('${topUp.amount.label} added to your wallet');
       return topUp;
     } catch (e) {
       _showApiError(e, 'Could not add funds');
       return null;
     } finally {
-      _toppingUp = false;
+      _topUpStage = TopUpStage.idle;
       notifyListeners();
     }
   }

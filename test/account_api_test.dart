@@ -256,6 +256,17 @@ void main() {
       expect(topUp.needsConfirmation, isTrue);
     });
 
+    test('a saved card travels with the top-up', () async {
+      final FakeDio dio = homeDio();
+      await WalletService(dio).topUp(100, paymentMethodId: 'pm_123');
+
+      // The same field `POST /api/bookings` charges a saved card with.
+      expect(dio.postBodies[WALLET_TOPUPS], {
+        'amount': 100.0,
+        'stripePaymentMethodId': 'pm_123',
+      });
+    });
+
     test('the same key can be reused to retry one top-up', () async {
       final FakeDio dio = homeDio();
       final WalletService service = WalletService(dio);
@@ -502,6 +513,146 @@ void main() {
       await model.addFunds(100);
       // The secret the endpoint handed back is what the sheet confirmed.
       expect(stripe.confirmed, ['pi_123_secret_example']);
+      expect(stripe.paidWith, 'sheet');
+    });
+
+    test('a saved card is paid with, without the card form', () async {
+      final FakeDio dio = homeDio();
+      final FakeStripe stripe = FakeStripe();
+      final WalletViewModel model = walletModel(dio, stripe: stripe);
+      await model.load();
+
+      final WalletTopUp? topUp = await model.addFunds(
+        100,
+        paymentMethodId: 'pm_123',
+      );
+
+      expect(topUp, isNotNull);
+      expect(stripe.paidWith, 'pm_123');
+      // The documented answer: an intent the backend only created, which the
+      // app then confirms with the card.
+      expect(stripe.paidInStatus, 'requires_payment_method');
+    });
+
+    test("the bank's approval step is handed to Stripe", () async {
+      final FakeDio dio = homeDio();
+      dio.stub(WALLET_TOPUPS, {...topUpBody, 'status': 'requires_action'});
+      final FakeStripe stripe = FakeStripe();
+      final WalletViewModel model = walletModel(dio, stripe: stripe);
+      await model.load();
+
+      await model.addFunds(100, paymentMethodId: 'pm_123');
+
+      expect(stripe.paidInStatus, 'requires_action');
+    });
+
+    for (final String status in ['succeeded', 'processing']) {
+      test('a top-up the backend already charged ($status) needs nothing more',
+          () async {
+        final FakeDio dio = homeDio();
+        dio.stub(WALLET_TOPUPS, {...topUpBody, 'status': status});
+        final FakeStripe stripe = FakeStripe();
+        final WalletViewModel model = walletModel(dio, stripe: stripe);
+        await model.load();
+
+        final WalletTopUp? topUp = await model.addFunds(
+          100,
+          paymentMethodId: 'pm_123',
+        );
+
+        // Confirming a payment Stripe already has would be refused.
+        expect(topUp, isNotNull);
+        expect(stripe.confirmed, isEmpty);
+      });
+    }
+
+    test('a declined saved card tops up nothing', () async {
+      final FakeDio dio = homeDio();
+      final FakeStripe stripe = FakeStripe()
+        ..savedCardError = ApiError(
+          message: 'Your card was declined. Try another card or add a new one.',
+        );
+      final WalletViewModel model = walletModel(dio, stripe: stripe);
+      await model.load();
+
+      expect(await model.addFunds(100, paymentMethodId: 'pm_123'), isNull);
+      expect(model.balance, 1245.5);
+    });
+
+    test('backing out of the bank approval tops up nothing', () async {
+      final FakeDio dio = homeDio();
+      final WalletViewModel model = walletModel(
+        dio,
+        stripe: FakeStripe(outcome: PaymentOutcome.cancelled),
+      );
+      await model.load();
+
+      expect(await model.addFunds(100, paymentMethodId: 'pm_123'), isNull);
+    });
+
+    test('a top-up reports each step, then settles', () async {
+      final FakeDio dio = homeDio();
+      final WalletViewModel model = walletModel(dio);
+      await model.load();
+
+      final List<TopUpStage> seen = [];
+      model.addListener(() {
+        if (seen.isEmpty || seen.last != model.topUpStage) {
+          seen.add(model.topUpStage);
+        }
+      });
+      await model.addFunds(100);
+
+      // Each wait has a name, and none is left showing afterwards.
+      expect(seen, [
+        TopUpStage.preparing,
+        TopUpStage.paying,
+        TopUpStage.updating,
+        TopUpStage.idle,
+      ]);
+      expect(model.toppingUp, isFalse);
+    });
+
+    test('a saved card being charged is named while it is', () async {
+      final FakeDio dio = homeDio();
+      final WalletViewModel model = walletModel(dio);
+      await model.load();
+
+      String cardWhilePaying = '';
+      model.addListener(() {
+        if (model.topUpStage == TopUpStage.paying) {
+          cardWhilePaying = model.topUpCard;
+        }
+      });
+      await model.addFunds(100, paymentMethodId: 'pm_visa_4242');
+
+      expect(cardWhilePaying, 'Visa •••• 4242');
+      expect(model.topUpAmount, '\$100.00');
+    });
+
+    test('the new top-up shows in Recent Transactions without a pull', () async {
+      final FakeDio dio = homeDio();
+      final WalletViewModel model = walletModel(dio);
+      await model.load();
+      int ledgerReads() =>
+          dio.gets.where((g) => g.url == WALLET_TRANSACTIONS).length;
+      final int before = ledgerReads();
+
+      await model.addFunds(100);
+
+      expect(ledgerReads(), before + 1);
+    });
+
+    test('a second tap while one is in flight charges nothing more', () async {
+      final FakeDio dio = homeDio()..delay = const Duration(milliseconds: 20);
+      final WalletViewModel model = walletModel(dio);
+      await model.load();
+
+      final Future<WalletTopUp?> first = model.addFunds(100);
+      expect(await model.addFunds(100), isNull);
+      await first;
+
+      expect(dio.posts.where((url) => url == WALLET_TOPUPS), hasLength(1));
     });
 
     test('a cancelled payment sheet tops up nothing', () async {
@@ -548,6 +699,33 @@ void main() {
       expect(await model.saveCard(), isFalse);
       expect(dio.posts, isNot(contains(PAYMENT_SETUP_INTENT)));
       expect(stripe.confirmed, isEmpty);
+    });
+  });
+
+  group('SavedPaymentMethod expiry', () {
+    final DateTime now = DateTime.now();
+    SavedPaymentMethod card(int month, int year) => SavedPaymentMethod(
+      id: 'pm_1',
+      expMonth: month,
+      expYear: year,
+    );
+
+    test('is good through the last day of its month', () {
+      expect(card(now.month, now.year).isExpired, isFalse);
+    });
+
+    test('lapses once the month is over', () {
+      final DateTime lastMonth = DateTime(now.year, now.month - 1);
+      expect(card(lastMonth.month, lastMonth.year).isExpired, isTrue);
+      expect(card(12, now.year - 1).isExpired, isTrue);
+    });
+
+    test('a two-digit year is read as this century', () {
+      expect(card(12, (now.year % 100) + 1).isExpired, isFalse);
+    });
+
+    test('a card with no date is not called expired', () {
+      expect(card(0, 0).isExpired, isFalse);
     });
   });
 }

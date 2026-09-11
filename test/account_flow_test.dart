@@ -18,6 +18,7 @@ import 'package:latache/Wallet/view_model/wallet_view_model.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:latache/Wallet/model/saved_payment_method.dart';
 import 'package:latache/Wallet/widgets/wallet_widgets.dart';
 
 import 'package:latache/Home/model/user_location.dart';
@@ -554,7 +555,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('adding funds moves the balance and writes a transaction', (
+  testWidgets('adding funds with a saved card charges it, no card form', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(390, 932);
@@ -562,7 +563,8 @@ void main() {
     addTearDown(tester.view.reset);
 
     final FakeDio dio = homeDio();
-    final WalletViewModel wallet = walletModel(dio);
+    final FakeStripe stripe = FakeStripe();
+    final WalletViewModel wallet = walletModel(dio, stripe: stripe);
     await tester.pumpWidget(_host(const WalletScreen(), wallet: wallet));
     await _settle(tester);
 
@@ -585,20 +587,28 @@ void main() {
       ).last,
     );
     await tester.pump(const Duration(milliseconds: 300));
-    await tester.tap(find.text('Add to wallet'));
+    // There is a card to choose, so the amount leads on to choosing it.
+    await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
 
-    // The top-up went out with the amount and an idempotency key, so a retry
-    // cannot charge the customer twice.
-    expect(dio.posts, contains('api/payments/wallet/topups'));
-    expect(
-      dio.postBodies['api/payments/wallet/topups'],
-      {'amount': 100.0},
-    );
+    // "Pay with", with the default card already chosen.
+    expect(find.text('Pay with'), findsOneWidget);
+    expect(find.text('New card'), findsOneWidget);
+    await tester.tap(find.text('Pay \$100.00'));
+    await tester.pumpAndSettle();
+
+    // The card went to the backend with the top-up, in the field bookings use,
+    // and was paid with — no card form. An idempotency key still rides along,
+    // so a retry cannot charge twice.
+    expect(dio.postBodies['api/payments/wallet/topups'], {
+      'amount': 100.0,
+      'stripePaymentMethodId': 'pm_visa_4242',
+    });
     expect(
       dio.postHeaders['api/payments/wallet/topups']!['Idempotency-Key'],
       isNotEmpty,
     );
+    expect(stripe.paidWith, 'pm_visa_4242');
 
     // The balance is the server's, not one the client moved: a top-up is a
     // Stripe intent, and the money only lands once it settles.
@@ -606,6 +616,255 @@ void main() {
     expect(find.text('\$1,245.50'), findsOneWidget);
     await tester.pump(const Duration(seconds: 4));
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the wallet shows the top-up working until it lands', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 932);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final FakeDio dio = homeDio();
+    final WalletViewModel wallet = walletModel(dio);
+    await tester.pumpWidget(_host(const WalletScreen(), wallet: wallet));
+    await _settle(tester);
+
+    await tester.tap(find.text('Add Funds'));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AmountSheet),
+        matching: find.text('\$100.00'),
+      ).last,
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+
+    // Every call from here on is held, so the waits can be looked at.
+    dio.delay = const Duration(milliseconds: 500);
+    await tester.tap(find.text('Pay \$100.00'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 250));
+
+    // Used to be nothing at all while the top-up was created.
+    expect(find.byType(TopUpProgress), findsOneWidget);
+    expect(find.text('Adding \$100.00'), findsOneWidget);
+    expect(find.text('Preparing your payment…'), findsOneWidget);
+
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('Updating your balance…'), findsOneWidget);
+
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byType(TopUpProgress), findsNothing);
+    await tester.pump(const Duration(seconds: 4));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('choosing New card over a saved one opens the card form', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 932);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final FakeDio dio = homeDio();
+    final FakeStripe stripe = FakeStripe();
+    final WalletViewModel wallet = walletModel(dio, stripe: stripe);
+    await tester.pumpWidget(_host(const WalletScreen(), wallet: wallet));
+    await _settle(tester);
+
+    await tester.tap(find.text('Add Funds'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.descendant(
+        of: find.byType(AmountSheet),
+        matching: find.byType(TextField),
+      ),
+      '75',
+    );
+    await tester.pump();
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('New card'));
+    await tester.pump();
+    await tester.tap(find.text('Continue to card details'));
+    await tester.pumpAndSettle();
+
+    // No card named, so the backend makes a plain intent and the customer
+    // types the card into Stripe's sheet.
+    expect(dio.postBodies['api/payments/wallet/topups'], {'amount': 75.0});
+    expect(stripe.paidWith, 'sheet');
+    await tester.pump(const Duration(seconds: 4));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('with no saved cards, adding funds goes straight to the form', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 932);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final FakeDio dio = homeDio();
+    dio.stub('api/payments/wallet', {
+      ...walletBody,
+      'hasSavedCard': false,
+      'defaultCardId': null,
+      'savedCards': const [],
+    });
+    final FakeStripe stripe = FakeStripe();
+    final WalletViewModel wallet = walletModel(dio, stripe: stripe);
+    await tester.pumpWidget(_host(const WalletScreen(), wallet: wallet));
+    await _settle(tester);
+
+    await tester.tap(find.text('Add Funds'));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AmountSheet),
+        matching: find.text('\$100.00'),
+      ).last,
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+    // Nothing to choose between, so no extra step.
+    await tester.tap(find.text('Add to wallet'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Pay with'), findsNothing);
+    expect(dio.postBodies['api/payments/wallet/topups'], {'amount': 100.0});
+    expect(stripe.paidWith, 'sheet');
+    await tester.pump(const Duration(seconds: 4));
+    expect(tester.takeException(), isNull);
+  });
+
+  group('the Pay with sheet', () {
+    const SavedPaymentMethod expiredDefault = SavedPaymentMethod(
+      id: 'pm_old',
+      brand: 'visa',
+      last4: '1111',
+      expMonth: 1,
+      expYear: 2020,
+      isDefault: true,
+    );
+    const SavedPaymentMethod mastercard = SavedPaymentMethod(
+      id: 'pm_mc',
+      brand: 'mastercard',
+      last4: '5454',
+      expMonth: 12,
+      expYear: 2040,
+    );
+
+    /// Opens the sheet from a button and hands back what it resolved to.
+    Future<TopUpPayment? Function()> openSheet(
+      WidgetTester tester,
+      List<SavedPaymentMethod> cards,
+    ) async {
+      TopUpPayment? result;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: Center(
+                child: ElevatedButton(
+                  onPressed: () async => result = await TopUpMethodSheet.show(
+                    context,
+                    amount: 100,
+                    cards: cards,
+                  ),
+                  child: const Text('open'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+      return () => result;
+    }
+
+    testWidgets('opens on the default card, one tap from paying', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(390, 932);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      final result = await openSheet(tester, const [
+        SavedPaymentMethod(
+          id: 'pm_default',
+          brand: 'visa',
+          last4: '4242',
+          expMonth: 12,
+          expYear: 2040,
+          isDefault: true,
+        ),
+        mastercard,
+      ]);
+
+      expect(find.text('Adding \$100.00 to your wallet'), findsOneWidget);
+      await tester.tap(find.text('Pay \$100.00'));
+      await tester.pumpAndSettle();
+
+      expect(result()?.paymentMethodId, 'pm_default');
+    });
+
+    testWidgets('New card resolves to the card form', (tester) async {
+      tester.view.physicalSize = const Size(390, 932);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      final result = await openSheet(tester, const [mastercard]);
+
+      await tester.tap(find.text('New card'));
+      await tester.pump();
+      expect(find.text('Pay \$100.00'), findsNothing);
+      await tester.tap(find.text('Continue to card details'));
+      await tester.pumpAndSettle();
+
+      expect(result()?.isNewCard, isTrue);
+    });
+
+    testWidgets('an expired card is shown but cannot be chosen', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(390, 932);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      final result = await openSheet(tester, const [
+        expiredDefault,
+        mastercard,
+      ]);
+
+      // Listed, and saying why it is greyed out.
+      expect(find.text('Expired 01/20'), findsOneWidget);
+      // The default is expired, so the sheet starts on the card that works…
+      await tester.tap(find.text('Visa •••• 1111'));
+      await tester.pump();
+      // …and tapping the expired one does not move the choice onto it.
+      await tester.tap(find.text('Pay \$100.00'));
+      await tester.pumpAndSettle();
+
+      expect(result()?.paymentMethodId, 'pm_mc');
+    });
+
+    testWidgets('backing out pays nothing', (tester) async {
+      tester.view.physicalSize = const Size(390, 932);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      final result = await openSheet(tester, const [mastercard]);
+      await tester.tapAt(const Offset(195, 40));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Pay with'), findsNothing);
+      expect(result(), isNull);
+    });
   });
 
   testWidgets('the card form gates saving until the details are valid', (
