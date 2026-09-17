@@ -1,0 +1,426 @@
+import 'dart:async';
+import 'dart:developer';
+import 'dart:math' show Random;
+
+import 'package:flutter/foundation.dart';
+import 'package:latache/Calls/call_media.dart';
+import 'package:latache/Calls/model/call.dart';
+import 'package:latache/core/realtime/realtime_models.dart';
+import 'package:latache/core/realtime/realtime_service.dart';
+import 'package:latache/sdk/network/flutter_dio.dart';
+import 'package:latache/sdk/network/utils/paged_response.dart';
+import 'package:latache/services/conversations_service.dart';
+
+/// How a call screen was opened: to place a call, or to answer one ringing.
+@immutable
+class CallArgs {
+  const CallArgs.outgoing({
+    required this.bookingId,
+    required this.party,
+    required this.type,
+    this.serviceName = '',
+  }) : incoming = null;
+
+  CallArgs.incoming(Call call, {required String myUserId})
+    : bookingId = call.bookingId,
+      party = call.otherPartyFor(myUserId),
+      type = call.type,
+      serviceName = call.serviceName,
+      incoming = call;
+
+  final String bookingId;
+  final CallParty party;
+  final CallType type;
+  final String serviceName;
+  final Call? incoming;
+
+  bool get isIncoming => incoming != null;
+}
+
+/// Runs one voice or video call.
+///
+/// The lifecycle is the server's, over the socket: `call:initiate`, then
+/// `call:accept` / `call:reject` / `call:cancel` / `call:end`, each confirmed
+/// by a `call:state` push to both sides. The media goes peer to peer; the
+/// socket only relays the offer, answer and ICE candidates — and only once the
+/// call is **accepted**, which the server enforces. So:
+///
+/// * the **caller** creates the offer when `call:state` says accepted;
+/// * the **callee** accepts, then answers the offer when it arrives.
+class CallViewModel extends ChangeNotifier {
+  CallViewModel({
+    required this.args,
+    RealtimeService? realtime,
+    CallMedia? media,
+    ConversationsService? conversations,
+    DateTime Function()? clock,
+  }) : _realtime = realtime ?? RealtimeService.shared,
+       _media = media ?? WebRtcCallMedia(),
+       _conversations = conversations ?? ConversationsService(FlutterDio()),
+       _now = clock ?? DateTime.now {
+    _call = args.incoming;
+  }
+
+  final CallArgs args;
+  final RealtimeService _realtime;
+  final CallMedia _media;
+  final ConversationsService _conversations;
+  final DateTime Function() _now;
+
+  CallMedia get media => _media;
+
+  StreamSubscription<RealtimeEvent>? _events;
+  Timer? _ringTimer;
+  bool _disposed = false;
+  bool _offered = false;
+  bool _peerReady = false;
+
+  Call? _call;
+  Call? get call => _call;
+
+  CallStatus _status = CallStatus.ringing;
+  CallStatus get status => _status;
+
+  /// Why the call ended badly, in words for the screen.
+  String _error = '';
+  String get error => _error;
+
+  /// Set once the call is accepted — the start of the duration shown.
+  DateTime? _connectedAt;
+  DateTime? get connectedAt => _connectedAt;
+
+  bool _microphoneOn = true;
+  bool get microphoneOn => _microphoneOn;
+
+  late bool _cameraOn = args.type == CallType.video;
+  bool get cameraOn => _cameraOn;
+
+  late bool _speakerOn = args.type == CallType.video;
+  bool get speakerOn => _speakerOn;
+
+  bool _remoteMediaFlowing = false;
+  bool get remoteMediaFlowing => _remoteMediaFlowing;
+
+  bool _remoteCameraOn = true;
+  bool get remoteCameraOn => _remoteCameraOn;
+
+  bool _remoteMicrophoneOn = true;
+  bool get remoteMicrophoneOn => _remoteMicrophoneOn;
+
+  bool _busy = false;
+  bool get busy => _busy;
+
+  bool get isVideo => args.type == CallType.video;
+  bool get isIncoming => args.isIncoming;
+
+  /// Ringing on this phone, waiting for the user to pick up or decline.
+  bool get awaitingAnswer => isIncoming && _status == CallStatus.ringing;
+
+  String get statusLabel => switch (_status) {
+    CallStatus.ringing => isIncoming
+        ? 'Incoming ${isVideo ? 'video' : 'voice'} call'
+        : 'Ringing…',
+    CallStatus.accepted => _remoteMediaFlowing ? 'Connected' : 'Connecting…',
+    CallStatus.rejected => isIncoming ? 'Call declined' : 'Call declined',
+    CallStatus.cancelled => isIncoming ? 'Missed call' : 'Call cancelled',
+    CallStatus.missed => isIncoming ? 'Missed call' : 'No answer',
+    CallStatus.ended => 'Call ended',
+    CallStatus.failed => _error.isEmpty ? 'Call failed' : _error,
+  };
+
+  // ---------------------------------------------------------------------------
+
+  Future<void> start() async {
+    _events = _realtime.callEvents.listen(_onEvent);
+    _media.onLocalCandidate = (candidate) {
+      final String? id = _call?.id;
+      if (id != null) _realtime.sendIceCandidate(id, candidate);
+    };
+    _media.onRemoteMedia = () {
+      _remoteMediaFlowing = true;
+      _notify();
+    };
+    _media.onConnectionLost = () {
+      if (_status.isLive) hangUp(reason: 'connection_lost', failure: 'The connection dropped');
+    };
+
+    if (isIncoming) {
+      // Ring until the invitation lapses; the server marks it missed too.
+      _startRingTimer(_call?.ringTimeLeftAt(_now()));
+      _notify();
+      return;
+    }
+
+    if (!_realtime.isConnected) {
+      return _fail('Calls need a live connection. Check your internet and try again.');
+    }
+    if (!await _openMedia()) return;
+    final Map<String, dynamic>? reply = await _realtime.initiateCall(
+      bookingId: args.bookingId,
+      type: args.type.apiValue,
+      clientRequestId: _clientRequestId(),
+    );
+    if (_disposed || _status.isOver) return;
+    if (reply == null) {
+      return _fail(
+        _lastServerError.isEmpty
+            ? 'The call could not be started.'
+            : _lastServerError,
+      );
+    }
+    _apply(Call.fromJson(reply));
+    _startRingTimer(_call?.ringTimeLeftAt(_now()));
+  }
+
+  Future<bool> _openMedia() async {
+    await _media.setSpeaker(_speakerOn);
+    if (await _media.open(video: isVideo)) return true;
+    _fail(
+      isVideo
+          ? 'Allow camera and microphone access for Latache in Settings to make video calls.'
+          : 'Allow microphone access for Latache in Settings to make calls.',
+    );
+    return false;
+  }
+
+  /// Picks up a ringing call.
+  Future<void> accept() async {
+    final Call? current = _call;
+    if (current == null || !awaitingAnswer || _busy) return;
+    _busy = true;
+    _notify();
+    try {
+      if (!await _openMedia()) return;
+      Map<String, dynamic>? reply = await _realtime.acceptCall(current.id);
+      Call? accepted = reply == null ? null : Call.fromJson(reply);
+      // A lost reply does not mean the accept was lost; the server knows.
+      accepted ??= await _fetch(current.id);
+      if (accepted == null || accepted.status != CallStatus.accepted) {
+        return _fail(
+          _lastServerError.isEmpty ? 'This call has ended.' : _lastServerError,
+        );
+      }
+      await _preparePeer();
+      _apply(accepted);
+    } finally {
+      _busy = false;
+      _notify();
+    }
+  }
+
+  Future<void> decline() async {
+    final Call? current = _call;
+    if (current == null) return;
+    await _realtime.rejectCall(current.id);
+    await _finish(CallStatus.rejected);
+  }
+
+  /// Ends the call from this side, whatever stage it is at.
+  Future<void> hangUp({String? reason, String? failure}) async {
+    final Call? current = _call;
+    if (_status.isOver) return;
+    if (current == null) return _finish(CallStatus.cancelled);
+    if (_status == CallStatus.ringing) {
+      if (isIncoming) return decline();
+      await _realtime.cancelCall(current.id);
+      return _finish(CallStatus.cancelled);
+    }
+    await _realtime.endCall(current.id);
+    if (failure != null) {
+      _error = failure;
+      return _finish(CallStatus.failed);
+    }
+    await _finish(CallStatus.ended);
+  }
+
+  // ---------------------------------------------------------------------------
+  // The server's side.
+
+  String _lastServerError = '';
+
+  void _onEvent(RealtimeEvent event) {
+    if (event.name == RealtimeServerEvent.callError) {
+      // Errors name the action, not the call.
+      _lastServerError = asText(event.data['message']);
+      log('call:error ${event.data}', name: 'CallViewModel');
+      return;
+    }
+    final String id = asText(event.data['callId']).isNotEmpty
+        ? asText(event.data['callId'])
+        : asText(event.data['id']);
+    final Call? current = _call;
+    if (current == null || id != current.id) return;
+
+    switch (event.name) {
+      case RealtimeServerEvent.callState:
+        _onState(Call.fromJson(event.data));
+      case RealtimeServerEvent.callOffer:
+        _onOffer(_map(event.data['description']));
+      case RealtimeServerEvent.callAnswer:
+        _media.acceptAnswer(_map(event.data['description']));
+      case RealtimeServerEvent.callIceCandidate:
+        _media.addRemoteCandidate(_map(event.data['candidate']));
+      case RealtimeServerEvent.callMediaState:
+        if (event.data['microphoneEnabled'] is bool) {
+          _remoteMicrophoneOn = event.data['microphoneEnabled'] as bool;
+        }
+        if (event.data['cameraEnabled'] is bool) {
+          _remoteCameraOn = event.data['cameraEnabled'] as bool;
+        }
+        _notify();
+    }
+  }
+
+  Future<void> _onState(Call update) async {
+    if (update.status.isOver) {
+      // The other side hung up, declined, or it rang out.
+      return _finish(update.status);
+    }
+    final bool nowAccepted =
+        update.status == CallStatus.accepted && _status == CallStatus.ringing;
+    _apply(update);
+    // The caller's cue: only now will the server relay an offer.
+    if (nowAccepted && !isIncoming && !_offered) {
+      _offered = true;
+      try {
+        await _preparePeer();
+        final Map<String, dynamic> offer = await _media.createOffer();
+        _realtime.sendOffer(update.id, offer);
+      } catch (e) {
+        log(e.toString(), name: 'offer | CallViewModel');
+        await hangUp(failure: 'The call could not connect.');
+      }
+    }
+  }
+
+  Future<void> _onOffer(Map<String, dynamic> offer) async {
+    final String? id = _call?.id;
+    if (id == null || !isIncoming) return;
+    try {
+      await _preparePeer();
+      final Map<String, dynamic> answer = await _media.answer(offer);
+      _realtime.sendAnswer(id, answer);
+    } catch (e) {
+      log(e.toString(), name: 'answer | CallViewModel');
+      await hangUp(failure: 'The call could not connect.');
+    }
+  }
+
+  Future<void> _preparePeer() async {
+    if (_peerReady) return;
+    _peerReady = true;
+    await _media.connect(_realtime.callPolicy.rtcConfiguration);
+  }
+
+  void _apply(Call update) {
+    _call = update;
+    if (update.status == CallStatus.accepted && _status != CallStatus.accepted) {
+      _ringTimer?.cancel();
+      _connectedAt ??= update.answeredAt ?? _now();
+    }
+    _status = update.status;
+    _notify();
+  }
+
+  Future<Call?> _fetch(String callId) async {
+    try {
+      return await _conversations.call(args.bookingId, callId);
+    } catch (e) {
+      log(e.toString(), name: '_fetch | CallViewModel');
+      return null;
+    }
+  }
+
+  void _startRingTimer(Duration? left) {
+    _ringTimer?.cancel();
+    final Duration timeout = left != null && left > Duration.zero
+        ? left
+        : Duration(seconds: _realtime.callPolicy.ringTimeoutSeconds);
+    _ringTimer = Timer(timeout, () async {
+      if (_status != CallStatus.ringing) return;
+      if (!isIncoming && _call != null) await _realtime.cancelCall(_call!.id);
+      await _finish(CallStatus.missed);
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Controls.
+
+  void toggleMicrophone() {
+    _microphoneOn = !_microphoneOn;
+    _media.setMicrophone(_microphoneOn);
+    final String? id = _call?.id;
+    if (id != null && _status.isLive) {
+      _realtime.sendMediaState(id, microphoneEnabled: _microphoneOn);
+    }
+    _notify();
+  }
+
+  void toggleCamera() {
+    if (!isVideo) return;
+    _cameraOn = !_cameraOn;
+    _media.setCamera(_cameraOn);
+    final String? id = _call?.id;
+    if (id != null && _status.isLive) {
+      _realtime.sendMediaState(id, cameraEnabled: _cameraOn);
+    }
+    _notify();
+  }
+
+  Future<void> toggleSpeaker() async {
+    _speakerOn = !_speakerOn;
+    await _media.setSpeaker(_speakerOn);
+    _notify();
+  }
+
+  Future<void> switchCamera() => _media.switchCamera();
+
+  // ---------------------------------------------------------------------------
+
+  void _fail(String message) {
+    _error = message;
+    _finish(CallStatus.failed);
+  }
+
+  Future<void> _finish(CallStatus status) async {
+    if (_status.isOver) return;
+    _ringTimer?.cancel();
+    _status = status;
+    _notify();
+    await _media.close();
+  }
+
+  final Random _random = Random.secure();
+
+  String _clientRequestId() =>
+      'call-${DateTime.now().microsecondsSinceEpoch.toRadixString(36)}'
+      '${_random.nextInt(1 << 32).toRadixString(36)}';
+
+  Map<String, dynamic> _map(Object? value) =>
+      value is Map ? Map<String, dynamic>.from(value) : const {};
+
+  void _notify() {
+    if (!_disposed) notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _ringTimer?.cancel();
+    _events?.cancel();
+    // Leaving the screen mid-call hangs up rather than leaving the other side
+    // talking to nobody.
+    final Call? current = _call;
+    if (current != null && !_status.isOver) {
+      if (_status == CallStatus.ringing) {
+        isIncoming
+            ? _realtime.rejectCall(current.id)
+            : _realtime.cancelCall(current.id);
+      } else {
+        _realtime.endCall(current.id);
+      }
+    }
+    _media.close();
+    super.dispose();
+  }
+}

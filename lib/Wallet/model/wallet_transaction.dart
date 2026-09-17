@@ -40,6 +40,7 @@ class WalletTransaction {
     this.kind = '',
     this.bookingId = '',
     this.providerReference = '',
+    this.currency = Currency.fallback,
   });
 
   final String id;
@@ -62,17 +63,57 @@ class WalletTransaction {
   /// Stripe's own id for the movement, for support to trace a payment.
   final String providerReference;
 
+  /// The entry's own `amount.currency`. Once hard-coded to dollars, which
+  /// printed a dirham top-up with a `$` in front of it.
+  final Currency currency;
+
   bool get isCredit => amount >= 0;
 
-  String get formattedAmount {
-    final String money = NumberFormat.currency(
-      symbol: '\$',
-      decimalDigits: 2,
-    ).format(amount.abs());
-    return '${isCredit ? '+' : '-'}$money';
-  }
+  /// "$1,245.50" — the size of the movement, unsigned, in its own currency.
+  String get formattedMagnitude => NumberFormat.currency(
+    symbol: currency.symbol,
+    decimalDigits: 2,
+  ).format(amount.abs());
+
+  String get formattedAmount => '${isCredit ? '+' : '-'}$formattedMagnitude';
 
   String get formattedDate => DateFormat('MMMM dd, yyyy').format(createdAt);
+
+  /// "September 05, 2026 · 09:00 AM" — for the details screen, where the time
+  /// of day is part of the record.
+  String get formattedDateTime =>
+      DateFormat('MMMM dd, yyyy · hh:mm a').format(createdAt);
+
+  /// What kind of movement this is, in words. [kind] is the API's code, kept
+  /// verbatim on the model; this is only how it is read out.
+  String get kindLabel {
+    switch (kind.toLowerCase()) {
+      case 'wallet_topup' || 'topup' || 'top_up':
+        return 'Wallet top-up';
+      case 'booking_charge' || 'booking_payment':
+        return 'Booking payment';
+      case 'refund' || 'booking_refund':
+        return 'Refund';
+      case 'withdrawal' || 'wallet_withdrawal':
+        return 'Withdrawal';
+      case 'tip':
+        return 'Tip';
+      case '':
+        return isCredit ? 'Money in' : 'Money out';
+    }
+    // A kind this app has not met is still named, from its own code.
+    final String words = kind.replaceAll(RegExp('[_-]+'), ' ').trim();
+    return words.isEmpty ? 'Transaction' : words[0].toUpperCase() + words.substring(1);
+  }
+
+  /// Whether this moved money for a booking, so it has one worth showing.
+  /// Top-ups and withdrawals are the wallet's own business, whatever id rides
+  /// along with them.
+  bool get isForBooking {
+    if (bookingId.isEmpty) return false;
+    final String k = kind.toLowerCase();
+    return !(k.contains('topup') || k.contains('top_up') || k.contains('withdraw'));
+  }
 
   factory WalletTransaction.fromJson(Map<String, dynamic> json) {
     final Money money = Money.read(json['amount']);
@@ -94,6 +135,7 @@ class WalletTransaction {
       kind: asText(json['kind']),
       bookingId: asText(json['bookingId']),
       providerReference: asText(json['providerReference']),
+      currency: money.currency,
     );
   }
 }

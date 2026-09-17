@@ -1,0 +1,70 @@
+// Dispute bodies, shaped like the participant dispute view.
+
+Map<String, dynamic> disputeItem({
+  String id = 'dsp-1',
+  String status = 'under_investigation',
+  List<String> actions = const ['comment', 'withdraw'],
+  Map<String, dynamic>? proposal,
+  Map<String, dynamic>? resolution,
+  List<Map<String, dynamic>> comments = const [],
+  List<Map<String, dynamic>> requests = const [],
+  bool canRate = false,
+}) => {
+  'id': id,
+  'booking': {
+    'id': '234',
+    'status': 'completed',
+    'paymentStatus': 'on_hold_dispute',
+    'bookingDate': '2026-09-12',
+    'startTime': '10:00',
+    'endTime': '12:00',
+    'service': {'id': '7', 'name': 'Electrician', 'slug': 'electrician', 'icon': ''},
+  },
+  'category': 'poor_quality',
+  'description': 'The fan wobbles and the wiring was left exposed.',
+  'status': status,
+  'priority': 'normal',
+  'filedByCurrentUser': true,
+  'filingDeadlineAt': null,
+  'slaDueAt': '2026-09-20T10:00:00.000Z',
+  'slaBreachedAt': null,
+  'appealCount': 0,
+  'evidenceReview': {
+    'status': 'pending',
+    'awaitingResponseFrom': null,
+    'responseDueAt': null,
+  },
+  'evidenceRequests': requests,
+  'myEvidence': const [],
+  'comments': comments,
+  'settlementProposal': proposal,
+  'finalResolution': resolution,
+  'satisfaction': null,
+  'availableParticipantActions': actions,
+  'canSubmitSatisfaction': canRate,
+  'withdrawnAt': null,
+  'createdAt': '2026-09-17T12:30:00.000Z',
+  'updatedAt': '2026-09-17T12:30:00.000Z',
+  'resolvedAt': null,
+};
+
+Map<String, dynamic> disputesBody(List<Map<String, dynamic>> items) => {
+  'page': 1,
+  'limit': 30,
+  'totalItems': items.length,
+  'totalPages': 1,
+  'items': items,
+};
+
+Map<String, dynamic> proposalOutcome({String status = 'proposed'}) => {
+  'id': 'res-1',
+  'status': status,
+  'type': 'partial_refund',
+  'refundAmount': 40,
+  'currency': 'USD',
+  'warningTarget': null,
+  'summary': 'Half the service refunded for the exposed wiring.',
+  'proposedAt': '2026-09-18T10:00:00.000Z',
+  'responseDueAt': '2026-09-20T10:00:00.000Z',
+  'myResponse': null,
+};

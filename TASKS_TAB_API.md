@@ -146,10 +146,9 @@ id, dated to their most recent job, with the trade of that job as the chip.
   bucket the user has since switched away from can be recognised.
 - **One failed bucket does not blank the others.** Each reports its own error and the
   rest still render.
-- **The Reviews segment is still seeded.** There is no endpoint for the reviews a
-  *customer wrote*. `GET /api/taskers/:id/reviews` answers with `view: "received"` —
-  the reviews a tasker was *given* — which is a different list. `_fetchReviews()` is
-  one method to swap when a written-reviews endpoint lands; nothing else changes.
+- **The Reviews segment** reads `GET /api/reviews?view=given` — the reviews this
+  customer wrote — and a row the API marks `canEdit` opens the review sheet to edit it.
+  See [REALTIME_BOOKINGS.md](REALTIME_BOOKINGS.md) §6.
 
 ### Parsed but not yet on screen
 
@@ -220,13 +219,10 @@ gained query-dependent routes, so one stub can answer `?bucket=booked` and
 
 ## 10. Not done
 
-- **Edit a booking.** The "Edit" pill in the design is present in the code but
-  commented out, and there is no reschedule/cancel endpoint. The row's tap still opens
-  a placeholder.
-- **Start Chat / Track / Send Reminder** on the reminder card still report back
-  locally — no chat, tracking or notification endpoints were supplied.
-  `TaskerViewModel.nextBooking` holds the whole booking (tasker id, phone, location,
-  coordinates) so all three are one call away when those land.
-- **The Reviews segment** — see §6.
+- **Task rows and "Track"** open the Task Details screen (live status, map, timer,
+  codes, reschedule, cancel, approval, payment, review, disputes) — see
+  [REALTIME_BOOKINGS.md](REALTIME_BOOKINGS.md).
+- **Send Reminder** on the reminder card still reports back locally — there is no
+  endpoint for it.
 - **The wallet balance** in this tab's header still comes from `WalletViewModel`'s
   seeded data, as it does on Home.

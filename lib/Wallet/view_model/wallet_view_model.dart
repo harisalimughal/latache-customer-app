@@ -314,20 +314,6 @@ class WalletViewModel extends ChangeNotifier with AccountBoot {
     }
   }
 
-  /// No withdrawal endpoint was specified, so this reports honestly instead of
-  /// moving a balance the server does not agree with.
-  Future<void> withdraw(double amount) async {
-    if (amount <= 0) {
-      _showError('Enter an amount to withdraw');
-      return;
-    }
-    if (amount > _balance) {
-      _showError('That is more than your available balance');
-      return;
-    }
-    _showError('Withdrawals arrive with the payout endpoint');
-  }
-
   /// Wallet money, in the currency the backend quoted the balance in.
   String _money(double value) =>
       _summary.availableBalance.currency.formatExact(value);

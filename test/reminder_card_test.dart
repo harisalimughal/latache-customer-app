@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart';
 import 'package:latache/Tasker/model/booking.dart';
 import 'package:latache/Tasker/model/task_reminder.dart';
+import 'package:latache/Tasker/view/task_details_screen.dart';
 import 'package:latache/Tasker/view/tasker_screen.dart';
 import 'package:latache/Tasker/view_model/tasker_view_model.dart';
 import 'package:latache/core/session.dart';
@@ -274,10 +275,7 @@ void main() {
       // Locked: tapping Track opens nothing.
       await tester.tap(find.text('Track Marcus'));
       await _settle(tester);
-      expect(
-        find.text('Live tracking for this task will show here.'),
-        findsNothing,
-      );
+      expect(find.byType(TaskDetailsScreen), findsNothing);
       expect(tester.takeException(), isNull);
       await tester.pump(const Duration(seconds: 4));
     });
@@ -302,13 +300,13 @@ void main() {
       expect(find.text('Send Reminder'), findsOneWidget);
       expect(find.text('Tracking opens once Marcus accepts.'), findsNothing);
 
+      // "Track" opens the task itself: its live status, map and actions.
+      dio.stub('api/bookings/234', bookingItem(status: 'confirmed'));
       await tester.tap(find.text('Track Marcus'));
       await _settle(tester);
-      expect(
-        find.text('Live tracking for this task will show here.'),
-        findsOneWidget,
-      );
+      expect(find.byType(TaskDetailsScreen), findsOneWidget);
       expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(seconds: 4));
     });
   });

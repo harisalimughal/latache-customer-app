@@ -1,6 +1,7 @@
 import 'dart:developer';
 import 'dart:math' as math;
 
+import 'package:latache/Calls/model/call.dart';
 import 'package:latache/Messages/model/chat_message.dart';
 import 'package:latache/Messages/model/conversation.dart';
 import 'package:latache/sdk/network/utils/api_error.dart';
@@ -99,7 +100,9 @@ class ConversationsService {
         conversationMessages(bookingId),
         data: {
           'clientMessageId': clientMessageId,
-          'body': body,
+          // Left out rather than sent empty for a photo with no caption: the
+          // attachments are the message.
+          if (body.trim().isNotEmpty) 'body': body,
           if (attachments.isNotEmpty) 'attachments': attachments,
         },
       );
@@ -133,6 +136,13 @@ class ConversationsService {
     }
     return result is Map ? asInt(result['updated']) : 0;
   }
+
+  /// `GET /api/conversations/:bookingId/calls/:callId` — one call as the
+  /// server has it. What settles a call action whose socket reply was lost.
+  Future<Call> call(String bookingId, String callId) async =>
+      Call.fromJson(
+        await _get(conversationCall(bookingId, callId), const {}, tag: 'call'),
+      );
 
   /// A client id for one outgoing message.
   ///

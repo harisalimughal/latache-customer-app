@@ -10,6 +10,9 @@ import 'package:latache/Messages/model/conversation.dart';
 import 'package:latache/Messages/view/chat_screen.dart';
 import 'package:latache/Messages/view_model/chat_view_model.dart';
 import 'package:latache/Tasker/model/booking.dart';
+import 'package:latache/Tasker/view/hired_tasker_screen.dart';
+import 'package:latache/Tasker/view/task_details_screen.dart';
+import 'package:latache/Tasker/widgets/review_sheet.dart';
 import 'package:latache/Tasker/model/task_stats.dart';
 import 'package:latache/Tasker/model/previous_tasker.dart';
 import 'package:latache/Tasker/model/task_reminder.dart';
@@ -87,6 +90,13 @@ class _TaskerScreenState extends State<TaskerScreen> implements TaskerView {
     );
     pushScreen(context, withNavBar: true, screen: const ChatScreen());
   }
+
+  /// The task, live — opened from its card or from "Track" on the reminder.
+  void _openTask(Booking booking) => pushScreen(
+    context,
+    withNavBar: true,
+    screen: TaskDetailsScreen(bookingId: booking.id, seed: booking),
+  );
 
   /// Everything opens inside this tab, so the nav bar stays on screen.
   void _openInTab(String title, IconData icon, String message) {
@@ -173,11 +183,7 @@ class _TaskerScreenState extends State<TaskerScreen> implements TaskerView {
                       return _ReminderCard(
                         reminder: reminder,
                         onStartChat: () => _startChat(booking),
-                        onTrack: () => _openInTab(
-                          'Track ${reminder.taskerName}',
-                          Icons.location_on_outlined,
-                          'Live tracking for this task will show here.',
-                        ),
+                        onTrack: () => _openTask(booking),
                         onSendReminder: () => model.sendReminder(reminder),
                       );
                     },
@@ -196,7 +202,25 @@ class _TaskerScreenState extends State<TaskerScreen> implements TaskerView {
                     ),
                     const SizedBox(height: 18),
                     if (model.segment == TaskSegment.reviews)
-                      _ReviewList(reviews: model.reviews)
+                      _ReviewList(
+                        reviews: model.reviews,
+                        onEdit: (review) async {
+                          final ({int rating, String comment})? edited =
+                              await ReviewSheet.show(
+                                context,
+                                taskerName: review.taskerName.split(' ').first,
+                                initialRating: review.rating.round(),
+                                initialComment: review.comment,
+                              );
+                          if (edited != null) {
+                            await model.editReview(
+                              review,
+                              rating: edited.rating,
+                              comment: edited.comment,
+                            );
+                          }
+                        },
+                      )
                     else if (model.segmentLoading)
                       // Each bucket is its own round trip, so the list holds
                       // the shape of the cards that are coming.
@@ -207,6 +231,7 @@ class _TaskerScreenState extends State<TaskerScreen> implements TaskerView {
                         emptyMessage: model.segment == TaskSegment.history
                             ? 'No past tasks yet.'
                             : 'You have no booked tasks yet.',
+                        onOpen: _openTask,
                         onEdit: (task) => _openInTab(
                           task.serviceName,
                           Icons.edit_calendar_outlined,
@@ -224,10 +249,12 @@ class _TaskerScreenState extends State<TaskerScreen> implements TaskerView {
                       const SizedBox(height: 22),
                       _PreviouslyHiredCard(
                         taskers: model.previousTaskers,
-                        onTap: (tasker) => _openInTab(
-                          tasker.name,
-                          Icons.person_outline,
-                          '${tasker.name}\'s profile and reviews will be here.',
+                        // Everything done with them, and the way to book
+                        // them again — rather than a placeholder page.
+                        onTap: (tasker) => pushScreen(
+                          context,
+                          withNavBar: true,
+                          screen: HiredTaskerScreen(previous: tasker),
                         ),
                       ),
                     ],
@@ -1115,11 +1142,13 @@ class _TaskList extends StatelessWidget {
   const _TaskList({
     required this.tasks,
     required this.emptyMessage,
+    required this.onOpen,
     required this.onEdit,
   });
 
   final List<Booking> tasks;
   final String emptyMessage;
+  final ValueChanged<Booking> onOpen;
   final ValueChanged<Booking> onEdit;
 
   @override
@@ -1133,7 +1162,11 @@ class _TaskList extends StatelessWidget {
     return Column(
       children: [
         for (final task in tasks)
-          _TaskCard(task: task, onEdit: () => onEdit(task)),
+          _TaskCard(
+            task: task,
+            onOpen: () => onOpen(task),
+            onEdit: () => onEdit(task),
+          ),
       ],
     );
   }
@@ -1146,7 +1179,10 @@ Color _statusColor(BookingStatus status) => switch (status) {
   BookingStatus.completed => AppColor.success,
   BookingStatus.cancelled => AppColor.danger,
   BookingStatus.disputed => AppColor.danger,
-  BookingStatus.inProgress => AppColor.sand,
+  BookingStatus.enRoute ||
+  BookingStatus.arrived ||
+  BookingStatus.inProgress ||
+  BookingStatus.awaitingApproval => AppColor.sand,
   _ => AppColor.primary,
 };
 
@@ -1155,115 +1191,131 @@ Color _statusColor(BookingStatus status) => switch (status) {
 /// full width of the card instead of being squeezed into the narrow column
 /// between an icon and a button.
 class _TaskCard extends StatelessWidget {
-  const _TaskCard({required this.task, required this.onEdit});
+  const _TaskCard({
+    required this.task,
+    required this.onOpen,
+    required this.onEdit,
+  });
 
   final Booking task;
+
+  /// Opens the task's details — its live status, and what can be done now.
+  final VoidCallback onOpen;
   final VoidCallback onEdit;
 
   @override
   Widget build(BuildContext context) {
     final Color color = _statusColor(task.status);
 
-    return SoftCard(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              _DateBadge(task: task, color: color),
-              const SizedBox(width: 13),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // The status rides the title line: it fills the space a
-                    // short service name leaves empty, and keeps the card two
-                    // lines tall instead of three. Both halves are flexible —
-                    // "In Progress" is twice the width of "Booked", and on a
-                    // narrow phone at a large text scale it would otherwise
-                    // push the service name off the card.
-                    Row(
-                      children: [
-                        Expanded(
-                          flex: 3,
-                          child: Text(
-                            task.serviceName,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: GoogleFonts.manrope(
-                              fontSize: 15.5,
-                              fontWeight: FontWeight.w800,
-                              height: 1.2,
-                              letterSpacing: -0.2,
-                              color: AppColor.textPrimary,
+    return GestureDetector(
+      onTap: onOpen,
+      behavior: HitTestBehavior.opaque,
+      child: SoftCard(
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                _DateBadge(task: task, color: color),
+                const SizedBox(width: 13),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // The status rides the title line: it fills the space a
+                      // short service name leaves empty, and keeps the card two
+                      // lines tall instead of three. Both halves are flexible —
+                      // "In Progress" is twice the width of "Booked", and on a
+                      // narrow phone at a large text scale it would otherwise
+                      // push the service name off the card.
+                      Row(
+                        children: [
+                          Expanded(
+                            flex: 3,
+                            child: Text(
+                              task.serviceName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: GoogleFonts.manrope(
+                                fontSize: 15.5,
+                                fontWeight: FontWeight.w800,
+                                height: 1.2,
+                                letterSpacing: -0.2,
+                                color: AppColor.textPrimary,
+                              ),
                             ),
                           ),
-                        ),
-                        const SizedBox(width: 8),
-                        Flexible(
-                          flex: 2,
-                          child: _StatusChip(
-                            color: color,
-                            label: task.status.label,
+                          const SizedBox(width: 8),
+                          Flexible(
+                            flex: 2,
+                            child: _StatusChip(
+                              color: color,
+                              label: task.status.label,
+                            ),
                           ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'With ${task.taskerName}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.manrope(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                          color: AppColor.textSecondary,
                         ),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'With ${task.taskerName}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.manrope(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w600,
-                        color: AppColor.textSecondary,
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 13),
-          Container(height: 1, color: kCardBorder),
-          const SizedBox(height: 11),
-          Row(
-            children: [
-              // The chips get the whole width down here, so they only wrap at
-              // the largest text sizes instead of on every narrow screen.
-              Expanded(
-                child: Wrap(
-                  spacing: 10,
-                  runSpacing: 6,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    MetaChip(
-                      icon: Icons.schedule_rounded,
-                      label: task.timeRangeLabel,
-                      bold: true,
-                    ),
-                    MetaChip(icon: Icons.event_outlined, label: task.weekday),
-                    if (task.hourlyRate > 0)
+              ],
+            ),
+            const SizedBox(height: 13),
+            Container(height: 1, color: kCardBorder),
+            const SizedBox(height: 11),
+            Row(
+              children: [
+                // The chips get the whole width down here, so they only wrap at
+                // the largest text sizes instead of on every narrow screen.
+                Expanded(
+                  child: Wrap(
+                    spacing: 10,
+                    runSpacing: 6,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
                       MetaChip(
-                        icon: Icons.payments_outlined,
-                        label: '${task.rateLabel}/hr',
+                        icon: Icons.schedule_rounded,
+                        label: task.timeRangeLabel,
+                        bold: true,
                       ),
-                    if (task.counts.messages > 0)
-                      MetaChip(
-                        icon: Icons.chat_bubble_outline_rounded,
-                        label: '${task.counts.messages}',
-                      ),
-                  ],
+                      MetaChip(icon: Icons.event_outlined, label: task.weekday),
+                      if (task.hourlyRate > 0)
+                        MetaChip(
+                          icon: Icons.payments_outlined,
+                          label: '${task.rateLabel}/hr',
+                        ),
+                      if (task.counts.messages > 0)
+                        MetaChip(
+                          icon: Icons.chat_bubble_outline_rounded,
+                          label: '${task.counts.messages}',
+                        ),
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              // _EditPill(onTap: onEdit),
-            ],
-          ),
-        ],
+                const SizedBox(width: 8),
+                // _EditPill(onTap: onEdit),
+                const Icon(
+                  Icons.chevron_right_rounded,
+                  size: 22,
+                  color: AppColor.textSecondary,
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -1396,9 +1448,10 @@ class _EditPill extends StatelessWidget {
 }
 
 class _ReviewList extends StatelessWidget {
-  const _ReviewList({required this.reviews});
+  const _ReviewList({required this.reviews, required this.onEdit});
 
   final List<TaskReview> reviews;
+  final ValueChanged<TaskReview> onEdit;
 
   @override
   Widget build(BuildContext context) {
@@ -1409,7 +1462,14 @@ class _ReviewList extends StatelessWidget {
       );
     }
     return Column(
-      children: [for (final review in reviews) _ReviewCard(review: review)],
+      children: [
+        for (final review in reviews)
+          GestureDetector(
+            onTap: review.canEdit ? () => onEdit(review) : null,
+            behavior: HitTestBehavior.opaque,
+            child: _ReviewCard(review: review),
+          ),
+      ],
     );
   }
 }
@@ -1692,7 +1752,6 @@ class _PreviousTaskerRow extends StatelessWidget {
     );
   }
 }
-
 
 /// Pulls the next page of the visible segment in under the rows already on
 /// screen. Each bucket pages on its own, so History and Booked Tasks never

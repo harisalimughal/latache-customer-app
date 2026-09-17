@@ -22,6 +22,7 @@ class ChatMessage {
     this.bookingId = '',
     this.senderId = '',
     this.attachments = const [],
+    this.localImages = const [],
     this.readAt,
     this.status = MessageStatus.sent,
   });
@@ -48,6 +49,12 @@ class ChatMessage {
   /// Files sent with the message. Same shape as a booking's attachments.
   final List<BookingAttachment> attachments;
 
+  /// The photos as picked, on this device. Set on a photo message the user is
+  /// sending, so the bubble shows them the instant send is tapped — not after
+  /// the upload — and kept once the server answers, so the bubble does not
+  /// blink while the uploaded copies load. Never read from the API.
+  final List<Uint8List> localImages;
+
   /// When the other party read it. Null while unread.
   final DateTime? readAt;
 
@@ -56,6 +63,12 @@ class ChatMessage {
 
   bool get isRead => readAt != null;
   bool get hasAttachments => attachments.isNotEmpty;
+
+  /// How many photos the bubble draws: the local copies while they are the
+  /// only ones, the uploaded ones after.
+  int get imageCount => localImages.isNotEmpty
+      ? localImages.length
+      : attachments.where((a) => a.isImage).length;
   bool get isPending => status == MessageStatus.sending;
   bool get hasFailed => status == MessageStatus.failed;
 
@@ -68,21 +81,27 @@ class ChatMessage {
   /// What the older screens called [createdAt].
   DateTime get sentAt => createdAt;
 
-  ChatMessage copyWith({MessageStatus? status, DateTime? readAt}) =>
-      ChatMessage(
-        id: id,
-        body: body,
-        isMine: isMine,
-        createdAt: createdAt,
-        clientMessageId: clientMessageId,
-        bookingId: bookingId,
-        senderId: senderId,
-        attachments: attachments,
-        readAt: readAt ?? this.readAt,
-        status: status ?? this.status,
-      );
+  ChatMessage copyWith({
+    MessageStatus? status,
+    DateTime? readAt,
+    List<Uint8List>? localImages,
+  }) => ChatMessage(
+    id: id,
+    body: body,
+    isMine: isMine,
+    createdAt: createdAt,
+    clientMessageId: clientMessageId,
+    bookingId: bookingId,
+    senderId: senderId,
+    attachments: attachments,
+    localImages: localImages ?? this.localImages,
+    readAt: readAt ?? this.readAt,
+    status: status ?? this.status,
+  );
 
-  factory ChatMessage.fromJson(Map<String, dynamic> json) {
+  /// [mine] decides the side for a payload that does not say — a
+  /// `conversation:message` push carries the sender's id, not `isMine`.
+  factory ChatMessage.fromJson(Map<String, dynamic> json, {bool? mine}) {
     final Object? files = json['attachments'];
     return ChatMessage(
       id: asText(json['id']),
@@ -90,7 +109,7 @@ class ChatMessage {
       bookingId: asText(json['bookingId']),
       senderId: asText(json['senderId']),
       body: asText(json['body']),
-      isMine: json['isMine'] == true,
+      isMine: json.containsKey('isMine') ? json['isMine'] == true : (mine ?? false),
       attachments: [
         if (files is List)
           for (final entry in files)
@@ -117,6 +136,7 @@ class ChatMessage {
     required String clientMessageId,
     required String bookingId,
     required String body,
+    List<Uint8List> localImages = const [],
   }) => ChatMessage(
     // No server id yet; the client id stands in so the list has a stable key.
     id: clientMessageId,
@@ -124,6 +144,7 @@ class ChatMessage {
     bookingId: bookingId,
     body: body,
     isMine: true,
+    localImages: localImages,
     createdAt: DateTime.now(),
     status: MessageStatus.sending,
   );

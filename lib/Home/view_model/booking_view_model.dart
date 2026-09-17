@@ -8,9 +8,11 @@ import 'package:latache/Home/model/booking_draft.dart';
 import 'package:latache/Home/model/booking_quote.dart';
 import 'package:latache/Home/model/booking_quote_request.dart';
 import 'package:latache/Home/model/booking_request.dart';
+import 'package:latache/Home/model/booking_summary_message.dart';
 import 'package:latache/Home/model/cost_estimate.dart';
 import 'package:latache/Home/model/payment_method.dart';
 import 'package:latache/Home/model/tasker.dart';
+import 'package:latache/Home/model/task_photo.dart';
 import 'package:latache/Home/model/tasker_availability.dart';
 import 'package:latache/Home/model/user_location.dart';
 import 'package:latache/Wallet/model/saved_payment_method.dart';
@@ -18,8 +20,11 @@ import 'package:latache/Wallet/view_model/wallet_view_model.dart';
 import 'package:latache/sdk/network/flutter_dio.dart';
 import 'package:latache/sdk/network/utils/api_error.dart';
 import 'package:latache/services/booking_api_service.dart';
+import 'package:latache/services/conversations_service.dart';
 import 'package:latache/services/payments_service.dart';
 import 'package:latache/services/tasker_api_service.dart';
+import 'package:latache/services/uploads_service.dart';
+import 'package:latache/Utils/photo_picker.dart';
 import 'package:latache/Tasker/model/booking.dart';
 
 /// The whole booking transaction in one view model: "Select Date & Time" and
@@ -38,11 +43,15 @@ class BookingViewModel extends ChangeNotifier {
     TaskerApiService? taskerApi,
     BookingApiService? bookingApi,
     PaymentsService? paymentsApi,
+    UploadsService? uploads,
+    ConversationsService? conversations,
   }) : _location = initialLocation,
        _wallet = wallet,
        _taskerApi = taskerApi ?? TaskerApiService(FlutterDio()),
        _bookingApi = bookingApi ?? BookingApiService(FlutterDio()),
-       _paymentsApi = paymentsApi ?? PaymentsService(FlutterDio());
+       _paymentsApi = paymentsApi ?? PaymentsService(FlutterDio()),
+       _uploads = uploads ?? UploadsService(FlutterDio()),
+       _conversations = conversations ?? ConversationsService(FlutterDio());
 
   /// Direct entry on the estimate step with a finished draft — used by tests
   /// and any future deep link into payment.
@@ -52,13 +61,17 @@ class BookingViewModel extends ChangeNotifier {
     TaskerApiService? taskerApi,
     BookingApiService? bookingApi,
     PaymentsService? paymentsApi,
+    UploadsService? uploads,
+    ConversationsService? conversations,
   }) : tasker = draft.tasker,
        serviceName = draft.serviceName,
        _location = null,
        _wallet = wallet,
        _taskerApi = taskerApi ?? TaskerApiService(FlutterDio()),
        _bookingApi = bookingApi ?? BookingApiService(FlutterDio()),
-       _paymentsApi = paymentsApi ?? PaymentsService(FlutterDio()) {
+       _paymentsApi = paymentsApi ?? PaymentsService(FlutterDio()),
+       _uploads = uploads ?? UploadsService(FlutterDio()),
+       _conversations = conversations ?? ConversationsService(FlutterDio()) {
     _urgency = draft.urgency;
     _date = draft.date;
     _timeSlot = draft.timeSlot;
@@ -96,7 +109,124 @@ class BookingViewModel extends ChangeNotifier {
   /// `GET /api/payments/methods` — the saved cards in the payment picker.
   final PaymentsService _paymentsApi;
 
+  /// Puts the job's photos on Cloudinary; the booking then carries references
+  /// to them, never the files.
+  final UploadsService _uploads;
+
+  /// Posts the request's summary into the booking's chat once it is made.
+  final ConversationsService _conversations;
+
   final TextEditingController notesController = TextEditingController();
+
+  // ---------------------------------------------------------------------------
+  // Photos of the job, sent with the request as `bookingDetails.attachments`.
+
+  /// The most photos one request carries. The endpoint sets no limit; five is
+  /// plenty to show a job, and keeps the tiles to a single row.
+  static const int maxTaskPhotos = 5;
+
+  List<TaskPhoto> _taskPhotos = const [];
+
+  /// In the order they were added, each with its upload's progress.
+  List<TaskPhoto> get taskPhotos => _taskPhotos;
+
+  int get taskPhotoSlotsLeft => maxTaskPhotos - _taskPhotos.length;
+
+  bool get uploadingTaskPhotos => _taskPhotos.any((p) => p.isUploading);
+
+  int _nextPhotoId = 0;
+
+  /// The uploads still running, which "Continue to Payment" waits on.
+  final Map<int, Future<void>> _photoUploads = {};
+
+  /// Set once the screen is gone. An upload can land after that, and there is
+  /// then nothing left to tell.
+  bool _disposed = false;
+
+  /// Adds photos and starts each one uploading straight away — so they are
+  /// usually there before the customer reaches payment, and a failure shows
+  /// on the photo it happened to rather than on the whole request.
+  void addTaskPhotos(List<PickedPhoto> photos) {
+    if (photos.isEmpty) return;
+    final int room = taskPhotoSlotsLeft;
+    if (photos.length > room) {
+      _showError('Up to $maxTaskPhotos photos per request');
+    }
+    if (room <= 0) return;
+    final List<TaskPhoto> added = [
+      for (final PickedPhoto photo in photos.take(room))
+        TaskPhoto(id: _nextPhotoId++, photo: photo),
+    ];
+    _taskPhotos = [..._taskPhotos, ...added];
+    notifyListeners();
+    added.forEach(_startUpload);
+  }
+
+  /// Tries a failed photo again. Only that one — the rest are already up.
+  void retryTaskPhoto(int id) {
+    final TaskPhoto? photo = _taskPhoto(id);
+    if (photo == null || !photo.failed) return;
+    final TaskPhoto again = TaskPhoto(id: id, photo: photo.photo);
+    _putTaskPhoto(again);
+    _startUpload(again);
+  }
+
+  void removeTaskPhoto(int id) {
+    _taskPhotos = [
+      for (final TaskPhoto photo in _taskPhotos)
+        if (photo.id != id) photo,
+    ];
+    _photoUploads.remove(id);
+    notifyListeners();
+  }
+
+  TaskPhoto? _taskPhoto(int id) {
+    for (final TaskPhoto photo in _taskPhotos) {
+      if (photo.id == id) return photo;
+    }
+    return null;
+  }
+
+  void _putTaskPhoto(TaskPhoto photo) {
+    _taskPhotos = [
+      for (final TaskPhoto p in _taskPhotos) p.id == photo.id ? photo : p,
+    ];
+    notifyListeners();
+  }
+
+  void _startUpload(TaskPhoto photo) {
+    final Future<void> upload = _uploadTaskPhoto(photo);
+    _photoUploads[photo.id] = upload;
+    upload.whenComplete(() {
+      // A retry may have replaced this entry with its own upload by now.
+      if (identical(_photoUploads[photo.id], upload)) {
+        _photoUploads.remove(photo.id);
+      }
+    });
+  }
+
+  Future<void> _uploadTaskPhoto(TaskPhoto photo) async {
+    try {
+      final UploadedFile file = await _uploads.uploadSingle(
+        bytes: photo.photo.bytes,
+        filename: photo.photo.filename,
+        mimeType: photo.photo.mimeType,
+        folder: UploadFolder.bookingAttachments,
+      );
+      // Removed while it was on its way, or the screen has gone.
+      if (_disposed || _taskPhoto(photo.id) == null) return;
+      _putTaskPhoto(photo.copyWith(uploaded: file));
+    } catch (e) {
+      if (_disposed || _taskPhoto(photo.id) == null) return;
+      _putTaskPhoto(photo.copyWith(failed: true));
+      final ApiError error = ApiError.from(e);
+      _showError(
+        error.displayMessage.isEmpty
+            ? 'A photo could not be uploaded'
+            : error.displayMessage,
+      );
+    }
+  }
 
   // ---------------------------------------------------------------------------
   // Attached views: the two screens of the flow attach on init and detach on
@@ -321,6 +451,21 @@ class BookingViewModel extends ChangeNotifier {
       return null;
     }
 
+    // Photos still going up are waited for here — the button spins — rather
+    // than sent without, which would leave the tasker a request missing the
+    // very photos the customer took the trouble to add.
+    if (_photoUploads.isNotEmpty) {
+      _quoting = true;
+      notifyListeners();
+      await Future.wait(_photoUploads.values.toList());
+      _quoting = false;
+      notifyListeners();
+    }
+    if (_taskPhotos.any((photo) => photo.failed)) {
+      _showError('A photo did not upload — tap it to retry, or remove it');
+      return null;
+    }
+
     final AvailabilitySlot? slot = _slot;
     final BookingDraft draft = BookingDraft(
       tasker: tasker,
@@ -330,6 +475,10 @@ class BookingViewModel extends ChangeNotifier {
       timeSlot: _timeSlot!,
       address: address,
       notes: notesController.text.trim(),
+      photos: [
+        for (final TaskPhoto photo in _taskPhotos)
+          if (photo.uploaded != null) photo.uploaded!,
+      ],
       slotId: slot?.id ?? '',
       startTime: slot?.startTime ?? '',
       endTime: slot?.endTime ?? '',
@@ -577,8 +726,11 @@ class BookingViewModel extends ChangeNotifier {
         fallbackTotal: estimate.total,
       );
 
+      // The tasker gets the details in the chat too — the first thing in the
+      // thread, so the conversation starts from what was asked for.
+      final bool sentToChat = await _sendSummaryToChat(booking);
       _showSuccess('Request sent to ${tasker.name.split(' ').first}');
-      return booking;
+      return booking.copyWith(detailsSentToChat: sentToChat);
     } catch (e) {
       final ApiError error = ApiError.from(e);
       log('${error.statusCode} ${error.displayMessage}',
@@ -593,6 +745,80 @@ class BookingViewModel extends ChangeNotifier {
       _sending = false;
       notifyListeners();
     }
+  }
+
+  /// Posts the request's summary into the booking's chat: the job, when,
+  /// where, the estimate, how it is paid, the task description — and the
+  /// photos, uploaded again into the chat's own folder, which the message
+  /// endpoint insists on.
+  ///
+  /// Never fails the booking: the request already exists by the time this
+  /// runs. Returns whether the message went, so the confirmation screen only
+  /// says it did when it did. Bounded, so a slow chat cannot keep the "Send
+  /// Request" button spinning.
+  Future<bool> _sendSummaryToChat(BookingConfirmation booking) async {
+    if (booking.bookingId.isEmpty) return false;
+    try {
+      await _postSummary(booking).timeout(const Duration(seconds: 20));
+      return true;
+    } catch (e) {
+      log(e.toString(), name: '_sendSummaryToChat | catch | BookingViewModel');
+      return false;
+    }
+  }
+
+  Future<void> _postSummary(BookingConfirmation booking) async {
+    final List<PickedPhoto> photos = [
+      for (final TaskPhoto photo in _taskPhotos)
+        if (photo.isReady) photo.photo,
+    ];
+    List<Map<String, dynamic>> attachments = const [];
+    if (photos.isNotEmpty) {
+      try {
+        final List<UploadedFile> files = await Future.wait([
+          for (final PickedPhoto photo in photos)
+            _uploads.uploadSingle(
+              bytes: photo.bytes,
+              filename: photo.filename,
+              mimeType: photo.mimeType,
+              folder: UploadFolder.conversationAttachments,
+            ),
+        ]);
+        attachments = [
+          for (final UploadedFile file in files) file.toConversationAttachment(),
+        ];
+      } catch (e) {
+        // The words matter more than the pictures, which are on the booking
+        // request either way: the details go without them.
+        log(e.toString(), name: '_postSummary | photos | BookingViewModel');
+      }
+    }
+
+    await _conversations.send(
+      booking.bookingId,
+      clientMessageId: BookingSummaryMessage.clientMessageIdFor(
+        booking.bookingId,
+      ),
+      body: BookingSummaryMessage.build(
+        draft: booking.draft,
+        reference: booking.taskId,
+        estimate: _estimate == null
+            ? ''
+            : _estimate!.currency.formatExact(_estimate!.total),
+        payment: _selectedMethodLabel,
+        photosAttached: attachments.isNotEmpty,
+        photosOnRequest: attachments.isEmpty ? booking.draft.photos.length : 0,
+      ),
+      attachments: attachments,
+    );
+  }
+
+  /// "Latache Wallet", "Visa •••• 4242" — the chosen row as the list shows it.
+  String get _selectedMethodLabel {
+    for (final PaymentMethod method in _methods) {
+      if (method.id == _selectedMethodId) return method.label;
+    }
+    return '';
   }
 
   /// How the chosen row maps onto the endpoint's `paymentSource`. Every saved
@@ -683,6 +909,7 @@ class BookingViewModel extends ChangeNotifier {
 
   @override
   void dispose() {
+    _disposed = true;
     notesController.dispose();
     super.dispose();
   }

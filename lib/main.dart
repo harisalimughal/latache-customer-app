@@ -1,4 +1,6 @@
 
+import 'dart:developer';
+
 import 'package:flutter/material.dart';
 import 'package:latache/Authentications/ForgotPassword/view_model/forgot_password_view_model.dart';
 import 'package:latache/Authentications/SignIn/viewmodel/signin_viewmodel.dart';
@@ -21,6 +23,14 @@ import 'package:provider/provider.dart'; // Import the provider package
 import 'Navigation/router.dart' as routes;
 import 'l10n/app_localizations.dart';
 import 'package:latache/core/session.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:latache/Calls/incoming_call_watcher.dart';
+import 'package:latache/core/notifications/in_app_notifications.dart';
+import 'package:latache/core/notifications/notification_router.dart';
+import 'package:latache/core/notifications/push_notifications.dart';
+import 'package:latache/core/realtime/realtime_service.dart';
+import 'package:latache/firebase_options.dart';
 
 
 Future<void> main() async {
@@ -33,10 +43,63 @@ Future<void> main() async {
 
   ThemeMode mode = await getThemeMode();
 
+  final GlobalKey<NavigatorState> navigatorKey =
+      locator<NavigationService>().navigatorKey;
+
+  // A tasker calling rings from any screen, for as long as the app is open.
+  IncomingCallWatcher(
+    realtime: RealtimeService.shared,
+    navigatorKey: navigatorKey,
+  ).start();
+
+  // Tapping a notification — in the feed, in a banner, or in the system tray —
+  // opens what it is about.
+  final NotificationRouter router = NotificationRouter(
+    navigatorKey: navigatorKey,
+  );
+  NotificationRouter.shared = router;
+
+  // A notification that arrives while the app is open is shown as a banner
+  // over whatever the customer is doing.
+  InAppNotificationWatcher(
+    navigatorKey: navigatorKey,
+    router: router,
+  ).start();
+
+  await _startPushNotifications(router);
+
 
 
   runApp( MyApp(mode: mode,));
 }
+/// Firebase, and this device's push registration.
+///
+/// Push is an extra channel — the socket and the notification feed carry the
+/// same events — so a Firebase that will not start (no `google-services.json`,
+/// a simulator with no APNs token) costs push, not the app.
+Future<void> _startPushNotifications(NotificationRouter router) async {
+  try {
+    await Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
+    );
+    FirebaseMessaging.onBackgroundMessage(_onBackgroundPush);
+    PushNotifications.shared = PushNotifications(
+      messaging: const FirebasePushMessaging(),
+      notifier: SystemNotifier(),
+    )..router = router;
+  } catch (e) {
+    log(e.toString(), name: 'push | main');
+  }
+}
+
+/// Runs in its own isolate when a push arrives with the app closed. The system
+/// draws the notification itself; this exists so Firebase has an entry point,
+/// and so the payload is available when the app is opened from it.
+@pragma('vm:entry-point')
+Future<void> _onBackgroundPush(RemoteMessage message) async {
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+}
+
 Future<ThemeMode>  getThemeMode() async{
   SharedPrefs sharedPrefs = SharedPrefs();
   setupLocator();

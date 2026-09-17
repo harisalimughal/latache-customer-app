@@ -147,6 +147,34 @@ class BookingApiService {
     return BookingStatusX.from('${body['status'] ?? ''}');
   }
 
+  /// `GET /api/bookings/:id` — the whole booking, for a screen that holds only
+  /// its id: a wallet transaction that paid for one, say.
+  Future<Booking> booking(String bookingId) async {
+    dynamic result;
+    try {
+      result = await _dio.iGet(bookingById(bookingId));
+    } catch (e) {
+      final ApiError error = ApiError.from(e);
+      log('failed....${error.statusCode} ${error.displayMessage}',
+          name: 'booking | catch | BookingApiService');
+      throw error;
+    }
+
+    if (result is! Map) {
+      throw ApiError(message: 'Unexpected response from the server.');
+    }
+    // The same envelope tolerance as [status]: bare, or under `booking` or
+    // `data`.
+    final Object? nested = result['booking'] ?? result['data'];
+    final Map<String, dynamic> body = nested is Map
+        ? Map<String, dynamic>.from(nested)
+        : Map<String, dynamic>.from(result);
+    if ('${body['id'] ?? ''}'.isEmpty) {
+      throw ApiError(message: 'That booking could not be found.');
+    }
+    return Booking.fromJson(body);
+  }
+
   /// `POST /api/bookings/:id/cancel` — withdraws the request. The endpoint
   /// requires a reason, so one is always sent.
   Future<void> cancel(String bookingId, {required String reason}) async {

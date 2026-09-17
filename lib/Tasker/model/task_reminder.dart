@@ -48,7 +48,10 @@ class TaskReminder {
 
   ReminderStage get stage => switch (status) {
     BookingStatus.pending => ReminderStage.awaitingAcceptance,
-    BookingStatus.inProgress => ReminderStage.underway,
+    BookingStatus.enRoute ||
+    BookingStatus.arrived ||
+    BookingStatus.inProgress ||
+    BookingStatus.awaitingApproval => ReminderStage.underway,
     // `unknown` reads as "Booked" on the list rows, so it reads the same here.
     _ => ReminderStage.confirmed,
   };
@@ -66,12 +69,22 @@ class TaskReminder {
   String get badge => switch (stage) {
     ReminderStage.awaitingAcceptance => 'Awaiting Confirmation',
     ReminderStage.confirmed => 'Next Task Reminder',
-    ReminderStage.underway => 'Task in Progress',
+    ReminderStage.underway => switch (status) {
+      BookingStatus.enRoute => 'On the Way',
+      BookingStatus.arrived => 'Tasker Arrived',
+      BookingStatus.awaitingApproval => 'Ready for Review',
+      _ => 'Task in Progress',
+    },
   };
 
   String get headline => switch (stage) {
     ReminderStage.awaitingAcceptance => 'Waiting for $taskerName to accept',
-    ReminderStage.underway => '$taskerName is on the job',
+    ReminderStage.underway => switch (status) {
+      BookingStatus.enRoute => '$taskerName is on the way',
+      BookingStatus.arrived => '$taskerName has arrived',
+      BookingStatus.awaitingApproval => '$taskerName finished the job',
+      _ => '$taskerName is on the job',
+    },
     // "Arriving soon" only on the day. A tasker booked for next week is not
     // arriving soon, and saying so makes the card cry wolf.
     ReminderStage.confirmed => switch (_daysAway) {
@@ -85,8 +98,15 @@ class TaskReminder {
     ReminderStage.awaitingAcceptance =>
       'Your ${_service}request for $_when at $formattedTime has been sent. '
           "We'll let you know as soon as $taskerName accepts.",
-    ReminderStage.underway =>
-      'Your ${_service}task started at $formattedTime.',
+    ReminderStage.underway => switch (status) {
+      BookingStatus.enRoute =>
+        'Follow them live on the map for your ${_service}task at $formattedTime.',
+      BookingStatus.arrived =>
+        'Open the task to check their arrival and share the start code.',
+      BookingStatus.awaitingApproval =>
+        'Check the finished ${_service}task and approve it to complete.',
+      _ => 'Your ${_service}task started at $formattedTime.',
+    },
     ReminderStage.confirmed =>
       'Your ${_service}task is scheduled for $_when at $formattedTime.',
   };

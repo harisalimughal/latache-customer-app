@@ -87,6 +87,44 @@ class NotificationsService {
     return result is Map ? asInt(result['updated']) : 0;
   }
 
+  /// `POST /api/notifications/push-tokens` — this device's FCM token, so the
+  /// backend can push to it. Safe to repeat: the backend upserts by token, and
+  /// moves a token to whichever account last registered it.
+  Future<void> registerPushToken({
+    required String token,
+    required String platform,
+    String deviceId = '',
+  }) async {
+    try {
+      await _dio.iPost(
+        NOTIFICATIONS_PUSH_TOKENS,
+        data: {
+          'token': token,
+          'platform': platform,
+          if (deviceId.isNotEmpty) 'deviceId': deviceId,
+        },
+      );
+    } catch (e) {
+      final ApiError error = ApiError.from(e);
+      log('failed....${error.statusCode} ${error.displayMessage}',
+          name: 'registerPushToken | catch | NotificationsService');
+      throw error;
+    }
+  }
+
+  /// `DELETE /api/notifications/push-tokens` — stop pushing to this device.
+  /// Needs the bearer token, so it runs before the session is cleared.
+  Future<void> removePushToken(String token) async {
+    try {
+      await _dio.iDelete(NOTIFICATIONS_PUSH_TOKENS, data: {'token': token});
+    } catch (e) {
+      final ApiError error = ApiError.from(e);
+      log('failed....${error.statusCode} ${error.displayMessage}',
+          name: 'removePushToken | catch | NotificationsService');
+      throw error;
+    }
+  }
+
   Future<Map<String, dynamic>> _get(
     String url,
     Map<String, dynamic> query, {

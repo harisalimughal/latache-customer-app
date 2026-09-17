@@ -1,0 +1,1365 @@
+import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:latache/Authentications/base/contract.dart';
+import 'package:latache/Calls/call_launcher.dart';
+import 'package:latache/Calls/model/call.dart';
+import 'package:latache/Disputes/model/dispute.dart';
+import 'package:latache/Disputes/view/dispute_screen.dart';
+import 'package:latache/Disputes/view/report_problem_screen.dart';
+import 'package:latache/Home/view_model/home_view_model.dart';
+import 'package:latache/Home/widgets/brand_top_bar.dart';
+import 'package:latache/Home/widgets/tasker_widgets.dart';
+import 'package:latache/Messages/model/conversation.dart';
+import 'package:latache/Messages/view/chat_screen.dart';
+import 'package:latache/Messages/view_model/chat_view_model.dart';
+import 'package:latache/Messages/widgets/chat_photo_widgets.dart';
+import 'package:latache/Tasker/model/booking.dart';
+import 'package:latache/Tasker/model/task_live.dart';
+import 'package:latache/Tasker/view_model/task_details_view_model.dart';
+import 'package:latache/Tasker/view_model/tasker_view_model.dart';
+import 'package:latache/Tasker/widgets/task_action_sheets.dart';
+import 'package:latache/Tasker/widgets/review_sheet.dart';
+import 'package:latache/Tasker/widgets/task_live_widgets.dart';
+import 'package:latache/Tasker/model/task_review.dart';
+import 'package:latache/Utils/photo_picker.dart';
+import 'package:latache/services/disputes_service.dart';
+import 'package:latache/services/reviews_service.dart';
+import 'package:latache/services/uploads_service.dart';
+import 'package:latache/Utils/app_surfaces.dart';
+import 'package:latache/Utils/colors.dart';
+import 'package:latache/Utils/primary_button.dart';
+import 'package:latache/Utils/responsive.dart';
+import 'package:latache/core/realtime/realtime_service.dart';
+import 'package:latache/core/toast_message.dart';
+import 'package:latache/sdk/network/flutter_dio.dart';
+import 'package:latache/services/stripe_checkout.dart';
+import 'package:latache/services/task_service.dart';
+import 'package:latache/services/tasker_api_service.dart';
+import 'package:intl/intl.dart';
+import 'package:persistent_bottom_nav_bar_v2/persistent_bottom_nav_bar_v2.dart';
+import 'package:provider/provider.dart';
+
+/// One task, live: where it stands, what the customer can do about it right
+/// now, and the job itself.
+///
+/// Opened from a task card, the reminder card's "Track", and anywhere else a
+/// booking is named. The top of the screen changes with the job — a request
+/// waiting on the tasker, the tasker on a map, the start code at the door, the
+/// running clock, the completion code, the approval, the final charge — and it
+/// moves on by itself as the tasker's app moves the booking forward.
+class TaskDetailsScreen extends StatelessWidget {
+  const TaskDetailsScreen({
+    super.key,
+    required this.bookingId,
+    this.seed,
+    this.proposalId = '',
+    this.tasks,
+    this.taskerApi,
+    this.realtime,
+    this.stripe,
+    this.reviews,
+    this.disputes,
+    this.uploads,
+    this.pickPhotos = pickTaskPhotos,
+    this.showMapTiles = true,
+  });
+
+  final String bookingId;
+
+  /// The booking as the caller already has it, so the screen paints at once
+  /// and refreshes underneath.
+  final Booking? seed;
+
+  /// A reschedule proposal to show for answering — set when the screen is
+  /// opened from the notification about it.
+  final String proposalId;
+
+  /// Injected by tests; built on [FlutterDio] in the app.
+  final TaskService? tasks;
+  final TaskerApiService? taskerApi;
+  final RealtimeService? realtime;
+  final StripeCheckout? stripe;
+  final ReviewsService? reviews;
+  final DisputesService? disputes;
+  final UploadsService? uploads;
+  final PhotosPicker pickPhotos;
+
+  /// Off in tests, which cannot fetch map tiles.
+  final bool showMapTiles;
+
+  @override
+  Widget build(BuildContext context) =>
+      ChangeNotifierProvider<TaskDetailsViewModel>(
+        create: (context) => TaskDetailsViewModel(
+          bookingId: bookingId,
+          seed: seed,
+          tasks: tasks,
+          realtime: realtime,
+          stripe: stripe,
+          reviews: reviews,
+          disputes: disputes,
+          onBookingChanged: () {
+            // The lists behind this screen hold the booking too.
+            context.read<TaskerViewModel?>()?.refresh();
+            context.read<HomeViewModel?>()?.refreshOverview();
+          },
+        ),
+        child: _TaskDetailsBody(
+          taskerApi: taskerApi ?? TaskerApiService(FlutterDio()),
+          showMapTiles: showMapTiles,
+          disputes: disputes,
+          uploads: uploads,
+          pickPhotos: pickPhotos,
+        ),
+      );
+}
+
+class _TaskDetailsBody extends StatefulWidget {
+  const _TaskDetailsBody({
+    required this.taskerApi,
+    required this.showMapTiles,
+    required this.disputes,
+    required this.uploads,
+    required this.pickPhotos,
+  });
+
+  final TaskerApiService taskerApi;
+  final bool showMapTiles;
+  final DisputesService? disputes;
+  final UploadsService? uploads;
+  final PhotosPicker pickPhotos;
+
+  @override
+  State<_TaskDetailsBody> createState() => _TaskDetailsBodyState();
+}
+
+class _TaskDetailsBodyState extends State<_TaskDetailsBody>
+    implements TaskDetailsView {
+  late TaskDetailsViewModel _provider;
+
+  @override
+  void initState() {
+    super.initState();
+    _provider = context.read<TaskDetailsViewModel>();
+    _provider.init(view: this);
+    final String proposalId = context
+        .findAncestorWidgetOfExactType<TaskDetailsScreen>()!
+        .proposalId;
+    if (proposalId.isNotEmpty) _provider.showProposal(proposalId);
+  }
+
+  @override
+  void dispose() {
+    _provider.detach(this);
+    super.dispose();
+  }
+
+  // ---------------------------------------------------------------------------
+  // Actions.
+
+  void _message(Booking booking) {
+    final ChatViewModel? chat = context.read<ChatViewModel?>();
+    if (chat == null) return;
+    final BookingCounterparty tasker = booking.counterparty;
+    chat.openForBooking(
+      booking.id,
+      seed: Conversation.forBooking(
+        bookingId: booking.id,
+        otherParty: ChatParticipant(
+          id: tasker.id,
+          name: tasker.name,
+          avatar: tasker.photoUrl,
+          role: 'tasker',
+        ),
+        service: booking.service,
+        status: booking.status,
+      ),
+    );
+    pushScreen(context, withNavBar: true, screen: const ChatScreen());
+  }
+
+  /// Calls are offered only in the stages the server allows them in —
+  /// accepted and not yet finished.
+  bool _callable(BookingStatus status) =>
+      status == BookingStatus.confirmed ||
+      status == BookingStatus.enRoute ||
+      status == BookingStatus.arrived ||
+      status == BookingStatus.inProgress;
+
+  void _call(Booking booking, CallType type) => CallLauncher.start(
+    context,
+    bookingId: booking.id,
+    status: booking.status,
+    party: CallParty(
+      id: booking.counterparty.id,
+      name: booking.counterparty.name,
+      avatar: booking.counterparty.photoUrl,
+    ),
+    type: type,
+    serviceName: booking.serviceName,
+  );
+
+  Future<void> _review(Booking booking) async {
+    final TaskReview? existing = _provider.myReview;
+    final ({int rating, String comment})? review = await ReviewSheet.show(
+      context,
+      taskerName: booking.counterparty.firstName,
+      initialRating: existing?.rating.round() ?? 0,
+      initialComment: existing?.comment ?? '',
+    );
+    if (review == null) return;
+    if (await _provider.saveReview(
+      rating: review.rating,
+      comment: review.comment,
+    )) {
+      if (mounted) context.read<TaskerViewModel?>()?.refreshReviews();
+    }
+  }
+
+  Future<void> _reportProblem(Booking booking) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ReportProblemScreen(
+          bookingId: booking.id,
+          taskerName: booking.counterparty.firstName,
+          serviceName: booking.serviceName,
+          disputes: widget.disputes,
+          uploads: widget.uploads,
+          pickPhotos: widget.pickPhotos,
+        ),
+      ),
+    );
+    await _provider.reloadDisputes();
+  }
+
+  Future<void> _openDispute(Dispute dispute) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => DisputeScreen(
+          disputeId: dispute.id,
+          disputes: widget.disputes,
+          uploads: widget.uploads,
+          pickPhotos: widget.pickPhotos,
+        ),
+      ),
+    );
+    await _provider.reloadDisputes();
+  }
+
+  /// Reviews and disputes, under whatever stage card the job is on.
+  List<Widget> _afterCareCards(TaskDetailsViewModel model, Booking booking) {
+    final String name = booking.counterparty.firstName.isEmpty
+        ? 'your tasker'
+        : booking.counterparty.firstName;
+    final TaskReview? review = model.myReview;
+    return [
+      if (model.canReview)
+        StageCard(
+          icon: Icons.star_outline_rounded,
+          color: const Color(0xFF9A6B21),
+          title: review == null ? 'Rate $name' : 'Your review',
+          message: review == null
+              ? 'How was the job? Your review helps others choose.'
+              : review.comment,
+          trailing: review == null
+              ? null
+              : StarRatingInput(rating: review.rating.round(), size: 18),
+          children: [
+            OutlineAction(
+              label: review == null ? 'Write a review' : 'Edit review',
+              icon: Icons.rate_review_outlined,
+              loading: model.isBusy(TaskAction.review),
+              onTap: review != null && !review.canEdit
+                  ? null
+                  : () => _review(booking),
+            ),
+          ],
+        ),
+      for (final Dispute dispute in model.disputes)
+        GestureDetector(
+          onTap: () => _openDispute(dispute),
+          behavior: HitTestBehavior.opaque,
+          child: StageCard(
+            icon: Icons.flag_outlined,
+            color: dispute.isActive ? AppColor.danger : AppColor.textSecondary,
+            title: 'Dispute: ${dispute.category.label}',
+            message: dispute.isActive
+                ? 'Support is looking into this. Tap to follow it.'
+                : 'Tap to see how it was resolved.',
+            trailing: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+              decoration: softTint(AppColor.danger, radius: 20, alpha: 0.1),
+              child: Text(
+                dispute.statusLabel,
+                style: GoogleFonts.manrope(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
+                  color: AppColor.danger,
+                ),
+              ),
+            ),
+          ),
+        ),
+      if (model.canReportProblem)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 14),
+          child: Center(
+            child: TextButton.icon(
+              onPressed: () => _reportProblem(booking),
+              icon: const Icon(Icons.flag_outlined, size: 18),
+              label: Text(
+                'Report a problem',
+                style: GoogleFonts.manrope(fontWeight: FontWeight.w800),
+              ),
+              style: TextButton.styleFrom(foregroundColor: AppColor.danger),
+            ),
+          ),
+        ),
+    ];
+  }
+
+  Future<void> _extend(Booking booking) async {
+    final int? minutes = await ExtendTimeSheet.show(
+      context,
+      taskerName: booking.counterparty.firstName,
+      hourlyRate: booking.hourlyRate > 0 ? booking.rateLabel : null,
+    );
+    if (minutes != null) await _provider.extend(minutes);
+  }
+
+  Future<void> _tip(Booking booking) async {
+    final double? amount = await TipSheet.show(
+      context,
+      taskerName: booking.counterparty.firstName,
+      currency: booking.payment.currency,
+      current: booking.payment.tipAmount,
+    );
+    if (amount != null) await _provider.updateTip(amount);
+  }
+
+  Future<void> _cancel(Booking booking) async {
+    final String? reason = await CancelBookingSheet.show(
+      context,
+      taskerName: booking.counterparty.firstName,
+      pending: booking.status == BookingStatus.pending,
+    );
+    if (reason != null) await _provider.cancel(reason);
+  }
+
+  Future<void> _reschedule(Booking booking) async {
+    final ({String date, String time})? slot = await RescheduleSheet.show(
+      context,
+      taskerId: booking.counterparty.id,
+      taskerName: booking.counterparty.firstName,
+      api: widget.taskerApi,
+      currentDate: booking.date,
+      currentTime: booking.startTime,
+    );
+    if (slot != null) {
+      await _provider.reschedule(date: slot.date, time: slot.time);
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+
+  @override
+  Widget build(BuildContext context) {
+    final TaskDetailsViewModel model = context.watch<TaskDetailsViewModel>();
+    final Booking? booking = model.booking;
+
+    return Scaffold(
+      backgroundColor: AppColor.cream,
+      body: Column(
+        children: [
+          BrandTopBar(title: booking?.serviceName ?? 'Task details'),
+          Expanded(
+            child: booking == null
+                ? _LoadingOrError(model: model)
+                : RefreshIndicator(
+                    color: AppColor.primary,
+                    onRefresh: model.load,
+                    child: ListView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+                      children: [
+                        MaxWidthBox(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              _StatusHero(booking: booking),
+                              const SizedBox(height: 16),
+                              ..._stageCards(model, booking),
+                              ..._afterCareCards(model, booking),
+                              _TaskerCard(
+                                booking: booking,
+                                onMessage: model.canMessage
+                                    ? () => _message(booking)
+                                    : null,
+                                onCall: _callable(booking.status)
+                                    ? (type) => _call(booking, type)
+                                    : null,
+                              ),
+                              const SizedBox(height: 14),
+                              _JobDetailsCard(booking: booking),
+                              const SizedBox(height: 14),
+                              _PriceCard(booking: booking),
+                              if (model.canReschedule || model.canCancel) ...[
+                                const SizedBox(height: 18),
+                                Row(
+                                  children: [
+                                    if (model.canReschedule)
+                                      Expanded(
+                                        child: OutlineAction(
+                                          label: 'Reschedule',
+                                          icon: Icons.event_repeat_rounded,
+                                          loading: model.isBusy(TaskAction.reschedule),
+                                          onTap: () => _reschedule(booking),
+                                        ),
+                                      ),
+                                    if (model.canReschedule && model.canCancel)
+                                      const SizedBox(width: 10),
+                                    if (model.canCancel)
+                                      Expanded(
+                                        child: OutlineAction(
+                                          label: booking.status ==
+                                                  BookingStatus.pending
+                                              ? 'Withdraw'
+                                              : 'Cancel',
+                                          icon: Icons.close_rounded,
+                                          color: AppColor.danger,
+                                          loading: model.isBusy(TaskAction.cancel),
+                                          onTap: () => _cancel(booking),
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// What the customer needs to see, or do, at this stage of the job.
+  List<Widget> _stageCards(TaskDetailsViewModel model, Booking booking) {
+    final String name = booking.counterparty.firstName.isEmpty
+        ? 'Your tasker'
+        : booking.counterparty.firstName;
+    final RescheduleProposal? proposal = model.proposal;
+
+    return [
+      if (proposal != null)
+        StageCard(
+          icon: Icons.event_repeat_rounded,
+          color: const Color(0xFF9A6B21),
+          title: '$name suggested a new time',
+          message: [
+            if (proposal.proposedAt != null)
+              DateFormat("EEEE d MMM 'at' h:mm a").format(proposal.proposedAt!),
+            if (proposal.note.isNotEmpty) '“${proposal.note}”',
+          ].join('\n'),
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: OutlineAction(
+                    label: 'Decline',
+                    icon: Icons.close_rounded,
+                    color: AppColor.textSecondary,
+                    loading: model.isBusy(TaskAction.declineProposal),
+                    onTap: () => model.respondToProposal(accept: false),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: PrimaryButton(
+                    label: 'Accept',
+                    height: 46,
+                    shadow: false,
+                    loading: model.isBusy(TaskAction.acceptProposal),
+                    onPressed: () => model.respondToProposal(accept: true),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ...switch (booking.status) {
+        BookingStatus.pending => [
+          StageCard(
+            icon: Icons.hourglass_top_rounded,
+            title: 'Waiting for $name to accept',
+            message:
+                'Nothing is charged until the job is done. You can message '
+                '$name while you wait.',
+          ),
+        ],
+        BookingStatus.confirmed || BookingStatus.unknown => [
+          StageCard(
+            icon: Icons.event_available_rounded,
+            color: AppColor.success,
+            title: '$name is booked',
+            message:
+                'You can follow them on the map once they set off on '
+                '${booking.weekday}.',
+          ),
+        ],
+        BookingStatus.enRoute || BookingStatus.arrived => _arrivalCards(
+          model,
+          booking,
+          name,
+        ),
+        BookingStatus.inProgress => _workCards(model, booking, name),
+        BookingStatus.awaitingApproval => [
+          StageCard(
+            icon: Icons.fact_check_outlined,
+            title: '$name finished the job',
+            message: booking.timing.completionApprovalDueAt == null
+                ? 'Check the work and approve it to complete the task.'
+                : 'Check the work and approve it. It is approved automatically '
+                      'on ${DateFormat("d MMM 'at' h:mm a").format(booking.timing.completionApprovalDueAt!)} '
+                      'if you do nothing.',
+            children: [
+              if (model.timer != null) ...[
+                TaskTimerPanel(timer: model.timer!),
+                const SizedBox(height: 14),
+              ],
+              PrimaryButton(
+                label: 'Approve & complete',
+                icon: Icons.verified_rounded,
+                height: 50,
+                loading: model.isBusy(TaskAction.approveCompletion),
+                onPressed: model.approveCompletion,
+              ),
+            ],
+          ),
+        ],
+        BookingStatus.completed => _completedCards(model, booking, name),
+        BookingStatus.cancelled => [
+          StageCard(
+            icon: Icons.event_busy_rounded,
+            color: AppColor.danger,
+            title: switch (booking.cancelledByRole) {
+              'customer' => 'You cancelled this booking',
+              'tasker' => '$name cancelled this booking',
+              'system' => 'This request expired',
+              _ => 'This booking was cancelled',
+            },
+            message: booking.cancellationReason,
+          ),
+        ],
+        BookingStatus.disputed => [
+          const StageCard(
+            icon: Icons.gavel_rounded,
+            color: AppColor.danger,
+            title: 'This booking is under review',
+          ),
+        ],
+      },
+    ];
+  }
+
+  List<Widget> _arrivalCards(
+    TaskDetailsViewModel model,
+    Booking booking,
+    String name,
+  ) {
+    final bool arrived = booking.status == BookingStatus.arrived;
+    final WorkVerificationState verification = model.verification;
+    final BookingNavigation? navigation = model.navigation;
+    final WorkCode? code = model.code?.purpose == WorkCodePurpose.start
+        ? model.code
+        : null;
+
+    return [
+      StageCard(
+        icon: arrived
+            ? Icons.door_front_door_outlined
+            : Icons.directions_car_filled_outlined,
+        title: arrived ? '$name has arrived' : '$name is on the way',
+        message: arrived
+            ? null
+            : navigation?.tasker?.capturedAt == null
+            ? 'Their live position shows here as soon as it comes in.'
+            : null,
+        trailing: navigation?.tasker?.capturedAt == null
+            ? null
+            : Ticking(
+                active: true,
+                builder: (context, now) => _UpdatedAgo(
+                  at: navigation!.tasker!.capturedAt!,
+                  now: now,
+                ),
+              ),
+        children: [
+          if (navigation != null &&
+              (navigation.tasker != null || navigation.hasDestination))
+            LiveTrackingMap(
+              navigation: navigation,
+              taskerInitials: booking.counterparty.initials,
+              showTiles: widget.showMapTiles,
+            ),
+        ],
+      ),
+      if (arrived && verification.required)
+        StageCard(
+          icon: Icons.pin_rounded,
+          title: verification.frontDoor == null
+              ? 'Waiting for $name\'s arrival photo'
+              : 'Share the start code',
+          message: verification.frontDoor == null
+              ? '$name photographs your front door first. Then you can create '
+                    'the code that starts their timer.'
+              : 'Check the photo is your door, then give $name the code. '
+                    'The timer starts only when they enter it.',
+          children: [
+            if (verification.frontDoor != null) ...[
+              ProofPhoto(
+                proof: verification.frontDoor!,
+                caption: 'Front door · ${_time(verification.frontDoor!.capturedAt)}',
+              ),
+              const SizedBox(height: 12),
+            ],
+            if (code != null)
+              WorkCodePanel(
+                code: code,
+                taskerName: name,
+                regenerating: model.isBusy(TaskAction.startCode),
+                onRegenerate: model.generateStartCode,
+              )
+            else if (verification.canIssueStartCode)
+              PrimaryButton(
+                label: verification.startCodePending
+                    ? 'Show a new start code'
+                    : 'Get start code',
+                icon: Icons.password_rounded,
+                height: 50,
+                loading: model.isBusy(TaskAction.startCode),
+                onPressed: model.generateStartCode,
+              ),
+          ],
+        )
+      else if (arrived)
+        StageCard(
+          icon: Icons.timer_outlined,
+          title: 'About to start',
+          message: '$name starts the timer when work begins.',
+        ),
+    ];
+  }
+
+  List<Widget> _workCards(
+    TaskDetailsViewModel model,
+    Booking booking,
+    String name,
+  ) {
+    final WorkVerificationState verification = model.verification;
+    final WorkCode? code = model.code?.purpose == WorkCodePurpose.completion
+        ? model.code
+        : null;
+    final bool proofIn = verification.completionProof != null;
+
+    return [
+      StageCard(
+        icon: Icons.handyman_outlined,
+        title: proofIn ? '$name has finished' : '$name is working',
+        trailing: model.canExtend && !(model.timer?.isStopped ?? false)
+            ? _SmallAction(
+                label: 'Add time',
+                icon: Icons.more_time_rounded,
+                loading: model.isBusy(TaskAction.extend),
+                onTap: () => _extend(booking),
+              )
+            : null,
+        children: [
+          if (model.timer != null)
+            TaskTimerPanel(timer: model.timer!)
+          else
+            Text(
+              'The timer shows here once it has loaded.',
+              style: GoogleFonts.manrope(color: AppColor.textSecondary),
+            ),
+        ],
+      ),
+      if (verification.required && proofIn)
+        StageCard(
+          icon: Icons.fact_check_outlined,
+          title: 'Check the work, then share the completion code',
+          message:
+              'The timer has stopped. When you are happy, give $name the code '
+              'to complete the job — that is when the final charge is made.',
+          children: [
+            ProofPhoto(
+              proof: verification.completionProof!,
+              caption: 'Finished work · ${_time(verification.completionProof!.capturedAt)}',
+            ),
+            const SizedBox(height: 12),
+            if (code != null)
+              WorkCodePanel(
+                code: code,
+                taskerName: name,
+                regenerating: model.isBusy(TaskAction.completionCode),
+                onRegenerate: model.generateCompletionCode,
+              )
+            else if (verification.canIssueCompletionCode)
+              PrimaryButton(
+                label: 'Get completion code',
+                icon: Icons.password_rounded,
+                height: 50,
+                loading: model.isBusy(TaskAction.completionCode),
+                onPressed: model.generateCompletionCode,
+              ),
+          ],
+        )
+      else if (model.canApproveCompletion)
+        StageCard(
+          icon: Icons.fact_check_outlined,
+          title: 'Approve the finished job',
+          message: 'The timer has stopped. Approve when you are happy with it.',
+          children: [
+            PrimaryButton(
+              label: 'Approve & complete',
+              icon: Icons.verified_rounded,
+              height: 50,
+              loading: model.isBusy(TaskAction.approveCompletion),
+              onPressed: model.approveCompletion,
+            ),
+          ],
+        ),
+    ];
+  }
+
+  List<Widget> _completedCards(
+    TaskDetailsViewModel model,
+    Booking booking,
+    String name,
+  ) {
+    final BookingPaymentState? payment = model.payment;
+    return [
+      StageCard(
+        icon: Icons.task_alt_rounded,
+        color: AppColor.success,
+        title: 'Job complete',
+        message: payment == null
+            ? null
+            : _paymentMessage(payment, booking),
+        trailing: payment == null ? null : _PaymentChip(payment: payment),
+        children: [
+          if (payment != null && payment.needsDurationReview) ...[
+            PrimaryButton(
+              label: 'Approve extra time',
+              icon: Icons.more_time_rounded,
+              height: 50,
+              loading: model.isBusy(TaskAction.approveDuration),
+              onPressed: model.approveExtraTime,
+            ),
+          ] else if (payment != null && payment.canRetry) ...[
+            PrimaryButton(
+              label: payment.status == 'requires_action'
+                  ? 'Confirm payment'
+                  : 'Retry payment',
+              icon: Icons.refresh_rounded,
+              height: 50,
+              loading: model.isBusy(TaskAction.retryPayment),
+              onPressed: model.retryPayment,
+            ),
+          ],
+          if (payment != null && payment.canChangeTip && payment.source != 'cash') ...[
+            if (payment.needsDurationReview || payment.canRetry)
+              const SizedBox(height: 10),
+            OutlineAction(
+              label: booking.payment.tipAmount > 0
+                  ? 'Tip: ${booking.payment.currency.format(booking.payment.tipAmount)}'
+                  : 'Tip $name',
+              icon: Icons.volunteer_activism_outlined,
+              loading: model.isBusy(TaskAction.tip),
+              onTap: () => _tip(booking),
+            ),
+          ],
+        ],
+      ),
+    ];
+  }
+
+  String _paymentMessage(BookingPaymentState payment, Booking booking) {
+    final String total = payment.totalChargedAmount == null
+        ? booking.payment.totalLabel
+        : payment.currency.formatExact(payment.totalChargedAmount!);
+    return switch (payment.status) {
+      'paid' => 'Paid $total. Thanks for booking with Latache.',
+      'cash_confirmation_required' =>
+        'Pay ${booking.counterparty.firstName} $total in cash.',
+      'cash_confirmed' => 'Paid $total in cash.',
+      'processing' => 'Your payment of $total is processing.',
+      'requires_action' => 'Your bank needs you to confirm the payment.',
+      'failed' =>
+        payment.failureReason.isEmpty
+            ? 'The payment did not go through.'
+            : payment.failureReason,
+      'on_hold_dispute' => 'Payment is on hold while the dispute is reviewed.',
+      'review_required_duration_exceeded' =>
+        payment.failureReason.isEmpty
+            ? 'The job ran past the time you authorised. Approve the extra '
+                  'time to finish paying.'
+            : payment.failureReason,
+      'refunded' => 'Refunded.',
+      'partially_refunded' => 'Partly refunded.',
+      _ => 'The final charge is being prepared.',
+    };
+  }
+
+  String _time(DateTime? at) =>
+      at == null ? '' : DateFormat('h:mm a').format(at);
+
+  @override
+  setViewModel(t) => _provider = t;
+
+  @override
+  showError(String msg) {
+    if (!mounted) return;
+    ToastMessages.showToast(
+      context: context,
+      bgColor: AppColor.danger,
+      icon: const Icon(Icons.error_outline, color: Colors.white),
+      text: msg,
+    );
+  }
+
+  @override
+  showSuccess(String msg) {
+    if (!mounted) return;
+    ToastMessages.showToast(
+      context: context,
+      bgColor: AppColor.toastSuccess,
+      icon: const Icon(Icons.check_circle_outline, color: Colors.white),
+      text: msg,
+    );
+  }
+}
+
+// -----------------------------------------------------------------------------
+
+class _LoadingOrError extends StatelessWidget {
+  const _LoadingOrError({required this.model});
+
+  final TaskDetailsViewModel model;
+
+  @override
+  Widget build(BuildContext context) {
+    if (model.loadError.isEmpty) {
+      return const Center(
+        child: CircularProgressIndicator(color: AppColor.primary),
+      );
+    }
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            EmptyStateBox(
+              icon: Icons.cloud_off_rounded,
+              message: model.loadError,
+            ),
+            const SizedBox(height: 14),
+            PrimaryButton(label: 'Try again', height: 48, onPressed: model.load),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The terracotta panel at the top: the status in words, when, and the
+/// stepper.
+class _StatusHero extends StatelessWidget {
+  const _StatusHero({required this.booking});
+
+  final Booking booking;
+
+  String get _headline {
+    final String name = booking.counterparty.firstName.isEmpty
+        ? 'Your tasker'
+        : booking.counterparty.firstName;
+    return switch (booking.status) {
+      BookingStatus.pending => 'Request sent to $name',
+      BookingStatus.confirmed || BookingStatus.unknown => '$name is booked',
+      BookingStatus.enRoute => '$name is on the way',
+      BookingStatus.arrived => '$name has arrived',
+      BookingStatus.inProgress => '$name is working',
+      BookingStatus.awaitingApproval => 'Ready for your approval',
+      BookingStatus.completed => 'Job complete',
+      BookingStatus.cancelled => 'Cancelled',
+      BookingStatus.disputed => 'Under review',
+    };
+  }
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+    decoration: BoxDecoration(
+      gradient: AppColor.primaryGradient,
+      borderRadius: BorderRadius.circular(22),
+      boxShadow: AppShadows.primary,
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.18),
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Text(
+            booking.status.label.toUpperCase(),
+            style: GoogleFonts.manrope(
+              fontSize: 10.5,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 0.8,
+              color: Colors.white,
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
+        Text(
+          _headline,
+          style: GoogleFonts.manrope(
+            fontSize: 21,
+            fontWeight: FontWeight.w800,
+            height: 1.2,
+            letterSpacing: -0.3,
+            color: Colors.white,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          '${booking.weekday}, ${DateFormat('d MMM yyyy').format(booking.scheduledAt)} · ${booking.timeRangeLabel}',
+          style: GoogleFonts.manrope(
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+            color: Colors.white.withValues(alpha: 0.88),
+          ),
+        ),
+        if (booking.status != BookingStatus.cancelled) ...[
+          const SizedBox(height: 16),
+          TaskProgressSteps(status: booking.status),
+        ],
+      ],
+    ),
+  );
+}
+
+class _TaskerCard extends StatelessWidget {
+  const _TaskerCard({
+    required this.booking,
+    required this.onMessage,
+    required this.onCall,
+  });
+
+  final Booking booking;
+  final VoidCallback? onMessage;
+  final ValueChanged<CallType>? onCall;
+
+  @override
+  Widget build(BuildContext context) {
+    final BookingCounterparty tasker = booking.counterparty;
+    return SoftCard(
+      padding: const EdgeInsets.all(14),
+      radius: 20,
+      child: Row(
+        children: [
+          TaskerAvatar(
+            photoUrl: tasker.photoUrl,
+            initials: tasker.initials,
+            size: 52,
+            circle: true,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  tasker.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.manrope(
+                    fontSize: 15.5,
+                    fontWeight: FontWeight.w800,
+                    color: AppColor.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  children: [
+                    if (tasker.rating > 0)
+                      MetaChip(
+                        icon: Icons.star_rounded,
+                        label: tasker.rating.toStringAsFixed(1),
+                        color: const Color(0xFF9A6B21),
+                        bold: true,
+                      ),
+                    MetaChip(
+                      icon: Icons.work_outline_rounded,
+                      label: booking.serviceName,
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          if (onCall != null) ...[
+            _RoundAction(
+              icon: Icons.call_outlined,
+              label: 'Call ${tasker.firstName}',
+              onTap: () => onCall!(CallType.voice),
+            ),
+            _RoundAction(
+              icon: Icons.videocam_outlined,
+              label: 'Video call ${tasker.firstName}',
+              onTap: () => onCall!(CallType.video),
+            ),
+          ],
+          if (onMessage != null)
+            _RoundAction(
+              icon: Icons.chat_bubble_outline_rounded,
+              label: 'Message ${tasker.firstName}',
+              onTap: onMessage!,
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _RoundAction extends StatelessWidget {
+  const _RoundAction({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(left: 8),
+    child: Semantics(
+      button: true,
+      label: label,
+      child: Tooltip(
+        message: label,
+        child: InkResponse(
+          onTap: onTap,
+          radius: 26,
+          child: Container(
+            height: 44,
+            width: 44,
+            decoration: softTint(AppColor.primary, radius: 22, alpha: 0.10),
+            child: Icon(icon, size: 20, color: AppColor.primary),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+class _SmallAction extends StatelessWidget {
+  const _SmallAction({
+    required this.label,
+    required this.icon,
+    required this.onTap,
+    this.loading = false,
+  });
+
+  final String label;
+  final IconData icon;
+  final VoidCallback onTap;
+  final bool loading;
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+    onTap: loading ? null : onTap,
+    behavior: HitTestBehavior.opaque,
+    child: Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+      decoration: softTint(AppColor.primary, radius: 20, alpha: 0.09),
+      child: loading
+          ? const SizedBox(
+              height: 16,
+              width: 16,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: AppColor.primary,
+              ),
+            )
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, size: 15, color: AppColor.primary),
+                const SizedBox(width: 5),
+                Text(
+                  label,
+                  style: GoogleFonts.manrope(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                    color: AppColor.primary,
+                  ),
+                ),
+              ],
+            ),
+    ),
+  );
+}
+
+class _UpdatedAgo extends StatelessWidget {
+  const _UpdatedAgo({required this.at, required this.now});
+
+  final DateTime at;
+  final DateTime now;
+
+  @override
+  Widget build(BuildContext context) {
+    final int seconds = now.difference(at).inSeconds.clamp(0, 1 << 30);
+    final String label = seconds < 60
+        ? '${seconds}s ago'
+        : seconds < 3600
+        ? '${seconds ~/ 60}m ago'
+        : DateFormat('h:mm a').format(at);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: softTint(AppColor.success, radius: 20, alpha: 0.12),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.gps_fixed_rounded, size: 12, color: AppColor.success),
+          const SizedBox(width: 4),
+          Text(
+            label,
+            style: GoogleFonts.manrope(
+              fontSize: 11,
+              fontWeight: FontWeight.w800,
+              color: AppColor.success,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PaymentChip extends StatelessWidget {
+  const _PaymentChip({required this.payment});
+
+  final BookingPaymentState payment;
+
+  @override
+  Widget build(BuildContext context) {
+    final (String label, Color color) = payment.isPaid
+        ? ('Paid', AppColor.success)
+        : payment.canRetry || payment.needsDurationReview
+        ? ('Action needed', AppColor.danger)
+        : ('Pending', const Color(0xFF9A6B21));
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+      decoration: softTint(color, radius: 20, alpha: 0.12),
+      child: Text(
+        label,
+        style: GoogleFonts.manrope(
+          fontSize: 11,
+          fontWeight: FontWeight.w800,
+          color: color,
+        ),
+      ),
+    );
+  }
+}
+
+class _JobDetailsCard extends StatelessWidget {
+  const _JobDetailsCard({required this.booking});
+
+  final Booking booking;
+
+  @override
+  Widget build(BuildContext context) {
+    final BookingDetails details = booking.details;
+    final String address = details.fullAddress.isEmpty
+        ? booking.location.displayAddress
+        : details.fullAddress;
+    final List<BookingAttachment> photos = [
+      for (final BookingAttachment file in details.attachments)
+        if (file.isImage && file.url.isNotEmpty) file,
+    ];
+    return SoftCard(
+      padding: const EdgeInsets.all(16),
+      radius: 20,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const SectionHeading(title: 'Job details'),
+          const SizedBox(height: 12),
+          if (booking.serviceOptionName.isNotEmpty)
+            _DetailRow(icon: Icons.tune_rounded, text: booking.serviceOptionName),
+          if (address.isNotEmpty)
+            _DetailRow(icon: Icons.location_on_outlined, text: address),
+          if (booking.timing.durationLabel.isNotEmpty)
+            _DetailRow(
+              icon: Icons.schedule_rounded,
+              text: '${booking.timing.durationLabel} booked'
+                  '${booking.timing.extensionMinutes > 0 ? ' (+${booking.timing.extensionMinutes} min added)' : ''}',
+            ),
+          if (details.description.isNotEmpty)
+            _DetailRow(icon: Icons.notes_rounded, text: details.description),
+          if (photos.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            SizedBox(
+              height: 72,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: photos.length,
+                separatorBuilder: (_, _) => const SizedBox(width: 8),
+                itemBuilder: (context, index) => GestureDetector(
+                  onTap: () => ChatPhotoViewer.show(context, [
+                    for (final BookingAttachment photo in photos)
+                      ChatPhoto(url: photo.url),
+                  ], index),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: SizedBox(
+                      width: 72,
+                      child: ChatPhoto(url: photos[index].url).build(),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _DetailRow extends StatelessWidget {
+  const _DetailRow({required this.icon, required this.text});
+
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 10),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, size: 17, color: AppColor.primary),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            text,
+            style: GoogleFonts.manrope(
+              fontSize: 13.5,
+              height: 1.4,
+              fontWeight: FontWeight.w600,
+              color: AppColor.textPrimary,
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+class _PriceCard extends StatelessWidget {
+  const _PriceCard({required this.booking});
+
+  final Booking booking;
+
+  @override
+  Widget build(BuildContext context) {
+    final BookingPayment payment = booking.payment;
+    String money(double value) => payment.currency.formatExact(value);
+    return SoftCard(
+      padding: const EdgeInsets.all(16),
+      radius: 20,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const SectionHeading(title: 'Payment'),
+          const SizedBox(height: 12),
+          if (booking.hourlyRate > 0)
+            _PriceRow(label: 'Rate', value: '${booking.rateLabel}/hr'),
+          if (payment.serviceAmount > 0)
+            _PriceRow(label: 'Service', value: money(payment.serviceAmount)),
+          if (payment.platformFeeAmount > 0)
+            _PriceRow(label: 'Platform fee', value: money(payment.platformFeeAmount)),
+          if (payment.taxAmount > 0)
+            _PriceRow(label: 'Tax', value: money(payment.taxAmount)),
+          if (payment.tipAmount > 0)
+            _PriceRow(label: 'Tip', value: money(payment.tipAmount)),
+          if (payment.referralDiscountAmount > 0)
+            _PriceRow(
+              label: 'Discount',
+              value: '−${money(payment.referralDiscountAmount)}',
+            ),
+          const Divider(height: 18, color: kCardBorder),
+          _PriceRow(
+            label: payment.hasTotal ? 'Total charged' : 'Estimated total',
+            value: payment.totalLabel,
+            bold: true,
+          ),
+          const SizedBox(height: 4),
+          Text(
+            switch (payment.source) {
+              'cash' => 'Paid in cash to your tasker',
+              'wallet' => 'Paid from your Latache wallet',
+              _ => 'Charged to your card when the job is complete',
+            },
+            style: GoogleFonts.manrope(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: AppColor.textSecondary,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PriceRow extends StatelessWidget {
+  const _PriceRow({required this.label, required this.value, this.bold = false});
+
+  final String label;
+  final String value;
+  final bool bold;
+
+  @override
+  Widget build(BuildContext context) {
+    final TextStyle style = GoogleFonts.manrope(
+      fontSize: bold ? 15 : 13.5,
+      fontWeight: bold ? FontWeight.w800 : FontWeight.w600,
+      color: bold ? AppColor.textPrimary : AppColor.textSecondary,
+    );
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Row(
+        children: [
+          Expanded(child: Text(label, style: style)),
+          Text(value, style: style),
+        ],
+      ),
+    );
+  }
+}

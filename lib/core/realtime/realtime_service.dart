@@ -1,0 +1,407 @@
+import 'dart:async';
+import 'dart:collection';
+import 'dart:developer';
+
+import 'package:flutter/widgets.dart';
+import 'package:latache/core/realtime/realtime_models.dart';
+import 'package:latache/core/realtime/realtime_transport.dart';
+import 'package:latache/core/shared_prefs.dart';
+import 'package:latache/sdk/network/flutter_dio.dart';
+import 'package:latache/services/realtime_api_service.dart';
+
+/// Whether the live connection is up.
+enum RealtimeStatus { disconnected, connecting, connected }
+
+/// The app's one Socket.IO connection to `/realtime`.
+///
+/// **REST stays the source of truth.** The socket only tells the app that
+/// something changed — a booking moved on, a message arrived, the timer
+/// paused — and every screen still reads the state itself from the API. That
+/// is why a dropped connection is survivable: [reconnected] fires when the
+/// socket comes back, and whoever is listening refetches what they show.
+///
+/// One connection for the whole app, shared through [shared], because the
+/// server scopes rooms to a socket: the Tasks tab, a task's details and its
+/// chat all watch the same booking, and three sockets would mean three sets of
+/// rooms and three copies of every event.
+class RealtimeService {
+  RealtimeService({
+    RealtimeApiService? api,
+    RealtimeTransportFactory? transport,
+    Future<String> Function()? accessToken,
+    this.enabled = true,
+  }) : _api = api ?? RealtimeApiService(FlutterDio()),
+       _openTransport = transport ?? SocketIoTransport.open,
+       _accessToken = accessToken ?? _storedToken;
+
+  /// A service that never connects — what the tests run against, so no test
+  /// reaches for the network by constructing a view model.
+  RealtimeService.inert() : this(enabled: false);
+
+  /// The connection every view model defaults to.
+  static RealtimeService shared = RealtimeService();
+
+  /// False for [RealtimeService.inert]: [start] does nothing, and events
+  /// arrive only through [debugReceive].
+  final bool enabled;
+
+  final RealtimeApiService _api;
+  final RealtimeTransportFactory _openTransport;
+  final Future<String> Function() _accessToken;
+
+  RealtimeTransport? _transport;
+  RealtimeSession? _session;
+  RealtimeSession? get session => _session;
+
+  /// What a call may do. The defaults until a session has been fetched say
+  /// calls are off, so no call button is offered on a guess.
+  RealtimeCallPolicy get callPolicy =>
+      _session?.calls ?? const RealtimeCallPolicy();
+
+  final ValueNotifier<RealtimeStatus> status = ValueNotifier(
+    RealtimeStatus.disconnected,
+  );
+  bool get isConnected => status.value == RealtimeStatus.connected;
+
+  final StreamController<RealtimeEvent> _events =
+      StreamController<RealtimeEvent>.broadcast();
+
+  /// Every push, unwrapped and with repeats removed.
+  Stream<RealtimeEvent> get events => _events.stream;
+
+  /// Only the pushes about one booking: its status, the tasker's position, the
+  /// timer, and its chat.
+  Stream<RealtimeEvent> bookingEvents(String bookingId) =>
+      events.where((event) => event.bookingId == bookingId);
+
+  /// Every `call:*` push.
+  Stream<RealtimeEvent> get callEvents => events.where((event) => event.isCall);
+
+  final StreamController<void> _reconnected = StreamController<void>.broadcast();
+
+  /// Fires when the socket comes back after dropping. Anything pushed while
+  /// it was down is gone, so listeners refetch rather than trust what they
+  /// hold.
+  Stream<void> get reconnected => _reconnected.stream;
+
+  /// Whether the app wants a connection — true between [start] and [stop].
+  /// A resumed app reconnects only if this is set.
+  bool _wanted = false;
+  bool _connectedOnce = false;
+  Future<void>? _starting;
+
+  /// Bumped whenever the connection is torn down, so a connect still waiting
+  /// on the session contract can tell it has been overtaken and step aside.
+  int _generation = 0;
+  int _startingGeneration = -1;
+  AppLifecycleListener? _lifecycle;
+
+  // ---------------------------------------------------------------------------
+  // Connecting.
+
+  /// Connects for the signed-in account. Safe to call repeatedly.
+  Future<void> start() {
+    if (!enabled) return Future.value();
+    _wanted = true;
+    _listenToLifecycle();
+    final Future<void>? inFlight = _starting;
+    if (inFlight != null && _startingGeneration == _generation) return inFlight;
+    final int generation = _generation;
+    _startingGeneration = generation;
+    final Future<void> attempt = _connect(generation);
+    _starting = attempt;
+    attempt.whenComplete(() {
+      if (identical(_starting, attempt)) _starting = null;
+    });
+    return attempt;
+  }
+
+  /// Someone has signed in: a fresh connection on their token.
+  ///
+  /// The rooms screens have already asked for are kept — a Tasks tab built a
+  /// moment before this runs must not lose its subscriptions — and joined on
+  /// the new connection. Signing out ([stop]) is what forgets them.
+  Future<void> restart() {
+    _teardown();
+    return start();
+  }
+
+  Future<void> _connect(int generation) async {
+    if (_transport != null) return;
+    final String token = await _accessToken();
+    if (token.isEmpty || !_wanted || generation != _generation) return;
+
+    status.value = RealtimeStatus.connecting;
+    try {
+      final RealtimeSession session = await _api.session();
+      // Signed out, or restarted, while the contract was on its way.
+      if (!_wanted || generation != _generation) return;
+      if (!session.enabled) {
+        status.value = RealtimeStatus.disconnected;
+        return;
+      }
+      _session = session;
+      final RealtimeTransport transport = _openTransport(session, token);
+      _transport = transport;
+      _bind(transport);
+      transport.connect();
+    } catch (e) {
+      // The app works without the socket — every screen still loads over REST
+      // and can be pulled to refresh — so a failure here is logged, not shown.
+      log(e.toString(), name: 'start | RealtimeService');
+      status.value = RealtimeStatus.disconnected;
+    }
+  }
+
+  void _bind(RealtimeTransport transport) {
+    transport.onConnect(() {
+      if (!identical(transport, _transport)) return;
+      status.value = RealtimeStatus.connected;
+      // Rooms do not survive a reconnect, so each is joined again.
+      for (final String bookingId in _bookings.keys) {
+        transport.emit(RealtimeClientEvent.bookingSubscribe, _bookingBody(bookingId));
+      }
+      if (_connectedOnce && !_reconnected.isClosed) _reconnected.add(null);
+      _connectedOnce = true;
+    });
+    transport.onDisconnect(() {
+      if (!identical(transport, _transport)) return;
+      status.value = RealtimeStatus.disconnected;
+    });
+    transport.onConnectError((error) {
+      if (!identical(transport, _transport)) return;
+      log('$error', name: 'connectError | RealtimeService');
+      status.value = RealtimeStatus.disconnected;
+    });
+    for (final String name in RealtimeServerEvent.all) {
+      transport.on(name, (payload) {
+        if (identical(transport, _transport)) _receive(name, payload);
+      });
+    }
+  }
+
+  /// A phone that slept may have been dropped without the library noticing
+  /// in time to retry, so coming back to the foreground reconnects from
+  /// scratch — and says so, so screens refetch.
+  void _listenToLifecycle() {
+    if (_lifecycle != null) return;
+    try {
+      _lifecycle = AppLifecycleListener(onResume: _onResume);
+    } catch (e) {
+      // No binding (a plain unit test): nothing to resume from.
+      log(e.toString(), name: 'lifecycle | RealtimeService');
+    }
+  }
+
+  void _onResume() {
+    if (!_wanted || isConnected || _starting != null) return;
+    _teardown();
+    // Screens still hold what they fetched before the phone slept; treat the
+    // fresh connection as a reconnect so they refetch.
+    _connectedOnce = true;
+    start();
+  }
+
+  /// Signed out: no more pushes, and no rooms, for that account.
+  void stop() {
+    _wanted = false;
+    _teardown();
+    _bookings.clear();
+    _lifecycle?.dispose();
+    _lifecycle = null;
+  }
+
+  void _teardown() {
+    _generation++;
+    final RealtimeTransport? transport = _transport;
+    _transport = null;
+    transport?.dispose();
+    _session = null;
+    _seen.clear();
+    _seenOrder.clear();
+    _connectedOnce = false;
+    status.value = RealtimeStatus.disconnected;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Receiving.
+
+  /// Persisted events can arrive more than once. Bounded, since the app may
+  /// stay open for a long time.
+  static const int _rememberedEvents = 300;
+  final Queue<String> _seenOrder = Queue<String>();
+  final Set<String> _seen = <String>{};
+
+  void _receive(String name, Object? payload) {
+    if (name == RealtimeServerEvent.authSessionInvalid) {
+      // The session was revoked. REST will answer 401 on the next call, which
+      // is where signing out is handled; the socket just stops.
+      log('session invalidated', name: 'RealtimeService');
+      stop();
+      return;
+    }
+    final RealtimeEvent event = RealtimeEvent.fromPayload(name, payload);
+    if (name == RealtimeServerEvent.realtimeError) {
+      log('server reported: ${event.data}', name: 'RealtimeService');
+    }
+    if (event.eventId.isNotEmpty) {
+      if (!_seen.add(event.eventId)) return;
+      _seenOrder.addLast(event.eventId);
+      while (_seenOrder.length > _rememberedEvents) {
+        _seen.remove(_seenOrder.removeFirst());
+      }
+    }
+    if (!_events.isClosed) _events.add(event);
+  }
+
+  /// Delivers [payload] as though the server had pushed it.
+  @visibleForTesting
+  void debugReceive(String name, Object? payload) => _receive(name, payload);
+
+  @visibleForTesting
+  void debugUseSession(RealtimeSession session) => _session = session;
+
+  // ---------------------------------------------------------------------------
+  // Rooms.
+
+  /// How many screens are watching each booking. A room is left only when the
+  /// last of them stops, so closing a task's details does not silence the
+  /// Tasks tab behind it.
+  final Map<String, int> _bookings = {};
+
+  /// The bookings currently joined.
+  Set<String> get subscribedBookings => Set.unmodifiable(_bookings.keys);
+
+  /// Joins a booking's room: status changes, the tasker's live location, the
+  /// timer, and — for a participant — its chat.
+  void subscribeToBooking(String bookingId) {
+    if (bookingId.isEmpty) return;
+    final int watchers = _bookings[bookingId] ?? 0;
+    _bookings[bookingId] = watchers + 1;
+    if (watchers == 0) {
+      _transport?.emit(RealtimeClientEvent.bookingSubscribe, _bookingBody(bookingId));
+    }
+  }
+
+  void unsubscribeFromBooking(String bookingId) {
+    final int? watchers = _bookings[bookingId];
+    if (watchers == null) return;
+    if (watchers > 1) {
+      _bookings[bookingId] = watchers - 1;
+      return;
+    }
+    _bookings.remove(bookingId);
+    _transport?.emit(RealtimeClientEvent.bookingUnsubscribe, _bookingBody(bookingId));
+  }
+
+  /// The server validates a positive integer; it is sent as one when it reads
+  /// as one.
+  static Map<String, dynamic> _bookingBody(String bookingId) => {
+    'bookingId': int.tryParse(bookingId) ?? bookingId,
+  };
+
+  // ---------------------------------------------------------------------------
+  // Chat.
+
+  /// Transient: nothing is lost if it is dropped while the socket is down.
+  /// Only reaches the other side once the booking's room has been joined.
+  void sendTyping({required String bookingId, required bool isTyping}) {
+    if (bookingId.isEmpty) return;
+    _transport?.emit(RealtimeClientEvent.conversationTyping, {
+      ..._bookingBody(bookingId),
+      'isTyping': isTyping,
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Calls. The lifecycle runs over the socket; the media goes peer to peer.
+
+  static const Duration _ackTimeout = Duration(seconds: 12);
+
+  /// Places a call. Answers with the call record, or null when the socket is
+  /// down, the server refused (a `call:error` says why) or nothing came back.
+  Future<Map<String, dynamic>?> initiateCall({
+    required String bookingId,
+    required String type,
+    required String clientRequestId,
+  }) => _emitWithAck(RealtimeClientEvent.callInitiate, {
+    ..._bookingBody(bookingId),
+    'type': type,
+    'clientRequestId': clientRequestId,
+  });
+
+  Future<Map<String, dynamic>?> acceptCall(String callId) =>
+      _emitWithAck(RealtimeClientEvent.callAccept, {'callId': callId});
+
+  Future<Map<String, dynamic>?> rejectCall(
+    String callId, {
+    String reason = 'declined',
+  }) => _emitWithAck(RealtimeClientEvent.callReject, {
+    'callId': callId,
+    'reason': reason,
+  });
+
+  Future<Map<String, dynamic>?> cancelCall(String callId) =>
+      _emitWithAck(RealtimeClientEvent.callCancel, {'callId': callId});
+
+  Future<Map<String, dynamic>?> endCall(String callId) =>
+      _emitWithAck(RealtimeClientEvent.callEnd, {'callId': callId});
+
+  void sendOffer(String callId, Map<String, dynamic> description) =>
+      _transport?.emit(RealtimeClientEvent.callOffer, {
+        'callId': callId,
+        'description': description,
+      });
+
+  void sendAnswer(String callId, Map<String, dynamic> description) =>
+      _transport?.emit(RealtimeClientEvent.callAnswer, {
+        'callId': callId,
+        'description': description,
+      });
+
+  void sendIceCandidate(String callId, Map<String, dynamic> candidate) =>
+      _transport?.emit(RealtimeClientEvent.callIceCandidate, {
+        'callId': callId,
+        'candidate': candidate,
+      });
+
+  void sendMediaState(
+    String callId, {
+    bool? microphoneEnabled,
+    bool? cameraEnabled,
+  }) {
+    if (microphoneEnabled == null && cameraEnabled == null) return;
+    _transport?.emit(RealtimeClientEvent.callMediaState, {
+      'callId': callId,
+      'microphoneEnabled': ?microphoneEnabled,
+      'cameraEnabled': ?cameraEnabled,
+    });
+  }
+
+  Future<Map<String, dynamic>?> _emitWithAck(
+    String event,
+    Map<String, dynamic> data,
+  ) async {
+    final RealtimeTransport? transport = _transport;
+    if (transport == null || !isConnected) return null;
+    try {
+      final Object? reply = await transport
+          .emitWithAck(event, data)
+          .timeout(_ackTimeout);
+      return reply is Map ? Map<String, dynamic>.from(reply) : null;
+    } catch (e) {
+      log('$event failed: $e', name: 'RealtimeService');
+      return null;
+    }
+  }
+
+  static Future<String> _storedToken() async {
+    try {
+      if (await SharedPrefs().getIsGuest()) return '';
+      return ((await SharedPrefs().getAccessCode()) ?? '').toString();
+    } catch (e) {
+      log(e.toString(), name: '_storedToken | RealtimeService');
+      return '';
+    }
+  }
+}

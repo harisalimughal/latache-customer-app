@@ -3,11 +3,18 @@
 <plist version="1.0">
 	<dict>
 		<key>NSCameraUsageDescription</key>
-		<string>Latache uses the camera so you can take a profile photo.</string>
+		<string>Latache uses the camera so you can take photos and make video calls with your tasker.</string>
+		<key>NSMicrophoneUsageDescription</key>
+		<string>Latache uses the microphone so you can call your tasker.</string>
 		<key>NSPhotoLibraryUsageDescription</key>
 		<string>Latache uses your photo library so you can choose a profile photo.</string>
 		<key>NSLocationWhenInUseUsageDescription</key>
 		<string>Latache uses your location to show taskers near you and to fill in your service address.</string>
+		<key>UIBackgroundModes</key>
+		<array>
+			<string>audio</string>
+			<string>remote-notification</string>
+		</array>
 		<key>CADisableMinimumFrameDurationOnPhone</key>
 		<true/>
 		<key>CFBundleDevelopmentRegion</key>

@@ -1,6 +1,8 @@
 import 'dart:developer';
 
 import 'package:flutter/foundation.dart';
+import 'package:latache/core/notifications/push_notifications.dart';
+import 'package:latache/core/realtime/realtime_service.dart';
 import 'package:latache/core/shared_prefs.dart';
 import 'package:latache/sdk/network/flutter_dio.dart';
 import 'package:latache/sdk/network/utils/api_error.dart';
@@ -30,12 +32,27 @@ enum SessionKind {
 /// Provided at the app root so any screen can ask, and a `ChangeNotifier` so
 /// signing in updates the nav bar and the gates at once.
 class SessionViewModel extends ChangeNotifier {
-  SessionViewModel({GuestService? guests, SharedPrefs? prefs})
-    : _guests = guests ?? GuestService(FlutterDio()),
-      _prefs = prefs ?? SharedPrefs();
+  SessionViewModel({
+    GuestService? guests,
+    SharedPrefs? prefs,
+    this._realtime,
+    this._push,
+  }) : _guests = guests ?? GuestService(FlutterDio()),
+       _prefs = prefs ?? SharedPrefs();
 
   final GuestService _guests;
   final SharedPrefs _prefs;
+
+  /// The live connection belongs to an account: it opens when one signs in
+  /// and closes when they leave. Read at call time rather than captured, so
+  /// the app-wide connection can be swapped (the tests make it inert).
+  final RealtimeService? _realtime;
+  RealtimeService get _live => _realtime ?? RealtimeService.shared;
+
+  /// Push registration belongs to an account too: registered on sign-in, and
+  /// given up on the way out.
+  final PushNotifications? _push;
+  PushNotifications get _pushes => _push ?? PushNotifications.shared;
 
   SessionKind _kind = SessionKind.unknown;
   SessionKind get kind => _kind;
@@ -133,6 +150,11 @@ class SessionViewModel extends ChangeNotifier {
     _guestId = '';
     _kind = SessionKind.member;
     notifyListeners();
+    // After the guest record is cleared, so the socket reads the member's
+    // token. Restarted rather than started: the previous account's rooms must
+    // not carry over.
+    _live.restart();
+    _pushes.start();
   }
 
   /// Signed out, and back to browsing.
@@ -142,7 +164,12 @@ class SessionViewModel extends ChangeNotifier {
   /// exactly who might want to look around before deciding to return.
   ///
   /// Returns whether a guest session could be started.
+  /// Called before the stored session is wiped: unregistering this device for
+  /// push needs the bearer token that is about to go.
+  Future<void> leavingAccount() => _pushes.stop();
+
   Future<bool> signedOut() async {
+    _live.stop();
     _kind = SessionKind.unknown;
     _guestId = '';
     notifyListeners();

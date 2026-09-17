@@ -1,0 +1,128 @@
+import 'dart:developer';
+
+import 'package:flutter/material.dart';
+import 'package:latache/Calls/model/call.dart';
+import 'package:latache/Calls/view/call_screen.dart';
+import 'package:latache/Calls/view_model/call_view_model.dart';
+import 'package:latache/Disputes/view/dispute_screen.dart';
+import 'package:latache/Home/view_model/home_view_model.dart';
+import 'package:latache/Messages/view/chat_screen.dart';
+import 'package:latache/Messages/view_model/chat_view_model.dart';
+import 'package:latache/Profile/model/app_notification.dart';
+import 'package:latache/Profile/view/notifications_screen.dart';
+import 'package:latache/Profile/view_model/profile_view_model.dart';
+import 'package:latache/Tasker/view/task_details_screen.dart';
+import 'package:latache/core/notifications/notification_target.dart';
+import 'package:latache/core/realtime/realtime_service.dart';
+import 'package:latache/sdk/network/flutter_dio.dart';
+import 'package:latache/services/conversations_service.dart';
+import 'package:provider/provider.dart';
+
+/// Opens what a notification is about — from the feed, an in-app banner, or a
+/// system push the customer tapped.
+///
+/// Works from the app's root navigator, so it can be called from anywhere,
+/// including before any screen of the dashboard has a context of its own.
+class NotificationRouter {
+  NotificationRouter({
+    required this._navigatorKey,
+    this._realtime,
+    this._conversations,
+  });
+
+  /// The app's router, set once at launch, so the feed and the banners can
+  /// reach it without threading it through every screen.
+  static NotificationRouter? shared;
+
+  final GlobalKey<NavigatorState> _navigatorKey;
+  final RealtimeService? _realtime;
+  final ConversationsService? _conversations;
+
+  /// Position of the Wallet tab in the dashboard's nav bar.
+  static const int walletTabIndex = 3;
+
+  Future<void> open(AppNotification notification) async {
+    final NavigatorState? navigator = _navigatorKey.currentState;
+    final BuildContext? context = _navigatorKey.currentContext;
+    if (navigator == null || context == null) return;
+
+    // Opening it is reading it.
+    if (notification.id.isNotEmpty && !notification.read) {
+      context.read<ProfileViewModel?>()?.markRead(notification);
+    }
+
+    final NotificationTarget target = NotificationTarget.of(notification);
+    switch (target) {
+      case TaskTarget(:final String bookingId, :final String proposalId):
+        await navigator.push(
+          MaterialPageRoute<void>(
+            builder: (_) =>
+                TaskDetailsScreen(bookingId: bookingId, proposalId: proposalId),
+          ),
+        );
+      case ChatTarget(:final String bookingId):
+        final ChatViewModel? chat = context.read<ChatViewModel?>();
+        if (chat == null) return;
+        chat.openForBooking(bookingId);
+        await navigator.push(
+          MaterialPageRoute<void>(builder: (_) => const ChatScreen()),
+        );
+      case CallTarget(:final String bookingId, :final String callId):
+        await _openCall(navigator, context, bookingId, callId);
+      case DisputeTarget(:final String disputeId):
+        await navigator.push(
+          MaterialPageRoute<void>(
+            builder: (_) => DisputeScreen(disputeId: disputeId),
+          ),
+        );
+      case WalletTarget():
+        navigator.popUntil((route) => route.isFirst);
+        context.read<HomeViewModel?>()?.goToTab(walletTabIndex);
+      case FeedTarget():
+        await navigator.push(
+          MaterialPageRoute<void>(builder: (_) => const NotificationsScreen()),
+        );
+    }
+  }
+
+  /// A call push can be tapped long after it rang, so the call is looked up
+  /// first: still ringing opens the answer screen, anything else the chat.
+  Future<void> _openCall(
+    NavigatorState navigator,
+    BuildContext context,
+    String bookingId,
+    String callId,
+  ) async {
+    final RealtimeService realtime = _realtime ?? RealtimeService.shared;
+    Call? call;
+    try {
+      call = await (_conversations ?? ConversationsService(FlutterDio())).call(
+        bookingId,
+        callId,
+      );
+    } catch (e) {
+      log(e.toString(), name: '_openCall | NotificationRouter');
+    }
+    if (call != null && call.status == CallStatus.ringing) {
+      // The socket may still be connecting after a cold start from the push.
+      await realtime.start();
+      await navigator.push(
+        MaterialPageRoute<void>(
+          fullscreenDialog: true,
+          builder: (_) => CallScreen(
+            args: CallArgs.incoming(call!, myUserId: realtime.session?.userId ?? ''),
+            realtime: realtime,
+          ),
+        ),
+      );
+      return;
+    }
+    if (!context.mounted) return;
+    final ChatViewModel? chat = context.read<ChatViewModel?>();
+    if (chat == null) return;
+    chat.openForBooking(bookingId);
+    await navigator.push(
+      MaterialPageRoute<void>(builder: (_) => const ChatScreen()),
+    );
+  }
+}

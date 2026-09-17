@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:latache/services/uploads_service.dart';
 import 'package:latache/Home/model/booking_draft.dart';
 import 'package:latache/Home/model/user_location.dart';
 
@@ -69,6 +70,7 @@ class BookingDetailsRequest {
     this.venueAddress = '',
     this.apartmentSuite = '',
     this.description = '',
+    this.attachments = const [],
   });
 
   final String venueAddress;
@@ -80,6 +82,9 @@ class BookingDetailsRequest {
   /// What the job is. Taken from "Additional notes" when the customer wrote
   /// something, and otherwise from the service being booked — see [isEmpty].
   final String description;
+
+  /// Photos of the job the customer added, already on Cloudinary.
+  final List<UploadedFile> attachments;
 
   /// The endpoint requires a description of at least one character whenever
   /// `bookingDetails` is present:
@@ -99,9 +104,11 @@ class BookingDetailsRequest {
       'apartmentSuite': apartmentSuite.trim(),
     // Unconditional: see [isEmpty]. Nothing calls this on an empty object.
     'description': description.trim(),
-    // Always sent, so the field exists on the booking for the attachments the
-    // chat adds later. The booking form itself uploads nothing.
-    'attachments': const <Map<String, dynamic>>[],
+    // Always sent — empty when there are no photos — in the endpoint's own
+    // `FileMetadataDto` shape.
+    'attachments': [
+      for (final UploadedFile file in attachments) file.toBookingAttachment(),
+    ],
   };
 }
 
@@ -231,6 +238,7 @@ class BookingRequest {
       description: draft.notes.trim().isEmpty
           ? draft.serviceName.trim()
           : draft.notes.trim(),
+      attachments: draft.photos,
     ),
     tipAmount: tipAmount,
     donationAmount: donationAmount,

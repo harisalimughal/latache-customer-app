@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:latache/Authentications/base/contract.dart';
@@ -14,6 +15,7 @@ import 'package:latache/Utils/colors.dart';
 import 'package:latache/Utils/primary_button.dart';
 import 'package:latache/Utils/responsive.dart';
 import 'package:latache/core/toast_message.dart';
+import 'package:latache/services/uploads_service.dart';
 import 'package:page_transition/page_transition.dart';
 import 'package:provider/provider.dart';
 
@@ -218,7 +220,71 @@ class _SummaryCard extends StatelessWidget {
         if (draft.urgency != ServiceUrgency.normal)
           _SummaryRow(label: 'Urgency', value: draft.urgency.label),
         if (draft.notes.isNotEmpty)
-          _SummaryRow(label: 'Notes', value: draft.notes),
+          _SummaryRow(label: 'Task details', value: draft.notes),
+        if (draft.photos.isNotEmpty) _SummaryPhotos(photos: draft.photos),
+      ],
+    ),
+  );
+}
+
+/// The photos going with the request, as small thumbnails in the summary —
+/// so the last look before sending shows everything the tasker will get.
+class _SummaryPhotos extends StatelessWidget {
+  const _SummaryPhotos({required this.photos});
+
+  final List<UploadedFile> photos;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 10),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          flex: 5,
+          child: Text(
+            'Photos',
+            style: GoogleFonts.manrope(
+              fontSize: 13.5,
+              height: 1.4,
+              fontWeight: FontWeight.w600,
+              color: AppColor.textSecondary,
+            ),
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          flex: 6,
+          child: Wrap(
+            alignment: WrapAlignment.end,
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final UploadedFile photo in photos)
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: SizedBox(
+                    height: 40,
+                    width: 40,
+                    child: CachedNetworkImage(
+                      imageUrl: photo.secureUrl,
+                      fit: BoxFit.cover,
+                      placeholder: (context, url) =>
+                          Container(color: AppColor.fieldFill),
+                      errorWidget: (context, url, error) => Container(
+                        color: AppColor.fieldFill,
+                        child: const Icon(
+                          Icons.image_outlined,
+                          size: 18,
+                          color: AppColor.textSecondary,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
       ],
     ),
   );

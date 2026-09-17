@@ -1,6 +1,10 @@
+import 'dart:typed_data';
+
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:latache/Messages/widgets/chat_photo_widgets.dart';
+import 'package:latache/Tasker/model/booking.dart';
 import 'package:latache/Messages/model/chat_message.dart';
 import 'package:latache/Messages/model/conversation.dart';
 import 'package:latache/Utils/app_surfaces.dart';
@@ -98,6 +102,7 @@ class ChatThread extends StatelessWidget {
     required this.controller,
     this.typing = false,
     this.padding = const EdgeInsets.fromLTRB(16, 18, 16, 10),
+    this.onRetry,
   });
 
   final List<ChatMessage> messages;
@@ -105,6 +110,9 @@ class ChatThread extends StatelessWidget {
   final ScrollController controller;
   final bool typing;
   final EdgeInsets padding;
+
+  /// Sends a failed message again. Null leaves failed bubbles untappable.
+  final ValueChanged<ChatMessage>? onRetry;
 
   @override
   Widget build(BuildContext context) {
@@ -139,7 +147,11 @@ class ChatThread extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (startsDay) DayDivider(label: chatDayLabel(message.sentAt)),
-            ChatBubble(message: message, conversation: conversation),
+            ChatBubble(
+              message: message,
+              conversation: conversation,
+              onRetry: onRetry == null ? null : () => onRetry!(message),
+            ),
           ],
         );
       },
@@ -182,93 +194,224 @@ class ChatBubble extends StatelessWidget {
     super.key,
     required this.message,
     required this.conversation,
+    this.onRetry,
   });
 
   final ChatMessage message;
   final Conversation conversation;
 
+  /// Tapping a failed bubble sends it again.
+  final VoidCallback? onRetry;
+
   @override
   Widget build(BuildContext context) {
     final bool mine = message.fromMe;
+    final bool hasPhotos = message.imageCount > 0;
+    final List<BookingAttachment> files = [
+      for (final BookingAttachment file in message.attachments)
+        if (!file.isImage) file,
+    ];
+    final bool hasText = message.text.trim().isNotEmpty;
+    final TextStyle textStyle = GoogleFonts.manrope(
+      fontSize: 13.5,
+      height: 1.45,
+      fontWeight: FontWeight.w500,
+      color: mine ? Colors.white : AppColor.textPrimary,
+    );
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
       child: LayoutBuilder(
-        builder: (context, constraints) => Row(
-          mainAxisAlignment: mine
-              ? MainAxisAlignment.end
-              : MainAxisAlignment.start,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (!mine) ...[
-              ChatAvatar(
-                photoUrl: conversation.photoUrl,
-                initials: conversation.initials,
-                size: 30,
+        builder: (context, constraints) {
+          // Capped so a long message wraps into a column of text instead of
+          // running the full width of the screen. Photos take the whole cap.
+          final double maxBubble = constraints.maxWidth * 0.74;
+          return Row(
+            mainAxisAlignment: mine
+                ? MainAxisAlignment.end
+                : MainAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (!mine) ...[
+                ChatAvatar(
+                  photoUrl: conversation.photoUrl,
+                  initials: conversation.initials,
+                  size: 30,
+                ),
+                const SizedBox(width: 8),
+              ],
+              Flexible(
+                child: Column(
+                  crossAxisAlignment: mine
+                      ? CrossAxisAlignment.end
+                      : CrossAxisAlignment.start,
+                  children: [
+                    GestureDetector(
+                      onTap: message.hasFailed ? onRetry : null,
+                      child: Opacity(
+                        // A message that did not go reads as not gone.
+                        opacity: message.hasFailed ? 0.6 : 1,
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(maxWidth: maxBubble),
+                          child: Container(
+                            // Photos run nearly to the bubble's edge, framed by
+                            // a thin border of its colour; text keeps its air.
+                            padding: hasPhotos
+                                ? const EdgeInsets.all(4)
+                                : const EdgeInsets.symmetric(
+                                    horizontal: 14,
+                                    vertical: 11,
+                                  ),
+                            decoration: BoxDecoration(
+                              color: mine ? AppColor.primary : Colors.white,
+                              border: mine
+                                  ? null
+                                  : Border.all(color: kCardBorder),
+                              borderRadius: BorderRadius.only(
+                                topLeft: const Radius.circular(16),
+                                topRight: const Radius.circular(16),
+                                // The squared corner points back at the sender.
+                                bottomLeft: Radius.circular(mine ? 16 : 4),
+                                bottomRight: Radius.circular(mine ? 4 : 16),
+                              ),
+                              boxShadow: mine ? null : AppShadows.card,
+                            ),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                if (hasPhotos)
+                                  MessagePhotos(
+                                    message: message,
+                                    width: maxBubble - 8,
+                                  ),
+                                for (final BookingAttachment file in files)
+                                  Padding(
+                                    padding: EdgeInsets.fromLTRB(
+                                      hasPhotos ? 6 : 0,
+                                      hasPhotos ? 8 : 0,
+                                      hasPhotos ? 6 : 0,
+                                      6,
+                                    ),
+                                    child: AttachmentChip(file: file, mine: mine),
+                                  ),
+                                if (hasText)
+                                  Padding(
+                                    padding: hasPhotos
+                                        ? const EdgeInsets.fromLTRB(10, 8, 10, 6)
+                                        : EdgeInsets.zero,
+                                    child: Text(message.text, style: textStyle),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      child: _BubbleStatus(message: message, onRetry: onRetry),
+                    ),
+                  ],
+                ),
               ),
-              const SizedBox(width: 8),
+              if (mine) const SizedBox(width: 8),
             ],
-            Flexible(
-              child: Column(
-                crossAxisAlignment: mine
-                    ? CrossAxisAlignment.end
-                    : CrossAxisAlignment.start,
-                children: [
-                  ConstrainedBox(
-                    // Capped so a long message wraps into a column of text
-                    // instead of running the full width of the screen.
-                    constraints: BoxConstraints(
-                      maxWidth: constraints.maxWidth * 0.74,
-                    ),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 11,
-                      ),
-                      decoration: BoxDecoration(
-                        color: mine ? AppColor.primary : Colors.white,
-                        border: mine
-                            ? null
-                            : Border.all(color: kCardBorder),
-                        borderRadius: BorderRadius.only(
-                          topLeft: const Radius.circular(16),
-                          topRight: const Radius.circular(16),
-                          // The squared corner points back at the sender.
-                          bottomLeft: Radius.circular(mine ? 16 : 4),
-                          bottomRight: Radius.circular(mine ? 4 : 16),
-                        ),
-                        boxShadow: mine ? null : AppShadows.card,
-                      ),
-                      child: Text(
-                        message.text,
-                        style: GoogleFonts.manrope(
-                          fontSize: 13.5,
-                          height: 1.45,
-                          fontWeight: FontWeight.w500,
-                          color: mine ? Colors.white : AppColor.textPrimary,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
-                    child: Text(
-                      clockTime(message.sentAt),
-                      style: GoogleFonts.manrope(
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w600,
-                        color: AppColor.textSecondary,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            if (mine) const SizedBox(width: 8),
-          ],
-        ),
+          );
+        },
       ),
+    );
+  }
+}
+
+/// Under a bubble: its time — or, for one of the user's own still on its way
+/// or that did not go, which of those it is.
+///
+/// A failed message used to look exactly like a sent one. With photos, which
+/// take a moment to upload and can fail on a poor connection, that was a
+/// message the user believed the tasker had seen.
+class _BubbleStatus extends StatelessWidget {
+  const _BubbleStatus({required this.message, required this.onRetry});
+
+  final ChatMessage message;
+  final VoidCallback? onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    if (message.hasFailed) {
+      return Semantics(
+        button: onRetry != null,
+        child: GestureDetector(
+          onTap: onRetry,
+          behavior: HitTestBehavior.opaque,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.error_outline_rounded,
+                size: 13,
+                color: AppColor.danger,
+              ),
+              const SizedBox(width: 4),
+              // Flexible, so large text wraps under a narrow bubble instead
+              // of running past the edge of the screen.
+              Flexible(
+                child: Text(
+                  onRetry == null ? 'Not sent' : 'Not sent · Tap to retry',
+                  style: GoogleFonts.manrope(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: AppColor.danger,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+    final TextStyle style = GoogleFonts.manrope(
+      fontSize: 10.5,
+      fontWeight: FontWeight.w600,
+      color: AppColor.textSecondary,
+    );
+    if (message.isPending) {
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(
+            Icons.schedule_rounded,
+            size: 11,
+            color: AppColor.textSecondary,
+          ),
+          const SizedBox(width: 3),
+          Flexible(
+            child: Text(
+              message.localImages.isEmpty ? 'Sending…' : 'Uploading…',
+              style: style,
+            ),
+          ),
+        ],
+      );
+    }
+    if (!message.isMine) return Text(clockTime(message.sentAt), style: style);
+    // Ticks on the user's own messages: one when delivered, two in the brand
+    // colour once the tasker has read it — which arrives live as a receipt.
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Flexible(child: Text(clockTime(message.sentAt), style: style)),
+        const SizedBox(width: 3),
+        Semantics(
+          label: message.isRead ? 'Read' : 'Delivered',
+          child: Icon(
+            message.isRead ? Icons.done_all_rounded : Icons.done_rounded,
+            size: 13,
+            color: message.isRead ? AppColor.primary : AppColor.textSecondary,
+          ),
+        ),
+      ],
     );
   }
 }
@@ -337,7 +480,10 @@ class ChatComposer extends StatelessWidget {
     required this.canSend,
     required this.onChanged,
     required this.onSend,
-    this.onAttach,
+    this.onAddPhotos,
+    this.photos = const [],
+    this.maxPhotos = 5,
+    this.onRemovePhoto,
     this.hintText = 'Type a message...',
   });
 
@@ -346,9 +492,14 @@ class ChatComposer extends StatelessWidget {
   final ValueChanged<String> onChanged;
   final VoidCallback onSend;
 
-  /// Null hides the attachment buttons — the booking sheet is for quick
-  /// questions and does not offer them.
-  final VoidCallback? onAttach;
+  /// Null hides the photo button — the booking sheet is for quick questions
+  /// and does not offer it.
+  final VoidCallback? onAddPhotos;
+
+  /// Photos picked for the next message, shown in a tray above the field.
+  final List<Uint8List> photos;
+  final int maxPhotos;
+  final ValueChanged<int>? onRemovePhoto;
   final String hintText;
 
   @override
@@ -362,72 +513,94 @@ class ChatComposer extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
         child: MaxWidthBox(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              if (onAttach != null) ...[
-                _ComposerIcon(icon: Icons.attach_file_rounded, onTap: onAttach!),
-                const SizedBox(width: 2),
-                _ComposerIcon(icon: Icons.image_outlined, onTap: onAttach!),
-                const SizedBox(width: 4),
-              ],
-              Expanded(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  decoration: BoxDecoration(
-                    color: AppColor.fieldFill,
-                    borderRadius: BorderRadius.circular(24),
-                    border: Border.all(color: AppColor.fieldBorder),
-                  ),
-                  child: TextField(
-                    controller: controller,
-                    onChanged: onChanged,
-                    onSubmitted: (_) => onSend(),
-                    minLines: 1,
-                    // Grows for a longer question, then scrolls rather than
-                    // pushing the thread off the screen.
-                    maxLines: 4,
-                    textCapitalization: TextCapitalization.sentences,
-                    textInputAction: TextInputAction.send,
-                    style: GoogleFonts.manrope(
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w500,
-                      color: AppColor.textPrimary,
+              if (photos.isNotEmpty && onAddPhotos != null)
+                ChatPhotoTray(
+                  photos: photos,
+                  max: maxPhotos,
+                  onRemove: onRemovePhoto ?? (_) {},
+                  onAddMore: onAddPhotos!,
+                ),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  if (onAddPhotos != null) ...[
+                    _ComposerIcon(
+                      icon: Icons.add_photo_alternate_outlined,
+                      tooltip: 'Send photos',
+                      onTap: onAddPhotos!,
                     ),
-                    decoration: InputDecoration(
-                      isDense: true,
-                      border: InputBorder.none,
-                      contentPadding: const EdgeInsets.symmetric(vertical: 13),
-                      hintText: hintText,
-                      hintStyle: GoogleFonts.manrope(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w500,
-                        color: AppColor.textSecondary,
+                    const SizedBox(width: 4),
+                  ],
+                  Expanded(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      decoration: BoxDecoration(
+                        color: AppColor.fieldFill,
+                        borderRadius: BorderRadius.circular(24),
+                        border: Border.all(color: AppColor.fieldBorder),
+                      ),
+                      child: TextField(
+                        controller: controller,
+                        onChanged: onChanged,
+                        onSubmitted: (_) => onSend(),
+                        minLines: 1,
+                        // Grows for a longer question, then scrolls rather
+                        // than pushing the thread off the screen.
+                        maxLines: 4,
+                        textCapitalization: TextCapitalization.sentences,
+                        textInputAction: TextInputAction.send,
+                        style: GoogleFonts.manrope(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w500,
+                          color: AppColor.textPrimary,
+                        ),
+                        decoration: InputDecoration(
+                          isDense: true,
+                          border: InputBorder.none,
+                          contentPadding: const EdgeInsets.symmetric(
+                            vertical: 13,
+                          ),
+                          hintText: photos.isEmpty
+                              ? hintText
+                              : 'Add a caption...',
+                          hintStyle: GoogleFonts.manrope(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w500,
+                            color: AppColor.textSecondary,
+                          ),
+                        ),
                       ),
                     ),
                   ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              GestureDetector(
-                onTap: canSend ? onSend : null,
-                child: AnimatedOpacity(
-                  duration: const Duration(milliseconds: 160),
-                  opacity: canSend ? 1 : 0.45,
-                  child: Container(
-                    height: 46,
-                    width: 46,
-                    decoration: BoxDecoration(
-                      gradient: AppColor.primaryGradient,
-                      borderRadius: BorderRadius.circular(23),
-                    ),
-                    child: const Icon(
-                      Icons.send_rounded,
-                      color: Colors.white,
-                      size: 19,
+                  const SizedBox(width: 8),
+                  Semantics(
+                    button: true,
+                    label: 'Send',
+                    child: GestureDetector(
+                      onTap: canSend ? onSend : null,
+                      child: AnimatedOpacity(
+                        duration: const Duration(milliseconds: 160),
+                        opacity: canSend ? 1 : 0.45,
+                        child: Container(
+                          height: 46,
+                          width: 46,
+                          decoration: BoxDecoration(
+                            gradient: AppColor.primaryGradient,
+                            borderRadius: BorderRadius.circular(23),
+                          ),
+                          child: const Icon(
+                            Icons.send_rounded,
+                            color: Colors.white,
+                            size: 19,
+                          ),
+                        ),
+                      ),
                     ),
                   ),
-                ),
+                ],
               ),
             ],
           ),
@@ -438,16 +611,22 @@ class ChatComposer extends StatelessWidget {
 }
 
 class _ComposerIcon extends StatelessWidget {
-  const _ComposerIcon({required this.icon, required this.onTap});
+  const _ComposerIcon({
+    required this.icon,
+    required this.onTap,
+    this.tooltip,
+  });
 
   final IconData icon;
   final VoidCallback onTap;
+  final String? tooltip;
 
   @override
   Widget build(BuildContext context) => IconButton(
     onPressed: onTap,
+    tooltip: tooltip,
     splashRadius: 20,
-    icon: Icon(icon, size: 21, color: AppColor.textSecondary),
+    icon: Icon(icon, size: 23, color: AppColor.primary),
   );
 }
 

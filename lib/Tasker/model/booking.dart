@@ -22,7 +22,19 @@ extension BookingBucketX on BookingBucket {
 enum BookingStatus {
   pending,
   confirmed,
+
+  /// The tasker has set off (`en_route`). Their live position is shared from
+  /// here until they arrive.
+  enRoute,
+
+  /// At the door (`arrived`). With work verification on, the tasker attaches
+  /// a front-door photo and the customer hands over the start code.
+  arrived,
   inProgress,
+
+  /// The tasker submitted the job as done (`awaiting_customer_approval`); it
+  /// completes when the customer approves, or on its own after the window.
+  awaitingApproval,
   completed,
   cancelled,
   disputed,
@@ -34,7 +46,10 @@ extension BookingStatusX on BookingStatus {
   String get label => switch (this) {
     BookingStatus.pending => 'Pending',
     BookingStatus.confirmed => 'Booked',
+    BookingStatus.enRoute => 'On the Way',
+    BookingStatus.arrived => 'Arrived',
     BookingStatus.inProgress => 'In Progress',
+    BookingStatus.awaitingApproval => 'Awaiting Approval',
     BookingStatus.completed => 'Completed',
     BookingStatus.cancelled => 'Cancelled',
     BookingStatus.disputed => 'Disputed',
@@ -48,12 +63,34 @@ extension BookingStatusX on BookingStatus {
       this == BookingStatus.confirmed ||
       this == BookingStatus.unknown;
 
-  bool get isActive => this == BookingStatus.inProgress;
+  /// Under way: the tasker is travelling, at the door, working, or waiting for
+  /// the customer to sign the job off. What the backend calls `ongoing`.
+  bool get isActive =>
+      this == BookingStatus.enRoute ||
+      this == BookingStatus.arrived ||
+      this == BookingStatus.inProgress ||
+      this == BookingStatus.awaitingApproval;
+
+  /// Finished one way or the other; nothing more will happen on it.
+  bool get isClosed =>
+      this == BookingStatus.completed || this == BookingStatus.cancelled;
+
+  /// The API's own word for the status — what `booking:updated` carries and
+  /// what the call policy's allowed statuses are written in.
+  String get apiValue => switch (this) {
+    BookingStatus.enRoute => 'en_route',
+    BookingStatus.inProgress => 'in_progress',
+    BookingStatus.awaitingApproval => 'awaiting_customer_approval',
+    _ => name,
+  };
 
   static BookingStatus from(String value) =>
       switch (value.toLowerCase().replaceAll('-', '_')) {
         'pending' => BookingStatus.pending,
         'confirmed' || 'booked' || 'accepted' => BookingStatus.confirmed,
+        'en_route' => BookingStatus.enRoute,
+        'arrived' => BookingStatus.arrived,
+        'awaiting_customer_approval' => BookingStatus.awaitingApproval,
         'in_progress' || 'ongoing' || 'started' => BookingStatus.inProgress,
         'completed' || 'complete' || 'finished' => BookingStatus.completed,
         'cancelled' || 'canceled' => BookingStatus.cancelled,
@@ -516,6 +553,8 @@ class Booking {
     this.timing = BookingTiming.none,
     this.payment = BookingPayment.none,
     this.counts = BookingCounts.none,
+    this.cancelledByRole = '',
+    this.cancellationReason = '',
     this.createdAt,
     this.updatedAt,
   });
@@ -546,6 +585,11 @@ class Booking {
   final BookingTiming timing;
   final BookingPayment payment;
   final BookingCounts counts;
+
+  /// Who called it off — `customer`, `tasker` or `system` (a request nobody
+  /// answered in time) — and why. Empty unless [status] is cancelled.
+  final String cancelledByRole;
+  final String cancellationReason;
   final DateTime? createdAt;
   final DateTime? updatedAt;
 
@@ -639,6 +683,8 @@ class Booking {
       timing: BookingTiming.read(json['timing']),
       payment: BookingPayment.read(json['payment']),
       counts: BookingCounts.read(json['counts']),
+      cancelledByRole: asText(json['cancelledByRole']),
+      cancellationReason: asText(json['cancellationReason']),
       createdAt: _date(json['createdAt']),
       updatedAt: _date(json['updatedAt']),
     );

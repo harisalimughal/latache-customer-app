@@ -63,6 +63,9 @@ class _ProfileScreenState extends State<ProfileScreen>
     final NavigatorState navigator = Navigator.of(context, rootNavigator: true);
     final HomeViewModel home = context.read<HomeViewModel>();
     final SessionViewModel session = context.read<SessionViewModel>();
+    // Before the token goes: telling the backend to stop pushing to this
+    // device is an authenticated call.
+    await session.leavingAccount();
     await _provider.logOut();
     await home.clearLocation();
     // Back to browsing rather than dead-ending on a login screen: the

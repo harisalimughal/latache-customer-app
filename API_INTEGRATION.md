@@ -321,7 +321,11 @@ leaves the device.
  "paymentSource": "stripe", "stripePaymentMethodId": "pm_123",
  "location": {"label": "12 Olaya St, Riyadh", "lat": 24.7136, "lng": 46.6753},
  "bookingDetails": {"venueAddress": "12 Olaya St",
-                    "description": "Ring the bell twice", "attachments": []}}
+                    "description": "Ring the bell twice",
+                    "attachments": [{"name": "sink.jpg", "size": 184320,
+                                     "type": "image/jpeg",
+                                     "publicId": "latache/booking-attachments/…",
+                                     "secureUrl": "https://res.cloudinary.com/…"}]}}
 ```
 
 | Field | Where it comes from |
@@ -330,11 +334,20 @@ leaves the device.
 | `stripePaymentMethodId` | The selected row's id — a saved method's id already *is* a Stripe `pm_…`. Sent only when `paymentSource` is `stripe`; naming a card next to `wallet` or `cash` would name one the backend is not going to charge. |
 | `location` | The picked `UserLocation`. Note the **short keys**: this endpoint takes `lat` / `lng`, unlike `/api/taskers` and `/api/addresses`, which take `latitude` / `longitude`. |
 | `bookingDetails.venueAddress` | The draft's address. |
-| `bookingDetails.description` | The "Additional notes" field — this is where `notes` went; it was never a top-level field. **Required**: the endpoint answers `description must be longer than or equal to 1 characters` whenever `bookingDetails` is present without one. Notes are optional on the schedule screen, so a blank one falls back to the **service name** — what the job actually is, rather than a placeholder that tells the tasker nothing. A details object with no description is dropped entirely rather than sent incomplete. |
+| `bookingDetails.description` | The **Task Details** field on the schedule screen (formerly "Additional notes"), up to the endpoint's 5000 characters — this is where `notes` went; it was never a top-level field. **Required**: the endpoint answers `description must be longer than or equal to 1 characters` whenever `bookingDetails` is present without one. Notes are optional on the schedule screen, so a blank one falls back to the **service name** — what the job actually is, rather than a placeholder that tells the tasker nothing. A details object with no description is dropped entirely rather than sent incomplete. |
 
 `city`, `area` and `apartmentSuite` are omitted: the Google Places picker hands
-over one formatted line, and no screen collects a suite. `attachments` is always
-sent as `[]` so the field exists for the chat to add to later.
+over one formatted line, and no screen collects a suite.
+
+`attachments` carries the photos added in the Task Details card (up to 5), in the
+endpoint's `FileMetadataDto` shape above, and is `[]` when there are none. Each photo is
+shrunk on the device (1600px, JPEG 82) and uploaded with `POST /api/uploads/single`
+(`folder: booking-attachments`) **the moment it is picked**, so it is usually up before
+the customer reaches payment. A tile shows its own progress, a tick when it lands, and a
+tap-to-retry if it fails. "Continue to Payment" waits for any still uploading, and will
+not go on while one has failed. Photos appear as thumbnails in the Cost Estimate
+summary. A photo removed from the card is simply left out; it is not deleted from
+Cloudinary (`DELETE /api/uploads` exists if that is ever wanted).
 
 ### `pending` is the point, not a stall
 

@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:latache/Authentications/base/contract.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:latache/Home/model/booking_draft.dart';
+import 'package:latache/Home/model/task_photo.dart';
 import 'package:latache/Home/model/tasker.dart';
 import 'package:latache/Home/model/tasker_availability.dart';
 import 'package:latache/Home/model/user_location.dart';
@@ -15,13 +17,16 @@ import 'package:latache/Home/widgets/tasker_widgets.dart';
 import 'package:latache/Messages/widgets/tasker_chat_sheet.dart';
 import 'package:latache/Utils/app_surfaces.dart';
 import 'package:latache/Utils/colors.dart';
+import 'package:latache/Utils/photo_picker.dart';
 import 'package:latache/Utils/primary_button.dart';
 import 'package:latache/Utils/responsive.dart';
 import 'package:latache/Wallet/view_model/wallet_view_model.dart';
 import 'package:latache/core/toast_message.dart';
 import 'package:latache/services/booking_api_service.dart';
+import 'package:latache/services/conversations_service.dart';
 import 'package:latache/services/payments_service.dart';
 import 'package:latache/services/tasker_api_service.dart';
+import 'package:latache/services/uploads_service.dart';
 import 'package:persistent_bottom_nav_bar_v2/persistent_bottom_nav_bar_v2.dart';
 import 'package:provider/provider.dart';
 
@@ -35,10 +40,17 @@ class BookingScheduleScreen extends StatelessWidget {
     this.taskerApi,
     this.bookingApi,
     this.paymentsApi,
+    this.uploads,
+    this.conversations,
+    this.pickPhotos = pickTaskPhotos,
   });
 
   final Tasker tasker;
   final String serviceName;
+
+  /// Where photos of the job come from — the camera or library by default. A
+  /// test hands in its own.
+  final PhotosPicker pickPhotos;
 
   /// Injected by tests so the slot, quote and payment-method calls can be
   /// answered without a network. All null in the app, where the view model
@@ -46,6 +58,8 @@ class BookingScheduleScreen extends StatelessWidget {
   final TaskerApiService? taskerApi;
   final BookingApiService? bookingApi;
   final PaymentsService? paymentsApi;
+  final UploadsService? uploads;
+  final ConversationsService? conversations;
 
   @override
   Widget build(BuildContext context) => ChangeNotifierProvider(
@@ -61,13 +75,17 @@ class BookingScheduleScreen extends StatelessWidget {
       taskerApi: taskerApi,
       bookingApi: bookingApi,
       paymentsApi: paymentsApi,
+      uploads: uploads,
+      conversations: conversations,
     ),
-    child: const _BookingScheduleView(),
+    child: _BookingScheduleView(pickPhotos: pickPhotos),
   );
 }
 
 class _BookingScheduleView extends StatefulWidget {
-  const _BookingScheduleView();
+  const _BookingScheduleView({required this.pickPhotos});
+
+  final PhotosPicker pickPhotos;
 
   @override
   State<_BookingScheduleView> createState() => _BookingScheduleViewState();
@@ -88,6 +106,36 @@ class _BookingScheduleViewState extends State<_BookingScheduleView>
   void dispose() {
     _provider.detach(this);
     super.dispose();
+  }
+
+  /// Camera or library. Each photo starts uploading the moment it is added,
+  /// so they are usually already up by the time the customer pays.
+  Future<void> _addPhotos() async {
+    final int room = _provider.taskPhotoSlotsLeft;
+    if (room <= 0) {
+      showError(
+        'Up to ${BookingViewModel.maxTaskPhotos} photos per request',
+      );
+      return;
+    }
+    final String name = _provider.tasker.name.split(' ').first;
+    final ImageSource? source = await PhotoSourceSheet.show(
+      context,
+      title: 'Photos of the job',
+      subtitle: 'Show $name what needs doing — up to $room more.',
+      libraryLabel: 'Choose photos',
+    );
+    if (source == null || !mounted) return;
+    try {
+      _provider.addTaskPhotos(await widget.pickPhotos(source, room));
+    } catch (e) {
+      // Refused camera or library access is the usual reason; the system has
+      // already asked, so this just says why nothing happened.
+      final String what = source == ImageSource.camera ? 'camera' : 'photos';
+      showError(
+        'Latache could not open your $what. Check its access in Settings.',
+      );
+    }
   }
 
   /// The picker is themed here rather than app-wide: it is the only Material
@@ -262,25 +310,47 @@ class _BookingScheduleViewState extends State<_BookingScheduleView>
                             ),
                           ],
                           const SizedBox(height: 22),
-                          const _FieldLabel('Additional Notes (Optional)'),
+                          const _FieldLabel(
+                            'Task Details',
+                            icon: Icons.assignment_outlined,
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            'Tell ${model.tasker.name.split(' ').first} what '
+                            'the job involves. Photos help them see it before '
+                            'they arrive.',
+                            style: GoogleFonts.manrope(
+                              fontSize: 12.5,
+                              height: 1.4,
+                              fontWeight: FontWeight.w600,
+                              color: AppColor.textSecondary,
+                            ),
+                          ),
                           const SizedBox(height: 12),
-                          _NotesField(controller: model.notesController),
+                          _TaskDetailsCard(
+                            controller: model.notesController,
+                            photos: model.taskPhotos,
+                            maxPhotos: BookingViewModel.maxTaskPhotos,
+                            onAddPhotos: _addPhotos,
+                            onRemovePhoto: model.removeTaskPhoto,
+                            onRetryPhoto: model.retryTaskPhoto,
+                          ),
                           // Room for the floating nudge so it never covers the
-                          // last line of the notes box.
+                          // bottom of the task details card.
                           const SizedBox(height: 74),
                         ],
                       ),
                     ),
                   ],
                 ),
-                Positioned(
-                  right: 16,
-                  bottom: 12,
-                  child: ChatPromptBubble(
-                    tasker: model.tasker,
-                    onTap: _openChat,
-                  ),
-                ),
+                // Positioned(
+                //   right: 16,
+                //   bottom: 12,
+                //   child: ChatPromptBubble(
+                //     tasker: model.tasker,
+                //     onTap: _openChat,
+                //   ),
+                // ),
               ],
             ),
           ),
@@ -669,35 +739,322 @@ class _TimeStrip extends StatelessWidget {
   }
 }
 
-class _NotesField extends StatelessWidget {
-  const _NotesField({required this.controller});
+/// What the job is and what it looks like: the description, and up to five
+/// photos, in one card — they are one thing to the tasker reading the request.
+class _TaskDetailsCard extends StatelessWidget {
+  const _TaskDetailsCard({
+    required this.controller,
+    required this.photos,
+    required this.maxPhotos,
+    required this.onAddPhotos,
+    required this.onRemovePhoto,
+    required this.onRetryPhoto,
+  });
 
   final TextEditingController controller;
+  final List<TaskPhoto> photos;
+  final int maxPhotos;
+  final VoidCallback onAddPhotos;
+  final ValueChanged<int> onRemovePhoto;
+  final ValueChanged<int> onRetryPhoto;
+
+  /// The endpoint's own limit on `bookingDetails.description`.
+  static const int _maxLength = 5000;
 
   @override
   Widget build(BuildContext context) => SoftCard(
-    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+    padding: const EdgeInsets.fromLTRB(16, 6, 16, 14),
     radius: 14,
-    child: TextField(
-      controller: controller,
-      minLines: 4,
-      maxLines: 6,
-      textCapitalization: TextCapitalization.sentences,
-      style: GoogleFonts.manrope(
-        fontSize: 14,
-        fontWeight: FontWeight.w500,
-        height: 1.45,
-        color: AppColor.textPrimary,
-      ),
-      decoration: InputDecoration(
-        border: InputBorder.none,
-        hintText: 'Add any special instructions or requirements...',
-        hintStyle: GoogleFonts.manrope(
-          fontSize: 14,
-          fontWeight: FontWeight.w500,
-          height: 1.45,
-          color: AppColor.textSecondary,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        TextField(
+          controller: controller,
+          minLines: 4,
+          maxLines: 8,
+          maxLength: _maxLength,
+          // The count only appears near the limit; below it, it is noise.
+          buildCounter:
+              (context, {required currentLength, required isFocused, maxLength}) =>
+                  currentLength > _maxLength - 500
+                  ? Text(
+                      '$currentLength / $_maxLength',
+                      style: GoogleFonts.manrope(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: AppColor.textSecondary,
+                      ),
+                    )
+                  : null,
+          textCapitalization: TextCapitalization.sentences,
+          style: GoogleFonts.manrope(
+            fontSize: 14,
+            fontWeight: FontWeight.w500,
+            height: 1.45,
+            color: AppColor.textPrimary,
+          ),
+          decoration: InputDecoration(
+            border: InputBorder.none,
+            hintText:
+                'e.g. The kitchen tap drips and the cabinet under the sink '
+                'is damp. Parking is on the street.',
+            hintMaxLines: 3,
+            hintStyle: GoogleFonts.manrope(
+              fontSize: 14,
+              fontWeight: FontWeight.w500,
+              height: 1.45,
+              color: AppColor.textSecondary,
+            ),
+          ),
         ),
+        const Divider(height: 18, color: kCardBorder),
+        Row(
+          children: [
+            const Icon(
+              Icons.photo_library_outlined,
+              size: 16,
+              color: AppColor.primary,
+            ),
+            const SizedBox(width: 6),
+            Text(
+              'Photos',
+              style: GoogleFonts.manrope(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w800,
+                color: AppColor.textPrimary,
+              ),
+            ),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                photos.isEmpty
+                    ? 'Optional · up to $maxPhotos'
+                    : '${photos.length} of $maxPhotos',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: GoogleFonts.manrope(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: AppColor.textSecondary,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        SizedBox(
+          height: _TaskPhotoTile.size + 6,
+          child: ListView(
+            scrollDirection: Axis.horizontal,
+            clipBehavior: Clip.none,
+            children: [
+              for (final TaskPhoto photo in photos) ...[
+                _TaskPhotoTile(
+                  photo: photo,
+                  onRemove: () => onRemovePhoto(photo.id),
+                  onRetry: () => onRetryPhoto(photo.id),
+                ),
+                const SizedBox(width: 10),
+              ],
+              if (photos.length < maxPhotos)
+                _AddPhotoTile(wide: photos.isEmpty, onTap: onAddPhotos),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+/// One photo of the job, with where its upload has got to: a spinner while it
+/// goes up, a tick once it is there, and — if it failed — a retry on the tile
+/// itself.
+class _TaskPhotoTile extends StatelessWidget {
+  const _TaskPhotoTile({
+    required this.photo,
+    required this.onRemove,
+    required this.onRetry,
+  });
+
+  final TaskPhoto photo;
+  final VoidCallback onRemove;
+  final VoidCallback onRetry;
+
+  static const double size = 76;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: size + 6,
+    height: size + 6,
+    child: Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Positioned(
+          top: 6,
+          left: 0,
+          child: Semantics(
+            button: photo.failed,
+            label: photo.failed
+                ? 'Photo did not upload. Retry'
+                : photo.isUploading
+                ? 'Photo uploading'
+                : 'Photo added',
+            child: GestureDetector(
+              onTap: photo.failed ? onRetry : null,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(14),
+                child: SizedBox(
+                  height: size,
+                  width: size,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      Image.memory(photo.photo.bytes, fit: BoxFit.cover),
+                      if (photo.isUploading)
+                        Container(
+                          color: Colors.black.withValues(alpha: 0.35),
+                          alignment: Alignment.center,
+                          child: const SizedBox(
+                            height: 20,
+                            width: 20,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2.4,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                      if (photo.failed)
+                        Container(
+                          color: AppColor.danger.withValues(alpha: 0.72),
+                          alignment: Alignment.center,
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.refresh_rounded,
+                                color: Colors.white,
+                                size: 20,
+                              ),
+                              Text(
+                                'Retry',
+                                style: GoogleFonts.manrope(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w800,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      if (photo.isReady)
+                        Positioned(
+                          left: 5,
+                          bottom: 5,
+                          child: Container(
+                            height: 18,
+                            width: 18,
+                            decoration: const BoxDecoration(
+                              color: Colors.white,
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(
+                              Icons.check_rounded,
+                              size: 12,
+                              color: AppColor.success,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+        Positioned(
+          top: 0,
+          right: 0,
+          child: Semantics(
+            button: true,
+            label: 'Remove photo',
+            child: GestureDetector(
+              onTap: onRemove,
+              child: Container(
+                height: 22,
+                width: 22,
+                decoration: BoxDecoration(
+                  color: AppColor.textPrimary,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: Colors.white, width: 2),
+                ),
+                child: const Icon(
+                  Icons.close_rounded,
+                  size: 12,
+                  color: Colors.white,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+/// Adds photos. Wide, with a label, while there are none — the first time it
+/// has to explain itself; a plain square after. The wide one is as wide as its
+/// label needs, so large text grows the tile rather than overflowing it.
+class _AddPhotoTile extends StatelessWidget {
+  const _AddPhotoTile({required this.wide, required this.onTap});
+
+  final bool wide;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    label: 'Add photos of the job',
+    child: GestureDetector(
+      onTap: onTap,
+      child: Container(
+        margin: const EdgeInsets.only(top: 6),
+        height: _TaskPhotoTile.size,
+        width: wide ? null : _TaskPhotoTile.size,
+        padding: wide ? const EdgeInsets.symmetric(horizontal: 18) : null,
+        decoration: BoxDecoration(
+          color: AppColor.primary.withValues(alpha: 0.05),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: AppColor.primary.withValues(alpha: 0.35),
+            width: 1.2,
+          ),
+        ),
+        child: wide
+            ? Row(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(
+                    Icons.add_a_photo_outlined,
+                    size: 20,
+                    color: AppColor.primary,
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    'Add photos',
+                    style: GoogleFonts.manrope(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w800,
+                      color: AppColor.primary,
+                    ),
+                  ),
+                ],
+              )
+            : const Icon(
+                Icons.add_rounded,
+                size: 24,
+                color: AppColor.primary,
+              ),
       ),
     ),
   );

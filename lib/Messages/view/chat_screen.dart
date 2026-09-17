@@ -1,11 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:latache/Authentications/base/contract.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:latache/Calls/call_launcher.dart';
+import 'package:latache/Calls/model/call.dart';
 import 'package:latache/Messages/model/conversation.dart';
 import 'package:latache/Messages/view_model/chat_view_model.dart';
 import 'package:latache/Messages/widgets/chat_widgets.dart';
 import 'package:latache/Utils/app_surfaces.dart';
 import 'package:latache/Utils/colors.dart';
+import 'package:latache/Utils/photo_picker.dart';
 import 'package:latache/Utils/responsive.dart';
 import 'package:latache/core/toast_message.dart';
 import 'package:provider/provider.dart';
@@ -15,7 +19,11 @@ import 'package:provider/provider.dart';
 /// The same thread the booking sheet shows — this is the roomy version, with
 /// the tasker's presence in the header and attachments in the composer.
 class ChatScreen extends StatefulWidget {
-  const ChatScreen({super.key});
+  const ChatScreen({super.key, this.pickPhotos = pickTaskPhotos});
+
+  /// Where photos come from — the camera or library by default. A test hands
+  /// in its own.
+  final PhotosPicker pickPhotos;
 
   @override
   State<ChatScreen> createState() => _ChatScreenState();
@@ -60,6 +68,38 @@ class _ChatScreenState extends State<ChatScreen> implements HomeScreenView {
     _scrollToLatest();
   }
 
+  /// Camera or library, into the tray above the composer — where the photos
+  /// can be checked, dropped or captioned before anything is sent.
+  Future<void> _addPhotos() async {
+    final int room = _provider.photoSlotsLeft;
+    if (room <= 0) {
+      showError(
+        'Up to ${ChatViewModel.maxPhotosPerMessage} photos per message',
+      );
+      return;
+    }
+    final String name = _provider.active?.name.split(' ').first ?? '';
+    final ImageSource? source = await PhotoSourceSheet.show(
+      context,
+      title: 'Send photos',
+      subtitle: name.isEmpty
+          ? 'Show the job — up to $room more.'
+          : 'Show $name the job — up to $room more.',
+      libraryLabel: 'Choose photos',
+    );
+    if (source == null || !mounted) return;
+    try {
+      _provider.addPhotos(await widget.pickPhotos(source, room));
+    } catch (e) {
+      // Refused camera or library access is the usual reason; the system has
+      // already asked, so this just says why nothing happened.
+      final String what = source == ImageSource.camera ? 'camera' : 'photos';
+      showError(
+        'Latache could not open your $what. Check its access in Settings.',
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final ChatViewModel model = context.watch<ChatViewModel>();
@@ -82,6 +122,7 @@ class _ChatScreenState extends State<ChatScreen> implements HomeScreenView {
               conversation: conversation,
               controller: _scrollController,
               typing: model.taskerTyping,
+              onRetry: model.retry,
             ),
           ),
           ChatComposer(
@@ -89,7 +130,12 @@ class _ChatScreenState extends State<ChatScreen> implements HomeScreenView {
             canSend: model.canSend,
             onChanged: model.onInputChanged,
             onSend: _send,
-            onAttach: model.attach,
+            onAddPhotos: _addPhotos,
+            photos: [
+              for (final PickedPhoto photo in model.draftPhotos) photo.bytes,
+            ],
+            maxPhotos: ChatViewModel.maxPhotosPerMessage,
+            onRemovePhoto: model.removeDraftPhoto,
           ),
         ],
       ),
@@ -193,7 +239,13 @@ class _ChatHeader extends StatelessWidget {
               const SizedBox(width: 6),
               _HeaderAction(
                 icon: Icons.call_outlined,
-                onTap: () => _notYet(context, 'Calling'),
+                tooltip: 'Voice call',
+                onTap: () => _call(context, CallType.voice),
+              ),
+              _HeaderAction(
+                icon: Icons.videocam_outlined,
+                tooltip: 'Video call',
+                onTap: () => _call(context, CallType.video),
               ),
               _HeaderAction(
                 icon: Icons.more_vert_rounded,
@@ -206,7 +258,22 @@ class _ChatHeader extends StatelessWidget {
     ),
   );
 
-  /// Both header actions need endpoints that are not built yet; they say so
+  /// A call about this booking, over WebRTC. The launcher says why when the
+  /// booking's stage or the connection does not allow one.
+  void _call(BuildContext context, CallType type) => CallLauncher.start(
+    context,
+    bookingId: conversation.bookingId,
+    status: conversation.bookingStatus,
+    party: CallParty(
+      id: conversation.otherParty.id,
+      name: conversation.name,
+      avatar: conversation.photoUrl,
+    ),
+    type: type,
+    serviceName: conversation.profession,
+  );
+
+  /// The options menu needs endpoints that are not built yet; it says so
   /// rather than doing nothing when tapped.
   void _notYet(BuildContext context, String what) => ToastMessages.showToast(
     context: context,
@@ -217,14 +284,16 @@ class _ChatHeader extends StatelessWidget {
 }
 
 class _HeaderAction extends StatelessWidget {
-  const _HeaderAction({required this.icon, required this.onTap});
+  const _HeaderAction({required this.icon, required this.onTap, this.tooltip});
 
   final IconData icon;
   final VoidCallback onTap;
+  final String? tooltip;
 
   @override
   Widget build(BuildContext context) => IconButton(
     onPressed: onTap,
+    tooltip: tooltip,
     splashRadius: 21,
     icon: Icon(icon, size: 21, color: AppColor.primary),
   );

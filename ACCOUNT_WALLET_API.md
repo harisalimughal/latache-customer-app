@@ -186,9 +186,7 @@ failure.
 card face shows whose card it is — so `CreditCardTile` and `PaymentCardRow` take a
 `holder` string, passed from `ProfileViewModel.profile.name`.
 
-**Withdrawals report honestly.** No payout endpoint was specified, so "Withdraw"
-validates and then says withdrawals arrive with that endpoint, instead of moving a
-balance the server does not agree with.
+**No withdrawals in the app.** The Wallet tab offers Add Funds only: the balance panel was redesigned around a single full-width Add Funds button, and the Withdraw button, the amount sheet's balance cap and `WalletViewModel.withdraw()` were removed. No payout endpoint was specified, so there is nothing for one to call. Ledger entries of kind `withdrawal` are still read and labelled "Withdrawal".
 
 ---
 
@@ -356,7 +354,7 @@ saved address now seeds the search with real coordinates instead of just text.
   them; see §5b. Read back and displayed whenever the backend fills them in.
 - **Apple Pay / stc pay / Google Pay** connections — no endpoint lists or connects
   them; the toggle is a client-side flag.
-- **Withdrawals** — see §5.
+- **Withdrawals** — not offered in the app; see §5.
 
 ---
 

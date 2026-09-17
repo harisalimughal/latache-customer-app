@@ -6,6 +6,7 @@ import 'package:latache/Profile/model/app_notification.dart';
 import 'package:latache/Profile/view_model/profile_view_model.dart';
 import 'package:latache/Profile/widgets/profile_skeletons.dart';
 import 'package:latache/Profile/widgets/profile_widgets.dart';
+import 'package:latache/core/notifications/notification_router.dart';
 import 'package:latache/Utils/app_surfaces.dart';
 import 'package:latache/Utils/colors.dart';
 import 'package:latache/Utils/relative_time.dart';
@@ -18,7 +19,10 @@ import 'package:provider/provider.dart';
 /// Split into what has not been seen and what has: the unread group carries the
 /// accent rail and the dot, so the eye lands on it before reading a word.
 class NotificationsScreen extends StatefulWidget {
-  const NotificationsScreen({super.key});
+  const NotificationsScreen({super.key, this.router});
+
+  /// Injected by tests; the app's own router in the app.
+  final NotificationRouter? router;
 
   @override
   State<NotificationsScreen> createState() => _NotificationsScreenState();
@@ -42,6 +46,13 @@ class _NotificationsScreenState extends State<NotificationsScreen>
   void dispose() {
     _provider.detach(this);
     super.dispose();
+  }
+
+  /// Opens what the notification is about — the task, the chat thread, the
+  /// dispute, the wallet — and marks it read on the way.
+  void _open(ProfileViewModel model, AppNotification notification) {
+    model.markRead(notification);
+    (widget.router ?? NotificationRouter.shared)?.open(notification);
   }
 
   @override
@@ -85,7 +96,7 @@ class _NotificationsScreenState extends State<NotificationsScreen>
                             for (final AppNotification item in unread)
                               _NotificationCard(
                                 notification: item,
-                                onTap: () => model.markRead(item),
+                                onTap: () => _open(model, item),
                               ),
                             const SizedBox(height: 14),
                           ],
@@ -94,7 +105,7 @@ class _NotificationsScreenState extends State<NotificationsScreen>
                             for (final AppNotification item in earlier)
                               _NotificationCard(
                                 notification: item,
-                                onTap: () {},
+                                onTap: () => _open(model, item),
                               ),
                           ],
                           if (!model.hasNotifications)

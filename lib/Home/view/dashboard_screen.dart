@@ -19,6 +19,7 @@ import 'package:latache/core/toast_message.dart';
 import 'package:persistent_bottom_nav_bar_v2/persistent_bottom_nav_bar_v2.dart';
 import 'package:latache/Navigation/router.dart' as routes;
 import 'package:latache/core/account_boot.dart';
+import 'package:latache/core/notifications/push_notifications.dart';
 import 'package:latache/core/session.dart';
 import 'package:latache/core/sign_in_gate.dart';
 import 'package:provider/provider.dart';
@@ -57,7 +58,13 @@ class _DashboardScreenState extends State<DashboardScreen>
     _loadAccountData();
     // Runs after the first frame so the dashboard is painted behind the sheet
     // rather than the app opening on a grey screen with a modal on top.
-    WidgetsBinding.instance.addPostFrameCallback((_) => _ensureLocation());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _ensureLocation();
+      // The app may have been opened by tapping a notification. The dashboard
+      // is the first screen that can be navigated away from, so this is where
+      // that push is followed.
+      if (_session.isMember) PushNotifications.shared.openLaunchMessage();
+    });
   }
 
   @override

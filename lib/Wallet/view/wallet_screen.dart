@@ -12,6 +12,7 @@ import 'package:latache/Wallet/view/payment_methods_screen.dart';
 import 'package:latache/Profile/view_model/profile_view_model.dart';
 import 'package:latache/Profile/widgets/profile_skeletons.dart';
 import 'package:latache/Wallet/model/saved_payment_method.dart';
+import 'package:latache/Wallet/view/transaction_details_screen.dart';
 import 'package:latache/Wallet/view_model/wallet_view_model.dart';
 import 'package:latache/Wallet/widgets/wallet_widgets.dart';
 import 'package:latache/core/toast_message.dart';
@@ -78,18 +79,6 @@ class _WalletScreenState extends State<WalletScreen> implements HomeScreenView {
     await _provider.addFunds(amount, paymentMethodId: payment.paymentMethodId);
   }
 
-  Future<void> _withdraw() async {
-    final double? amount = await AmountSheet.show(
-      context,
-      title: 'Withdraw',
-      actionLabel: 'Withdraw to bank',
-      // Capped at the balance, so the sheet cannot ask for money that is not
-      // there and be refused a moment later.
-      maximum: _provider.balance,
-    );
-    if (amount != null) await _provider.withdraw(amount);
-  }
-
   @override
   Widget build(BuildContext context) {
     final WalletViewModel model = context.watch<WalletViewModel>();
@@ -125,7 +114,6 @@ class _WalletScreenState extends State<WalletScreen> implements HomeScreenView {
                               BalancePanel(
                                 balance: model.balance,
                                 onAddFunds: _addFunds,
-                                onWithdraw: _withdraw,
                               ),
                               const SizedBox(height: 14),
                               Row(
@@ -189,7 +177,11 @@ class _WalletScreenState extends State<WalletScreen> implements HomeScreenView {
                               const TransactionListSkeleton()
                             else ...[
                               for (final WalletTransaction transaction in recent)
-                                TransactionRow(transaction: transaction),
+                                TransactionRow(
+                                  transaction: transaction,
+                                  onTap: () =>
+                                      _openTransaction(context, transaction),
+                                ),
                               if (model.transactions.isEmpty)
                                 const EmptyStateBox(
                                   icon: Icons.receipt_long_outlined,
@@ -357,7 +349,11 @@ class _AllTransactionsScreen extends StatelessWidget {
                     children: [
                       for (final WalletTransaction transaction
                           in model.transactions)
-                        TransactionRow(transaction: transaction),
+                        TransactionRow(
+                                  transaction: transaction,
+                                  onTap: () =>
+                                      _openTransaction(context, transaction),
+                                ),
                       if (model.transactions.isEmpty)
                         const EmptyStateBox(
                           icon: Icons.receipt_long_outlined,
@@ -374,3 +370,12 @@ class _AllTransactionsScreen extends StatelessWidget {
     );
   }
 }
+
+/// The full record of one transaction, inside the Wallet tab so the nav bar
+/// stays on screen.
+void _openTransaction(BuildContext context, WalletTransaction transaction) =>
+    pushScreen(
+      context,
+      withNavBar: true,
+      screen: TransactionDetailsScreen(transaction: transaction),
+    );

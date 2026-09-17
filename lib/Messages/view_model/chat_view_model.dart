@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:developer';
 
 import 'package:flutter/material.dart';
@@ -7,7 +8,12 @@ import 'package:latache/Messages/model/conversation.dart';
 import 'package:latache/sdk/network/flutter_dio.dart';
 import 'package:latache/sdk/network/utils/api_error.dart';
 import 'package:latache/services/conversations_service.dart';
+import 'package:latache/Utils/photo_picker.dart';
 import 'package:latache/core/account_boot.dart';
+import 'package:latache/core/realtime/realtime_models.dart';
+import 'package:latache/core/realtime/realtime_service.dart';
+import 'package:latache/sdk/network/utils/paged_response.dart';
+import 'package:latache/services/uploads_service.dart';
 
 /// The one view model behind every conversation in the app: the Messages tab,
 /// the full chat thread, and the chat sheet the booking screens pull up.
@@ -24,10 +30,247 @@ class ChatViewModel extends ChangeNotifier with AccountBoot {
   /// The service is injected so tests can hand in a fake [IDio] without a
   /// network; in the app it is built on the shared [FlutterDio], which is what
   /// attaches the bearer token.
-  ChatViewModel({ConversationsService? conversations})
-    : _api = conversations ?? ConversationsService(FlutterDio());
+  ChatViewModel({
+    ConversationsService? conversations,
+    UploadsService? uploads,
+    RealtimeService? realtime,
+  }) : _api = conversations ?? ConversationsService(FlutterDio()),
+       _uploads = uploads ?? UploadsService(FlutterDio()),
+       _realtimeOverride = realtime;
 
   final ConversationsService _api;
+
+  // ---------------------------------------------------------------------------
+  // Live.
+  //
+  // Messages, read receipts and typing arrive over the socket, scoped to each
+  // booking's room. The tab joins the rooms of the threads it lists, and the
+  // open thread's, so a reply lands in the thread, moves its row to the top
+  // and bumps the badge without a refresh.
+
+  final RealtimeService? _realtimeOverride;
+  RealtimeService get _realtime => _realtimeOverride ?? RealtimeService.shared;
+
+  StreamSubscription<RealtimeEvent>? _liveEvents;
+  StreamSubscription<void>? _liveReconnects;
+  Set<String> _watched = const {};
+
+  /// How long a "typing" stays up without another word from the tasker —
+  /// their app may be closed mid-sentence and never send the "stopped".
+  static const Duration typingTimeout = Duration(seconds: 6);
+
+  /// The bookings whose other party is typing right now.
+  final Set<String> _typingIn = {};
+  final Map<String, Timer> _typingTimers = {};
+
+  void _listenLive() {
+    _liveEvents ??= _realtime.events.listen(_onLiveEvent);
+    _liveReconnects ??= _realtime.reconnected.listen((_) => _catchUp());
+  }
+
+  /// Joins the rooms of the listed threads and the open one; leaves the rest.
+  void _syncRooms() {
+    final Set<String> next = {
+      for (final Conversation c in _conversations)
+        if (c.bookingId.isNotEmpty && c.isActive) c.bookingId,
+      if (_active != null && _active!.bookingId.isNotEmpty) _active!.bookingId,
+    };
+    final Set<String> joined = _realtime.subscribedBookings;
+    for (final String id in next) {
+      if (!_watched.contains(id) || !joined.contains(id)) {
+        _realtime.subscribeToBooking(id);
+      }
+    }
+    for (final String id in _watched.difference(next)) {
+      _realtime.unsubscribeFromBooking(id);
+    }
+    _watched = next;
+    _listenLive();
+  }
+
+  /// The id the server knows the signed-in user by, from the realtime
+  /// session. Empty before the socket has connected.
+  String get _myUserId => _realtime.session?.userId ?? '';
+
+  void _onLiveEvent(RealtimeEvent event) {
+    switch (event.name) {
+      case RealtimeServerEvent.conversationMessage:
+        _receiveLive(event);
+      case RealtimeServerEvent.conversationRead:
+        _receiveReceipt(event);
+      case RealtimeServerEvent.conversationTyping:
+        _receiveTyping(event);
+    }
+  }
+
+  void _receiveLive(RealtimeEvent event) {
+    final String bookingId = event.bookingId;
+    if (bookingId.isEmpty) return;
+    final String senderId = asText(event.data['senderId']);
+    final String clientId = asText(event.data['clientMessageId']);
+    final List<ChatMessage> thread = _threads[bookingId] ?? const [];
+
+    // Our own message echoing back — already on screen from the send.
+    final bool known = thread.any(
+      (m) =>
+          m.id == asText(event.data['id']) ||
+          (clientId.isNotEmpty && m.clientMessageId == clientId),
+    );
+    if (known) return;
+
+    final bool mine =
+        (_myUserId.isNotEmpty && senderId == _myUserId) ||
+        _sentClientIds.contains(clientId);
+    final ChatMessage message = ChatMessage.fromJson(event.data, mine: mine);
+
+    // Someone started a thread this list has not loaded — fetch it.
+    if (!_conversations.any((c) => c.bookingId == bookingId)) {
+      _reloadListQuietly();
+    }
+    if (!mine) _stopTyping(bookingId);
+
+    if (_threads.containsKey(bookingId)) {
+      _threads[bookingId] = [...thread, message];
+    }
+    final bool reading = _active?.bookingId == bookingId && hasView;
+    _conversations = _conversations
+        .map(
+          (c) => c.bookingId == bookingId
+              ? c.copyWith(
+                  lastMessage: message,
+                  lastMessageAt: message.createdAt,
+                  unreadCount: mine || reading ? c.unreadCount : c.unreadCount + 1,
+                )
+              : c,
+        )
+        .toList();
+    if (!mine && !reading && _reportedUnread != null) {
+      _reportedUnread = _reportedUnread! + 1;
+    }
+    notifyListeners();
+    // Open on screen: it has been seen, so say so.
+    if (reading && !mine) _markThreadRead();
+  }
+
+  void _receiveReceipt(RealtimeEvent event) {
+    final String bookingId = event.bookingId;
+    final String readerId = asText(event.data['readerId']);
+    // A receipt for what *we* read changes nothing on our bubbles.
+    if (bookingId.isEmpty || (readerId.isNotEmpty && readerId == _myUserId)) {
+      return;
+    }
+    final DateTime readAt =
+        DateTime.tryParse(asText(event.data['readAt']))?.toLocal() ??
+        DateTime.now();
+    final String through = asText(event.data['throughMessageId']);
+    final List<ChatMessage> thread = _threads[bookingId] ?? const [];
+    if (thread.isEmpty) return;
+
+    // Everything of ours up to the boundary — the whole thread when none is
+    // named.
+    int last = thread.length - 1;
+    if (through.isNotEmpty) {
+      final int at = thread.indexWhere((m) => m.id == through);
+      if (at >= 0) last = at;
+    }
+    _threads[bookingId] = [
+      for (int i = 0; i < thread.length; i++)
+        if (i <= last &&
+            thread[i].isMine &&
+            thread[i].status == MessageStatus.sent &&
+            thread[i].readAt == null)
+          thread[i].copyWith(readAt: readAt)
+        else
+          thread[i],
+    ];
+    notifyListeners();
+  }
+
+  void _receiveTyping(RealtimeEvent event) {
+    final String bookingId = event.bookingId;
+    final String userId = asText(event.data['userId']);
+    if (bookingId.isEmpty || (userId.isNotEmpty && userId == _myUserId)) return;
+    if (event.data['isTyping'] == true) {
+      _typingIn.add(bookingId);
+      _typingTimers[bookingId]?.cancel();
+      _typingTimers[bookingId] = Timer(typingTimeout, () {
+        _stopTyping(bookingId);
+        notifyListeners();
+      });
+    } else {
+      _stopTyping(bookingId);
+    }
+    notifyListeners();
+  }
+
+  void _stopTyping(String bookingId) {
+    _typingIn.remove(bookingId);
+    _typingTimers.remove(bookingId)?.cancel();
+  }
+
+  /// After the socket was down: whatever was said meanwhile is fetched.
+  Future<void> _catchUp() async {
+    await _reloadListQuietly();
+    if (_active != null && hasView) await loadThread();
+  }
+
+  Future<void> _reloadListQuietly() async {
+    try {
+      final ConversationPage page = await _api.conversations(search: _search);
+      _conversations = page.conversations;
+      _page = page.page;
+      _totalPages = page.totalPages;
+      await refreshUnreadCount();
+      _syncRooms();
+      notifyListeners();
+    } catch (e) {
+      log(ApiError.from(e).displayMessage,
+          name: '_reloadListQuietly | ChatViewModel');
+    }
+  }
+
+  // Our own typing.
+
+  /// How often "still typing" is re-sent while the user keeps typing, and how
+  /// long a pause counts as having stopped.
+  static const Duration _typingRepeat = Duration(seconds: 3);
+  static const Duration _typingIdle = Duration(seconds: 4);
+  DateTime? _typingSentAt;
+  Timer? _typingIdleTimer;
+
+  void _reportTyping(String value) {
+    final Conversation? conversation = _active;
+    if (conversation == null || conversation.bookingId.isEmpty) return;
+    if (value.trim().isEmpty) {
+      _sendStoppedTyping();
+      return;
+    }
+    final DateTime now = DateTime.now();
+    if (_typingSentAt == null || now.difference(_typingSentAt!) >= _typingRepeat) {
+      _realtime.sendTyping(bookingId: conversation.bookingId, isTyping: true);
+      _typingSentAt = now;
+    }
+    _typingIdleTimer?.cancel();
+    _typingIdleTimer = Timer(_typingIdle, _sendStoppedTyping);
+  }
+
+  void _sendStoppedTyping() {
+    _typingIdleTimer?.cancel();
+    _typingIdleTimer = null;
+    final Conversation? conversation = _active;
+    if (_typingSentAt == null || conversation == null) return;
+    _typingSentAt = null;
+    _realtime.sendTyping(bookingId: conversation.bookingId, isTyping: false);
+  }
+
+  /// Client ids of messages sent from this device, so their echo is never
+  /// taken for the other side's message even before the session names us.
+  final Set<String> _sentClientIds = {};
+
+  /// Puts a photo on Cloudinary, which is what gives the message endpoint the
+  /// `secureUrl` it takes: it is sent references to uploaded files, never the
+  /// files themselves.
+  final UploadsService _uploads;
 
   // ---------------------------------------------------------------------------
   // Attached views. The list, the thread screen and the sheet each attach on
@@ -121,6 +364,7 @@ class ChatViewModel extends ChangeNotifier with AccountBoot {
       _conversations = page.conversations;
       _page = page.page;
       _totalPages = page.totalPages;
+      _syncRooms();
     } catch (e) {
       _conversations = const [];
       _showApiError(e, 'Could not load your messages');
@@ -204,17 +448,58 @@ class ChatViewModel extends ChangeNotifier with AccountBoot {
   /// saying nothing.
   bool get taskerOnline => false;
 
-  /// Whether to show the "…" bubble. Also presence, so also off for now.
-  bool get taskerTyping => false;
+  /// Whether to show the "…" bubble: the other party in the open thread is
+  /// typing, as the socket reports it.
+  bool get taskerTyping =>
+      _active != null && _typingIn.contains(_active!.bookingId);
 
   final TextEditingController inputController = TextEditingController();
 
   bool _canSend = false;
-  bool get canSend => _canSend && _active != null;
+  /// Something to send: typed text, or photos waiting in the tray (a photo
+  /// needs no caption).
+  bool get canSend => (_canSend || _draftPhotos.isNotEmpty) && _active != null;
+
+  // ---------------------------------------------------------------------------
+  // Photos.
+
+  /// The most photos one message carries — the message endpoint's own limit.
+  static const int maxPhotosPerMessage = 5;
+
+  List<PickedPhoto> _draftPhotos = const [];
+
+  /// Photos picked for the next message, shown in a tray above the composer
+  /// so they can be checked, dropped, and captioned before sending.
+  List<PickedPhoto> get draftPhotos => _draftPhotos;
+
+  int get photoSlotsLeft => maxPhotosPerMessage - _draftPhotos.length;
+
+  void addPhotos(List<PickedPhoto> photos) {
+    if (photos.isEmpty) return;
+    final int room = photoSlotsLeft;
+    if (photos.length > room) {
+      _showError('Up to $maxPhotosPerMessage photos per message');
+    }
+    if (room <= 0) return;
+    _draftPhotos = [..._draftPhotos, ...photos.take(room)];
+    notifyListeners();
+  }
+
+  void removeDraftPhoto(int index) {
+    if (index < 0 || index >= _draftPhotos.length) return;
+    _draftPhotos = [..._draftPhotos]..removeAt(index);
+    notifyListeners();
+  }
+
+  /// A photo message's pictures and how far their upload has got, kept until
+  /// the message is sent. A retry then uploads only the ones that failed,
+  /// rather than every photo again.
+  final Map<String, _PhotoJob> _photoJobs = {};
 
   /// The send button lights up only once there is something to send, so the
   /// composer never posts an empty bubble.
   void onInputChanged(String value) {
+    _reportTyping(value);
     final bool next = value.trim().isNotEmpty;
     if (next == _canSend) return;
     _canSend = next;
@@ -250,12 +535,15 @@ class ChatViewModel extends ChangeNotifier with AccountBoot {
   /// Sets the active thread synchronously so the first build already has the
   /// header, and clears its unread badge — opening a chat is reading it.
   void _activate(Conversation conversation) {
+    if (_active?.bookingId != conversation.bookingId) _sendStoppedTyping();
     _active = conversation;
     _threadLoading = !_threads.containsKey(conversation.bookingId);
     _threadCursor = '';
     _threadHasMore = false;
     inputController.clear();
     _canSend = false;
+    // Photos picked for one tasker must not ride along into another thread.
+    _draftPhotos = const [];
     _conversations = _conversations
         .map(
           (c) => c.bookingId == conversation.bookingId
@@ -263,14 +551,18 @@ class ChatViewModel extends ChangeNotifier with AccountBoot {
               : c,
         )
         .toList();
+    _syncRooms();
   }
 
   /// Leaves the thread. Called when the screen or sheet closes so a later
   /// [send] cannot post into a chat the user has walked away from.
   void closeConversation() {
+    _sendStoppedTyping();
     _active = null;
+    _syncRooms();
     inputController.clear();
     _canSend = false;
+    _draftPhotos = const [];
   }
 
   Future<void> loadThread() async {
@@ -368,72 +660,108 @@ class ChatViewModel extends ChangeNotifier with AccountBoot {
     }
   }
 
-  /// Sends what is in the composer.
+  /// Sends what is in the composer — the text, the photos in the tray, or
+  /// both (the text becomes the photos' caption).
   ///
-  /// Optimistic: the bubble appears at once with a client id, and the server's
-  /// reply replaces it — matched on that id, so the message never appears
-  /// twice. A failure marks the bubble failed rather than dropping what the
-  /// user typed.
+  /// Optimistic: the bubble appears at once with a client id — photos
+  /// included, from the copies on this device — and the server's reply
+  /// replaces it, matched on that id, so the message never appears twice. A
+  /// failure marks the bubble failed rather than dropping what the user
+  /// typed or picked; tapping it retries.
   Future<void> send() async {
     final Conversation? conversation = _active;
     if (conversation == null || conversation.bookingId.isEmpty) return;
     final String text = inputController.text.trim();
-    if (text.isEmpty) return;
+    final List<PickedPhoto> photos = _draftPhotos;
+    if (text.isEmpty && photos.isEmpty) return;
 
     final String clientMessageId = ConversationsService.newClientMessageId();
+    _sentClientIds.add(clientMessageId);
+    _sendStoppedTyping();
     final ChatMessage pending = ChatMessage.pending(
       clientMessageId: clientMessageId,
       bookingId: conversation.bookingId,
       body: text,
+      localImages: [for (final PickedPhoto photo in photos) photo.bytes],
     );
+    if (photos.isNotEmpty) _photoJobs[clientMessageId] = _PhotoJob(photos);
 
     inputController.clear();
     _canSend = false;
+    _draftPhotos = const [];
     _appendLocally(conversation.bookingId, pending);
 
-    try {
-      final ChatMessage sent = await _api.send(
-        conversation.bookingId,
-        clientMessageId: clientMessageId,
-        body: text,
-      );
-      _replaceMessage(conversation.bookingId, clientMessageId, sent);
-    } catch (e) {
-      _replaceMessage(
-        conversation.bookingId,
-        clientMessageId,
-        pending.copyWith(status: MessageStatus.failed),
-      );
-      _showApiError(e, 'Could not send that message');
-    }
+    await _deliver(conversation.bookingId, pending);
   }
 
   /// Retries a bubble that failed, reusing its client id so the backend can
-  /// recognise it as the same message rather than a second one.
+  /// recognise it as the same message rather than a second one. Photos that
+  /// already uploaded are not uploaded again.
   Future<void> retry(ChatMessage message) async {
     final Conversation? conversation = _active;
     if (conversation == null || !message.hasFailed) return;
 
-    _replaceMessage(
-      conversation.bookingId,
-      message.clientMessageId,
-      message.copyWith(status: MessageStatus.sending),
-    );
+    final ChatMessage sending = message.copyWith(status: MessageStatus.sending);
+    _replaceMessage(conversation.bookingId, message.clientMessageId, sending);
+    await _deliver(conversation.bookingId, sending);
+  }
+
+  /// Uploads the message's photos, if it has any, then sends it.
+  Future<void> _deliver(String bookingId, ChatMessage pending) async {
+    final String id = pending.clientMessageId;
     try {
+      final List<Map<String, dynamic>> attachments = await _uploadPhotos(id);
       final ChatMessage sent = await _api.send(
-        conversation.bookingId,
-        clientMessageId: message.clientMessageId,
-        body: message.body,
+        bookingId,
+        clientMessageId: id,
+        body: pending.body,
+        attachments: attachments,
       );
-      _replaceMessage(conversation.bookingId, message.clientMessageId, sent);
+      _photoJobs.remove(id);
+      // The local copies stay with the delivered message, so its photos do not
+      // blink out while the uploaded ones load.
+      _replaceMessage(
+        bookingId,
+        id,
+        sent.copyWith(localImages: pending.localImages),
+      );
     } catch (e) {
       _replaceMessage(
-        conversation.bookingId,
-        message.clientMessageId,
-        message.copyWith(status: MessageStatus.failed),
+        bookingId,
+        id,
+        pending.copyWith(status: MessageStatus.failed),
       );
-      _showApiError(e, 'Could not send that message');
+      _showApiError(
+        e,
+        pending.localImages.isEmpty
+            ? 'Could not send that message'
+            : 'Could not send ${pending.localImages.length == 1 ? 'that photo' : 'those photos'}',
+      );
     }
+  }
+
+  /// Every photo of message [id] on Cloudinary, as the message endpoint's
+  /// attachments. Uploads run side by side; each one that lands is kept even
+  /// if another fails, so a retry only redoes the failures.
+  Future<List<Map<String, dynamic>>> _uploadPhotos(String id) async {
+    final _PhotoJob? job = _photoJobs[id];
+    if (job == null) return const [];
+    await Future.wait([
+      for (int i = 0; i < job.photos.length; i++)
+        if (job.uploaded[i] == null)
+          _uploads
+              .uploadSingle(
+                bytes: job.photos[i].bytes,
+                filename: job.photos[i].filename,
+                mimeType: job.photos[i].mimeType,
+                folder: UploadFolder.conversationAttachments,
+              )
+              .then((UploadedFile file) => job.uploaded[i] = file),
+    ]);
+    return [
+      for (final UploadedFile? file in job.uploaded)
+        file!.toConversationAttachment(),
+    ];
   }
 
   void _appendLocally(String bookingId, ChatMessage message) {
@@ -491,14 +819,28 @@ class ChatViewModel extends ChangeNotifier with AccountBoot {
     _appendLocally(bookingId, message);
   }
 
-  /// Attachments need the media endpoint that produces a `secureUrl`; the
-  /// message endpoint takes the uploaded file, not the file itself. The
-  /// buttons stay in the composer so the screen is complete, and say so.
-  void attach() => _showError('Attachments arrive with the media endpoint');
 
   @override
   void dispose() {
+    _liveEvents?.cancel();
+    _liveReconnects?.cancel();
+    _typingIdleTimer?.cancel();
+    for (final Timer timer in _typingTimers.values) {
+      timer.cancel();
+    }
+    for (final String id in _watched) {
+      _realtime.unsubscribeFromBooking(id);
+    }
     inputController.dispose();
     super.dispose();
   }
+}
+
+/// One photo message's pictures, and which of them are already uploaded.
+class _PhotoJob {
+  _PhotoJob(this.photos)
+    : uploaded = List<UploadedFile?>.filled(photos.length, null);
+
+  final List<PickedPhoto> photos;
+  final List<UploadedFile?> uploaded;
 }

@@ -10,7 +10,7 @@ import 'package:latache/Home/view/home_screen.dart';
 import 'package:latache/Home/view_model/home_view_model.dart';
 import 'package:latache/Profile/view/personal_information_screen.dart';
 import 'package:latache/Profile/view_model/profile_view_model.dart';
-import 'package:latache/Profile/widgets/photo_picker.dart';
+import 'package:latache/Utils/photo_picker.dart';
 import 'package:latache/Tasker/view_model/tasker_view_model.dart';
 import 'package:latache/core/session.dart';
 import 'package:latache/sdk/network/utils/api_error.dart';

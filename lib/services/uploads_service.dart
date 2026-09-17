@@ -11,7 +11,10 @@ import 'package:latache/sdk/patterns/interface/iDio.dart';
 /// against the account's role, so a customer may only use the customer ones.
 enum UploadFolder {
   customerProfiles('customer-profiles'),
+  /// Photos of the job, sent with a booking request.
   bookingAttachments('booking-attachments'),
+
+  /// Photos sent in a chat.
   conversationAttachments('conversation-attachments');
 
   const UploadFolder(this.value);
@@ -27,6 +30,10 @@ class UploadedFile {
     required this.secureUrl,
     this.publicId = '',
     this.bytes = 0,
+    this.resourceType = '',
+    this.format = '',
+    this.originalFileName = '',
+    this.mimeType = '',
   });
 
   /// The https URL — what `PATCH /api/auth/me` takes as `profilePicture`.
@@ -34,11 +41,66 @@ class UploadedFile {
   final String publicId;
   final int bytes;
 
+  /// `image` or `raw`, as Cloudinary files it.
+  final String resourceType;
+
+  /// `webp`, `jpg` — what Cloudinary stored it as.
+  final String format;
+  final String originalFileName;
+  final String mimeType;
+
+  bool get isImage => resourceType == 'image' || mimeType.startsWith('image/');
+
   factory UploadedFile.fromJson(Map<String, dynamic> json) => UploadedFile(
     secureUrl: asText(json['secureUrl']),
     publicId: asText(json['publicId']),
     bytes: asInt(json['bytes']),
+    resourceType: asText(json['resourceType']),
+    format: asText(json['format']),
+    originalFileName: asText(json['originalFileName']),
+    mimeType: asText(json['mimeType']),
   );
+
+  /// The same file with any detail the upload answer left out taken from what
+  /// was sent. Both attachment shapes below require every one of these, so a
+  /// terse answer must not become a rejected message or booking.
+  UploadedFile filledFrom({
+    required String filename,
+    required String mimeType,
+    required int bytes,
+  }) => UploadedFile(
+    secureUrl: secureUrl,
+    publicId: publicId,
+    bytes: this.bytes > 0 ? this.bytes : bytes,
+    resourceType: resourceType.isNotEmpty
+        ? resourceType
+        : (mimeType.startsWith('image/') ? 'image' : 'raw'),
+    format: format,
+    originalFileName: originalFileName.isNotEmpty ? originalFileName : filename,
+    mimeType: this.mimeType.isNotEmpty ? this.mimeType : mimeType,
+  );
+
+  /// One entry of `attachments` on `POST /api/conversations/:bookingId/messages`
+  /// (`ConversationAttachmentDto`).
+  Map<String, dynamic> toConversationAttachment() => {
+    'publicId': publicId,
+    'secureUrl': secureUrl,
+    'resourceType': resourceType,
+    'bytes': bytes,
+    'originalFileName': originalFileName,
+    'mimeType': mimeType,
+    if (format.isNotEmpty) 'format': format,
+  };
+
+  /// One entry of `bookingDetails.attachments` on `POST /api/bookings`
+  /// (`FileMetadataDto`) — the same file under that endpoint's own names.
+  Map<String, dynamic> toBookingAttachment() => {
+    'name': originalFileName,
+    'size': bytes,
+    'type': mimeType,
+    'publicId': publicId,
+    'secureUrl': secureUrl,
+  };
 }
 
 /// `POST /api/uploads/single` — one file up to Cloudinary, through the API.
@@ -104,7 +166,7 @@ class UploadsService {
     final Object? data = body['data'];
     final UploadedFile file = UploadedFile.fromJson(
       data is Map ? Map<String, dynamic>.from(data) : body,
-    );
+    ).filledFrom(filename: filename, mimeType: mimeType, bytes: bytes.length);
     // A 2xx with no URL is a failure — there is nothing to point the profile
     // at, and saving an empty picture would clear the one the account has.
     if (file.secureUrl.isEmpty) {

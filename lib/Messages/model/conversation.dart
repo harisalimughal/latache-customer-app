@@ -115,7 +115,7 @@ class Conversation {
   /// Whether the thread is still live. A completed or cancelled booking keeps
   /// its history but is no longer somewhere to start a conversation.
   bool get isActive =>
-      bookingStatus.isUpcoming || bookingStatus == BookingStatus.inProgress;
+      bookingStatus.isUpcoming || bookingStatus.isActive;
 
   Conversation copyWith({
     ChatMessage? lastMessage,

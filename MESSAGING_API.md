@@ -71,16 +71,28 @@ interrupting a conversation for.
 
 ## 5. What the API does not report
 
-**Presence.** The designs show a green dot and "Online · Electrician". No endpoint
-reports presence. `ChatViewModel.taskerOnline` and `taskerTyping` return false, the dot
-stays off, and the header states the **service name** instead. Claiming someone is
-online when nothing said so is worse than saying nothing. Wire both to a socket when
-one exists — the getters are the only places to change.
+**Presence.** The designs show a green dot and "Online · Electrician". Neither REST nor
+the socket reports presence, so `ChatViewModel.taskerOnline` stays false, the dot stays
+off, and the header states the **service name** instead.
 
-**Attachments.** Messages parse attachments and render them, but the composer cannot
-create one: the endpoint takes an uploaded file's `secureUrl`, not the file. The button
-says so, and `ConversationsService.send` already accepts an `attachments` list for when
-the media endpoint lands.
+**Typing, live messages and read receipts** now arrive over the socket — see
+[REALTIME_BOOKINGS.md](REALTIME_BOOKINGS.md) §3.
+
+**Photos.** The composer's photo button offers Take photo / Choose photos (up to 5 per
+message, the endpoint's limit). Picked photos sit in a tray above the field, where they
+can be removed or captioned. On send, each is shrunk on the device (1600px, JPEG 82),
+uploaded with `POST /api/uploads/single` (`folder: conversation-attachments`), and the
+message goes out with them as `attachments` in `ConversationAttachmentDto` shape
+(`publicId`, `secureUrl`, `resourceType`, `bytes`, `originalFileName`, `mimeType`). A
+caption travels as `body`; a photo on its own sends no `body` at all.
+
+The bubble shows the photos the moment send is tapped, from the copies on the device,
+under a spinner until they land. If an upload or the send fails, the bubble says
+"Not sent · Tap to retry"; a retry reuses the same `clientMessageId` and uploads only the
+photos that failed. Tapping a delivered photo opens it full screen (swipe, pinch to zoom).
+Attachments that are not photos (a tasker's PDF, say) render as a chip that opens the file.
+
+The booking chat sheet keeps its composer text-only, for quick questions.
 
 ---
 

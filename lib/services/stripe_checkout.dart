@@ -111,6 +111,36 @@ class StripeCheckout {
     }
   }
 
+  /// Runs the bank's confirmation step (3-D Secure) for an intent the backend
+  /// already confirmed — a booking charge that came back `requires_action`.
+  Future<PaymentOutcome> handleNextAction(String clientSecret) async {
+    const String fallback = 'The payment could not be completed.';
+    if (clientSecret.isEmpty) throw ApiError(message: fallback);
+    try {
+      final PaymentIntent intent = await Stripe.instance.handleNextAction(
+        clientSecret,
+      );
+      return switch (intent.status) {
+        PaymentIntentsStatus.Succeeded ||
+        PaymentIntentsStatus.Processing ||
+        PaymentIntentsStatus.RequiresCapture => PaymentOutcome.paid,
+        PaymentIntentsStatus.RequiresPaymentMethod => throw ApiError(
+          message: 'Your card was declined. Try another card.',
+        ),
+        _ => throw ApiError(message: fallback),
+      };
+    } on StripeException catch (e) {
+      if (e.error.code == FailureCode.Canceled) return PaymentOutcome.cancelled;
+      log('${e.error.code} ${e.error.message}', name: 'StripeCheckout');
+      throw ApiError(message: _message(e, fallback));
+    } on ApiError {
+      rethrow;
+    } catch (e) {
+      log('$e', name: 'StripeCheckout');
+      throw ApiError(message: fallback);
+    }
+  }
+
   /// Saves the card currently typed into the on-screen `CardFormField`
   /// against a setup intent — the Add Payment Method form.
   ///

@@ -4,7 +4,7 @@ import 'package:latache/Authentications/base/contract.dart';
 import 'package:latache/Home/widgets/brand_top_bar.dart';
 import 'package:latache/Profile/view_model/profile_view_model.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:latache/Profile/widgets/photo_picker.dart';
+import 'package:latache/Utils/photo_picker.dart';
 import 'package:latache/Profile/widgets/profile_widgets.dart';
 import 'package:latache/Utils/app_surfaces.dart';
 import 'package:latache/Utils/colors.dart';

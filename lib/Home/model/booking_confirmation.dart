@@ -17,6 +17,7 @@ class BookingConfirmation {
     required this.totalPaid,
     this.bookingId = '',
     this.status = BookingStatus.pending,
+    this.detailsSentToChat = false,
   });
 
   /// Human-facing reference the customer can quote ("#TK-2025-0234").
@@ -37,22 +38,30 @@ class BookingConfirmation {
   /// the tasker accepts it.
   final BookingStatus status;
 
+  /// Whether the request's details went to the tasker in chat when it was
+  /// sent. The confirmation screen only says so when this is true.
+  final bool detailsSentToChat;
+
   /// Waiting on the tasker. The screen shows the request, the chat and the
   /// option to withdraw it — but not tracking, which has nothing to track yet.
   bool get isPending => status == BookingStatus.pending;
 
   /// The tasker accepted. Only now is this a booking in the ordinary sense.
   bool get isConfirmed =>
-      status == BookingStatus.confirmed || status == BookingStatus.inProgress;
+      status == BookingStatus.confirmed || status.isActive;
 
   bool get isCancelled => status == BookingStatus.cancelled;
 
-  BookingConfirmation copyWith({BookingStatus? status}) => BookingConfirmation(
+  BookingConfirmation copyWith({
+    BookingStatus? status,
+    bool? detailsSentToChat,
+  }) => BookingConfirmation(
     taskId: taskId,
     draft: draft,
     totalPaid: totalPaid,
     bookingId: bookingId,
     status: status ?? this.status,
+    detailsSentToChat: detailsSentToChat ?? this.detailsSentToChat,
   );
 
   /// The response body is not published in the API schema, so every field is

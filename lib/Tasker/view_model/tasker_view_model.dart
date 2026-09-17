@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:developer';
 
 import 'package:flutter/material.dart';
@@ -11,7 +12,10 @@ import 'package:latache/core/shared_prefs.dart';
 import 'package:latache/sdk/network/flutter_dio.dart';
 import 'package:latache/sdk/network/utils/api_error.dart';
 import 'package:latache/services/bookings_service.dart';
+import 'package:latache/services/reviews_service.dart';
 import 'package:latache/core/account_boot.dart';
+import 'package:latache/core/realtime/realtime_models.dart';
+import 'package:latache/core/realtime/realtime_service.dart';
 
 /// The three segments under the reminder card.
 enum TaskSegment { booked, history, reviews }
@@ -60,11 +64,105 @@ class TaskerViewModel extends ChangeNotifier with AccountBoot {
   /// The service is injected so tests can hand in a fake [IDio] without a
   /// network; in the app it is built on the shared [FlutterDio], which is what
   /// attaches the bearer token.
-  TaskerViewModel({BookingsService? bookings})
-    : _bookings = bookings ?? BookingsService(FlutterDio());
+  TaskerViewModel({
+    BookingsService? bookings,
+    ReviewsService? reviews,
+    RealtimeService? realtime,
+    this.liveRefreshDelay = const Duration(milliseconds: 400),
+  }) : _bookings = bookings ?? BookingsService(FlutterDio()),
+       _reviewsApi = reviews ?? ReviewsService(FlutterDio()),
+       _realtimeOverride = realtime;
 
   final SharedPrefs _sharedPrefs = SharedPrefs();
   final BookingsService _bookings;
+  final ReviewsService _reviewsApi;
+
+  // ---------------------------------------------------------------------------
+  // Live updates.
+  //
+  // The tab joins the realtime room of every booking still in play, so a
+  // tasker accepting, setting off or finishing moves the card and the row
+  // without anyone pulling to refresh. The event only says *that* something
+  // changed; the tab re-reads what it shows.
+
+  final RealtimeService? _realtimeOverride;
+  RealtimeService get _realtime => _realtimeOverride ?? RealtimeService.shared;
+
+  /// Bursts of events (a status change and a timer start together) are
+  /// coalesced into one re-read.
+  final Duration liveRefreshDelay;
+
+  StreamSubscription<RealtimeEvent>? _liveEvents;
+  StreamSubscription<void>? _liveReconnects;
+  Timer? _liveTimer;
+  Set<String> _watched = const {};
+
+  void _listenLive() {
+    _liveEvents ??= _realtime.events
+        .where(
+          (event) =>
+              event.name == RealtimeServerEvent.bookingUpdated &&
+              _watched.contains(event.bookingId),
+        )
+        .listen((_) => _scheduleLiveRefresh());
+    _liveReconnects ??= _realtime.reconnected.listen(
+      (_) => _scheduleLiveRefresh(),
+    );
+  }
+
+  void _scheduleLiveRefresh() {
+    _liveTimer?.cancel();
+    _liveTimer = Timer(liveRefreshDelay, _refreshQuietly);
+  }
+
+  /// Re-reads the lists without putting the tab back into skeletons — what is
+  /// on screen stays until the new answer replaces it.
+  Future<void> _refreshQuietly() async {
+    if (_loading) return;
+    await Future.wait([
+      _loadReminder(),
+      for (final BookingBucket bucket in BookingBucket.values)
+        _loadBucket(bucket, quiet: true),
+    ]);
+    _syncWatched();
+    notifyListeners();
+  }
+
+  /// Joins the rooms of the bookings now in play and leaves the rest.
+  void _syncWatched() {
+    final Set<String> next = {
+      for (final Booking booking in [
+        ...bucket(BookingBucket.booked).bookings,
+        ...bucket(BookingBucket.ongoing).bookings,
+        ?_nextBooking,
+      ])
+        if (!booking.status.isClosed && booking.id.isNotEmpty) booking.id,
+    };
+    // Signing out drops every room, so one this tab thought it held is
+    // joined again rather than assumed.
+    final Set<String> joined = _realtime.subscribedBookings;
+    for (final String id in next) {
+      if (!_watched.contains(id) || !joined.contains(id)) {
+        _realtime.subscribeToBooking(id);
+      }
+    }
+    for (final String id in _watched.difference(next)) {
+      _realtime.unsubscribeFromBooking(id);
+    }
+    _watched = next;
+    _listenLive();
+  }
+
+  @override
+  void dispose() {
+    _liveTimer?.cancel();
+    _liveEvents?.cancel();
+    _liveReconnects?.cancel();
+    for (final String id in _watched) {
+      _realtime.unsubscribeFromBooking(id);
+    }
+    super.dispose();
+  }
 
   TaskerView? _taskerView;
 
@@ -199,6 +297,23 @@ class TaskerViewModel extends ChangeNotifier with AccountBoot {
     return byTasker.values.toList(growable: false);
   }
 
+  /// Every booking with one tasker — done, booked and under way — newest
+  /// first, for the Hired Tasker screen. From the buckets already loaded, so
+  /// it costs no request and always agrees with the lists on this tab.
+  List<Booking> bookingsWith(String taskerId) {
+    if (taskerId.isEmpty) return const [];
+    final Map<String, Booking> byId = {};
+    for (final BookingBucket each in BookingBucket.values) {
+      for (final Booking booking in bucket(each).bookings) {
+        if (booking.counterparty.id == taskerId) {
+          byId.putIfAbsent(booking.id, () => booking);
+        }
+      }
+    }
+    return byId.values.toList()
+      ..sort((a, b) => b.scheduledAt.compareTo(a.scheduledAt));
+  }
+
   /// The three tiles under the balance card.
   ///
   /// All derived from the buckets — there is no stats endpoint, and deriving
@@ -274,6 +389,7 @@ class TaskerViewModel extends ChangeNotifier with AccountBoot {
 
     _reviews = await _fetchReviews();
     _loading = false;
+    _syncWatched();
     notifyListeners();
   }
 
@@ -297,13 +413,15 @@ class TaskerViewModel extends ChangeNotifier with AccountBoot {
     }
   }
 
-  Future<void> _loadBucket(BookingBucket bucket) async {
+  Future<void> _loadBucket(BookingBucket bucket, {bool quiet = false}) async {
     final BucketState state = _buckets[bucket]!;
     try {
-      state.loading = true;
+      if (!quiet) state.loading = true;
       final BookingPage page = await _bookings.bookings(bucket);
       state.apply(page);
     } catch (e) {
+      // A background re-read that fails keeps what is on screen, silently.
+      if (quiet) return;
       state.bookings = const [];
       state.totalItems = 0;
       state.totalPages = 1;
@@ -409,30 +527,50 @@ class TaskerViewModel extends ChangeNotifier with AccountBoot {
     return byId.values.take(maxUpcomingCards).toList(growable: false);
   }
 
-  /// The Reviews segment is the one part of this tab still on seeded data:
-  /// there is no endpoint for the reviews a *customer* has written.
-  /// `GET /api/taskers/:id/reviews` answers with `view: "received"` — the
-  /// reviews a tasker was given — which is a different list. Swap the body of
-  /// this method the moment a written-reviews endpoint exists; nothing else
-  /// has to change.
-  Future<List<TaskReview>> _fetchReviews() async => [
-    TaskReview(
-      id: '1',
-      taskerName: 'Omar Haddad',
-      service: 'Carpentry',
-      rating: 5,
-      comment:
-          'Turned up on time, cleaned up after himself and the shelves are '
-          'perfectly level. Would book again.',
-      createdAt: DateTime(2024, 11, 19),
-    ),
-    TaskReview(
-      id: '2',
-      taskerName: 'Marcus Jensen',
-      service: 'Electrician',
-      rating: 4.5,
-      comment: 'Quick diagnosis on the fuse box and fair on the price.',
-      createdAt: DateTime(2024, 9, 8),
-    ),
-  ];
+  /// `GET /api/reviews?view=given` — the reviews this customer has written,
+  /// newest first. The API does not repeat the service on a review, so it is
+  /// filled in from the booking when the tab holds it.
+  Future<List<TaskReview>> _fetchReviews() async {
+    try {
+      final List<TaskReview> written = await _reviewsApi.given();
+      final Map<String, Booking> byId = {
+        for (final Booking booking in _allBookings) booking.id: booking,
+      };
+      return [
+        for (final TaskReview review in written)
+          review.service.isEmpty && byId.containsKey(review.bookingId)
+              ? review.withService(byId[review.bookingId]!.serviceName)
+              : review,
+      ]..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    } catch (e) {
+      // The segment shows its empty state; the rest of the tab is unaffected.
+      log(ApiError.from(e).displayMessage,
+          name: '_fetchReviews | catch | TaskerViewModel');
+      return _reviews;
+    }
+  }
+
+  /// Edits a review from the Reviews segment.
+  Future<bool> editReview(
+    TaskReview review, {
+    required int rating,
+    String comment = '',
+  }) async {
+    try {
+      await _reviewsApi.update(review.id, rating: rating, comment: comment);
+      await refreshReviews();
+      _showSuccess('Review updated');
+      return true;
+    } catch (e) {
+      _showApiError(e, 'Could not update your review');
+      return false;
+    }
+  }
+
+  /// Re-reads the Reviews segment — after one is written or edited from a
+  /// task's details.
+  Future<void> refreshReviews() async {
+    _reviews = await _fetchReviews();
+    notifyListeners();
+  }
 }

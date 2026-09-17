@@ -24,11 +24,21 @@ class PickedPhoto {
 /// the platform picker.
 typedef PhotoPicker = Future<PickedPhoto?> Function(ImageSource source);
 
+/// Picks up to `limit` photos from `source` — several at once from the
+/// library, one from the camera. Injectable for the same reason.
+typedef PhotosPicker =
+    Future<List<PickedPhoto>> Function(ImageSource source, int limit);
+
 /// The longest side a profile photo is kept at. It is shown at under 100
 /// logical pixels, so 1024 is sharp on any screen — and it keeps a 12-megapixel
 /// phone photo to a few hundred kilobytes, well within what the upload route
 /// accepts.
-const double _maxSide = 1024;
+const double _profileMaxSide = 1024;
+
+/// The longest side a task or chat photo is kept at. These are looked at full
+/// screen — a leak under a sink, a crack in a wall — so they keep more detail
+/// than an avatar, and still come in under a megabyte.
+const double _taskMaxSide = 1600;
 
 /// The default [PhotoPicker]: the system camera or library through
 /// `image_picker`, resized and recompressed on the device before anything is
@@ -36,19 +46,48 @@ const double _maxSide = 1024;
 Future<PickedPhoto?> pickProfilePhoto(ImageSource source) async {
   final XFile? file = await ImagePicker().pickImage(
     source: source,
-    maxWidth: _maxSide,
-    maxHeight: _maxSide,
+    maxWidth: _profileMaxSide,
+    maxHeight: _profileMaxSide,
     imageQuality: 85,
     // The selfie camera for a profile photo.
     preferredCameraDevice: CameraDevice.front,
   );
-  if (file == null) return null;
-  return PickedPhoto(
-    bytes: await file.readAsBytes(),
-    filename: file.name,
-    mimeType: file.mimeType ?? mimeTypeFor(file.name),
-  );
+  return file == null ? null : _picked(file);
 }
+
+/// The default [PhotosPicker], for photos of a job — in a booking or a chat.
+///
+/// The library allows several at once, up to [limit]; the camera takes one.
+Future<List<PickedPhoto>> pickTaskPhotos(ImageSource source, int limit) async {
+  if (limit < 1) return const [];
+  final ImagePicker picker = ImagePicker();
+  final List<XFile> files;
+  if (source == ImageSource.camera || limit == 1) {
+    // `pickMultiImage` rejects a limit of one, so a single remaining slot is
+    // filled the single-photo way.
+    final XFile? file = await picker.pickImage(
+      source: source,
+      maxWidth: _taskMaxSide,
+      maxHeight: _taskMaxSide,
+      imageQuality: 82,
+    );
+    files = file == null ? const [] : [file];
+  } else {
+    files = await picker.pickMultiImage(
+      maxWidth: _taskMaxSide,
+      maxHeight: _taskMaxSide,
+      imageQuality: 82,
+      limit: limit,
+    );
+  }
+  return [for (final XFile file in files.take(limit)) await _picked(file)];
+}
+
+Future<PickedPhoto> _picked(XFile file) async => PickedPhoto(
+  bytes: await file.readAsBytes(),
+  filename: file.name,
+  mimeType: file.mimeType ?? mimeTypeFor(file.name),
+);
 
 /// The MIME type a file name implies. The picker does not always say, and the
 /// upload route checks the type against what the folder allows.
@@ -66,14 +105,33 @@ String mimeTypeFor(String filename) {
 /// "Take photo" or "Choose from library". Resolves to the chosen source, or
 /// null when dismissed.
 class PhotoSourceSheet extends StatelessWidget {
-  const PhotoSourceSheet({super.key});
+  const PhotoSourceSheet({
+    super.key,
+    this.title = 'Profile photo',
+    this.subtitle = 'Taskers see it on your bookings and messages.',
+    this.libraryLabel = 'Choose from library',
+  });
 
-  static Future<ImageSource?> show(BuildContext context) =>
-      showModalBottomSheet<ImageSource>(
-        context: context,
-        backgroundColor: Colors.transparent,
-        builder: (_) => const PhotoSourceSheet(),
-      );
+  final String title;
+  final String subtitle;
+
+  /// "Choose from library", or "Choose photos" where several can be picked.
+  final String libraryLabel;
+
+  static Future<ImageSource?> show(
+    BuildContext context, {
+    String title = 'Profile photo',
+    String subtitle = 'Taskers see it on your bookings and messages.',
+    String libraryLabel = 'Choose from library',
+  }) => showModalBottomSheet<ImageSource>(
+    context: context,
+    backgroundColor: Colors.transparent,
+    builder: (_) => PhotoSourceSheet(
+      title: title,
+      subtitle: subtitle,
+      libraryLabel: libraryLabel,
+    ),
+  );
 
   @override
   Widget build(BuildContext context) => Container(
@@ -102,7 +160,7 @@ class PhotoSourceSheet extends StatelessWidget {
               ),
               const SizedBox(height: 18),
               Text(
-                'Profile photo',
+                title,
                 style: GoogleFonts.manrope(
                   fontSize: 19,
                   fontWeight: FontWeight.w800,
@@ -112,7 +170,7 @@ class PhotoSourceSheet extends StatelessWidget {
               ),
               const SizedBox(height: 4),
               Text(
-                'Taskers see it on your bookings and messages.',
+                subtitle,
                 style: GoogleFonts.manrope(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w600,
@@ -127,7 +185,7 @@ class PhotoSourceSheet extends StatelessWidget {
               ),
               _SourceRow(
                 icon: Icons.photo_library_outlined,
-                label: 'Choose from library',
+                label: libraryLabel,
                 onTap: () => Navigator.of(context).pop(ImageSource.gallery),
               ),
             ],

@@ -175,6 +175,51 @@ class AppNotification {
     translationFallback: translationFallback,
   );
 
+  /// A push message's payload. FCM data values are all strings, and the
+  /// backend sends `notificationId`, `entityType`, `entityId` and the
+  /// notification's metadata flattened alongside them — but not its `type` or
+  /// `category`, so the kind is inferred from the entity.
+  factory AppNotification.fromPush(
+    Map<String, dynamic> data, {
+    String title = '',
+    String body = '',
+  }) {
+    const Set<String> envelope = {
+      'notificationId',
+      'entityType',
+      'entityId',
+      'type',
+      'category',
+    };
+    final String entityType = asText(data['entityType']);
+    final String type = asText(data['type']);
+    final NotificationCategory category = NotificationCategoryX.from(
+      asText(data['category']).isNotEmpty
+          ? asText(data['category'])
+          : switch (entityType) {
+              'conversation_call' => 'messages',
+              'booking' || 'reschedule_proposal' || 'dispute' => 'tasks',
+              'payment_transaction' || 'customer_wallet' => 'payments',
+              _ => 'system',
+            },
+    );
+    return AppNotification(
+      id: asText(data['notificationId']),
+      kind: NotificationKindX.from(type, category),
+      title: title.isNotEmpty ? title : asText(data['title']),
+      body: body.isNotEmpty ? body : asText(data['body']),
+      createdAt: DateTime.now(),
+      category: category,
+      type: type,
+      entityType: entityType,
+      entityId: asText(data['entityId']),
+      metadata: {
+        for (final MapEntry<String, dynamic> entry in data.entries)
+          if (!envelope.contains(entry.key)) entry.key: entry.value,
+      },
+    );
+  }
+
   factory AppNotification.fromJson(Map<String, dynamic> json) {
     final NotificationCategory category = NotificationCategoryX.from(
       asText(json['category']),

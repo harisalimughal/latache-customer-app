@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:latache/services/uploads_service.dart';
 import 'package:latache/Home/model/tasker.dart';
 
 /// How soon the job needs doing. Anything above [normal] bills at a multiplier,
@@ -35,6 +36,7 @@ class BookingDraft {
     required this.timeSlot,
     required this.address,
     this.notes = '',
+    this.photos = const [],
     this.estimatedHours = 2,
     this.slotId = '',
     this.startTime = '',
@@ -52,6 +54,11 @@ class BookingDraft {
   final String timeSlot;
   final String address;
   final String notes;
+
+  /// Photos of the job, already uploaded — they travel with the request as
+  /// `bookingDetails.attachments`, so the tasker sees the job before saying
+  /// yes to it.
+  final List<UploadedFile> photos;
 
   /// The client's own guess at how long the job runs, used only by the local
   /// fallback estimate. The real figure comes back from the quote as
@@ -121,6 +128,7 @@ class BookingDraft {
     'end_time': endTime,
     'address': address,
     'notes': notes,
+    'photos': photos.length,
     'estimated_hours': estimatedHours,
   };
 }

@@ -11,149 +11,181 @@ import 'package:latache/Wallet/model/wallet_card.dart';
 import 'package:latache/Wallet/model/wallet_transaction.dart';
 
 /// The pieces the money screens repeat: the balance panel, the card artwork,
-/// the transaction rows and the amount sheet behind Add Funds / Withdraw.
+/// the transaction rows and the amount sheet behind Add Funds.
 
 String _money(double value) =>
     NumberFormat.currency(symbol: '\$', decimalDigits: 2).format(value);
 
-/// The terracotta panel at the top of the Wallet tab: what the user has, and
-/// the two things they can do about it.
+/// The terracotta panel at the top of the Wallet tab: what the user has to
+/// spend on bookings, and the one thing to do about it — add to it.
+///
+/// There is no Withdraw: the wallet is money set aside for booking, not an
+/// account to cash out of, so a single full-width Add Funds is the whole
+/// action and nothing competes with it.
 class BalancePanel extends StatelessWidget {
   const BalancePanel({
     super.key,
     required this.balance,
     required this.onAddFunds,
-    required this.onWithdraw,
   });
 
   final double balance;
   final VoidCallback onAddFunds;
-  final VoidCallback onWithdraw;
 
   @override
   Widget build(BuildContext context) => Container(
     width: double.infinity,
-    padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
     decoration: BoxDecoration(
       gradient: AppColor.primaryGradient,
       borderRadius: BorderRadius.circular(22),
       boxShadow: AppShadows.primary,
     ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Available Balance',
-          style: GoogleFonts.manrope(
-            fontSize: 12.5,
-            fontWeight: FontWeight.w700,
-            letterSpacing: 0.3,
-            color: Colors.white.withValues(alpha: 0.85),
-          ),
-        ),
-        const SizedBox(height: 6),
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: Alignment.centerLeft,
-          child: Text(
-            _money(balance),
-            maxLines: 1,
-            style: GoogleFonts.manrope(
-              fontSize: 38,
-              fontWeight: FontWeight.w800,
-              height: 1.1,
-              letterSpacing: -1,
-              color: Colors.white,
+    child: ClipRRect(
+      borderRadius: BorderRadius.circular(22),
+      child: Stack(
+        children: [
+          Positioned(
+            top: -60,
+            right: -50,
+            child: SoftGlow(
+              size: 190,
+              color: AppColor.sand.withValues(alpha: 0.28),
             ),
           ),
-        ),
-        const SizedBox(height: 18),
-        // The two actions stack rather than clip once the text scale leaves no
-        // room for them side by side.
-        LayoutBuilder(
-          builder: (context, constraints) {
-            final bool stacked =
-                constraints.maxWidth < 300 * clampedTextScale(context);
-            final Widget add = _PanelButton(
-              label: 'Add Funds',
-              icon: Icons.add_rounded,
-              filled: true,
-              onTap: onAddFunds,
-            );
-            final Widget withdraw = _PanelButton(
-              label: 'Withdraw',
-              icon: Icons.north_east_rounded,
-              filled: false,
-              onTap: onWithdraw,
-            );
-
-            if (stacked) {
-              return Column(
-                children: [add, const SizedBox(height: 10), withdraw],
-              );
-            }
-            return Row(
+          Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(child: add),
-                const SizedBox(width: 12),
-                Expanded(child: withdraw),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Available Balance',
+                        style: GoogleFonts.manrope(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.3,
+                          color: Colors.white.withValues(alpha: 0.85),
+                        ),
+                      ),
+                    ),
+                    Container(
+                      height: 34,
+                      width: 34,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.18),
+                        borderRadius: BorderRadius.circular(11),
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.25),
+                        ),
+                      ),
+                      child: const Icon(
+                        Icons.account_balance_wallet_rounded,
+                        size: 18,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    _money(balance),
+                    maxLines: 1,
+                    style: GoogleFonts.manrope(
+                      fontSize: 38,
+                      fontWeight: FontWeight.w800,
+                      height: 1.1,
+                      letterSpacing: -1,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Pay for your bookings straight from your wallet',
+                  style: GoogleFonts.manrope(
+                    fontSize: 12.5,
+                    height: 1.35,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.white.withValues(alpha: 0.8),
+                  ),
+                ),
+                const SizedBox(height: 18),
+                _AddFundsButton(onTap: onAddFunds),
               ],
-            );
-          },
-        ),
-      ],
+            ),
+          ),
+        ],
+      ),
     ),
   );
 }
 
-class _PanelButton extends StatelessWidget {
-  const _PanelButton({
-    required this.label,
-    required this.icon,
-    required this.filled,
-    required this.onTap,
-  });
+/// The panel's one action: white on the terracotta, the full width of the
+/// card, so it reads as the thing this panel is for.
+class _AddFundsButton extends StatelessWidget {
+  const _AddFundsButton({required this.onTap});
 
-  final String label;
-  final IconData icon;
-
-  /// The white button is the primary act; the translucent one sits back.
-  final bool filled;
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => GestureDetector(
-    onTap: onTap,
-    behavior: HitTestBehavior.opaque,
-    child: Container(
-      height: 46,
-      alignment: Alignment.center,
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      decoration: BoxDecoration(
-        color: filled ? Colors.white : Colors.white.withValues(alpha: 0.18),
-        borderRadius: BorderRadius.circular(13),
-        border: Border.all(
-          color: filled ? Colors.white : Colors.white.withValues(alpha: 0.30),
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    label: 'Add funds',
+    child: GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: Container(
+        width: double.infinity,
+        height: 50,
+        alignment: Alignment.center,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(14),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x26000000),
+              blurRadius: 12,
+              offset: Offset(0, 4),
+            ),
+          ],
         ),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(icon, size: 17, color: filled ? AppColor.primary : Colors.white),
-          const SizedBox(width: 7),
-          Flexible(
-            child: Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: GoogleFonts.manrope(
-                fontSize: 14,
-                fontWeight: FontWeight.w800,
-                color: filled ? AppColor.primary : Colors.white,
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              height: 24,
+              width: 24,
+              decoration: const BoxDecoration(
+                color: AppColor.primary,
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.add_rounded,
+                size: 17,
+                color: Colors.white,
               ),
             ),
-          ),
-        ],
+            const SizedBox(width: 9),
+            Flexible(
+              child: Text(
+                'Add Funds',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: GoogleFonts.manrope(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w800,
+                  color: AppColor.primary,
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     ),
   );
@@ -501,18 +533,24 @@ class PaymentCardRow extends StatelessWidget {
   );
 }
 
-/// One line in "Recent Transactions".
+/// One line in "Recent Transactions". Tapping it opens the full record.
 class TransactionRow extends StatelessWidget {
-  const TransactionRow({super.key, required this.transaction});
+  const TransactionRow({super.key, required this.transaction, this.onTap});
 
   final WalletTransaction transaction;
+
+  /// Opens the transaction's details. Null leaves the row a plain summary.
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final bool credit = transaction.isCredit;
     final Color accent = credit ? AppColor.success : AppColor.danger;
 
-    return SoftCard(
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: SoftCard(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(13),
       radius: 16,
@@ -587,40 +625,45 @@ class TransactionRow extends StatelessWidget {
               ),
             ],
           ),
+          // The cue that the row opens something.
+          if (onTap != null) ...[
+            const SizedBox(width: 4),
+            const Icon(
+              Icons.chevron_right_rounded,
+              size: 20,
+              color: AppColor.textSecondary,
+            ),
+          ],
         ],
       ),
+    ),
     );
   }
 }
 
-/// The sheet behind Add Funds and Withdraw: three common amounts, or type one.
+/// The sheet behind Add Funds: three common amounts, or type one.
 class AmountSheet extends StatefulWidget {
   const AmountSheet({
     super.key,
     required this.title,
     required this.actionLabel,
-    this.maximum,
   });
 
   final String title;
   final String actionLabel;
 
-  /// Caps a withdrawal at the balance, so the sheet cannot ask for money that
-  /// is not there.
-  final double? maximum;
 
   /// Returns the chosen amount, or null if the user backed out.
   static Future<double?> show(
     BuildContext context, {
     required String title,
     required String actionLabel,
-    double? maximum,
   }) => showModalBottomSheet<double>(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
     builder: (_) =>
-        AmountSheet(title: title, actionLabel: actionLabel, maximum: maximum),
+        AmountSheet(title: title, actionLabel: actionLabel),
   );
 
   @override
@@ -634,8 +677,7 @@ class _AmountSheetState extends State<AmountSheet> {
 
   double get _amount => double.tryParse(_controller.text.trim()) ?? 0;
 
-  bool get _valid =>
-      _amount > 0 && (widget.maximum == null || _amount <= widget.maximum!);
+  bool get _valid => _amount > 0;
 
   @override
   void dispose() {
@@ -686,17 +728,6 @@ class _AmountSheetState extends State<AmountSheet> {
                     color: AppColor.textPrimary,
                   ),
                 ),
-                if (widget.maximum != null) ...[
-                  const SizedBox(height: 4),
-                  Text(
-                    'Up to ${_money(widget.maximum!)} available',
-                    style: GoogleFonts.manrope(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w600,
-                      color: AppColor.textSecondary,
-                    ),
-                  ),
-                ],
                 const SizedBox(height: 18),
                 Wrap(
                   spacing: 10,

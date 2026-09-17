@@ -3,6 +3,7 @@ import 'package:latache/Tasker/view_model/tasker_view_model.dart';
 import 'package:latache/services/bookings_service.dart';
 import 'package:latache/Profile/view_model/profile_view_model.dart';
 import 'package:latache/Wallet/view_model/wallet_view_model.dart';
+import 'package:latache/core/realtime/realtime_service.dart';
 import 'package:latache/core/session.dart';
 import 'package:latache/core/shared_prefs.dart';
 import 'package:latache/services/account_service.dart';
@@ -19,6 +20,7 @@ import 'package:latache/services/wallet_service.dart';
 import 'package:latache/services/favorites_service.dart';
 import 'package:latache/services/service_catalog_service.dart';
 import 'package:latache/services/tasker_api_service.dart';
+import 'package:latache/services/reviews_service.dart';
 
 import 'fake_dio.dart';
 
@@ -958,6 +960,7 @@ FakeDio homeDio({
     'api/addresses/': addressByIdRoute(),
     'api/addresses': addresses ?? addressesBody,
     'api/auth/me': authMeBody,
+    'api/reviews': givenReviewsBody(),
   },
   postRoutes: {
     'api/guest/token': guestTokenBody(),
@@ -985,12 +988,14 @@ FakeDio homeDio({
 );
 
 /// A [ProfileViewModel] wired to [dio] instead of the network.
-ProfileViewModel profileModel(FakeDio dio) => ProfileViewModel(
-  account: AccountService(dio),
-  notifications: NotificationsService(dio),
-  addresses: AddressesService(dio),
-  uploads: UploadsService(dio),
-);
+ProfileViewModel profileModel(FakeDio dio, {RealtimeService? realtime}) =>
+    ProfileViewModel(
+      realtime: realtime,
+      account: AccountService(dio),
+      notifications: NotificationsService(dio),
+      addresses: AddressesService(dio),
+      uploads: UploadsService(dio),
+    );
 
 /// The body of `POST /api/guest/token`.
 Map<String, dynamic> guestTokenBody({
@@ -1016,8 +1021,10 @@ SessionViewModel guestSession(FakeDio dio) =>
     SessionViewModel(guests: GuestService(dio), prefs: SharedPrefs());
 
 /// A [ChatViewModel] wired to [dio] instead of the network.
-ChatViewModel chatModel(FakeDio dio) =>
-    ChatViewModel(conversations: ConversationsService(dio));
+ChatViewModel chatModel(FakeDio dio) => ChatViewModel(
+  conversations: ConversationsService(dio),
+  uploads: UploadsService(dio),
+);
 
 /// A [StripeCheckout] that never reaches Stripe: the sheet "returns"
 /// [outcome] straight away, and records what it was asked to confirm.
@@ -1079,7 +1086,40 @@ WalletViewModel walletModel(FakeDio dio, {StripeCheckout? stripe}) =>
 
 /// A [TaskerViewModel] wired to [dio] instead of the network.
 TaskerViewModel taskerModel(FakeDio dio) =>
-    TaskerViewModel(bookings: BookingsService(dio));
+    TaskerViewModel(bookings: BookingsService(dio), reviews: ReviewsService(dio));
+
+/// One review the customer wrote, as `GET /api/reviews?view=given` lists it.
+Map<String, dynamic> givenReviewItem({
+  String id = 'rev-1',
+  String bookingId = '301',
+  int rating = 5,
+  String comment = 'Turned up on time and left the place spotless.',
+  String taskerName = 'Omar Haddad',
+}) => {
+  'id': id,
+  'bookingId': bookingId,
+  'rating': rating,
+  'comment': comment,
+  'author': {'id': '12', 'name': 'Sarah Al-Mansouri', 'avatar': '', 'role': 'customer'},
+  'recipient': {'id': '43', 'name': taskerName, 'avatar': '', 'role': 'tasker'},
+  'canEdit': true,
+  'canDelete': true,
+  'createdAt': '2026-09-01T10:00:00.000Z',
+  'updatedAt': '2026-09-01T10:00:00.000Z',
+};
+
+Map<String, dynamic> givenReviewsBody([List<Map<String, dynamic>>? items]) {
+  final List<Map<String, dynamic>> rows = items ?? [givenReviewItem()];
+  return {
+    'view': 'given',
+    'averageRating': 5,
+    'page': 1,
+    'limit': 100,
+    'totalItems': rows.length,
+    'totalPages': 1,
+    'items': rows,
+  };
+}
 
 /// A [HomeViewModel] wired to [dio] instead of the network.
 HomeViewModel homeModel(FakeDio dio) => HomeViewModel(

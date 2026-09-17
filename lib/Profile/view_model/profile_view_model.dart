@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:developer';
 import 'dart:typed_data';
 
@@ -16,6 +17,8 @@ import 'package:latache/services/account_service.dart';
 import 'package:latache/services/addresses_service.dart';
 import 'package:latache/services/uploads_service.dart';
 import 'package:latache/services/notifications_service.dart';
+import 'package:latache/core/realtime/realtime_models.dart';
+import 'package:latache/core/realtime/realtime_service.dart';
 import 'package:latache/core/account_boot.dart';
 
 /// The one view model behind the Profile side of the app: the Profile tab, the
@@ -39,12 +42,19 @@ class ProfileViewModel extends ChangeNotifier with AccountBoot {
     NotificationsService? notifications,
     AddressesService? addresses,
     UploadsService? uploads,
-  }) : _account = account ?? AccountService(FlutterDio()),
+    RealtimeService? realtime,
+  }) : _realtimeOverride = realtime,
+       _account = account ?? AccountService(FlutterDio()),
        _notificationsApi = notifications ?? NotificationsService(FlutterDio()),
        _addressesApi = addresses ?? AddressesService(FlutterDio()),
-       _uploads = uploads ?? UploadsService(FlutterDio());
+       _uploads = uploads ?? UploadsService(FlutterDio()) {
+    // From the start, not from the first feed load: the bell's badge is on
+    // every header, whether or not the feed has been opened.
+    _listenLive();
+  }
 
   final SharedPrefs _sharedPrefs = SharedPrefs();
+  final RealtimeService? _realtimeOverride;
   final AccountService _account;
   final UploadsService _uploads;
   final NotificationsService _notificationsApi;
@@ -545,10 +555,69 @@ class ProfileViewModel extends ChangeNotifier with AccountBoot {
   /// True until the first fetch comes back, successfully or not.
   bool get notificationsLoading => _notificationsLoading;
 
+  // Live. A notification created, read or cleared anywhere — this device,
+  // another one, the server — reaches the feed and the bell over the socket.
+
+  StreamSubscription<RealtimeEvent>? _liveNotifications;
+  StreamSubscription<void>? _liveReconnects;
+
+  RealtimeService get _realtime => _realtimeOverride ?? RealtimeService.shared;
+
+  /// Starts following `notification:*` pushes. Idempotent; called when the
+  /// feed first loads.
+  void _listenLive() {
+    _liveNotifications ??= _realtime.events.listen(_onLiveEvent);
+    _liveReconnects ??= _realtime.reconnected.listen((_) => refreshUnreadCount());
+  }
+
+  void _onLiveEvent(RealtimeEvent event) {
+    switch (event.name) {
+      case RealtimeServerEvent.notificationCreated:
+        final AppNotification incoming = AppNotification.fromJson(event.data);
+        if (incoming.id.isEmpty ||
+            _notifications.any((n) => n.id == incoming.id)) {
+          return;
+        }
+        if (_category == NotificationCategory.all ||
+            _category == incoming.category) {
+          _notifications = [incoming, ..._notifications];
+        }
+        if (!incoming.read) {
+          _reportedUnread = (_reportedUnread ?? unreadNotifications.length) + 1;
+        }
+        notifyListeners();
+      case RealtimeServerEvent.notificationRead:
+        final String id = asText(event.data['id']);
+        final AppNotification? row = _notifications
+            .where((n) => n.id == id)
+            .firstOrNull;
+        if (row == null || row.read) {
+          // Read on another device, and not on this page: the count is what
+          // is left to correct.
+          if (row == null) refreshUnreadCount();
+          return;
+        }
+        _notifications = _notifications
+            .map((n) => n.id == id ? n.copyWith(read: true) : n)
+            .toList();
+        if (_reportedUnread != null) {
+          _reportedUnread = (_reportedUnread! - 1).clamp(0, 1 << 30);
+        }
+        notifyListeners();
+      case RealtimeServerEvent.notificationsReadAll:
+        _notifications = _notifications
+            .map((n) => n.read ? n : n.copyWith(read: true))
+            .toList();
+        _reportedUnread = 0;
+        notifyListeners();
+    }
+  }
+
   /// `GET /api/notifications` — the feed, and the badge count with it.
   Future<void> loadNotifications({
     NotificationCategory category = NotificationCategory.all,
   }) async {
+    _listenLive();
     try {
       _notificationsLoading = true;
       _category = category;
@@ -694,6 +763,8 @@ class ProfileViewModel extends ChangeNotifier with AccountBoot {
 
   @override
   void dispose() {
+    _liveNotifications?.cancel();
+    _liveReconnects?.cancel();
     nameController.dispose();
     emailController.dispose();
     phoneController.dispose();

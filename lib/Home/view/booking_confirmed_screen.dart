@@ -4,8 +4,13 @@ import 'package:latache/Home/model/booking_confirmation.dart';
 import 'package:latache/Home/view_model/home_view_model.dart';
 import 'package:latache/Home/widgets/brand_top_bar.dart';
 import 'package:latache/Home/widgets/tasker_widgets.dart';
+import 'package:latache/Messages/view_model/chat_view_model.dart';
 import 'package:latache/Messages/widgets/tasker_chat_sheet.dart';
 import 'package:latache/Tasker/model/booking.dart';
+import 'package:latache/Tasker/view/task_details_screen.dart';
+import 'package:latache/core/realtime/realtime_service.dart';
+import 'package:persistent_bottom_nav_bar_v2/persistent_bottom_nav_bar_v2.dart';
+import 'dart:async';
 import 'package:latache/Tasker/view_model/tasker_view_model.dart';
 import 'package:latache/Utils/app_surfaces.dart';
 import 'package:latache/Utils/colors.dart';
@@ -61,9 +66,31 @@ class _BookingConfirmedScreenState extends State<BookingConfirmedScreen> {
   late BookingConfirmation _booking = widget.confirmation;
   bool _busy = false;
 
+  /// The tasker accepting, declining or moving the request arrives as a
+  /// `booking:updated` push, so the screen changes face without being pulled
+  /// down.
+  final RealtimeService _realtime = RealtimeService.shared;
+  StreamSubscription<void>? _live;
+
+  @override
+  void dispose() {
+    _live?.cancel();
+    if (_booking.bookingId.isNotEmpty) {
+      _realtime.unsubscribeFromBooking(_booking.bookingId);
+    }
+    super.dispose();
+  }
+
   @override
   void initState() {
     super.initState();
+    if (_booking.bookingId.isNotEmpty) {
+      _realtime.subscribeToBooking(_booking.bookingId);
+      _live = _realtime
+          .bookingEvents(_booking.bookingId)
+          .where((event) => event.name == 'booking:updated')
+          .listen((_) => _refresh());
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       // Every booking made in the app ends on this screen, so this is where
       // the Tasks tab hears that there is a new one.
@@ -84,6 +111,9 @@ class _BookingConfirmedScreenState extends State<BookingConfirmedScreen> {
   void _refreshTasks() {
     context.read<TaskerViewModel>().refresh();
     context.read<HomeViewModel>().refreshOverview();
+    // The request opened a thread — with the summary in it — which the
+    // Messages tab would otherwise not list until it was pulled down.
+    context.read<ChatViewModel>().refresh();
   }
 
   /// Silent on failure: this screen is already showing the last thing it knew
@@ -108,8 +138,14 @@ class _BookingConfirmedScreenState extends State<BookingConfirmedScreen> {
 
   String get _firstName => _booking.draft.tasker.name.split(' ').first;
 
-  /// Tracking lives on the Tasks tab, so this hands off there rather than
-  /// pushing a third copy of the same task inside Home.
+  /// The task, live: where the tasker is, and what to do next.
+  void _openTask() => pushScreen(
+    context,
+    withNavBar: true,
+    screen: TaskDetailsScreen(bookingId: _booking.bookingId),
+  );
+
+  /// Hands off to the Tasks tab, where the booking sits among the rest.
   void _trackTask() {
     Navigator.of(context).maybePop();
     context.read<HomeViewModel>().goToTab(_tasksTabIndex);
@@ -261,6 +297,13 @@ class _BookingConfirmedScreenState extends State<BookingConfirmedScreen> {
                             color: AppColor.textSecondary,
                           ),
                         ),
+                        if (_booking.detailsSentToChat && !cancelled) ...[
+                          const SizedBox(height: 16),
+                          _SentToChatNote(
+                            name: _firstName,
+                            onTap: _messageTasker,
+                          ),
+                        ],
                         const SizedBox(height: 24),
                         _ReceiptCard(confirmation: _booking),
                         const SizedBox(height: 24),
@@ -302,7 +345,7 @@ class _BookingConfirmedScreenState extends State<BookingConfirmedScreen> {
                           _ConfirmButton(
                             label: 'Track Task',
                             filled: true,
-                            onTap: _trackTask,
+                            onTap: _openTask,
                           ),
                           const SizedBox(height: 12),
                           _ConfirmButton(
@@ -563,6 +606,55 @@ class _ConfirmButton extends StatelessWidget {
           fontWeight: FontWeight.w800,
           color: filled ? Colors.white : AppColor.primary,
         ),
+      ),
+    ),
+  );
+}
+
+/// Says the request's details are already in the chat with the tasker — only
+/// shown when they are — and opens it.
+class _SentToChatNote extends StatelessWidget {
+  const _SentToChatNote({required this.name, required this.onTap});
+
+  final String name;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+    onTap: onTap,
+    behavior: HitTestBehavior.opaque,
+    child: Container(
+      padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
+      decoration: BoxDecoration(
+        color: AppColor.primary.withValues(alpha: 0.06),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColor.primary.withValues(alpha: 0.18)),
+      ),
+      child: Row(
+        children: [
+          const Icon(
+            Icons.mark_chat_read_outlined,
+            size: 20,
+            color: AppColor.primary,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              'Your booking details were sent to $name in chat.',
+              style: GoogleFonts.manrope(
+                fontSize: 13,
+                height: 1.35,
+                fontWeight: FontWeight.w700,
+                color: AppColor.primaryDark,
+              ),
+            ),
+          ),
+          const Icon(
+            Icons.chevron_right_rounded,
+            size: 20,
+            color: AppColor.primary,
+          ),
+        ],
       ),
     ),
   );

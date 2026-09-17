@@ -41,6 +41,29 @@ String bookingById(String id) => '$BOOKINGS/$id';
 /// The endpoint requires a reason.
 String bookingCancel(String id) => '$BOOKINGS/$id/cancel';
 
+// the live job, as the customer sees it
+String bookingNavigation(String id) => '$BOOKINGS/$id/navigation';
+String bookingTimer(String id) => '$BOOKINGS/$id/timer';
+String bookingWorkVerification(String id) => '$BOOKINGS/$id/work-verification';
+String bookingStartCode(String id) => '$BOOKINGS/$id/work/start-code';
+String bookingCompletionCode(String id) => '$BOOKINGS/$id/work/completion-code';
+
+/// `POST` — the customer approves a job the tasker submitted as done.
+String bookingComplete(String id) => '$BOOKINGS/$id/complete';
+String bookingExtend(String id) => '$BOOKINGS/$id/extend';
+String bookingDurationReviewApprove(String id) =>
+    '$BOOKINGS/$id/duration-review/approve';
+String bookingBilling(String id) => '$BOOKINGS/$id/billing';
+String bookingReschedule(String id) => '$BOOKINGS/$id/reschedule';
+String rescheduleProposal(String bookingId, String proposalId) =>
+    '$BOOKINGS/$bookingId/reschedule-proposals/$proposalId';
+String rescheduleProposalRespond(String bookingId, String proposalId) =>
+    '$BOOKINGS/$bookingId/reschedule-proposals/$proposalId/respond';
+
+// the final charge for a completed booking
+String bookingPayment(String id) => 'api/payments/bookings/$id';
+String bookingPaymentRetry(String id) => 'api/payments/bookings/$id/retry';
+
 /// How many bookings one page of a bucket holds.
 const int BOOKINGS_PAGE_LIMIT = 20;
 
@@ -74,6 +97,10 @@ const String NOTIFICATIONS_READ_ALL = 'api/notifications/read-all';
 
 String notificationRead(String id) => '$NOTIFICATIONS/$id/read';
 
+/// `POST` registers this device's FCM token for push; `DELETE` stops pushes to
+/// it (on sign-out).
+const String NOTIFICATIONS_PUSH_TOKENS = 'api/notifications/push-tokens';
+
 // chat, scoped to a booking
 const String CONVERSATIONS = 'api/conversations';
 const String CONVERSATIONS_UNREAD_COUNT = 'api/conversations/unread-count';
@@ -82,6 +109,9 @@ String conversationById(String bookingId) => '$CONVERSATIONS/$bookingId';
 String conversationMessages(String bookingId) =>
     '$CONVERSATIONS/$bookingId/messages';
 String conversationRead(String bookingId) => '$CONVERSATIONS/$bookingId/read';
+
+String conversationCall(String bookingId, String callId) =>
+    '$CONVERSATIONS/$bookingId/calls/$callId';
 
 /// One page of a thread. Longer than the feed page: a chat reads better with
 /// more history already in hand.
@@ -114,6 +144,9 @@ const String WALLET_TOPUPS = 'api/payments/wallet/topups';
 /// transactions both default to thirty.
 const int FEED_PAGE_LIMIT = 30;
 
+// the live connection: namespace, transports and the WebRTC ICE servers
+const String REALTIME_SESSION = 'api/realtime/session';
+
 // saved taskers
 const String FAVORITE_TASKERS = 'api/favorites/taskers';
 
@@ -142,6 +175,19 @@ const int HOME_FEATURED_LIMIT = 5;
 
 
 
+
+// reviews the customer has written, and writing one after a finished job
+const String REVIEWS = 'api/reviews';
+String reviewForBooking(String bookingId) => '$REVIEWS/bookings/$bookingId';
+String reviewById(String id) => '$REVIEWS/$id';
+
+// disputes on a booking: opening one, and following it through to a resolution
+const String DISPUTES = 'api/disputes';
+String disputeById(String id) => '$DISPUTES/$id';
+String disputeEvidence(String id) => '$DISPUTES/$id/evidence';
+String disputeActions(String id) => '$DISPUTES/$id/actions';
+String disputeSatisfaction(String id) => '$DISPUTES/$id/satisfaction';
+String bookingDisputes(String bookingId) => '$BOOKINGS/$bookingId/disputes';
 
 /// Locales the backend accepts. The app also ships `ur` and `hi`, which the
 /// API rejects with `UNSUPPORTED_LOCALE`, so anything outside this list is

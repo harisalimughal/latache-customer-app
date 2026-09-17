@@ -81,3 +81,9 @@ abstract class TaskerChatView extends BaseView {
 abstract class LocationPickerView extends BaseView {
   showError(String msg);
 }
+
+/// A task's details screen, backed by its own `TaskDetailsViewModel`.
+abstract class TaskDetailsView extends BaseView {
+  showError(String msg);
+  showSuccess(String msg);
+}

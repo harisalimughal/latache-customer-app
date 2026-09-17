@@ -120,7 +120,8 @@ void main() {
     expect(find.text('Completed'), findsOneWidget);
     expect(find.text('Cancelled'), findsOneWidget);
     await tapSegment('Reviews');
-    expect(find.textContaining('perfectly level'), findsOneWidget);
+    // From `GET /api/reviews?view=given`, no longer seeded.
+    expect(find.textContaining('left the place spotless'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }
