@@ -277,6 +277,32 @@ void main() {
     live.service.stop();
   });
 
+  test('an error about another call is not this call\'s', () async {
+    final FakeRealtime live = FakeRealtime();
+    final FakeTransport transport = await live.connect();
+    transport.acks['call:initiate'] = (_) => callBody();
+    final CallViewModel call = CallViewModel(
+      args: const CallArgs.outgoing(
+        bookingId: '234',
+        party: marcus,
+        type: CallType.voice,
+      ),
+      realtime: live.service,
+      media: FakeCallMedia(),
+    );
+    await call.start();
+
+    transport.push('call:error', {
+      'action': 'call:signal',
+      'callId': 'someone-elses-call',
+      'message': 'Call has already ended',
+    });
+    await _flush();
+    expect(call.status, CallStatus.ringing);
+    call.dispose();
+    live.service.stop();
+  });
+
   test('hanging up while it rings cancels the call', () async {
     final FakeRealtime live = FakeRealtime();
     final FakeTransport transport = await live.connect();

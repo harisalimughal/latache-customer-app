@@ -6,6 +6,7 @@ import 'package:latache/Calls/view/call_screen.dart';
 import 'package:latache/Calls/view_model/call_view_model.dart';
 import 'package:latache/Disputes/view/dispute_screen.dart';
 import 'package:latache/Home/view_model/home_view_model.dart';
+import 'package:latache/Messages/model/conversation.dart';
 import 'package:latache/Messages/view/chat_screen.dart';
 import 'package:latache/Messages/view_model/chat_view_model.dart';
 import 'package:latache/Profile/model/app_notification.dart';
@@ -60,10 +61,10 @@ class NotificationRouter {
                 TaskDetailsScreen(bookingId: bookingId, proposalId: proposalId),
           ),
         );
-      case ChatTarget(:final String bookingId):
+      case ChatTarget(:final String conversationId):
         final ChatViewModel? chat = context.read<ChatViewModel?>();
         if (chat == null) return;
-        chat.openForBooking(bookingId);
+        chat.openConversationId(conversationId);
         await navigator.push(
           MaterialPageRoute<void>(builder: (_) => const ChatScreen()),
         );
@@ -86,7 +87,8 @@ class NotificationRouter {
   }
 
   /// A call push can be tapped long after it rang, so the call is looked up
-  /// first: still ringing opens the answer screen, anything else the chat.
+  /// first: still ringing opens the answer screen, anything else the chat
+  /// with whoever called.
   Future<void> _openCall(
     NavigatorState navigator,
     BuildContext context,
@@ -119,8 +121,26 @@ class NotificationRouter {
     }
     if (!context.mounted) return;
     final ChatViewModel? chat = context.read<ChatViewModel?>();
-    if (chat == null) return;
-    chat.openForBooking(bookingId);
+    final CallParty? caller = call?.otherPartyFor(
+      realtime.session?.userId ?? '',
+    );
+    if (chat == null || caller == null || caller.id.isEmpty) {
+      // Nothing to address a chat by: the task has a way into it.
+      await navigator.push(
+        MaterialPageRoute<void>(
+          builder: (_) => TaskDetailsScreen(bookingId: bookingId),
+        ),
+      );
+      return;
+    }
+    chat.openWithTasker(
+      ChatParticipant(
+        id: caller.id,
+        name: caller.name,
+        avatar: caller.avatar,
+        role: 'tasker',
+      ),
+    );
     await navigator.push(
       MaterialPageRoute<void>(builder: (_) => const ChatScreen()),
     );

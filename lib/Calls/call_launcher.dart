@@ -35,6 +35,10 @@ class CallLauncher {
     final String name = party.firstName.isEmpty ? 'your tasker' : party.firstName;
     final String? blocked = !live.isConnected
         ? 'Calls need a live connection. Check your internet and try again.'
+        : bookingId.isEmpty
+        // Chat spans every job with a tasker, but a call is about one: with
+        // nothing booked there is nothing to call about yet.
+        ? 'You can call $name once you have a booking with them.'
         : !live.callPolicy.enabled
         ? 'Calls are not available right now.'
         : status == BookingStatus.pending

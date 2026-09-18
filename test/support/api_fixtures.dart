@@ -37,9 +37,11 @@ Map<String, dynamic> messageItem({
   String body = 'Hello, just confirming the parking details.',
   String createdAt = '2026-09-05T10:00:00.000Z',
   String? readAt = '2026-09-05T10:01:00.000Z',
+  String conversationId = chatConversationId,
 }) => {
   'id': id,
   'clientMessageId': clientMessageId,
+  'conversationId': conversationId,
   'bookingId': '234',
   'senderId': senderId,
   'isMine': isMine,
@@ -74,6 +76,51 @@ const Map<String, dynamic> _chatService = {
   'icon': 'fan',
 };
 
+/// The conversation between the signed-in customer and Marcus. Chat is kept
+/// per customer–tasker pair, so this one id spans every booking between them.
+const String chatConversationId = 'conv_42';
+
+/// A booking as the chat endpoints summarise it (`activeBooking`,
+/// `bookingHistory`).
+Map<String, dynamic> chatBookingSummary({
+  String id = '234',
+  String status = 'confirmed',
+  Map<String, dynamic>? pendingProposal,
+}) => {
+  'id': id,
+  'status': status,
+  'service': _chatService,
+  'serviceOption': null,
+  'schedule': {
+    'date': '2026-09-12',
+    'startTime': '10:00',
+    'endTime': '12:00',
+    'estimatedDurationMinutes': 120,
+  },
+  'location': {
+    'label': '123 Main St',
+    'lat': 25.2048,
+    'lng': 55.2708,
+    'city': 'Dubai',
+    'area': 'Business Bay',
+    'venueAddress': '123 Main St',
+    'apartmentSuite': 'Apt 4B',
+  },
+  'payment': {
+    'hourlyRate': 45,
+    'currency': 'USD',
+    'totalChargedAmount': null,
+    'paymentStatus': 'ready',
+  },
+  'createdAt': '2026-09-05T09:00:00.000Z',
+  'confirmedAt': null,
+  'cancelledAt': null,
+  'rescheduledAt': null,
+  'cancelledByRole': null,
+  'cancellationReason': null,
+  'pendingRescheduleProposal': pendingProposal,
+};
+
 /// `GET /api/conversations`
 final Map<String, dynamic> conversationsBody = {
   'page': 1,
@@ -82,10 +129,10 @@ final Map<String, dynamic> conversationsBody = {
   'totalPages': 1,
   'items': [
     {
-      'bookingId': '234',
+      'id': chatConversationId,
       'otherParty': _otherParty,
-      'service': _chatService,
-      'bookingStatus': 'confirmed',
+      'activeBooking': chatBookingSummary(),
+      'bookingHistory': const [],
       'lastMessageAt': '2026-09-05T10:00:00.000Z',
       'lastMessage': messageItem(
         id: 'msg_001',
@@ -98,12 +145,12 @@ final Map<String, dynamic> conversationsBody = {
   ],
 };
 
-/// `GET /api/conversations/:bookingId`
+/// `GET /api/conversations/:conversationId` (and `with/:userId`)
 final Map<String, dynamic> conversationBody = {
-  'bookingId': '234',
+  'id': chatConversationId,
   'otherParty': _otherParty,
-  'service': _chatService,
-  'bookingStatus': 'confirmed',
+  'activeBooking': chatBookingSummary(),
+  'bookingHistory': const [],
   'lastMessageAt': '2026-09-05T10:02:00.000Z',
   'lastMessage': messageItem(
     id: 'msg_002',
@@ -114,10 +161,12 @@ final Map<String, dynamic> conversationBody = {
   'unreadCount': 1,
 };
 
-/// `GET /api/conversations/:bookingId/messages`
+/// `GET /api/conversations/:conversationId/messages` (and `with/:userId/messages`)
 final Map<String, dynamic> messagesBody = {
-  'bookingId': '234',
+  'conversationId': chatConversationId,
   'otherParty': _otherParty,
+  'activeBooking': chatBookingSummary(),
+  'bookingHistory': const [],
   'page': 1,
   'limit': 50,
   'totalItems': 2,

@@ -9,7 +9,8 @@ import 'package:latache/sdk/network/utils/paged_response.dart';
 /// it actually arrived.
 enum MessageStatus { sending, sent, failed }
 
-/// One bubble in a conversation, as `GET /api/conversations/:bookingId/messages`
+/// One bubble in a conversation, as
+/// `GET /api/conversations/:conversationId/messages`
 /// returns it.
 @immutable
 class ChatMessage {
@@ -19,6 +20,7 @@ class ChatMessage {
     required this.isMine,
     required this.createdAt,
     this.clientMessageId = '',
+    this.conversationId = '',
     this.bookingId = '',
     this.senderId = '',
     this.attachments = const [],
@@ -34,6 +36,12 @@ class ChatMessage {
   /// appearing twice.
   final String clientMessageId;
 
+  /// The thread this belongs to. Empty only on a bubble drawn before the
+  /// server has created the conversation.
+  final String conversationId;
+
+  /// The job it was sent about, when the backend could tie it to one. A
+  /// conversation spans many bookings, so this is often empty.
   final String bookingId;
   final String senderId;
 
@@ -91,6 +99,7 @@ class ChatMessage {
     isMine: isMine,
     createdAt: createdAt,
     clientMessageId: clientMessageId,
+    conversationId: conversationId,
     bookingId: bookingId,
     senderId: senderId,
     attachments: attachments,
@@ -106,6 +115,7 @@ class ChatMessage {
     return ChatMessage(
       id: asText(json['id']),
       clientMessageId: asText(json['clientMessageId']),
+      conversationId: asText(json['conversationId']),
       bookingId: asText(json['bookingId']),
       senderId: asText(json['senderId']),
       body: asText(json['body']),
@@ -134,14 +144,14 @@ class ChatMessage {
   /// it comes back.
   factory ChatMessage.pending({
     required String clientMessageId,
-    required String bookingId,
+    required String conversationId,
     required String body,
     List<Uint8List> localImages = const [],
   }) => ChatMessage(
     // No server id yet; the client id stands in so the list has a stable key.
     id: clientMessageId,
     clientMessageId: clientMessageId,
-    bookingId: bookingId,
+    conversationId: conversationId,
     body: body,
     isMine: true,
     localImages: localImages,

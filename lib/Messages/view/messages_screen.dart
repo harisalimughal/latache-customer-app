@@ -68,14 +68,16 @@ class _MessagesScreenState extends State<MessagesScreen>
                             in model.conversations)
                           ConversationRow(
                             conversation: conversation,
+                            online: model.isOnline(conversation),
                             onTap: () => _openChat(conversation),
                           ),
                         if (model.conversations.isEmpty && !model.loading)
                           const EmptyStateBox(
                             icon: Icons.chat_bubble_outline_rounded,
                             message:
-                                'No conversations yet. Message a tasker while '
-                                'booking and it will show up here.',
+                                'No conversations yet. Message a tasker from '
+                                'their profile or a booking and it will show '
+                                'up here.',
                           ),
                       ],
                     ),

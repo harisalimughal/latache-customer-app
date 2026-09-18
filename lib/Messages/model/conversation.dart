@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:latache/Home/model/currency.dart';
 import 'package:latache/Home/model/tasker_service.dart';
 import 'package:latache/Messages/model/chat_message.dart';
 import 'package:latache/Tasker/model/booking.dart';
@@ -64,28 +65,122 @@ class ChatParticipant {
       : none;
 }
 
+/// A job the two of them have together, as the chat endpoints summarise it.
+///
+/// A conversation can span no bookings, one, or many, so this is context on a
+/// thread rather than what the thread *is*.
+@immutable
+class ChatBooking {
+  const ChatBooking({
+    required this.id,
+    this.status = BookingStatus.unknown,
+    this.service = const TaskerService(id: '', name: '', slug: ''),
+    this.date = '',
+    this.startTime = '',
+    this.endTime = '',
+    this.venueAddress = '',
+    this.locationLabel = '',
+    this.hourlyRate = 0,
+    this.currency = Currency.fallback,
+    this.totalChargedAmount,
+    this.paymentStatus = '',
+    this.pendingProposalId = '',
+  });
+
+  final String id;
+  final BookingStatus status;
+  final TaskerService service;
+
+  /// "YYYY-MM-DD" and "HH:mm", as sent.
+  final String date;
+  final String startTime;
+  final String endTime;
+  final String venueAddress;
+  final String locationLabel;
+  final double hourlyRate;
+  final Currency currency;
+  final double? totalChargedAmount;
+  final String paymentStatus;
+
+  /// A time the tasker has proposed and the customer has not answered.
+  final String pendingProposalId;
+
+  String get serviceName => service.name;
+
+  DateTime? get scheduledAt {
+    final DateTime? day = DateTime.tryParse(date);
+    if (day == null) return null;
+    final List<String> parts = startTime.split(':');
+    return DateTime(
+      day.year,
+      day.month,
+      day.day,
+      parts.isEmpty ? 0 : (int.tryParse(parts[0]) ?? 0),
+      parts.length < 2 ? 0 : (int.tryParse(parts[1]) ?? 0),
+    );
+  }
+
+  static ChatBooking? read(Object? value) {
+    if (value is! Map) return null;
+    final Map<String, dynamic> json = Map<String, dynamic>.from(value);
+    final String id = asText(json['id']);
+    if (id.isEmpty) return null;
+    final Map<String, dynamic> schedule = _map(json['schedule']);
+    final Map<String, dynamic> location = _map(json['location']);
+    final Map<String, dynamic> payment = _map(json['payment']);
+    final Map<String, dynamic> proposal = _map(
+      json['pendingRescheduleProposal'],
+    );
+    return ChatBooking(
+      id: id,
+      status: BookingStatusX.from(asText(json['status'])),
+      service: TaskerService.read(json['service']),
+      date: asText(schedule['date']),
+      startTime: asText(schedule['startTime']),
+      endTime: asText(schedule['endTime']),
+      venueAddress: asText(location['venueAddress']),
+      locationLabel: asText(location['label']),
+      hourlyRate: asDouble(payment['hourlyRate']),
+      currency: Currency.fromCode(asText(payment['currency'])),
+      totalChargedAmount: payment['totalChargedAmount'] == null
+          ? null
+          : asDouble(payment['totalChargedAmount']),
+      paymentStatus: asText(payment['paymentStatus']),
+      pendingProposalId: asText(proposal['id']),
+    );
+  }
+
+  static List<ChatBooking> readAll(Object? value) => [
+    if (value is List)
+      for (final Object? entry in value)
+        if (ChatBooking.read(entry) case final ChatBooking booking) booking,
+  ];
+}
+
 /// One thread in the Messages tab.
 ///
-/// **Keyed by booking.** A conversation exists because a booking does — the
-/// API scopes every message endpoint to a `:bookingId`, and there is no way to
-/// address a thread by tasker. That is what decides where a chat can be opened
-/// from: after a booking exists, not before it.
+/// **Keyed by the two people, not by a booking.** One conversation holds
+/// everything a customer and a tasker have ever said to each other, across
+/// every job — and can exist before any job does, since either side may write
+/// first. [activeBooking] is the job currently in play, when there is one.
+///
+/// [id] is empty for a thread nobody has written in yet: the server creates
+/// the row on the first message, so the app opens such a conversation by the
+/// tasker's id and gets an id back when the first message is sent.
 @immutable
 class Conversation {
   const Conversation({
-    required this.bookingId,
+    this.id = '',
     this.otherParty = ChatParticipant.none,
-    this.service = const TaskerService(id: '', name: '', slug: ''),
-    this.bookingStatus = BookingStatus.unknown,
     this.lastMessage,
     this.lastMessageAt,
     this.unreadCount = 0,
+    this.activeBooking,
+    this.bookingHistory = const [],
   });
 
-  final String bookingId;
+  final String id;
   final ChatParticipant otherParty;
-  final TaskerService service;
-  final BookingStatus bookingStatus;
 
   /// The last message whole, not just its text — the row needs to know whether
   /// it was ours to draw a read tick beside it.
@@ -93,10 +188,19 @@ class Conversation {
   final DateTime? lastMessageAt;
   final int unreadCount;
 
-  /// The thread's identity, which is the booking's.
-  String get id => bookingId;
+  /// The job under way between these two, if any.
+  final ChatBooking? activeBooking;
 
-  /// The tasker's id, for screens that reach for the person rather than the job.
+  /// Everything else they have done together, newest first.
+  final List<ChatBooking> bookingHistory;
+
+  /// Whether the server has a row for this thread yet.
+  bool get exists => id.isNotEmpty;
+
+  /// What the app keys a thread by before it exists — the tasker.
+  String get threadKey => exists ? id : 'with:${otherParty.id}';
+
+  /// The tasker's id, which is how a thread with no messages is addressed.
   String get taskerId => otherParty.id;
 
   String get name => otherParty.name;
@@ -104,56 +208,70 @@ class Conversation {
   String get firstName => otherParty.firstName;
   String get initials => otherParty.initials;
 
-  /// The row's second line: the trade this booking is for.
-  String get profession => service.name;
+  /// The booking a call would be about, or an empty string when there is none
+  /// in play. Calls are still booking-scoped.
+  String get bookingId => activeBooking?.id ?? '';
+
+  /// The status a call is allowed (or not) by.
+  BookingStatus get bookingStatus =>
+      activeBooking?.status ?? BookingStatus.unknown;
+
+  /// The row's second line: the trade they are working on, or last worked on.
+  String get profession {
+    final String active = activeBooking?.serviceName ?? '';
+    if (active.isNotEmpty) return active;
+    for (final ChatBooking booking in bookingHistory) {
+      if (booking.serviceName.isNotEmpty) return booking.serviceName;
+    }
+    return '';
+  }
 
   /// The preview text under the name.
   String get lastMessageText => lastMessage?.body ?? '';
 
   bool get hasUnread => unreadCount > 0;
 
-  /// Whether the thread is still live. A completed or cancelled booking keeps
-  /// its history but is no longer somewhere to start a conversation.
-  bool get isActive =>
-      bookingStatus.isUpcoming || bookingStatus.isActive;
+  /// Whether a job is under way — what decides whether calls are offered.
+  bool get isActive => activeBooking != null;
 
   Conversation copyWith({
+    String? id,
     ChatMessage? lastMessage,
     DateTime? lastMessageAt,
     int? unreadCount,
+    ChatParticipant? otherParty,
+    ChatBooking? activeBooking,
+    List<ChatBooking>? bookingHistory,
   }) => Conversation(
-    bookingId: bookingId,
-    otherParty: otherParty,
-    service: service,
-    bookingStatus: bookingStatus,
+    id: id ?? this.id,
+    otherParty: otherParty ?? this.otherParty,
     lastMessage: lastMessage ?? this.lastMessage,
     lastMessageAt: lastMessageAt ?? this.lastMessageAt,
     unreadCount: unreadCount ?? this.unreadCount,
+    activeBooking: activeBooking ?? this.activeBooking,
+    bookingHistory: bookingHistory ?? this.bookingHistory,
   );
 
   factory Conversation.fromJson(Map<String, dynamic> json) => Conversation(
-    bookingId: asText(json['bookingId']),
+    id: asText(json['id']),
     otherParty: ChatParticipant.read(json['otherParty']),
-    service: TaskerService.read(json['service']),
-    bookingStatus: BookingStatusX.from(asText(json['bookingStatus'])),
     lastMessage: ChatMessage.read(json['lastMessage']),
     lastMessageAt: DateTime.tryParse(asText(json['lastMessageAt']))?.toLocal(),
     unreadCount: asInt(json['unreadCount']),
+    activeBooking: ChatBooking.read(json['activeBooking']),
+    bookingHistory: ChatBooking.readAll(json['bookingHistory']),
   );
 
-  /// A thread the app knows about from a booking but has not fetched yet —
-  /// what "Message Tasker" on the confirmation screen opens while the real
-  /// conversation is on its way.
-  factory Conversation.forBooking({
-    required String bookingId,
+  /// A thread the app knows about from a tasker but has not fetched yet —
+  /// what "Message" opens on while the real conversation is on its way.
+  factory Conversation.withTasker({
     required ChatParticipant otherParty,
-    TaskerService? service,
-    BookingStatus status = BookingStatus.confirmed,
+    String id = '',
+    ChatBooking? activeBooking,
   }) => Conversation(
-    bookingId: bookingId,
+    id: id,
     otherParty: otherParty,
-    service: service ?? const TaskerService(id: '', name: '', slug: ''),
-    bookingStatus: status,
+    activeBooking: activeBooking,
   );
 }
 
@@ -190,14 +308,16 @@ class ConversationPage {
   }
 }
 
-/// One page of a thread. It repeats the other party, so opening a chat from a
-/// deep link paints its header without a second call.
+/// One page of a thread. It repeats the other party and the booking context,
+/// so opening a chat from a deep link paints its header without a second call.
 @immutable
 class MessagePage {
   const MessagePage({
     required this.messages,
-    this.bookingId = '',
+    this.conversationId = '',
     this.otherParty = ChatParticipant.none,
+    this.activeBooking,
+    this.bookingHistory = const [],
     this.page = 1,
     this.totalItems = 0,
     this.totalPages = 1,
@@ -206,8 +326,12 @@ class MessagePage {
   });
 
   final List<ChatMessage> messages;
-  final String bookingId;
+
+  /// Empty when nobody has written in this thread yet.
+  final String conversationId;
   final ChatParticipant otherParty;
+  final ChatBooking? activeBooking;
+  final List<ChatBooking> bookingHistory;
   final int page;
   final int totalItems;
   final int totalPages;
@@ -228,8 +352,10 @@ class MessagePage {
     );
     return MessagePage(
       messages: paged.items,
-      bookingId: asText(json['bookingId']),
+      conversationId: asText(json['conversationId']),
       otherParty: ChatParticipant.read(json['otherParty']),
+      activeBooking: ChatBooking.read(json['activeBooking']),
+      bookingHistory: ChatBooking.readAll(json['bookingHistory']),
       page: paged.page,
       totalItems: paged.totalItems,
       totalPages: paged.totalPages,
@@ -238,3 +364,6 @@ class MessagePage {
     );
   }
 }
+
+Map<String, dynamic> _map(Object? value) =>
+    value is Map ? Map<String, dynamic>.from(value) : const {};

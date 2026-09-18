@@ -22,30 +22,25 @@ import 'package:provider/provider.dart';
 /// It runs on the app-wide [ChatViewModel], which is what makes a question
 /// asked here show up in the Messages tab as the same conversation.
 ///
-/// **A conversation belongs to a booking.** Every chat endpoint is addressed by
-/// `:bookingId`, so this sheet can only carry a real thread once the booking
-/// exists. Opened from the schedule step — before there is one — it says so
-/// rather than presenting a composer that could not post anywhere.
+/// **A conversation belongs to the pair, not to a booking.** One thread holds
+/// everything the customer and this tasker say across every job, and it can
+/// start before any booking exists — so the sheet works from the schedule
+/// step as well as after the request is sent. The server creates the thread
+/// on the first message.
 class TaskerChatSheet extends StatefulWidget {
-  const TaskerChatSheet({super.key, required this.tasker, this.bookingId = ''});
+  const TaskerChatSheet({super.key, required this.tasker});
 
   final Tasker tasker;
 
-  /// The booking this chat belongs to. Empty before one exists.
-  final String bookingId;
-
   /// Opens the chat over the current screen.
-  static Future<void> show(
-    BuildContext context, {
-    required Tasker tasker,
-    String bookingId = '',
-  }) => showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    backgroundColor: Colors.transparent,
-    barrierColor: Colors.black.withValues(alpha: 0.35),
-    builder: (_) => TaskerChatSheet(tasker: tasker, bookingId: bookingId),
-  );
+  static Future<void> show(BuildContext context, {required Tasker tasker}) =>
+      showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: Colors.transparent,
+        barrierColor: Colors.black.withValues(alpha: 0.35),
+        builder: (_) => TaskerChatSheet(tasker: tasker),
+      );
 
   @override
   State<TaskerChatSheet> createState() => _TaskerChatSheetState();
@@ -61,22 +56,14 @@ class _TaskerChatSheetState extends State<TaskerChatSheet>
     super.initState();
     _provider = Provider.of(context, listen: false);
     _provider.init(view: this);
-    // Only a booking has a thread. Without one the sheet shows why instead of
-    // opening a chat that has nowhere to post.
-    if (widget.bookingId.isNotEmpty) {
-      _provider.openForBooking(
-        widget.bookingId,
-        seed: Conversation.forBooking(
-          bookingId: widget.bookingId,
-          otherParty: ChatParticipant(
-            id: widget.tasker.id,
-            name: widget.tasker.name,
-            avatar: widget.tasker.photoUrl,
-            role: 'tasker',
-          ),
-        ),
-      );
-    }
+    _provider.openWithTasker(
+      ChatParticipant(
+        id: widget.tasker.id,
+        name: widget.tasker.name,
+        avatar: widget.tasker.photoUrl,
+        role: 'tasker',
+      ),
+    );
   }
 
   @override
@@ -111,11 +98,7 @@ class _TaskerChatSheetState extends State<TaskerChatSheet>
     final MediaQueryData media = MediaQuery.of(context);
     final Conversation? conversation = model.active;
 
-    // No booking yet: say so, rather than showing a composer that would have
-    // nowhere to post.
-    if (widget.bookingId.isEmpty || conversation == null) {
-      return _NotYetBookedSheet(tasker: widget.tasker, media: media);
-    }
+    if (conversation == null) return const SizedBox.shrink();
 
     return Padding(
       // Lifts the whole sheet above the keyboard so the input never hides
@@ -327,88 +310,6 @@ class ChatPromptBubble extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    ),
-  );
-}
-
-
-/// What the sheet shows before the booking exists.
-///
-/// The chat endpoints are all `:bookingId`-scoped, so there is genuinely
-/// nowhere to send a message from the schedule step. Saying that is better
-/// than a composer whose send button could only fail.
-class _NotYetBookedSheet extends StatelessWidget {
-  const _NotYetBookedSheet({required this.tasker, required this.media});
-
-  final Tasker tasker;
-  final MediaQueryData media;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: EdgeInsets.only(bottom: media.viewInsets.bottom),
-    child: ClipRRect(
-      borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
-      child: Container(
-        color: AppColor.cream,
-        padding: const EdgeInsets.fromLTRB(24, 26, 24, 34),
-        child: SafeArea(
-          top: false,
-          child: MaxWidthBox(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TaskerAvatar.of(tasker, size: 62, circle: true),
-                const SizedBox(height: 16),
-                Text(
-                  'Chat opens once you book',
-                  textAlign: TextAlign.center,
-                  style: GoogleFonts.manrope(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.3,
-                    color: AppColor.textPrimary,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  'Messages belong to a booking, so you can reach '
-                  '${tasker.name.split(' ').first} as soon as this one is '
-                  'confirmed.',
-                  textAlign: TextAlign.center,
-                  style: GoogleFonts.manrope(
-                    fontSize: 13,
-                    height: 1.5,
-                    fontWeight: FontWeight.w600,
-                    color: AppColor.textSecondary,
-                  ),
-                ),
-                const SizedBox(height: 22),
-                GestureDetector(
-                  onTap: () => Navigator.of(context).pop(),
-                  child: Container(
-                    height: 48,
-                    width: double.infinity,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: AppColor.primary,
-                      borderRadius: BorderRadius.circular(14),
-                      boxShadow: AppShadows.primary,
-                    ),
-                    child: Text(
-                      'Back to booking',
-                      style: GoogleFonts.manrope(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w800,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
       ),
     ),
   );

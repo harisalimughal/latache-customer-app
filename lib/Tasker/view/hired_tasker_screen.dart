@@ -190,22 +190,16 @@ class HiredTaskerScreen extends StatelessWidget {
     );
   }
 
-  /// Conversations are kept per booking, so this opens the thread of the most
-  /// recent job with them — where the last exchange with this person is.
+  /// One conversation per tasker, so this opens everything said with them
+  /// across every job.
   void _message(BuildContext context, Booking booking) {
     final BookingCounterparty person = booking.counterparty;
-    context.read<ChatViewModel>().openForBooking(
-      booking.id,
-      seed: Conversation.forBooking(
-        bookingId: booking.id,
-        otherParty: ChatParticipant(
-          id: person.id,
-          name: person.name,
-          avatar: person.photoUrl,
-          role: 'tasker',
-        ),
-        service: booking.service,
-        status: booking.status,
+    context.read<ChatViewModel>().openWithTasker(
+      ChatParticipant(
+        id: person.id,
+        name: person.name,
+        avatar: person.photoUrl,
+        role: 'tasker',
       ),
     );
     pushScreen(context, withNavBar: true, screen: const ChatScreen());

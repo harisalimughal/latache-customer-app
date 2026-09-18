@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -126,7 +125,26 @@ void main() {
       );
     });
 
-    test('a message opens the thread', () {
+    test('a message opens the conversation it names', () {
+      // Chat is kept per customer–tasker pair, so a message notification
+      // names the conversation, not a booking.
+      expect(
+        NotificationTarget.of(
+          read(
+            notification(
+              category: 'messages',
+              type: 'booking_message',
+              entityType: 'conversation',
+              entityId: 'conv_42',
+              metadata: const {'messageId': 'msg_9'},
+            ),
+          ),
+        ),
+        const ChatTarget('conv_42'),
+      );
+    });
+
+    test('an old booking-keyed message notification opens the task', () {
       expect(
         NotificationTarget.of(
           read(
@@ -137,7 +155,7 @@ void main() {
             ),
           ),
         ),
-        const ChatTarget('234'),
+        const TaskTarget('234'),
       );
     });
 
@@ -157,7 +175,7 @@ void main() {
       );
     });
 
-    test('a ringing call opens the call, a missed one the chat', () {
+    test('a call is looked up on tap, ringing or missed', () {
       expect(
         NotificationTarget.of(
           read(
@@ -184,7 +202,8 @@ void main() {
             ),
           ),
         ),
-        const ChatTarget('234'),
+        // Missed: the router finds who called and opens the chat with them.
+        const CallTarget(bookingId: '234', callId: 'call-1'),
       );
     });
 
@@ -234,8 +253,10 @@ void main() {
       final AppNotification pushed = AppNotification.fromPush(
         const {
           'notificationId': 'n9',
-          'entityType': 'booking',
-          'entityId': '234',
+          'entityType': 'conversation',
+          'entityId': 'conv_42',
+          'type': 'booking_message',
+          'category': 'messages',
           'messageId': 'msg_9',
         },
         title: 'New message from your tasker',
@@ -243,7 +264,10 @@ void main() {
       );
       expect(pushed.id, 'n9');
       expect(pushed.title, 'New message from your tasker');
-      expect(NotificationTarget.of(pushed), const ChatTarget('234'));
+      // `type` and `category` now ride on the push, as on the feed.
+      expect(pushed.type, 'booking_message');
+      expect(pushed.category, NotificationCategory.messages);
+      expect(NotificationTarget.of(pushed), const ChatTarget('conv_42'));
     });
   });
 
@@ -441,11 +465,13 @@ void main() {
         notification(
           category: 'messages',
           type: 'booking_message',
+          entityType: 'conversation',
+          entityId: 'conv_42',
           metadata: const {'messageId': 'm1'},
         ),
       );
-      expect(watcher.shouldShow(message, openChatBooking: '234'), isFalse);
-      expect(watcher.shouldShow(message, openChatBooking: '999'), isTrue);
+      expect(watcher.shouldShow(message, openChat: 'conv_42'), isFalse);
+      expect(watcher.shouldShow(message, openChat: 'conv_other'), isTrue);
     });
 
     test('everything else interrupts', () {

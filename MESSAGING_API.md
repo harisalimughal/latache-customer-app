@@ -10,39 +10,49 @@ See `API_INTEGRATION.md`, `TASKS_TAB_API.md` and `ACCOUNT_WALLET_API.md` for the
 
 | # | Endpoint | Screen | Service | View model |
 |---|----------|--------|---------|------------|
-| 1 | `GET /api/conversations` | **Messages tab** | `ConversationsService.conversations()` | `ChatViewModel.load()` |
+| 1 | `GET /api/conversations` | **Messages tab** — one row per tasker | `ConversationsService.conversations()` | `ChatViewModel.load()` |
 | 2 | `GET /api/conversations/unread-count` | Messages tab badge | `ConversationsService.unreadCount()` | `ChatViewModel.refreshUnreadCount()` |
-| 3 | `GET /api/conversations/:bookingId` | Chat header on a cold open | `ConversationsService.conversation()` | `ChatViewModel.openForBooking()` |
-| 4 | `GET /api/conversations/:bookingId/messages` | **Chat screen**, **chat sheet** | `ConversationsService.messages()` | `ChatViewModel.loadThread()` |
-| 5 | `POST /api/conversations/:bookingId/messages` | Sending | `ConversationsService.send()` | `ChatViewModel.send()` / `retry()` |
-| 6 | `POST /api/conversations/:bookingId/read` | Opening a thread | `ConversationsService.markRead()` | `ChatViewModel._markThreadRead()` |
+| 3 | `GET /api/conversations/:conversationId` | Chat header on a cold open | `ConversationsService.conversation()` | — |
+| 4 | `GET /api/conversations/with/:userId` | Thread with a tasker, before or after anyone has written | `ConversationsService.conversationWithUser()` | — |
+| 5 | `GET /api/conversations/:conversationId/messages` | **Chat screen**, **chat sheet** | `ConversationsService.messages()` | `ChatViewModel.loadThread()` |
+| 6 | `GET /api/conversations/with/:userId/messages` | The same, opened by tasker | `ConversationsService.messagesWithUser()` | `ChatViewModel.loadThread()` |
+| 7 | `POST /api/conversations/:conversationId/messages` | Sending | `ConversationsService.send()` | `ChatViewModel.send()` / `retry()` |
+| 8 | `POST /api/conversations/with/:userId/messages` | The **first** message to a tasker — creates the thread | `ConversationsService.sendToUser()` | `ChatViewModel.send()`; the booking summary |
+| 9 | `POST /api/conversations/:conversationId/read` | Opening a thread | `ConversationsService.markRead()` | `ChatViewModel._markThreadRead()` |
+
+Calls stay booking-scoped: `GET /api/conversations/:bookingId/calls/:callId`.
 
 ---
 
-## 2. ⚠️ A conversation belongs to a booking
+## 2. A conversation belongs to the customer–tasker pair
 
-Every endpoint is addressed by **`:bookingId`**. There is no way to reach a thread by
-tasker. That changes where chat can be opened from:
+The backend moved chat off bookings. **One conversation per customer–tasker pair**
+holds everything the two have said across every job, and exists independently of any
+booking — either side may write first, with no booking at all. The row is created by
+the server on the first message.
 
 ```
-Select Date & Time   ──►  no booking yet  ──►  no thread
-Booking Confirmed    ──►  bookingId       ──►  "Message Tasker" opens the chat
-Messages tab / Tasks ──►  bookingId       ──►  opens the chat
+Tasker profile / booking sheet ──►  tasker id         ──►  opens the thread (created on first send)
+Booking Confirmed / Tasks tab  ──►  booking's tasker  ──►  the same thread
+Messages tab                   ──►  conversation id   ──►  the same thread
+Message notification           ──►  conversation id   ──►  the same thread
 ```
 
-The chat sheet on **Select Date & Time** could not work as designed — it was opened
-with a `Tasker` and posted into a local thread. It now says *"Chat opens once you
-book"* and offers a way back, instead of a composer whose send button could only fail.
+In the app:
 
-`TaskerChatSheet.show(context, tasker: …, bookingId: …)` takes the booking; without one
-it renders that state. `ChatViewModel.openForTasker` is gone — replaced by
-`openForBooking(bookingId, seed:)`, where `seed` paints the header immediately from
-what the caller already knows.
-
-`BookingConfirmation` gained a `bookingId` field for this. **It is empty today**,
-because `POST /api/bookings` still has no spec — see §6.
-
----
+- `Conversation.id` is empty for a thread nobody has written in; `threadKey` files it
+  under `with:<taskerId>` until the first send answers with a `conversationId`, which is
+  then adopted (messages, list row and socket room move over).
+- `activeBooking` is the job in play (it decides whether calls are offered);
+  `bookingHistory` the earlier ones. `profession` reads from either.
+- `ChatViewModel.openWithTasker(participant)` opens by tasker (every screen that
+  has a booking uses it), `openConversation` / `openConversationId` by id.
+- `TaskerChatSheet.show(context, tasker:)` now works **before** a booking exists — the
+  old "chat opens once you book" state is gone.
+- The booking summary sent after a request goes to `with/:taskerId/messages`.
+- Realtime rooms are `conversation:subscribe {conversationId}`; typing, messages and
+  read receipts carry `conversationId`. Presence (`presence:online` /
+  `presence:offline`) drives the header's online dot and "Last seen …" line.
 
 ## 3. Sending is optimistic, and matched on `clientMessageId`
 
@@ -71,9 +81,11 @@ interrupting a conversation for.
 
 ## 5. What the API does not report
 
-**Presence.** The designs show a green dot and "Online · Electrician". Neither REST nor
-the socket reports presence, so `ChatViewModel.taskerOnline` stays false, the dot stays
-off, and the header states the **service name** instead.
+**Presence.** Pushed over the socket (`presence:online` / `presence:offline`) for the
+people the customer has bookings with — never fetched. `ChatViewModel.taskerOnline`
+is true only once the socket has said so; the header then reads "Online", or
+"Last seen 5m ago" after `presence:offline`, and the service name when nothing has been
+said.
 
 **Typing, live messages and read receipts** now arrive over the socket — see
 [REALTIME_BOOKINGS.md](REALTIME_BOOKINGS.md) §3.

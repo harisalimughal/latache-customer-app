@@ -757,7 +757,9 @@ class BookingViewModel extends ChangeNotifier {
   /// says it did when it did. Bounded, so a slow chat cannot keep the "Send
   /// Request" button spinning.
   Future<bool> _sendSummaryToChat(BookingConfirmation booking) async {
-    if (booking.bookingId.isEmpty) return false;
+    if (booking.bookingId.isEmpty || booking.draft.tasker.id.isEmpty) {
+      return false;
+    }
     try {
       await _postSummary(booking).timeout(const Duration(seconds: 20));
       return true;
@@ -794,8 +796,11 @@ class BookingViewModel extends ChangeNotifier {
       }
     }
 
-    await _conversations.send(
-      booking.bookingId,
+    // Chat is kept per customer–tasker pair, so the summary goes to the
+    // thread with this tasker — created by this message if they have never
+    // spoken.
+    await _conversations.sendToUser(
+      booking.draft.tasker.id,
       clientMessageId: BookingSummaryMessage.clientMessageIdFor(
         booking.bookingId,
       ),

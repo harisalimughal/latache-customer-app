@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latache/Messages/model/chat_message.dart';
+import 'package:latache/Messages/model/conversation.dart';
 import 'package:latache/Messages/view/chat_screen.dart';
 import 'package:latache/Messages/view_model/chat_view_model.dart';
 import 'package:latache/Messages/widgets/chat_widgets.dart';
@@ -33,6 +34,7 @@ Map<String, dynamic> _incoming({
 }) => FakeRealtime.envelope({
   'id': id,
   'clientMessageId': clientMessageId,
+  'conversationId': chatConversationId,
   'bookingId': '234',
   'senderId': senderId,
   'body': body,
@@ -47,6 +49,12 @@ Future<void> _settle(WidgetTester tester) async {
   await tester.pump(const Duration(milliseconds: 400));
 }
 
+const ChatParticipant _marcus = ChatParticipant(
+  id: '42',
+  name: 'Marcus Jensen',
+  role: 'tasker',
+);
+
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
@@ -54,9 +62,9 @@ void main() {
     final RealtimeService realtime = _realtime();
     final ChatViewModel chat = _chat(homeDio(), realtime);
     await chat.load();
-    expect(realtime.subscribedBookings, contains('234'));
+    expect(realtime.subscribedConversations, contains(chatConversationId));
     chat.dispose();
-    expect(realtime.subscribedBookings, isEmpty);
+    expect(realtime.subscribedConversations, isEmpty);
   });
 
   test('a message pushed to a thread not on screen bumps its row', () async {
@@ -87,13 +95,16 @@ void main() {
 
     final FakeDio dio = homeDio();
     // Our message in the thread has not been read yet.
-    dio.stub('api/conversations/234/messages', {
+    final Map<String, dynamic> unreadThread = {
       ...messagesBody,
       'items': [
         messageItem(readAt: null),
         (messagesBody['items'] as List)[1],
       ],
-    });
+    };
+    // Opened by tasker, so the first read goes through `with/:userId`.
+    dio.stub('api/conversations/with/42/messages', unreadThread);
+    dio.stub('api/conversations/$chatConversationId/messages', unreadThread);
     final RealtimeService realtime = _realtime();
     final ChatViewModel chat = _chat(dio, realtime);
     await tester.pumpWidget(
@@ -102,13 +113,13 @@ void main() {
         child: const MaterialApp(home: ChatScreen()),
       ),
     );
-    chat.openForBooking('234');
+    chat.openWithTasker(_marcus);
     await _settle(tester);
-    expect(realtime.subscribedBookings, contains('234'));
+    expect(realtime.subscribedConversations, contains(chatConversationId));
 
     // Marcus starts typing.
     realtime.debugReceive('conversation:typing', {
-      'bookingId': 234,
+      'conversationId': chatConversationId,
       'userId': 42,
       'isTyping': true,
     });
@@ -122,7 +133,7 @@ void main() {
     await _settle(tester);
     expect(find.text('On my way now.'), findsOneWidget);
     expect(chat.taskerTyping, isFalse);
-    expect(dio.postBodies['api/conversations/234/read'], {
+    expect(dio.postBodies['api/conversations/$chatConversationId/read'], {
       'throughMessageId': 'msg_900',
     });
 
@@ -133,7 +144,7 @@ void main() {
     realtime.debugReceive(
       'conversation:read',
       FakeRealtime.envelope({
-        'bookingId': '234',
+        'conversationId': chatConversationId,
         'readerId': '42',
         'updated': 1,
         'readAt': '2026-09-05T10:06:00.000Z',
@@ -154,31 +165,58 @@ void main() {
     final FakeTransport transport = await live.connect();
     final ChatViewModel chat = _chat(homeDio(), live.service);
     await chat.load();
-    chat.openForBooking('234');
+    chat.openWithTasker(_marcus);
 
     chat.onInputChanged('On');
     chat.onInputChanged('On my');
     expect(transport.emittedData('conversation:typing'), [
-      {'bookingId': 234, 'isTyping': true},
+      {'conversationId': chatConversationId, 'isTyping': true},
     ]);
 
     chat.inputController.text = 'On my way';
     await chat.send();
     expect(transport.emittedData('conversation:typing').last, {
-      'bookingId': 234,
+      'conversationId': chatConversationId,
       'isTyping': false,
     });
     chat.dispose();
     live.service.stop();
   });
 
+  test('presence says who is online, and when the rest were last seen',
+      () async {
+    final RealtimeService realtime = _realtime();
+    final ChatViewModel chat = _chat(homeDio(), realtime);
+    await chat.load();
+    chat.openConversationId(chatConversationId, tasker: _marcus);
+    expect(chat.taskerOnline, isFalse);
+
+    realtime.debugReceive('presence:online', {
+      'userId': '42',
+      'status': 'online',
+    });
+    await Future<void>.delayed(Duration.zero);
+    expect(chat.taskerOnline, isTrue);
+    expect(chat.isOnline(chat.conversations.single), isTrue);
+
+    realtime.debugReceive('presence:offline', {
+      'userId': '42',
+      'status': 'offline',
+      'lastSeenAt': '2026-09-18T09:00:00.000Z',
+    });
+    await Future<void>.delayed(Duration.zero);
+    expect(chat.taskerOnline, isFalse);
+    expect(chat.taskerLastSeen, DateTime.parse('2026-09-18T09:00:00.000Z').toLocal());
+    chat.dispose();
+  });
+
   test('a stalled "typing" clears on its own', () {
     TestWidgetsFlutterBinding.ensureInitialized();
     final RealtimeService realtime = _realtime();
     final ChatViewModel chat = _chat(homeDio(), realtime);
-    chat.openForBooking('234');
+    chat.openConversationId(chatConversationId, tasker: _marcus);
     realtime.debugReceive('conversation:typing', {
-      'bookingId': 234,
+      'conversationId': chatConversationId,
       'userId': 42,
       'isTyping': true,
     });

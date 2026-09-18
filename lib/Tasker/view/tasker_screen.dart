@@ -69,23 +69,18 @@ class _TaskerScreenState extends State<TaskerScreen> implements TaskerView {
   /// Opens the thread for the reminder's booking, the same one the Messages
   /// tab and the booking sheet show.
   ///
-  /// Seeded from the booking's counterparty so the header names the tasker on
-  /// the first frame; `GET /api/conversations/:bookingId` replaces it with the
-  /// server's copy a moment later.
+  /// Chat is kept per tasker, not per booking, so this opens everything the
+  /// customer has said to them. Seeded from the booking's counterparty so the
+  /// header names the tasker on the first frame; the server's copy replaces
+  /// it a moment later.
   void _startChat(Booking booking) {
     final BookingCounterparty tasker = booking.counterparty;
-    context.read<ChatViewModel>().openForBooking(
-      booking.id,
-      seed: Conversation.forBooking(
-        bookingId: booking.id,
-        otherParty: ChatParticipant(
-          id: tasker.id,
-          name: tasker.name,
-          avatar: tasker.photoUrl,
-          role: 'tasker',
-        ),
-        service: booking.service,
-        status: booking.status,
+    context.read<ChatViewModel>().openWithTasker(
+      ChatParticipant(
+        id: tasker.id,
+        name: tasker.name,
+        avatar: tasker.photoUrl,
+        role: 'tasker',
       ),
     );
     pushScreen(context, withNavBar: true, screen: const ChatScreen());

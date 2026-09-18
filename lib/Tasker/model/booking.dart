@@ -555,6 +555,7 @@ class Booking {
     this.counts = BookingCounts.none,
     this.cancelledByRole = '',
     this.cancellationReason = '',
+    this.pendingRescheduleProposal = const {},
     this.createdAt,
     this.updatedAt,
   });
@@ -590,6 +591,12 @@ class Booking {
   /// answered in time) — and why. Empty unless [status] is cancelled.
   final String cancelledByRole;
   final String cancellationReason;
+
+  /// A new time the tasker proposed that is waiting on the customer — the
+  /// raw object, read by `RescheduleProposal.fromJson`. Empty when there is
+  /// none. Sent on the booking so an app opened after the push can still
+  /// find and answer it.
+  final Map<String, dynamic> pendingRescheduleProposal;
   final DateTime? createdAt;
   final DateTime? updatedAt;
 
@@ -685,6 +692,9 @@ class Booking {
       counts: BookingCounts.read(json['counts']),
       cancelledByRole: asText(json['cancelledByRole']),
       cancellationReason: asText(json['cancellationReason']),
+      pendingRescheduleProposal: json['pendingRescheduleProposal'] is Map
+          ? Map<String, dynamic>.from(json['pendingRescheduleProposal'] as Map)
+          : const {},
       createdAt: _date(json['createdAt']),
       updatedAt: _date(json['updatedAt']),
     );

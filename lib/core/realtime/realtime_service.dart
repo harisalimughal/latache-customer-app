@@ -7,6 +7,7 @@ import 'package:latache/core/realtime/realtime_models.dart';
 import 'package:latache/core/realtime/realtime_transport.dart';
 import 'package:latache/core/shared_prefs.dart';
 import 'package:latache/sdk/network/flutter_dio.dart';
+import 'package:latache/sdk/network/utils/paged_response.dart';
 import 'package:latache/services/realtime_api_service.dart';
 
 /// Whether the live connection is up.
@@ -69,10 +70,15 @@ class RealtimeService {
   /// Every push, unwrapped and with repeats removed.
   Stream<RealtimeEvent> get events => _events.stream;
 
-  /// Only the pushes about one booking: its status, the tasker's position, the
-  /// timer, and its chat.
+  /// Only the pushes about one booking: its status, the tasker's position and
+  /// the timer.
   Stream<RealtimeEvent> bookingEvents(String bookingId) =>
       events.where((event) => event.bookingId == bookingId);
+
+  /// Only the pushes about one conversation: its messages, read receipts and
+  /// typing.
+  Stream<RealtimeEvent> conversationEvents(String conversationId) =>
+      events.where((event) => event.conversationId == conversationId);
 
   /// Every `call:*` push.
   Stream<RealtimeEvent> get callEvents => events.where((event) => event.isCall);
@@ -161,6 +167,11 @@ class RealtimeService {
       for (final String bookingId in _bookings.keys) {
         transport.emit(RealtimeClientEvent.bookingSubscribe, _bookingBody(bookingId));
       }
+      for (final String conversationId in _conversations.keys) {
+        transport.emit(RealtimeClientEvent.conversationSubscribe, {
+          'conversationId': conversationId,
+        });
+      }
       if (_connectedOnce && !_reconnected.isClosed) _reconnected.add(null);
       _connectedOnce = true;
     });
@@ -207,6 +218,7 @@ class RealtimeService {
     _wanted = false;
     _teardown();
     _bookings.clear();
+    _conversations.clear();
     _lifecycle?.dispose();
     _lifecycle = null;
   }
@@ -301,14 +313,49 @@ class RealtimeService {
   };
 
   // ---------------------------------------------------------------------------
-  // Chat.
+  // Chat rooms.
+  //
+  // Chat is scoped to the customer–tasker pair, so its rooms are joined by
+  // conversation id — separately from the booking rooms that carry a job's
+  // status, timer and location.
+
+  final Map<String, int> _conversations = {};
+
+  /// The conversations currently joined.
+  Set<String> get subscribedConversations =>
+      Set.unmodifiable(_conversations.keys);
+
+  /// Joins a conversation's room: its messages, read receipts and typing.
+  void subscribeToConversation(String conversationId) {
+    if (conversationId.isEmpty) return;
+    final int watchers = _conversations[conversationId] ?? 0;
+    _conversations[conversationId] = watchers + 1;
+    if (watchers == 0) {
+      _transport?.emit(RealtimeClientEvent.conversationSubscribe, {
+        'conversationId': conversationId,
+      });
+    }
+  }
+
+  void unsubscribeFromConversation(String conversationId) {
+    final int? watchers = _conversations[conversationId];
+    if (watchers == null) return;
+    if (watchers > 1) {
+      _conversations[conversationId] = watchers - 1;
+      return;
+    }
+    _conversations.remove(conversationId);
+    _transport?.emit(RealtimeClientEvent.conversationUnsubscribe, {
+      'conversationId': conversationId,
+    });
+  }
 
   /// Transient: nothing is lost if it is dropped while the socket is down.
-  /// Only reaches the other side once the booking's room has been joined.
-  void sendTyping({required String bookingId, required bool isTyping}) {
-    if (bookingId.isEmpty) return;
+  /// Only reaches the other side once the conversation's room has been joined.
+  void sendTyping({required String conversationId, required bool isTyping}) {
+    if (conversationId.isEmpty) return;
     _transport?.emit(RealtimeClientEvent.conversationTyping, {
-      ..._bookingBody(bookingId),
+      'conversationId': conversationId,
       'isTyping': isTyping,
     });
   }
@@ -378,17 +425,38 @@ class RealtimeService {
     });
   }
 
+  /// The message from the last refused socket action, in the server's own
+  /// words. Read by the call screen when an action comes back with nothing.
+  String lastActionError = '';
+
   Future<Map<String, dynamic>?> _emitWithAck(
     String event,
     Map<String, dynamic> data,
   ) async {
     final RealtimeTransport? transport = _transport;
     if (transport == null || !isConnected) return null;
+    lastActionError = '';
     try {
       final Object? reply = await transport
           .emitWithAck(event, data)
           .timeout(_ackTimeout);
-      return reply is Map ? Map<String, dynamic>.from(reply) : null;
+      if (reply is! Map) return null;
+      final Map<String, dynamic> body = Map<String, dynamic>.from(reply);
+      // A refused action is acknowledged with an error rather than left to
+      // time out — as `{error: {statusCode, message}}`, or as the bare
+      // `{statusCode, message}` body of the exception.
+      final Object? error = body['error'];
+      final bool bareError =
+          body['id'] == null && asInt(body['statusCode']) >= 400;
+      if (error is Map || bareError) {
+        final Map<String, dynamic> detail = error is Map
+            ? Map<String, dynamic>.from(error)
+            : body;
+        lastActionError = asText(detail['message']);
+        log('$event refused: $lastActionError', name: 'RealtimeService');
+        return null;
+      }
+      return body;
     } catch (e) {
       log('$event failed: $e', name: 'RealtimeService');
       return null;

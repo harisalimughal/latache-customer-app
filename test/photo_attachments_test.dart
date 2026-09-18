@@ -39,7 +39,7 @@ final Uint8List _png = base64Decode(
 PickedPhoto _photo(String name) =>
     PickedPhoto(bytes: _png, filename: name, mimeType: 'image/jpeg');
 
-const String _messages = 'api/conversations/234/messages';
+const String _messages = 'api/conversations/$chatConversationId/messages';
 
 const Tasker _tasker = Tasker(
   id: '42',
@@ -89,12 +89,9 @@ String _folderOf(FakeDio dio) =>
         .value;
 
 ChatViewModel _chatOn(FakeDio dio) => chatModel(dio)
-  ..openForBooking(
-    '234',
-    seed: Conversation.forBooking(
-      bookingId: '234',
-      otherParty: const ChatParticipant(id: '42', name: 'Marcus Jensen'),
-    ),
+  ..openConversationId(
+    chatConversationId,
+    tasker: const ChatParticipant(id: '42', name: 'Marcus Jensen'),
   );
 
 BookingViewModel _bookingOn(FakeDio dio) => BookingViewModel(
@@ -284,7 +281,7 @@ void main() {
       final ChatViewModel chat = _chatOn(homeDio());
       chat.addPhotos([_photo('a.jpg')]);
 
-      chat.openForBooking('235');
+      chat.openWithTasker(const ChatParticipant(id: '43', name: 'Omar'));
 
       expect(chat.draftPhotos, isEmpty);
     });

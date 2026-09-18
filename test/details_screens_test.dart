@@ -417,7 +417,7 @@ void main() {
       await tester.pump(const Duration(seconds: 4));
     });
 
-    testWidgets('Message opens the thread of the latest job', (tester) async {
+    testWidgets('Message opens the conversation with them', (tester) async {
       tester.view.physicalSize = const Size(390, 1400);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.reset);
@@ -440,7 +440,12 @@ void main() {
       await _settle(tester);
 
       expect(find.byType(ChatScreen), findsOneWidget);
-      expect(chat.active?.bookingId, '300');
+      // One conversation per tasker, across every job with them — opened by
+      // their id.
+      expect(
+        dio.gets.map((g) => g.url),
+        contains('api/conversations/with/43/messages'),
+      );
       await tester.pump(const Duration(seconds: 4));
     });
 

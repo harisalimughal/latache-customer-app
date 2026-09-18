@@ -161,18 +161,12 @@ class _TaskDetailsBodyState extends State<_TaskDetailsBody>
     final ChatViewModel? chat = context.read<ChatViewModel?>();
     if (chat == null) return;
     final BookingCounterparty tasker = booking.counterparty;
-    chat.openForBooking(
-      booking.id,
-      seed: Conversation.forBooking(
-        bookingId: booking.id,
-        otherParty: ChatParticipant(
-          id: tasker.id,
-          name: tasker.name,
-          avatar: tasker.photoUrl,
-          role: 'tasker',
-        ),
-        service: booking.service,
-        status: booking.status,
+    chat.openWithTasker(
+      ChatParticipant(
+        id: tasker.id,
+        name: tasker.name,
+        avatar: tasker.photoUrl,
+        role: 'tasker',
       ),
     );
     pushScreen(context, withNavBar: true, screen: const ChatScreen());

@@ -7,6 +7,13 @@ notifications depend on.
 
 Shareable version: https://claude.ai/artifact/M8Bf2Ffy4Qg1dV4ZzGkNtL
 
+> **Status (18 Sep 2026):** the backend team fixed API-1 to API-9; API-10 is deferred.
+> The customer app now uses the fixes — relationship-scoped chat, `pendingRescheduleProposal`,
+> `GET /reviews?bookingId=`, error acknowledgements, `call:error.callId`, and presence.
+> TASKER-1 is still open in the tasker app. The copy of the backend in this repo imports
+> `src/modules/realtime/realtime-ack.filter.ts`, which is not included, so it does not build
+> as checked in.
+
 | ID | Item | Area | Priority |
 |---|---|---|---|
 | API-1 | Call notifications never reach FCM | Push | **Blocker** |

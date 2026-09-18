@@ -163,9 +163,7 @@ class CallViewModel extends ChangeNotifier {
     if (_disposed || _status.isOver) return;
     if (reply == null) {
       return _fail(
-        _lastServerError.isEmpty
-            ? 'The call could not be started.'
-            : _lastServerError,
+        _refusal.isEmpty ? 'The call could not be started.' : _refusal,
       );
     }
     _apply(Call.fromJson(reply));
@@ -196,9 +194,7 @@ class CallViewModel extends ChangeNotifier {
       // A lost reply does not mean the accept was lost; the server knows.
       accepted ??= await _fetch(current.id);
       if (accepted == null || accepted.status != CallStatus.accepted) {
-        return _fail(
-          _lastServerError.isEmpty ? 'This call has ended.' : _lastServerError,
-        );
+        return _fail(_refusal.isEmpty ? 'This call has ended.' : _refusal);
       }
       await _preparePeer();
       _apply(accepted);
@@ -238,9 +234,18 @@ class CallViewModel extends ChangeNotifier {
 
   String _lastServerError = '';
 
+  /// Why the server refused the last action: its acknowledgement, or the
+  /// `call:error` that came with it.
+  String get _refusal => _realtime.lastActionError.isNotEmpty
+      ? _realtime.lastActionError
+      : _lastServerError;
+
   void _onEvent(RealtimeEvent event) {
     if (event.name == RealtimeServerEvent.callError) {
-      // Errors name the action, not the call.
+      // Named by call where the server knows which; an error about another
+      // call is none of this screen's business.
+      final String about = asText(event.data['callId']);
+      if (about.isNotEmpty && _call != null && about != _call!.id) return;
       _lastServerError = asText(event.data['message']);
       log('call:error ${event.data}', name: 'CallViewModel');
       return;

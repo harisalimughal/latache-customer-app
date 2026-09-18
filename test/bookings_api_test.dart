@@ -453,7 +453,8 @@ void main() {
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.reset);
 
-      final ChatViewModel chat = chatModel(homeDio());
+      final FakeDio chatDio = homeDio();
+      final ChatViewModel chat = chatModel(chatDio);
       await tester.pumpWidget(
         _host(const TaskerScreen(), tasker: taskerModel(homeDio()), chat: chat),
       );
@@ -462,13 +463,15 @@ void main() {
       await tester.tap(_onCards(find.text('Start Chat')).first);
       await tester.pumpAndSettle();
 
-      // The button used to push a placeholder reading "Your conversation with
-      // Marcus will open here". It now opens the real thread for the booking
-      // the card is about — the same one the Messages tab shows.
       // The first card is the job under way — it leads the carousel — and
-      // its Start Chat opens that booking's thread, not the next one's.
+      // its Start Chat opens the thread with *that* booking's tasker, the
+      // same conversation the Messages tab shows. Chat is kept per tasker,
+      // not per booking.
       expect(chat.active, isNotNull);
-      expect(chat.active!.bookingId, '236');
+      expect(
+        chatDio.gets.map((g) => g.url),
+        contains('api/conversations/with/44/messages'),
+      );
       expect(find.byType(ChatScreen), findsOneWidget);
       expect(tester.takeException(), isNull);
     });

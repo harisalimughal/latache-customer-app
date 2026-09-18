@@ -19,12 +19,15 @@ sealed class NotificationTarget {
     final String bookingId = notification.bookingId;
 
     switch (entity) {
+      case 'conversation':
+        // A message: chat is kept per customer–tasker pair, so the
+        // notification names the conversation rather than a booking.
+        return id.isEmpty ? const FeedTarget() : ChatTarget(id);
       case 'conversation_call':
         if (bookingId.isEmpty) return const FeedTarget();
-        // Only a ring can still be answered; a missed call goes to the chat.
-        return type.startsWith('missed_')
-            ? ChatTarget(bookingId)
-            : CallTarget(bookingId: bookingId, callId: id);
+        // The call is looked up on tap: one still ringing can be answered,
+        // anything else — missed, ended — opens the chat with that tasker.
+        return CallTarget(bookingId: bookingId, callId: id);
       case 'reschedule_proposal':
         return bookingId.isEmpty
             ? const FeedTarget()
@@ -32,13 +35,10 @@ sealed class NotificationTarget {
       case 'dispute':
         return id.isEmpty ? const FeedTarget() : DisputeTarget(id);
       case 'booking':
-        if (bookingId.isEmpty) return const FeedTarget();
-        // A message about a booking opens its thread; everything else about
-        // it — accepted, on the way, arrived, codes, completion, payment —
-        // opens the task.
-        return type == 'booking_message' || meta.containsKey('messageId')
-            ? ChatTarget(bookingId)
-            : TaskTarget(bookingId);
+        // Accepted, on the way, arrived, codes, completion, payment — the
+        // task. (A message notification from before chat moved to
+        // conversations lands here too; the task has a way into the chat.)
+        return bookingId.isEmpty ? const FeedTarget() : TaskTarget(bookingId);
       case 'payment_transaction' || 'customer_wallet' || 'customer':
         return bookingId.isNotEmpty ? TaskTarget(bookingId) : const WalletTarget();
       case 'review':
@@ -71,15 +71,16 @@ final class TaskTarget extends NotificationTarget {
   int get hashCode => Object.hash(bookingId, proposalId);
 }
 
+/// One conversation, by its id.
 final class ChatTarget extends NotificationTarget {
-  const ChatTarget(this.bookingId);
-  final String bookingId;
+  const ChatTarget(this.conversationId);
+  final String conversationId;
 
   @override
   bool operator ==(Object other) =>
-      other is ChatTarget && other.bookingId == bookingId;
+      other is ChatTarget && other.conversationId == conversationId;
   @override
-  int get hashCode => bookingId.hashCode;
+  int get hashCode => conversationId.hashCode;
 }
 
 /// A call that may still be ringing.

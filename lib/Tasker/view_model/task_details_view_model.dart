@@ -210,6 +210,15 @@ class TaskDetailsViewModel extends ChangeNotifier {
       final BookingStatus previous = status;
       _booking = booking;
       if (previous != booking.status) _code = null;
+      // The booking names a proposal waiting on the customer, so one made
+      // while the app was closed is still found — not only one pushed live.
+      if (booking.pendingRescheduleProposal.isNotEmpty) {
+        _proposal = RescheduleProposal.fromJson(
+          booking.pendingRescheduleProposal,
+        );
+      } else if (_proposal?.isPending ?? false) {
+        _proposal = null;
+      }
       await _loadStagePieces(booking);
     } catch (e) {
       final ApiError error = ApiError.from(e);
@@ -258,10 +267,7 @@ class TaskDetailsViewModel extends ChangeNotifier {
         Future(() => _payment = null),
       if (s == BookingStatus.completed)
         _quietly('review', () async {
-          final List<TaskReview> written = await _reviews.given();
-          _myReview = written
-              .where((r) => r.bookingId == bookingId)
-              .firstOrNull;
+          _myReview = await _reviews.forBooking(bookingId);
         }),
       if (s == BookingStatus.completed ||
           s == BookingStatus.awaitingApproval ||

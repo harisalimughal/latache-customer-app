@@ -636,10 +636,14 @@ class ConversationRow extends StatelessWidget {
     super.key,
     required this.conversation,
     required this.onTap,
+    this.online = false,
   });
 
   final Conversation conversation;
   final VoidCallback onTap;
+
+  /// Whether the tasker is online, as the socket reports it.
+  final bool online;
 
   @override
   Widget build(BuildContext context) {
@@ -659,8 +663,7 @@ class ConversationRow extends StatelessWidget {
               photoUrl: conversation.photoUrl,
               initials: conversation.initials,
               size: 50,
-              // Presence is not reported by any endpoint yet.
-              online: false,
+              online: online,
             ),
             const SizedBox(width: 12),
             Expanded(

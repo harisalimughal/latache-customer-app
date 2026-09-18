@@ -9,16 +9,20 @@ import 'package:latache/sdk/network/utils/config.dart';
 import 'package:latache/sdk/network/utils/paged_response.dart';
 import 'package:latache/sdk/patterns/interface/iDio.dart';
 
-/// Chat, scoped to a booking.
+/// Chat, scoped to the customer–tasker pair.
 ///
-/// Every endpoint here is addressed by `:bookingId` — there is no way to reach
-/// a thread by tasker, because a conversation only exists once a booking does.
+/// A conversation holds everything the two have said across every job, and
+/// exists independently of any booking: either side may write first, and the
+/// server creates the row on the first message. So a thread is addressed
+/// either by its `:conversationId` or — before it exists — by the other
+/// party's user id through `with/:userId`.
 class ConversationsService {
   ConversationsService(this._dio);
 
   final IDio _dio;
 
-  /// `GET /api/conversations` — the Messages tab.
+  /// `GET /api/conversations` — the Messages tab. One row per tasker, with
+  /// the job in play (if any) and the ones before it.
   Future<ConversationPage> conversations({
     String search = '',
     int page = 1,
@@ -45,50 +49,106 @@ class ConversationsService {
     return asInt(body['unreadCount']);
   }
 
-  /// `GET /api/conversations/:bookingId` — one thread's header, without its
-  /// messages. What "Message Tasker" opens on before the history lands.
-  Future<Conversation> conversation(String bookingId) async {
+  /// `GET /api/conversations/:conversationId` — one thread's header.
+  Future<Conversation> conversation(String conversationId) async {
     final Map<String, dynamic> body = await _get(
-      conversationById(bookingId),
+      conversationById(conversationId),
       const {},
       tag: 'conversation',
     );
     return Conversation.fromJson(body);
   }
 
-  /// `GET /api/conversations/:bookingId/messages`
+  /// `GET /api/conversations/with/:userId` — the thread with one tasker,
+  /// whether or not anything has been said yet. A thread nobody has written
+  /// in comes back with an empty id; the row is created on the first message.
+  Future<Conversation> conversationWithUser(String userId) async {
+    final Map<String, dynamic> body = await _get(
+      conversationWith(userId),
+      const {},
+      tag: 'conversationWithUser',
+    );
+    return Conversation.fromJson(body);
+  }
+
+  /// `GET /api/conversations/:conversationId/messages`
   ///
   /// The endpoint pages two ways — a page number and an opaque cursor. The
   /// cursor is what the docs recommend for a long chat, so pass [cursor] to
   /// read further back; otherwise [page] is used.
   Future<MessagePage> messages(
-    String bookingId, {
+    String conversationId, {
     String cursor = '',
     int page = 1,
     int limit = MESSAGES_PAGE_LIMIT,
+  }) => _messages(
+    conversationMessages(conversationId),
+    cursor: cursor,
+    page: page,
+    limit: limit,
+  );
+
+  /// The same page, for a thread addressed by the tasker rather than by id.
+  Future<MessagePage> messagesWithUser(
+    String userId, {
+    String cursor = '',
+    int page = 1,
+    int limit = MESSAGES_PAGE_LIMIT,
+  }) => _messages(
+    conversationWithMessages(userId),
+    cursor: cursor,
+    page: page,
+    limit: limit,
+  );
+
+  Future<MessagePage> _messages(
+    String url, {
+    required String cursor,
+    required int page,
+    required int limit,
   }) async {
     final Map<String, dynamic> query = {'page': page, 'limit': limit};
     if (cursor.isNotEmpty) query['cursor'] = cursor;
-
-    final Map<String, dynamic> body = await _get(
-      conversationMessages(bookingId),
-      query,
-      tag: 'messages',
-    );
-    return MessagePage.fromJson(body);
+    return MessagePage.fromJson(await _get(url, query, tag: 'messages'));
   }
 
-  /// `POST /api/conversations/:bookingId/messages`
+  /// `POST /api/conversations/:conversationId/messages`
   ///
   /// [clientMessageId] is the caller's own id for the message, echoed back in
   /// the response. It is what lets an optimistic bubble be matched to the real
   /// one instead of the thread showing both — and what stops a retry from
   /// posting the same message twice.
   Future<ChatMessage> send(
-    String bookingId, {
+    String conversationId, {
     required String clientMessageId,
     required String body,
     List<Map<String, dynamic>> attachments = const [],
+  }) => _send(
+    conversationMessages(conversationId),
+    clientMessageId: clientMessageId,
+    body: body,
+    attachments: attachments,
+  );
+
+  /// `POST /api/conversations/with/:userId/messages` — writes to a tasker the
+  /// customer has no thread with yet, which is what creates it.
+  Future<ChatMessage> sendToUser(
+    String userId, {
+    required String clientMessageId,
+    required String body,
+    List<Map<String, dynamic>> attachments = const [],
+  }) => _send(
+    conversationWithMessages(userId),
+    clientMessageId: clientMessageId,
+    body: body,
+    attachments: attachments,
+  );
+
+  Future<ChatMessage> _send(
+    String url, {
+    required String clientMessageId,
+    required String body,
+    required List<Map<String, dynamic>> attachments,
   }) async {
     if (body.trim().isEmpty && attachments.isEmpty) {
       throw ApiError(message: 'Write something to send.');
@@ -97,7 +157,7 @@ class ConversationsService {
     dynamic result;
     try {
       result = await _dio.iPost(
-        conversationMessages(bookingId),
+        url,
         data: {
           'clientMessageId': clientMessageId,
           // Left out rather than sent empty for a photo with no caption: the
@@ -119,13 +179,16 @@ class ConversationsService {
     return ChatMessage.fromJson(Map<String, dynamic>.from(result));
   }
 
-  /// `POST /api/conversations/:bookingId/read` — marks the thread read up to
-  /// and including [throughMessageId]. Answers with how many it changed.
-  Future<int> markRead(String bookingId, {required String throughMessageId}) async {
+  /// `POST /api/conversations/:conversationId/read` — marks the thread read up
+  /// to and including [throughMessageId]. Answers with how many it changed.
+  Future<int> markRead(
+    String conversationId, {
+    required String throughMessageId,
+  }) async {
     dynamic result;
     try {
       result = await _dio.iPost(
-        conversationRead(bookingId),
+        conversationRead(conversationId),
         data: {'throughMessageId': throughMessageId},
       );
     } catch (e) {
@@ -139,10 +202,10 @@ class ConversationsService {
 
   /// `GET /api/conversations/:bookingId/calls/:callId` — one call as the
   /// server has it. What settles a call action whose socket reply was lost.
-  Future<Call> call(String bookingId, String callId) async =>
-      Call.fromJson(
-        await _get(conversationCall(bookingId, callId), const {}, tag: 'call'),
-      );
+  /// Calls are still booking-scoped.
+  Future<Call> call(String bookingId, String callId) async => Call.fromJson(
+    await _get(conversationCall(bookingId, callId), const {}, tag: 'call'),
+  );
 
   /// A client id for one outgoing message.
   ///

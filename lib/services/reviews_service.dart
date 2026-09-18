@@ -35,6 +35,32 @@ class ReviewsService {
     ).items;
   }
 
+  /// `GET /api/reviews?view=given&bookingId=` — the review written for one
+  /// booking, or null when there is none yet.
+  Future<TaskReview?> forBooking(String bookingId) async {
+    dynamic result;
+    try {
+      result = await _dio.iGet(
+        REVIEWS,
+        queryParameters: {
+          'view': 'given',
+          'bookingId': int.tryParse(bookingId) ?? bookingId,
+          'limit': 1,
+        },
+      );
+    } catch (e) {
+      throw _failed(e, 'forBooking');
+    }
+    if (result is! Map) return null;
+    final List<TaskReview> items = PagedResponse<TaskReview>.fromJson(
+      Map<String, dynamic>.from(result),
+      TaskReview.fromApi,
+    ).items;
+    // The filter is new on the backend; an older server ignores it, so the
+    // answer is checked rather than trusted.
+    return items.where((r) => r.bookingId == bookingId).firstOrNull;
+  }
+
   Future<TaskReview> create(
     String bookingId, {
     required int rating,

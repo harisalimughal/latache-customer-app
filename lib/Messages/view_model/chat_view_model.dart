@@ -23,9 +23,12 @@ import 'package:latache/services/uploads_service.dart';
 /// has to be the same thread. One view model holding the threads is what makes
 /// that true without either screen syncing with the other.
 ///
-/// **Threads are keyed by booking.** Every endpoint is addressed by
-/// `:bookingId`, so a conversation cannot be opened for a tasker alone — see
-/// [openForBooking].
+/// **Threads are keyed by the pair, not by a booking.** One conversation holds
+/// everything a customer and a tasker have said across every job, and it can
+/// exist before any job does — so a chat is opened either by its conversation
+/// id ([openConversation], [openConversationId]) or by the tasker
+/// ([openWithTasker]), which is the only way in before the first message has
+/// created the row.
 class ChatViewModel extends ChangeNotifier with AccountBoot {
   /// The service is injected so tests can hand in a fake [IDio] without a
   /// network; in the app it is built on the shared [FlutterDio], which is what
@@ -44,9 +47,9 @@ class ChatViewModel extends ChangeNotifier with AccountBoot {
   // Live.
   //
   // Messages, read receipts and typing arrive over the socket, scoped to each
-  // booking's room. The tab joins the rooms of the threads it lists, and the
-  // open thread's, so a reply lands in the thread, moves its row to the top
-  // and bumps the badge without a refresh.
+  // conversation's room. The tab joins the rooms of the threads it lists, and
+  // the open thread's, so a reply lands in the thread, moves its row to the
+  // top and bumps the badge without a refresh.
 
   final RealtimeService? _realtimeOverride;
   RealtimeService get _realtime => _realtimeOverride ?? RealtimeService.shared;
@@ -59,9 +62,14 @@ class ChatViewModel extends ChangeNotifier with AccountBoot {
   /// their app may be closed mid-sentence and never send the "stopped".
   static const Duration typingTimeout = Duration(seconds: 6);
 
-  /// The bookings whose other party is typing right now.
+  /// The conversations whose other party is typing right now.
   final Set<String> _typingIn = {};
   final Map<String, Timer> _typingTimers = {};
+
+  /// Taskers the socket has reported online. Presence is pushed, never
+  /// fetched, so somebody stays off the list until they connect.
+  final Set<String> _onlineUsers = {};
+  final Map<String, DateTime> _lastSeen = {};
 
   void _listenLive() {
     _liveEvents ??= _realtime.events.listen(_onLiveEvent);
@@ -69,20 +77,21 @@ class ChatViewModel extends ChangeNotifier with AccountBoot {
   }
 
   /// Joins the rooms of the listed threads and the open one; leaves the rest.
+  /// A thread nobody has written in yet has no room to join.
   void _syncRooms() {
     final Set<String> next = {
       for (final Conversation c in _conversations)
-        if (c.bookingId.isNotEmpty && c.isActive) c.bookingId,
-      if (_active != null && _active!.bookingId.isNotEmpty) _active!.bookingId,
+        if (c.exists) c.id,
+      if (_active?.exists ?? false) _active!.id,
     };
-    final Set<String> joined = _realtime.subscribedBookings;
+    final Set<String> joined = _realtime.subscribedConversations;
     for (final String id in next) {
       if (!_watched.contains(id) || !joined.contains(id)) {
-        _realtime.subscribeToBooking(id);
+        _realtime.subscribeToConversation(id);
       }
     }
     for (final String id in _watched.difference(next)) {
-      _realtime.unsubscribeFromBooking(id);
+      _realtime.unsubscribeFromConversation(id);
     }
     _watched = next;
     _listenLive();
@@ -100,15 +109,35 @@ class ChatViewModel extends ChangeNotifier with AccountBoot {
         _receiveReceipt(event);
       case RealtimeServerEvent.conversationTyping:
         _receiveTyping(event);
+      case RealtimeServerEvent.presenceOnline:
+      case RealtimeServerEvent.presenceOffline:
+        _receivePresence(event);
     }
   }
 
+  /// Who is online right now, and when the rest were last seen. The server
+  /// pushes this for the people the customer has bookings with.
+  void _receivePresence(RealtimeEvent event) {
+    final String userId = asText(event.data['userId']);
+    if (userId.isEmpty) return;
+    if (event.name == RealtimeServerEvent.presenceOnline) {
+      _onlineUsers.add(userId);
+    } else {
+      _onlineUsers.remove(userId);
+      final DateTime? at = DateTime.tryParse(
+        asText(event.data['lastSeenAt']),
+      )?.toLocal();
+      if (at != null) _lastSeen[userId] = at;
+    }
+    notifyListeners();
+  }
+
   void _receiveLive(RealtimeEvent event) {
-    final String bookingId = event.bookingId;
-    if (bookingId.isEmpty) return;
+    final String conversationId = event.conversationId;
+    if (conversationId.isEmpty) return;
     final String senderId = asText(event.data['senderId']);
     final String clientId = asText(event.data['clientMessageId']);
-    final List<ChatMessage> thread = _threads[bookingId] ?? const [];
+    final List<ChatMessage> thread = _threads[conversationId] ?? const [];
 
     // Our own message echoing back — already on screen from the send.
     final bool known = thread.any(
@@ -124,18 +153,18 @@ class ChatViewModel extends ChangeNotifier with AccountBoot {
     final ChatMessage message = ChatMessage.fromJson(event.data, mine: mine);
 
     // Someone started a thread this list has not loaded — fetch it.
-    if (!_conversations.any((c) => c.bookingId == bookingId)) {
+    if (!_conversations.any((c) => c.id == conversationId)) {
       _reloadListQuietly();
     }
-    if (!mine) _stopTyping(bookingId);
+    if (!mine) _stopTyping(conversationId);
 
-    if (_threads.containsKey(bookingId)) {
-      _threads[bookingId] = [...thread, message];
+    if (_threads.containsKey(conversationId)) {
+      _threads[conversationId] = [...thread, message];
     }
-    final bool reading = _active?.bookingId == bookingId && hasView;
+    final bool reading = _active?.id == conversationId && hasView;
     _conversations = _conversations
         .map(
-          (c) => c.bookingId == bookingId
+          (c) => c.id == conversationId
               ? c.copyWith(
                   lastMessage: message,
                   lastMessageAt: message.createdAt,
@@ -153,17 +182,18 @@ class ChatViewModel extends ChangeNotifier with AccountBoot {
   }
 
   void _receiveReceipt(RealtimeEvent event) {
-    final String bookingId = event.bookingId;
+    final String conversationId = event.conversationId;
     final String readerId = asText(event.data['readerId']);
     // A receipt for what *we* read changes nothing on our bubbles.
-    if (bookingId.isEmpty || (readerId.isNotEmpty && readerId == _myUserId)) {
+    if (conversationId.isEmpty ||
+        (readerId.isNotEmpty && readerId == _myUserId)) {
       return;
     }
     final DateTime readAt =
         DateTime.tryParse(asText(event.data['readAt']))?.toLocal() ??
         DateTime.now();
     final String through = asText(event.data['throughMessageId']);
-    final List<ChatMessage> thread = _threads[bookingId] ?? const [];
+    final List<ChatMessage> thread = _threads[conversationId] ?? const [];
     if (thread.isEmpty) return;
 
     // Everything of ours up to the boundary — the whole thread when none is
@@ -173,7 +203,7 @@ class ChatViewModel extends ChangeNotifier with AccountBoot {
       final int at = thread.indexWhere((m) => m.id == through);
       if (at >= 0) last = at;
     }
-    _threads[bookingId] = [
+    _threads[conversationId] = [
       for (int i = 0; i < thread.length; i++)
         if (i <= last &&
             thread[i].isMine &&
@@ -187,25 +217,27 @@ class ChatViewModel extends ChangeNotifier with AccountBoot {
   }
 
   void _receiveTyping(RealtimeEvent event) {
-    final String bookingId = event.bookingId;
+    final String conversationId = event.conversationId;
     final String userId = asText(event.data['userId']);
-    if (bookingId.isEmpty || (userId.isNotEmpty && userId == _myUserId)) return;
+    if (conversationId.isEmpty || (userId.isNotEmpty && userId == _myUserId)) {
+      return;
+    }
     if (event.data['isTyping'] == true) {
-      _typingIn.add(bookingId);
-      _typingTimers[bookingId]?.cancel();
-      _typingTimers[bookingId] = Timer(typingTimeout, () {
-        _stopTyping(bookingId);
+      _typingIn.add(conversationId);
+      _typingTimers[conversationId]?.cancel();
+      _typingTimers[conversationId] = Timer(typingTimeout, () {
+        _stopTyping(conversationId);
         notifyListeners();
       });
     } else {
-      _stopTyping(bookingId);
+      _stopTyping(conversationId);
     }
     notifyListeners();
   }
 
-  void _stopTyping(String bookingId) {
-    _typingIn.remove(bookingId);
-    _typingTimers.remove(bookingId)?.cancel();
+  void _stopTyping(String conversationId) {
+    _typingIn.remove(conversationId);
+    _typingTimers.remove(conversationId)?.cancel();
   }
 
   /// After the socket was down: whatever was said meanwhile is fetched.
@@ -240,14 +272,15 @@ class ChatViewModel extends ChangeNotifier with AccountBoot {
 
   void _reportTyping(String value) {
     final Conversation? conversation = _active;
-    if (conversation == null || conversation.bookingId.isEmpty) return;
+    // Nothing to type into until the conversation exists on the server.
+    if (conversation == null || !conversation.exists) return;
     if (value.trim().isEmpty) {
       _sendStoppedTyping();
       return;
     }
     final DateTime now = DateTime.now();
     if (_typingSentAt == null || now.difference(_typingSentAt!) >= _typingRepeat) {
-      _realtime.sendTyping(bookingId: conversation.bookingId, isTyping: true);
+      _realtime.sendTyping(conversationId: conversation.id, isTyping: true);
       _typingSentAt = now;
     }
     _typingIdleTimer?.cancel();
@@ -260,7 +293,7 @@ class ChatViewModel extends ChangeNotifier with AccountBoot {
     final Conversation? conversation = _active;
     if (_typingSentAt == null || conversation == null) return;
     _typingSentAt = null;
-    _realtime.sendTyping(bookingId: conversation.bookingId, isTyping: false);
+    _realtime.sendTyping(conversationId: conversation.id, isTyping: false);
   }
 
   /// Client ids of messages sent from this device, so their echo is never
@@ -421,8 +454,10 @@ class ChatViewModel extends ChangeNotifier with AccountBoot {
   // ---------------------------------------------------------------------------
   // The open thread.
   //
-  // Threads are kept per booking so switching between two chats — or closing
-  // the booking sheet and reopening it — does not lose what was said.
+  // Threads are kept per conversation so switching between two chats — or
+  // closing the booking sheet and reopening it — does not lose what was said.
+  // A thread the server has no row for yet is held under its tasker until the
+  // first message creates one.
 
   final Map<String, List<ChatMessage>> _threads = {};
 
@@ -431,7 +466,7 @@ class ChatViewModel extends ChangeNotifier with AccountBoot {
 
   List<ChatMessage> get messages => _active == null
       ? const []
-      : (_threads[_active!.bookingId] ?? const []);
+      : (_threads[_active!.threadKey] ?? const []);
 
   bool _threadLoading = false;
   bool get threadLoading => _threadLoading;
@@ -442,16 +477,25 @@ class ChatViewModel extends ChangeNotifier with AccountBoot {
   /// Whether there is older history to page back into.
   bool get threadHasMore => _threadHasMore;
 
-  /// Presence is not reported by any endpoint, so the "online" dot stays off
-  /// until a socket or a presence call exists. False rather than an optimistic
-  /// true: telling a user someone is online when nothing said so is worse than
-  /// saying nothing.
-  bool get taskerOnline => false;
+  /// Whether the tasker in the open thread is online, as the socket reports
+  /// it. False until they connect — presence is pushed, never fetched, so a
+  /// silent server means "not known to be online", never an optimistic yes.
+  bool get taskerOnline =>
+      _active != null && _onlineUsers.contains(_active!.taskerId);
+
+  /// When they were last seen, for the header line under a tasker who is not
+  /// online. Null when the socket has not said.
+  DateTime? get taskerLastSeen =>
+      _active == null ? null : _lastSeen[_active!.taskerId];
+
+  /// Whether [conversation]'s tasker is online — for the list rows.
+  bool isOnline(Conversation conversation) =>
+      _onlineUsers.contains(conversation.taskerId);
 
   /// Whether to show the "…" bubble: the other party in the open thread is
   /// typing, as the socket reports it.
   bool get taskerTyping =>
-      _active != null && _typingIn.contains(_active!.bookingId);
+      _active != null && _typingIn.contains(_active!.id);
 
   final TextEditingController inputController = TextEditingController();
 
@@ -512,20 +556,36 @@ class ChatViewModel extends ChangeNotifier with AccountBoot {
     WidgetsBinding.instance.addPostFrameCallback((_) => loadThread());
   }
 
-  /// Opens the thread for a booking — how the confirmation screen and the
-  /// Tasks tab start a chat.
+  /// Opens a thread by its id — how a notification about a message opens it.
+  void openConversationId(String conversationId, {ChatParticipant? tasker}) {
+    if (conversationId.isEmpty) return;
+    final Conversation conversation = _conversations.firstWhere(
+      (c) => c.id == conversationId,
+      orElse: () => Conversation(
+        id: conversationId,
+        otherParty: tasker ?? ChatParticipant.none,
+      ),
+    );
+    openConversation(conversation);
+  }
+
+  /// Opens the thread with one tasker — how the Tasks tab, a task's details,
+  /// the confirmation screen and the booking sheet start a chat.
   ///
-  /// [seed] paints the header immediately when the caller already knows who
-  /// the tasker is; `GET /api/conversations/:bookingId` then replaces it with
-  /// the server's version.
-  void openForBooking(String bookingId, {Conversation? seed}) {
-    final Conversation conversation =
-        _conversations.firstWhere(
-          (c) => c.bookingId == bookingId,
-          orElse: () =>
-              seed ?? Conversation(bookingId: bookingId),
-        );
-    if (!_conversations.any((c) => c.bookingId == bookingId)) {
+  /// Works whether or not they have ever spoken: the row is created by the
+  /// server on the first message. [tasker] paints the header immediately;
+  /// `GET /api/conversations/with/:userId` replaces it with the server's copy
+  /// a moment later, along with the job in play.
+  void openWithTasker(ChatParticipant tasker, {ChatBooking? activeBooking}) {
+    if (tasker.id.isEmpty) return;
+    final Conversation conversation = _conversations.firstWhere(
+      (c) => c.taskerId == tasker.id,
+      orElse: () => Conversation.withTasker(
+        otherParty: tasker,
+        activeBooking: activeBooking,
+      ),
+    );
+    if (!_conversations.any((c) => c.taskerId == tasker.id)) {
       _conversations = [..._conversations, conversation];
     }
     _activate(conversation);
@@ -535,9 +595,9 @@ class ChatViewModel extends ChangeNotifier with AccountBoot {
   /// Sets the active thread synchronously so the first build already has the
   /// header, and clears its unread badge — opening a chat is reading it.
   void _activate(Conversation conversation) {
-    if (_active?.bookingId != conversation.bookingId) _sendStoppedTyping();
+    if (_active?.threadKey != conversation.threadKey) _sendStoppedTyping();
     _active = conversation;
-    _threadLoading = !_threads.containsKey(conversation.bookingId);
+    _threadLoading = !_threads.containsKey(conversation.threadKey);
     _threadCursor = '';
     _threadHasMore = false;
     inputController.clear();
@@ -546,7 +606,7 @@ class ChatViewModel extends ChangeNotifier with AccountBoot {
     _draftPhotos = const [];
     _conversations = _conversations
         .map(
-          (c) => c.bookingId == conversation.bookingId
+          (c) => c.threadKey == conversation.threadKey
               ? c.copyWith(unreadCount: 0)
               : c,
         )
@@ -567,33 +627,37 @@ class ChatViewModel extends ChangeNotifier with AccountBoot {
 
   Future<void> loadThread() async {
     final Conversation? conversation = _active;
-    if (conversation == null || conversation.bookingId.isEmpty) return;
+    if (conversation == null) return;
+    if (!conversation.exists && conversation.taskerId.isEmpty) return;
 
     try {
       _threadLoading = true;
       notifyListeners();
 
-      final MessagePage page = await _api.messages(conversation.bookingId);
+      // By id where there is one; by the tasker before anyone has written,
+      // which is the only address such a thread has.
+      final MessagePage page = conversation.exists
+          ? await _api.messages(conversation.id)
+          : await _api.messagesWithUser(conversation.taskerId);
+      // The messages page repeats the other party and the job context, so it
+      // is the better source than whatever the caller seeded — and it names
+      // the conversation, which a thread opened by tasker did not know yet.
+      final Conversation loaded = conversation.copyWith(
+        id: page.conversationId.isEmpty ? conversation.id : page.conversationId,
+        otherParty: page.otherParty.id.isEmpty ? null : page.otherParty,
+        activeBooking: page.activeBooking,
+        bookingHistory: page.bookingHistory,
+      );
       // Oldest first: the API returns them in order and the list renders
-      // downwards, so a page is used as sent.
-      _threads[conversation.bookingId] = page.messages;
+      // downwards, so a page is used as sent. Filed under the thread's real
+      // key, so the screen reading [messages] finds them.
+      if (loaded.threadKey != conversation.threadKey) {
+        _threads.remove(conversation.threadKey);
+      }
+      _threads[loaded.threadKey] = page.messages;
       _threadCursor = page.nextCursor;
       _threadHasMore = page.canLoadMore;
-
-      // The header the list row carried may be a stub — the messages page
-      // repeats the other party, so it is the better source.
-      if (page.otherParty.id.isNotEmpty) {
-        _replaceActive(
-          Conversation(
-            bookingId: conversation.bookingId,
-            otherParty: page.otherParty,
-            service: conversation.service,
-            bookingStatus: conversation.bookingStatus,
-            lastMessage: conversation.lastMessage,
-            lastMessageAt: conversation.lastMessageAt,
-          ),
-        );
-      }
+      _replaceActive(loaded, previousKey: conversation.threadKey);
       await _markThreadRead();
     } catch (e) {
       _showApiError(e, 'Could not load this conversation');
@@ -607,15 +671,16 @@ class ChatViewModel extends ChangeNotifier with AccountBoot {
   Future<void> loadOlderMessages() async {
     final Conversation? conversation = _active;
     if (conversation == null || _threadLoading || !_threadHasMore) return;
+    if (!conversation.exists) return;
     try {
       final MessagePage page = await _api.messages(
-        conversation.bookingId,
+        conversation.id,
         cursor: _threadCursor,
         page: 2,
       );
-      _threads[conversation.bookingId] = [
+      _threads[conversation.threadKey] = [
         ...page.messages,
-        ...(_threads[conversation.bookingId] ?? const []),
+        ...(_threads[conversation.threadKey] ?? const []),
       ];
       _threadCursor = page.nextCursor;
       _threadHasMore = page.canLoadMore;
@@ -625,13 +690,14 @@ class ChatViewModel extends ChangeNotifier with AccountBoot {
     }
   }
 
-  /// `POST /api/conversations/:bookingId/read`, through the newest message the
-  /// user has now seen. Silent: a failed receipt is not something to interrupt
-  /// a conversation for.
+  /// `POST /api/conversations/:conversationId/read`, through the newest
+  /// message the user has now seen. Silent: a failed receipt is not something
+  /// to interrupt a conversation for.
   Future<void> _markThreadRead() async {
     final Conversation? conversation = _active;
-    if (conversation == null) return;
-    final List<ChatMessage> thread = _threads[conversation.bookingId] ?? const [];
+    if (conversation == null || !conversation.exists) return;
+    final List<ChatMessage> thread =
+        _threads[conversation.threadKey] ?? const [];
 
     // The newest message from the other party, scanning backwards. Only theirs
     // can be marked read, and only a real server id can be sent — an
@@ -649,10 +715,7 @@ class ChatViewModel extends ChangeNotifier with AccountBoot {
     if (newestId == null) return;
 
     try {
-      await _api.markRead(
-        conversation.bookingId,
-        throughMessageId: newestId,
-      );
+      await _api.markRead(conversation.id, throughMessageId: newestId);
       await refreshUnreadCount();
     } catch (e) {
       log(ApiError.from(e).displayMessage,
@@ -670,7 +733,8 @@ class ChatViewModel extends ChangeNotifier with AccountBoot {
   /// typed or picked; tapping it retries.
   Future<void> send() async {
     final Conversation? conversation = _active;
-    if (conversation == null || conversation.bookingId.isEmpty) return;
+    if (conversation == null) return;
+    if (!conversation.exists && conversation.taskerId.isEmpty) return;
     final String text = inputController.text.trim();
     final List<PickedPhoto> photos = _draftPhotos;
     if (text.isEmpty && photos.isEmpty) return;
@@ -680,7 +744,7 @@ class ChatViewModel extends ChangeNotifier with AccountBoot {
     _sendStoppedTyping();
     final ChatMessage pending = ChatMessage.pending(
       clientMessageId: clientMessageId,
-      bookingId: conversation.bookingId,
+      conversationId: conversation.id,
       body: text,
       localImages: [for (final PickedPhoto photo in photos) photo.bytes],
     );
@@ -689,9 +753,9 @@ class ChatViewModel extends ChangeNotifier with AccountBoot {
     inputController.clear();
     _canSend = false;
     _draftPhotos = const [];
-    _appendLocally(conversation.bookingId, pending);
+    _appendLocally(conversation.threadKey, pending);
 
-    await _deliver(conversation.bookingId, pending);
+    await _deliver(conversation.threadKey, pending);
   }
 
   /// Retries a bubble that failed, reusing its client id so the backend can
@@ -702,32 +766,50 @@ class ChatViewModel extends ChangeNotifier with AccountBoot {
     if (conversation == null || !message.hasFailed) return;
 
     final ChatMessage sending = message.copyWith(status: MessageStatus.sending);
-    _replaceMessage(conversation.bookingId, message.clientMessageId, sending);
-    await _deliver(conversation.bookingId, sending);
+    _replaceMessage(conversation.threadKey, message.clientMessageId, sending);
+    await _deliver(conversation.threadKey, sending);
   }
 
   /// Uploads the message's photos, if it has any, then sends it.
-  Future<void> _deliver(String bookingId, ChatMessage pending) async {
+  ///
+  /// [threadKey] is the conversation's id, or the tasker's when the server has
+  /// no row yet — in which case the send is what creates it, and the id it
+  /// answers with is adopted here.
+  Future<void> _deliver(String threadKey, ChatMessage pending) async {
     final String id = pending.clientMessageId;
+    final Conversation? conversation = _active;
+    final bool creating = conversation != null && !conversation.exists;
     try {
       final List<Map<String, dynamic>> attachments = await _uploadPhotos(id);
-      final ChatMessage sent = await _api.send(
-        bookingId,
-        clientMessageId: id,
-        body: pending.body,
-        attachments: attachments,
-      );
+      final ChatMessage sent = creating
+          ? await _api.sendToUser(
+              conversation.taskerId,
+              clientMessageId: id,
+              body: pending.body,
+              attachments: attachments,
+            )
+          : await _api.send(
+              threadKey,
+              clientMessageId: id,
+              body: pending.body,
+              attachments: attachments,
+            );
       _photoJobs.remove(id);
       // The local copies stay with the delivered message, so its photos do not
       // blink out while the uploaded ones load.
       _replaceMessage(
-        bookingId,
+        threadKey,
         id,
         sent.copyWith(localImages: pending.localImages),
       );
+      // The first message created the conversation: take its id, so the room,
+      // the read receipts and the next send all address it properly.
+      if (creating && sent.conversationId.isNotEmpty) {
+        _adoptConversationId(threadKey, sent.conversationId);
+      }
     } catch (e) {
       _replaceMessage(
-        bookingId,
+        threadKey,
         id,
         pending.copyWith(status: MessageStatus.failed),
       );
@@ -764,35 +846,50 @@ class ChatViewModel extends ChangeNotifier with AccountBoot {
     ];
   }
 
-  void _appendLocally(String bookingId, ChatMessage message) {
-    _threads[bookingId] = [
-      ...(_threads[bookingId] ?? const []),
+  /// The thread now has a server id: its messages, its row and its room move
+  /// over from the placeholder the tasker's id stood in as.
+  void _adoptConversationId(String previousKey, String conversationId) {
+    final Conversation? conversation = _active;
+    if (conversation == null || conversation.exists) return;
+    final List<ChatMessage>? thread = _threads.remove(previousKey);
+    if (thread != null) _threads[conversationId] = thread;
+    _replaceActive(
+      conversation.copyWith(id: conversationId),
+      previousKey: previousKey,
+    );
+    // New row, so the list can show it and the socket can push into it.
+    _reloadListQuietly();
+  }
+
+  void _appendLocally(String threadKey, ChatMessage message) {
+    _threads[threadKey] = [
+      ...(_threads[threadKey] ?? const []),
       message,
     ];
-    _touchConversation(bookingId, message);
+    _touchConversation(threadKey, message);
     notifyListeners();
   }
 
   /// Swaps the optimistic bubble for whatever came back, matched on the client
   /// id the server echoed.
   void _replaceMessage(
-    String bookingId,
+    String threadKey,
     String clientMessageId,
     ChatMessage message,
   ) {
-    _threads[bookingId] = (_threads[bookingId] ?? const <ChatMessage>[])
+    _threads[threadKey] = (_threads[threadKey] ?? const <ChatMessage>[])
         .map((m) => m.clientMessageId == clientMessageId ? message : m)
         .toList();
-    _touchConversation(bookingId, message);
+    _touchConversation(threadKey, message);
     notifyListeners();
   }
 
   /// The list row has to agree with the thread, so the preview and its
   /// timestamp move with every message.
-  void _touchConversation(String bookingId, ChatMessage message) {
+  void _touchConversation(String threadKey, ChatMessage message) {
     _conversations = _conversations
         .map(
-          (c) => c.bookingId == bookingId
+          (c) => c.threadKey == threadKey
               ? c.copyWith(
                   lastMessage: message,
                   lastMessageAt: message.createdAt,
@@ -803,20 +900,27 @@ class ChatViewModel extends ChangeNotifier with AccountBoot {
         .toList();
   }
 
-  void _replaceActive(Conversation conversation) {
+  /// Swaps the active thread for a fuller copy of itself — the server's
+  /// header, or the id it has just been given. [previousKey] is what the row
+  /// was filed under before, which is how a thread that has just been created
+  /// is found in the list.
+  void _replaceActive(Conversation conversation, {String previousKey = ''}) {
     _active = conversation;
+    final String was = previousKey.isEmpty ? conversation.threadKey : previousKey;
     _conversations = _conversations
-        .map((c) => c.bookingId == conversation.bookingId ? conversation : c)
+        .map((c) => c.threadKey == was ? conversation : c)
         .toList();
+    _syncRooms();
   }
 
-  /// Appends an incoming message — for the socket, once it lands.
+  /// Appends a message straight into a thread — used by the tests and by any
+  /// caller holding a message the socket did not deliver.
   void receive(ChatMessage message) {
-    final String bookingId = message.bookingId.isEmpty
-        ? (_active?.bookingId ?? '')
-        : message.bookingId;
-    if (bookingId.isEmpty) return;
-    _appendLocally(bookingId, message);
+    final String key = message.conversationId.isEmpty
+        ? (_active?.threadKey ?? '')
+        : message.conversationId;
+    if (key.isEmpty) return;
+    _appendLocally(key, message);
   }
 
 
@@ -829,7 +933,7 @@ class ChatViewModel extends ChangeNotifier with AccountBoot {
       timer.cancel();
     }
     for (final String id in _watched) {
-      _realtime.unsubscribeFromBooking(id);
+      _realtime.unsubscribeFromConversation(id);
     }
     inputController.dispose();
     super.dispose();

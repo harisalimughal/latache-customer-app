@@ -15,7 +15,8 @@ the state itself, so a dropped connection costs freshness, not correctness.
 | Discovery | `GET /api/realtime/session` (namespace, path, transports, auth key, call policy, ICE servers) |
 | Connect | `wss://<api host>/realtime`, path `/socket.io`, websocket only, `auth.token = <access JWT>` |
 | Who | Members only — started by `SessionViewModel.signedIn()` (`restart()`), stopped by `signedOut()`. Guest tokens are rejected by the gateway, so guests never connect |
-| Rooms | `booking:subscribe {bookingId}` — reference-counted (`subscribeToBooking` / `unsubscribeFromBooking`), rejoined on every reconnect |
+| Rooms | `booking:subscribe {bookingId}` for a job's status, timer and location; `conversation:subscribe {conversationId}` for a chat. Both reference-counted and rejoined on every reconnect |
+| Refused actions | Acknowledged with an error (`{error: {statusCode, message}}`) instead of timing out; the message is kept as `lastActionError` and shown |
 | Duplicates | Persisted events arrive in `{eventId, occurredAt, data}` and are de-duplicated by `eventId` (last 300); transient ones (typing, SDP, ICE) never are |
 | Reconnect | `reconnected` fires after a drop (and on app resume), and every listener re-reads over REST |
 | Revoked session | `auth:session_invalid` stops the socket; the next REST call's 401 handles sign-out |
@@ -50,7 +51,7 @@ active, and drive the reminder card's wording.
 | `PATCH /api/bookings/:id/billing` | Tip |
 | `POST /api/bookings/:id/cancel` | Cancel / withdraw, with a reason |
 | `POST /api/bookings/:id/reschedule` | Move to another open slot (from `GET /api/taskers/:id/availability`) |
-| `GET/POST …/reschedule-proposals/:id(/respond)` | A time the tasker proposed (arrives as `booking:updated` reason `reschedule_proposed`) |
+| `GET/POST …/reschedule-proposals/:id(/respond)` | A time the tasker proposed — carried on the booking as `pendingRescheduleProposal` (so it is found after a restart), and pushed as `booking:updated` reason `reschedule_proposed` |
 | `GET /api/payments/bookings/:id`, `POST …/retry` | Final charge state, retry |
 
 ### Task Details screen — `lib/Tasker/view/task_details_screen.dart`
@@ -78,15 +79,19 @@ confirmation screen updates on `booking:updated` instead of waiting for a pull.
 
 ## 3. Chat — `ChatViewModel`
 
+Chat is **relationship-scoped**: one conversation per customer–tasker pair, across
+every job, which can start before any booking — see `MESSAGING_API.md` §2.
+
 | Event | Effect |
 |---|---|
 | `conversation:message` | Appended to the open thread (own echoes matched by `clientMessageId` and ignored), row moves to the top, unread badge +1 unless the thread is on screen — in which case it is marked read |
 | `conversation:read` | The customer's messages up to `throughMessageId` get read ticks (✓ → ✓✓ in terracotta) |
 | `conversation:typing` | "…" bubble for the other party; clears on their message, on `isTyping: false`, or after 6 s |
+| `presence:online` / `presence:offline` | The header's online dot and "Last seen …" line, and the dot on the list rows |
 
-The customer's own typing is sent (throttled to every 3 s, stopped after 4 s idle, on
-send, or on leaving the thread). The tab joins the rooms of its active threads; a
-message for a thread it has not loaded re-reads the list.
+All carry `conversationId`. The customer's own typing is sent (throttled to every 3 s,
+stopped after 4 s idle, on send, or on leaving the thread). The tab joins the rooms of
+the conversations it lists; a message for one it has not loaded re-reads the list.
 
 ## 4. Voice and video calls — `lib/Calls/`
 
@@ -132,10 +137,9 @@ metadata, so the feed, a banner and a push all agree):
 | Notification | Opens |
 |---|---|
 | `booking` (accepted, on the way, arrived, codes, completion, payment…) | Task Details |
-| `booking_message` (or metadata with `messageId`) | That booking's chat |
+| `conversation` (`booking_message`) | That conversation |
 | `reschedule_proposal` | Task Details, with the proposal to accept or decline |
-| `conversation_call` — `incoming_*_call` | The call screen, if it is still ringing (checked over REST); otherwise the chat |
-| `conversation_call` — `missed_*_call` | The chat |
+| `conversation_call` (`incoming_*_call`, `missed_*_call`) | Looked up over REST on tap: the call screen if it is still ringing, otherwise the chat with whoever called |
 | `dispute` | The dispute |
 | wallet / payment without a booking | The Wallet tab |
 | anything else | The notification feed |
@@ -166,6 +170,7 @@ and the feed.
 
 ## 7. Reviews — `ReviewsService`
 
+`GET /api/reviews?view=given&bookingId=` finds the review for one task.
 `GET /api/reviews?view=given` fills the Tasks tab's Reviews segment (replacing the
 seeded rows) and finds the review for a task; `POST /api/reviews/bookings/:id` writes
 one from Task Details; `PATCH /api/reviews/:id` edits (from either place).
@@ -176,7 +181,6 @@ one from Task Details; `PATCH /api/reviews/:id` edits (from either place).
 
 - **`referral:updated`** socket events — referrals are not in the customer app.
 - **Support tickets** (`support:*` events and `/api/support/tickets`) — not booking work.
-- **Presence** — the backend reports none.
 - **Send Reminder** on the reminder card — no endpoint.
 - **Call history** (`GET /api/conversations/:id/calls`) is used only to settle a lost accept, not listed anywhere.
 
@@ -187,7 +191,8 @@ one from Task Details; `PATCH /api/reviews/:id` edits (from either place).
 | `test/realtime_service_test.dart` | Envelope parsing, session policy, rooms + ref counts, rejoin on reconnect, de-duplication, revoked session, restart, acks |
 | `test/task_service_test.dart` | New statuses and reminder wording; every lifecycle endpoint's request and parsing |
 | `test/task_details_test.dart` | Live map follows `booking:location`; status push re-reads; start code; timer + add time; completion code; approve; retry payment; withdraw with reason; reschedule; live reschedule proposal; task card → details; Tasks tab quiet refresh |
-| `test/chat_realtime_test.dart` | Rooms, unread bump + de-dup, typing bubble, live reply marked read, read receipts, own typing on/off |
+| `test/chat_realtime_test.dart` | Conversation rooms, unread bump + de-dup, typing bubble, live reply marked read, read receipts, own typing on/off, presence |
+| `test/conversations_api_test.dart` | The relationship model; every endpoint by id and by tasker; opening by tasker; the first message creating the conversation |
 | `test/calls_test.dart` | Caller offers only after accept; callee answers; refused microphone; server refusal message; cancel while ringing; incoming ring + decline + auto-close; controls |
 | `test/reviews_disputes_test.dart` | Reviews segment from the API; rate from details; report a problem with photos → dispute screen; accept settlement + comment; open dispute replaces Report |
 | `test/notifications_test.dart` | Where every notification leads (feed, banner and push agree); push registration, rotation and unregister; a 503 backend; foreground push only while the socket is down; launch-from-push; live feed and badge; banner rules; feed tap marks read and opens |

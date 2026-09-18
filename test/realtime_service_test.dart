@@ -155,6 +155,65 @@ void main() {
       expect(await realtime.service.acceptCall('call-1'), isNull);
     });
 
+    test('conversation rooms are joined by id and rejoined on reconnect',
+        () async {
+      final FakeRealtime realtime = FakeRealtime();
+      final FakeTransport transport = await realtime.connect();
+
+      realtime.service.subscribeToConversation('conv_42');
+      realtime.service.subscribeToConversation('conv_42');
+      expect(transport.emittedData('conversation:subscribe'), [
+        {'conversationId': 'conv_42'},
+      ]);
+
+      realtime.service.sendTyping(conversationId: 'conv_42', isTyping: true);
+      expect(transport.emittedData('conversation:typing').single, {
+        'conversationId': 'conv_42',
+        'isTyping': true,
+      });
+
+      transport.serverDrops();
+      transport.serverConnects();
+      expect(transport.emittedData('conversation:subscribe'), hasLength(2));
+
+      realtime.service.unsubscribeFromConversation('conv_42');
+      expect(transport.emittedData('conversation:unsubscribe'), isEmpty);
+      realtime.service.unsubscribeFromConversation('conv_42');
+      expect(transport.emittedData('conversation:unsubscribe'), hasLength(1));
+      realtime.service.stop();
+    });
+
+    test('a refused action comes back at once, with the reason', () async {
+      final FakeRealtime realtime = FakeRealtime();
+      final FakeTransport transport = await realtime.connect();
+      transport.acks['call:initiate'] = (_) => {
+        'error': {
+          'statusCode': 409,
+          'message': 'One of the participants is already in another call',
+        },
+      };
+      transport.acks['call:accept'] = (_) => {
+        'statusCode': 410,
+        'message': 'Call invitation has expired',
+      };
+
+      expect(
+        await realtime.service.initiateCall(
+          bookingId: '234',
+          type: 'voice',
+          clientRequestId: 'req-12345',
+        ),
+        isNull,
+      );
+      expect(
+        realtime.service.lastActionError,
+        'One of the participants is already in another call',
+      );
+      expect(await realtime.service.acceptCall('call-1'), isNull);
+      expect(realtime.service.lastActionError, 'Call invitation has expired');
+      realtime.service.stop();
+    });
+
     test('an inert service never connects', () async {
       final RealtimeService inert = RealtimeService.inert();
       await inert.start();

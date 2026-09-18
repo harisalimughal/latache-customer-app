@@ -10,6 +10,8 @@ class RealtimeClientEvent {
 
   static const String bookingSubscribe = 'booking:subscribe';
   static const String bookingUnsubscribe = 'booking:unsubscribe';
+  static const String conversationSubscribe = 'conversation:subscribe';
+  static const String conversationUnsubscribe = 'conversation:unsubscribe';
   static const String conversationTyping = 'conversation:typing';
   static const String callInitiate = 'call:initiate';
   static const String callAccept = 'call:accept';
@@ -42,6 +44,8 @@ class RealtimeServerEvent {
   static const String callIceCandidate = 'call:ice_candidate';
   static const String callMediaState = 'call:media_state';
   static const String callError = 'call:error';
+  static const String presenceOnline = 'presence:online';
+  static const String presenceOffline = 'presence:offline';
   static const String authSessionInvalid = 'auth:session_invalid';
   static const String realtimeError = 'realtime:error';
 
@@ -63,6 +67,8 @@ class RealtimeServerEvent {
     callIceCandidate,
     callMediaState,
     callError,
+    presenceOnline,
+    presenceOffline,
     authSessionInvalid,
     realtimeError,
   ];
@@ -75,6 +81,8 @@ class RealtimeServerEvent {
     callIceCandidate,
     callMediaState,
     callError,
+    presenceOnline,
+    presenceOffline,
     realtimeError,
   ];
 }
@@ -117,9 +125,13 @@ class RealtimeEvent {
     );
   }
 
-  /// Booking events, chat events and call events all name the booking they
+  /// Booking, timer, location and call events all name the booking they
   /// belong to — as a string or a number depending on the event.
   String get bookingId => asText(data['bookingId']);
+
+  /// Chat events name the conversation instead: chat is scoped to the pair,
+  /// not to a booking.
+  String get conversationId => asText(data['conversationId']);
 
   /// `booking:updated`'s own word for what changed: `tasker_confirmed`,
   /// `navigation_started`, `reschedule_proposed`…

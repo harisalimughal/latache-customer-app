@@ -108,6 +108,18 @@ void main() {
     );
   });
 
+  test('the review for one booking is asked for by booking', () async {
+    final FakeDio dio = homeDio();
+    dio.stub(
+      'api/reviews',
+      givenReviewsBody([givenReviewItem(bookingId: '234')]),
+    );
+    final review = await ReviewsService(dio).forBooking('234');
+    expect(review?.bookingId, '234');
+    expect(dio.gets.single.query, containsPair('bookingId', 234));
+    expect(dio.gets.single.query, containsPair('view', 'given'));
+  });
+
   testWidgets('a finished job can be rated from its details', (tester) async {
     _tall(tester);
     final FakeDio dio = _completedDio();

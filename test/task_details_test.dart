@@ -408,9 +408,21 @@ void main() {
           proposalBody(status: 'accepted');
       final RealtimeService realtime = RealtimeService.inert();
 
+      dio.postRoutes['api/bookings/234/reschedule-proposals/prop-1/respond'] =
+          (String url, dynamic _) {
+            // Answered: the booking no longer carries it.
+            dio.stub('api/bookings/234', bookingItem(status: 'pending'));
+            return proposalBody(status: 'accepted');
+          };
+
       await tester.pumpWidget(_screen(dio, realtime));
       await _settle(tester);
 
+      // The tasker proposes: the booking now carries it, and the event says so.
+      dio.stub('api/bookings/234', {
+        ...bookingItem(status: 'confirmed'),
+        'pendingRescheduleProposal': proposalBody(),
+      });
       realtime.debugReceive(
         'booking:updated',
         FakeRealtime.envelope({
@@ -432,6 +444,28 @@ void main() {
       expect(find.text('Marcus suggested a new time'), findsNothing);
       await _finish(tester);
     });
+  });
+
+  testWidgets('a proposal made while the app was closed is on the booking', (
+    tester,
+  ) async {
+    _tallScreen(tester);
+    // No socket event: the booking itself names the proposal waiting.
+    final FakeDio dio = FakeDio(
+      routes: {
+        'api/bookings/234': {
+          ...bookingItem(status: 'confirmed'),
+          'pendingRescheduleProposal': proposalBody(),
+        },
+        'api/reviews': givenReviewsBody(const []),
+        'api/disputes': disputesBody(const []),
+      },
+    );
+    await tester.pumpWidget(_screen(dio, RealtimeService.inert()));
+    await _settle(tester);
+
+    expect(find.text('Marcus suggested a new time'), findsOneWidget);
+    await _finish(tester);
   });
 
   group('the Tasks tab', () {

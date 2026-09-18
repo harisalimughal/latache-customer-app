@@ -155,11 +155,8 @@ class _BookingConfirmedScreenState extends State<BookingConfirmedScreen> {
   /// so the chat has a thread to open well before anything is confirmed. This
   /// is the point of sending the request before paying: the two of them can
   /// settle the details first.
-  void _messageTasker() => TaskerChatSheet.show(
-    context,
-    tasker: _booking.draft.tasker,
-    bookingId: _booking.bookingId,
-  );
+  void _messageTasker() =>
+      TaskerChatSheet.show(context, tasker: _booking.draft.tasker);
 
   /// `POST /api/bookings/:id/cancel`. Asks first — the slot is really held, and
   /// withdrawing gives it back.

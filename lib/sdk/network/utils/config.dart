@@ -101,15 +101,27 @@ String notificationRead(String id) => '$NOTIFICATIONS/$id/read';
 /// it (on sign-out).
 const String NOTIFICATIONS_PUSH_TOKENS = 'api/notifications/push-tokens';
 
-// chat, scoped to a booking
+// chat, scoped to the customer–tasker pair
 const String CONVERSATIONS = 'api/conversations';
 const String CONVERSATIONS_UNREAD_COUNT = 'api/conversations/unread-count';
 
-String conversationById(String bookingId) => '$CONVERSATIONS/$bookingId';
-String conversationMessages(String bookingId) =>
-    '$CONVERSATIONS/$bookingId/messages';
-String conversationRead(String bookingId) => '$CONVERSATIONS/$bookingId/read';
+/// Chat is scoped to the **pair**, not to a booking: one conversation holds
+/// everything a customer and a tasker have said across every job, and the row
+/// is created by the server on the first message.
+String conversationById(String conversationId) =>
+    '$CONVERSATIONS/$conversationId';
+String conversationMessages(String conversationId) =>
+    '$CONVERSATIONS/$conversationId/messages';
+String conversationRead(String conversationId) =>
+    '$CONVERSATIONS/$conversationId/read';
 
+/// The thread with one tasker, addressed by *their* user id — how a chat is
+/// opened before either side has written anything.
+String conversationWith(String userId) => '$CONVERSATIONS/with/$userId';
+String conversationWithMessages(String userId) =>
+    '$CONVERSATIONS/with/$userId/messages';
+
+/// Calls stay booking-scoped, unaffected by the relationship-scoped chat.
 String conversationCall(String bookingId, String callId) =>
     '$CONVERSATIONS/$bookingId/calls/$callId';
 

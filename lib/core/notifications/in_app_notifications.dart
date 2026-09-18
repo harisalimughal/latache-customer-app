@@ -56,14 +56,14 @@ class InAppNotificationWatcher {
 
   /// Whether [notification] should interrupt what the customer is doing.
   @visibleForTesting
-  bool shouldShow(AppNotification notification, {String? openChatBooking}) {
+  bool shouldShow(AppNotification notification, {String? openChat}) {
     // A ringing call takes over the screen on its own.
     if (notification.type.startsWith('incoming_') &&
         notification.type.endsWith('_call')) {
       return false;
     }
     final NotificationTarget target = NotificationTarget.of(notification);
-    if (target is ChatTarget && target.bookingId == openChatBooking) {
+    if (target is ChatTarget && target.conversationId == openChat) {
       return false;
     }
     return notification.title.isNotEmpty || notification.body.isNotEmpty;
@@ -76,8 +76,8 @@ class InAppNotificationWatcher {
     if (context == null || overlay == null) return;
 
     final ChatViewModel? chat = context.read<ChatViewModel?>();
-    final String? openChat = chat?.active?.bookingId;
-    if (!shouldShow(notification, openChatBooking: openChat)) return;
+    final String? openChat = chat?.active?.id;
+    if (!shouldShow(notification, openChat: openChat)) return;
 
     _dismiss();
     final OverlayEntry entry = OverlayEntry(

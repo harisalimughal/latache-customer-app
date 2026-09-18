@@ -52,7 +52,10 @@ const UserLocation _place = UserLocation(
   longitude: 55.14,
 );
 
-const String _chat = 'api/conversations/901/messages';
+/// Chat is kept per customer–tasker pair, so the summary is written to the
+/// thread with the tasker — addressed by their id, which is what creates the
+/// thread if they have never spoken.
+const String _chat = 'api/conversations/with/42/messages';
 
 BookingDraft _draft({
   ServiceUrgency urgency = ServiceUrgency.sameDay,

@@ -10,6 +10,7 @@ import 'package:latache/Messages/widgets/chat_widgets.dart';
 import 'package:latache/Utils/app_surfaces.dart';
 import 'package:latache/Utils/colors.dart';
 import 'package:latache/Utils/photo_picker.dart';
+import 'package:latache/Utils/relative_time.dart';
 import 'package:latache/Utils/responsive.dart';
 import 'package:latache/core/toast_message.dart';
 import 'package:provider/provider.dart';
@@ -115,7 +116,11 @@ class _ChatScreenState extends State<ChatScreen> implements HomeScreenView {
       backgroundColor: AppColor.cream,
       body: Column(
         children: [
-          _ChatHeader(conversation: conversation),
+          _ChatHeader(
+            conversation: conversation,
+            online: model.taskerOnline,
+            lastSeen: model.taskerLastSeen,
+          ),
           Expanded(
             child: ChatThread(
               messages: model.messages,
@@ -172,9 +177,25 @@ class _ChatScreenState extends State<ChatScreen> implements HomeScreenView {
 
 /// Who the user is talking to, and whether they are there right now.
 class _ChatHeader extends StatelessWidget {
-  const _ChatHeader({required this.conversation});
+  const _ChatHeader({
+    required this.conversation,
+    this.online = false,
+    this.lastSeen,
+  });
 
   final Conversation conversation;
+
+  /// As the socket reports it; never assumed.
+  final bool online;
+  final DateTime? lastSeen;
+
+  /// "Online", "Last seen 5m ago", or — when nothing has been said about
+  /// them — the trade they are booked for.
+  String get _status {
+    if (online) return 'Online';
+    if (lastSeen != null) return 'Last seen ${shortRelativeTime(lastSeen!)}';
+    return conversation.profession;
+  }
 
   @override
   Widget build(BuildContext context) => Container(
@@ -203,8 +224,7 @@ class _ChatHeader extends StatelessWidget {
                 photoUrl: conversation.photoUrl,
                 initials: conversation.initials,
                 size: 42,
-                // No endpoint reports presence, so the dot stays off.
-                online: false,
+                online: online,
               ),
               const SizedBox(width: 11),
               Expanded(
@@ -224,13 +244,15 @@ class _ChatHeader extends StatelessWidget {
                     ),
                     const SizedBox(height: 1),
                     Text(
-                      conversation.profession,
+                      _status,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: GoogleFonts.manrope(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
-                        color: AppColor.textSecondary,
+                        color: online
+                            ? AppColor.success
+                            : AppColor.textSecondary,
                       ),
                     ),
                   ],

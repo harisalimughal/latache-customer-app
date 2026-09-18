@@ -19,14 +19,17 @@ void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
   group('Conversation', () {
-    test('is keyed by booking, and reads its parts', () {
+    test('is keyed by the pair, and carries the job in play', () {
       final Conversation thread = ConversationPage.fromJson(
         conversationsBody,
       ).conversations.single;
 
+      // The thread's identity is its own — the pair's — not a booking's.
+      expect(thread.id, chatConversationId);
+      expect(thread.exists, isTrue);
+      expect(thread.threadKey, chatConversationId);
+      // The booking a call would be about comes from the job in play.
       expect(thread.bookingId, '234');
-      // The thread's identity is the booking's.
-      expect(thread.id, '234');
       expect(thread.name, 'Marcus Jensen');
       expect(thread.taskerId, '42');
       expect(thread.profession, 'Ceiling Fan Installation');
@@ -41,13 +44,45 @@ void main() {
       expect(thread.lastMessage!.isMine, isFalse);
     });
 
-    test('a finished booking keeps its history but is no longer active', () {
+    test('with no job in play it is still a thread, named by past jobs', () {
       final Conversation thread = Conversation.fromJson({
         ...conversationBody,
-        'bookingStatus': 'completed',
+        'activeBooking': null,
+        'bookingHistory': [chatBookingSummary(status: 'completed')],
       });
       expect(thread.isActive, isFalse);
+      expect(thread.bookingId, isEmpty);
+      expect(thread.profession, 'Ceiling Fan Installation');
       expect(thread.lastMessageText, isNotEmpty);
+    });
+
+    test('a thread nobody has written in has no id yet', () {
+      final Conversation thread = Conversation.fromJson({
+        ...conversationBody,
+        'id': null,
+        'lastMessage': null,
+        'lastMessageAt': null,
+      });
+      expect(thread.exists, isFalse);
+      // Kept under the tasker until the first message creates it.
+      expect(thread.threadKey, 'with:42');
+    });
+
+    test('the job in play carries a proposal waiting on the customer', () {
+      final Conversation thread = Conversation.fromJson({
+        ...conversationBody,
+        'activeBooking': chatBookingSummary(
+          pendingProposal: {
+            'id': 'prop-1',
+            'proposedByRole': 'tasker',
+            'proposedDate': '2026-12-20',
+            'proposedTime': '14:00',
+            'note': null,
+            'createdAt': '2026-09-17T10:00:00.000Z',
+          },
+        ),
+      });
+      expect(thread.activeBooking!.pendingProposalId, 'prop-1');
     });
   });
 
@@ -74,7 +109,7 @@ void main() {
     test('a pending bubble carries its client id as its key', () {
       final ChatMessage pending = ChatMessage.pending(
         clientMessageId: 'local-1',
-        bookingId: '234',
+        conversationId: chatConversationId,
         body: 'On my way',
       );
 
@@ -108,18 +143,47 @@ void main() {
       final FakeDio dio = homeDio();
       final Conversation thread = await ConversationsService(
         dio,
-      ).conversation('234');
+      ).conversation(chatConversationId);
 
-      expect(dio.gets.single.url, 'api/conversations/234');
-      expect(thread.bookingId, '234');
+      expect(dio.gets.single.url, 'api/conversations/$chatConversationId');
+      expect(thread.id, chatConversationId);
       expect(thread.lastMessageText, 'Thanks, I have the details.');
+    });
+
+    test('reads the thread with a tasker by their user id', () async {
+      final FakeDio dio = homeDio();
+      final ConversationsService service = ConversationsService(dio);
+
+      final Conversation thread = await service.conversationWithUser('42');
+      expect(dio.gets.last.url, 'api/conversations/with/42');
+      expect(thread.taskerId, '42');
+
+      await service.messagesWithUser('42');
+      expect(dio.gets.last.url, 'api/conversations/with/42/messages');
+    });
+
+    test('writes to a tasker by their user id', () async {
+      final FakeDio dio = homeDio();
+      await ConversationsService(dio).sendToUser(
+        '42',
+        clientMessageId: 'local-2',
+        body: 'Are you free on Friday?',
+      );
+      expect(dio.posts.single, 'api/conversations/with/42/messages');
+      expect(dio.postBodies['api/conversations/with/42/messages'], {
+        'clientMessageId': 'local-2',
+        'body': 'Are you free on Friday?',
+      });
     });
 
     test('pages a thread by cursor, as the docs recommend', () async {
       final FakeDio dio = homeDio();
-      await ConversationsService(dio).messages('234', cursor: 'abc');
+      await ConversationsService(dio).messages(chatConversationId, cursor: 'abc');
 
-      expect(dio.gets.single.url, 'api/conversations/234/messages');
+      expect(
+        dio.gets.single.url,
+        'api/conversations/$chatConversationId/messages',
+      );
       expect(dio.gets.single.query!['cursor'], 'abc');
       expect(dio.gets.single.query!['limit'], 50);
     });
@@ -127,13 +191,13 @@ void main() {
     test('sends with the client id the caller minted', () async {
       final FakeDio dio = homeDio();
       final ChatMessage sent = await ConversationsService(dio).send(
-        '234',
+        chatConversationId,
         clientMessageId: 'local-1',
         body: 'On my way',
       );
 
-      expect(dio.posts.single, 'api/conversations/234/messages');
-      expect(dio.postBodies['api/conversations/234/messages'], {
+      expect(dio.posts.single, 'api/conversations/$chatConversationId/messages');
+      expect(dio.postBodies['api/conversations/$chatConversationId/messages'], {
         'clientMessageId': 'local-1',
         'body': 'On my way',
       });
@@ -146,7 +210,9 @@ void main() {
     test('refuses an empty message before it reaches the network', () async {
       final FakeDio dio = homeDio();
       await expectLater(
-        ConversationsService(dio).send('234', clientMessageId: 'x', body: '  '),
+        ConversationsService(
+          dio,
+        ).send(chatConversationId, clientMessageId: 'x', body: '  '),
         throwsA(isA<ApiError>()),
       );
       expect(dio.posts, isEmpty);
@@ -156,10 +222,10 @@ void main() {
       final FakeDio dio = homeDio();
       final int updated = await ConversationsService(
         dio,
-      ).markRead('234', throughMessageId: 'msg_002');
+      ).markRead(chatConversationId, throughMessageId: 'msg_002');
 
-      expect(dio.posts.single, 'api/conversations/234/read');
-      expect(dio.postBodies['api/conversations/234/read'], {
+      expect(dio.posts.single, 'api/conversations/$chatConversationId/read');
+      expect(dio.postBodies['api/conversations/$chatConversationId/read'], {
         'throughMessageId': 'msg_002',
       });
       expect(updated, 1);
@@ -196,7 +262,7 @@ void main() {
       expect(model.messages, hasLength(2));
       // Read through the newest message from the other party — never one of
       // ours, and never an optimistic bubble with no server id.
-      expect(dio.postBodies['api/conversations/234/read'], {
+      expect(dio.postBodies['api/conversations/$chatConversationId/read'], {
         'throughMessageId': 'msg_002',
       });
       // The header is taken from the messages page, which repeats it.
@@ -233,8 +299,8 @@ void main() {
       model.openConversation(model.conversations.first);
       await model.loadThread();
 
-      dio.postRoutes['api/conversations/234/messages'] =
-          FakeDio.notFound('/api/conversations/234/messages', status: 500);
+      dio.postRoutes['api/conversations/$chatConversationId/messages'] =
+          FakeDio.notFound('/api/conversations/x/messages', status: 500);
 
       model.inputController.text = 'Are you close?';
       await model.send();
@@ -245,31 +311,67 @@ void main() {
       expect(failed.body, 'Are you close?');
 
       // Retrying reuses the client id, so the backend sees one message.
-      dio.postRoutes.remove('api/conversations/234/messages');
+      dio.postRoutes.remove('api/conversations/$chatConversationId/messages');
       await model.retry(failed);
       expect(model.messages.last.status, MessageStatus.sent);
       expect(
-        dio.postBodies['api/conversations/234/messages']['clientMessageId'],
+        dio.postBodies['api/conversations/$chatConversationId/messages']['clientMessageId'],
         failed.clientMessageId,
       );
     });
 
-    test('opening by booking seeds the header before the call lands', () async {
+    test('opening by tasker seeds the header before the call lands', () async {
       final FakeDio dio = homeDio();
       final ChatViewModel model = chatModel(dio);
 
-      model.openForBooking(
-        '234',
-        seed: Conversation.forBooking(
-          bookingId: '234',
-          otherParty: const ChatParticipant(id: '42', name: 'Marcus Jensen'),
-        ),
+      model.openWithTasker(
+        const ChatParticipant(id: '42', name: 'Marcus Jensen'),
       );
 
       // Painted immediately, before any network answer.
       expect(model.active!.name, 'Marcus Jensen');
       await model.loadThread();
+      expect(
+        dio.gets.map((g) => g.url),
+        contains('api/conversations/with/42/messages'),
+      );
       expect(model.messages, hasLength(2));
+      // The page named the conversation, so the thread now has its id.
+      expect(model.active!.id, chatConversationId);
+      expect(model.active!.bookingId, '234');
+    });
+
+    test('the first message to a tasker creates the conversation', () async {
+      final FakeDio dio = homeDio();
+      // Never spoken: the thread has no id and no messages.
+      dio.stub('api/conversations/with/99/messages', {
+        ...messagesBody,
+        'conversationId': null,
+        'otherParty': {'id': '99', 'name': 'Priya Nair', 'role': 'tasker'},
+        'activeBooking': null,
+        'totalItems': 0,
+        'items': const [],
+      });
+      dio.postRoutes['api/conversations/with/99/messages'] =
+          (String url, dynamic data) => messageItem(
+            id: 'msg_first',
+            clientMessageId: (data as Map)['clientMessageId'] as String,
+            body: 'Hi Priya, are you free on Friday?',
+            conversationId: 'conv_new',
+          );
+      final ChatViewModel model = chatModel(dio);
+
+      model.openWithTasker(const ChatParticipant(id: '99', name: 'Priya Nair'));
+      await model.loadThread();
+      expect(model.active!.exists, isFalse);
+
+      model.inputController.text = 'Hi Priya, are you free on Friday?';
+      await model.send();
+
+      expect(dio.posts, contains('api/conversations/with/99/messages'));
+      // The server made the row; the thread takes its id and keeps its message.
+      expect(model.active!.id, 'conv_new');
+      expect(model.messages.single.id, 'msg_first');
     });
 
     test('search re-queries rather than filtering what is loaded', () async {
