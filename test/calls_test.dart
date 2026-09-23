@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latache/Calls/call_media.dart';
@@ -322,6 +324,80 @@ void main() {
     expect(transport.emittedData('call:cancel').single, {'callId': 'call-1'});
     expect(call.status, CallStatus.cancelled);
     call.dispose();
+    live.service.stop();
+  });
+
+  test(
+    'backing out before the invite comes back still cancels it on the server',
+    () async {
+      // The exact bug this guards: the server has already created the call
+      // and rung the other side by the time this reply lands, whether or not
+      // this side is still around to hear about it. Dropping that reply
+      // silently would leave that call "ringing" server-side — busy-blocking
+      // this same caller's next attempt — until it naturally expires.
+      final FakeRealtime live = FakeRealtime();
+      final FakeTransport transport = await live.connect();
+      final Completer<Object?> initiateReply = Completer<Object?>();
+      transport.acks['call:initiate'] = (_) => initiateReply.future;
+      transport.acks['call:cancel'] = (_) => callBody(status: 'cancelled');
+      final CallViewModel call = CallViewModel(
+        args: const CallArgs.outgoing(
+          bookingId: '234',
+          party: marcus,
+          type: CallType.voice,
+        ),
+        realtime: live.service,
+        media: FakeCallMedia(),
+      );
+
+      final Future<void> starting = call.start();
+      await _flush();
+      // Backs out (e.g. the back button) before call:initiate's ack is back,
+      // so there is no call id yet to cancel.
+      await call.hangUp();
+      expect(call.status, CallStatus.cancelled);
+      expect(transport.emittedData('call:cancel'), isEmpty);
+
+      // The server's reply now arrives, naming the call it already created.
+      initiateReply.complete(callBody());
+      await starting;
+      await _flush();
+
+      expect(transport.emittedData('call:cancel').single, {'callId': 'call-1'});
+      call.dispose();
+      live.service.stop();
+    },
+  );
+
+  test('dispose does not repeat a hangup already sent', () async {
+    // The exact bug this guards: PopScope's callback calls hangUp(), whose
+    // own call:end has not come back yet, when the route finishes closing
+    // and disposes this model right behind it — `_status` has not caught up
+    // to "ended" at that point, so a naive dispose() would send a second,
+    // redundant call:end for the same call.
+    final FakeRealtime live = FakeRealtime();
+    final FakeTransport transport = await live.connect();
+    transport.acks['call:initiate'] = (_) => callBody(status: 'accepted');
+    final Completer<Object?> endReply = Completer<Object?>();
+    transport.acks['call:end'] = (_) => endReply.future;
+    final CallViewModel call = CallViewModel(
+      args: const CallArgs.outgoing(
+        bookingId: '234',
+        party: marcus,
+        type: CallType.voice,
+      ),
+      realtime: live.service,
+      media: FakeCallMedia(),
+    );
+    await call.start();
+    expect(call.status, CallStatus.accepted);
+
+    final Future<void> hangingUp = call.hangUp();
+    call.dispose();
+    endReply.complete(callBody(status: 'ended'));
+    await hangingUp;
+
+    expect(transport.emittedData('call:end'), hasLength(1));
     live.service.stop();
   });
 

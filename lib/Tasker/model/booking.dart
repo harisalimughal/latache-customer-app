@@ -21,6 +21,11 @@ extension BookingBucketX on BookingBucket {
 /// new state is visible rather than silently folded into an existing one.
 enum BookingStatus {
   pending,
+
+  /// The tasker accepted a card or wallet booking (`awaiting_payment`). The
+  /// customer pays the estimate now to confirm it; the tasker cannot set off
+  /// until they do. Cash bookings skip this and go straight to [confirmed].
+  awaitingPayment,
   confirmed,
 
   /// The tasker has set off (`en_route`). Their live position is shared from
@@ -45,6 +50,7 @@ extension BookingStatusX on BookingStatus {
   /// What the chip on a task card reads.
   String get label => switch (this) {
     BookingStatus.pending => 'Pending',
+    BookingStatus.awaitingPayment => 'Payment Due',
     BookingStatus.confirmed => 'Booked',
     BookingStatus.enRoute => 'On the Way',
     BookingStatus.arrived => 'Arrived',
@@ -60,6 +66,7 @@ extension BookingStatusX on BookingStatus {
   /// whether it can be edited and whether it can drive the reminder card.
   bool get isUpcoming =>
       this == BookingStatus.pending ||
+      this == BookingStatus.awaitingPayment ||
       this == BookingStatus.confirmed ||
       this == BookingStatus.unknown;
 
@@ -78,6 +85,7 @@ extension BookingStatusX on BookingStatus {
   /// The API's own word for the status — what `booking:updated` carries and
   /// what the call policy's allowed statuses are written in.
   String get apiValue => switch (this) {
+    BookingStatus.awaitingPayment => 'awaiting_payment',
     BookingStatus.enRoute => 'en_route',
     BookingStatus.inProgress => 'in_progress',
     BookingStatus.awaitingApproval => 'awaiting_customer_approval',
@@ -87,6 +95,7 @@ extension BookingStatusX on BookingStatus {
   static BookingStatus from(String value) =>
       switch (value.toLowerCase().replaceAll('-', '_')) {
         'pending' => BookingStatus.pending,
+        'awaiting_payment' => BookingStatus.awaitingPayment,
         'confirmed' || 'booked' || 'accepted' => BookingStatus.confirmed,
         'en_route' => BookingStatus.enRoute,
         'arrived' => BookingStatus.arrived,
@@ -643,6 +652,17 @@ class Booking {
   bool get canEdit => isUpcoming;
 
   String get rateLabel => currency.format(hourlyRate);
+
+  /// What paying an [BookingStatus.awaitingPayment] booking takes: the rate
+  /// over the estimated duration — the same sum the backend captures.
+  double get acceptanceAmount =>
+      (hourlyRate * timing.estimatedDurationMinutes / 60 * 100).round() / 100;
+
+  String get acceptanceAmountLabel =>
+      currency.formatExact(acceptanceAmount);
+
+  /// Whether this booking is settled from the wallet rather than a card.
+  bool get paidFromWallet => payment.source == 'wallet';
 
   /// "06/02/2025" — the format the booking rows show.
   String get formattedDate => DateFormat('dd/MM/yyyy').format(scheduledAt);

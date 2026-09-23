@@ -706,6 +706,7 @@ Map<String, dynamic> bookingItem({
   String startTime = '10:00',
   String endTime = '12:00',
   int messages = 2,
+  String paymentSource = 'stripe',
 }) => {
   'id': id,
   'status': status,
@@ -778,7 +779,7 @@ Map<String, dynamic> bookingItem({
     'completionAutoApprovedAt': '2026-09-05T12:00:00.000Z',
   },
   'payment': {
-    'source': 'stripe',
+    'source': paymentSource,
     'status': 'ready',
     'currency': 'USD',
     'serviceAmount': 10,

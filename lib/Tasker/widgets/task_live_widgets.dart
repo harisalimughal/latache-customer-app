@@ -97,7 +97,9 @@ class TaskProgressSteps extends StatelessWidget {
 
   int get _reached => switch (status) {
     BookingStatus.pending => 0,
-    BookingStatus.confirmed || BookingStatus.unknown => 1,
+    BookingStatus.awaitingPayment ||
+    BookingStatus.confirmed ||
+    BookingStatus.unknown => 1,
     BookingStatus.enRoute => 2,
     BookingStatus.arrived => 3,
     BookingStatus.inProgress => 4,

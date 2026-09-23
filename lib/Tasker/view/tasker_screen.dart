@@ -1174,6 +1174,8 @@ Color _statusColor(BookingStatus status) => switch (status) {
   BookingStatus.completed => AppColor.success,
   BookingStatus.cancelled => AppColor.danger,
   BookingStatus.disputed => AppColor.danger,
+  // Waiting on the customer: it should stand out from the booked ones.
+  BookingStatus.awaitingPayment => const Color(0xFF9A6B21),
   BookingStatus.enRoute ||
   BookingStatus.arrived ||
   BookingStatus.inProgress ||

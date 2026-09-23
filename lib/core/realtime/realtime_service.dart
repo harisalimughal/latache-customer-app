@@ -205,10 +205,19 @@ class RealtimeService {
   }
 
   void _onResume() {
-    if (!_wanted || isConnected || _starting != null) return;
+    if (!_wanted) return;
+    // `isConnected` cannot be trusted here: the OS can drop the underlying
+    // socket while the app is suspended in the background, and no
+    // `onDisconnect` fires to update it, because nothing in this isolate
+    // runs while suspended. So on resume this status flag can still read
+    // "connected" for a socket that has actually been dead for minutes — the
+    // very bug this reconnects around. Rather than ask a flag that lies, this
+    // always tears down whatever is there and opens a fresh connection.
+    // Cheap when the old one was fine (one extra round trip that reconnects
+    // instantly); the only path that actually fixes the stale case.
     _teardown();
     // Screens still hold what they fetched before the phone slept; treat the
-    // fresh connection as a reconnect so they refetch.
+    // fresh connection as a reconnect so they refetch the moment it is back.
     _connectedOnce = true;
     start();
   }
@@ -272,6 +281,11 @@ class RealtimeService {
 
   @visibleForTesting
   void debugUseSession(RealtimeSession session) => _session = session;
+
+  /// Simulates the app coming back to the foreground, for a test — there is
+  /// no `AppLifecycleListener` to drive in a widget-less unit test.
+  @visibleForTesting
+  void debugResume() => _onResume();
 
   // ---------------------------------------------------------------------------
   // Rooms.

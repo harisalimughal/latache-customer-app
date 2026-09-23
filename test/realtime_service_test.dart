@@ -219,5 +219,73 @@ void main() {
       await inert.start();
       expect(inert.isConnected, isFalse);
     });
+
+    test(
+      'resuming reconnects even when the cached status still says connected',
+      () async {
+        // The exact bug this guards: the OS can suspend the app and kill the
+        // socket without this isolate ever running to see `onDisconnect`, so
+        // `isConnected` is left reading true for a connection that is really
+        // dead. Resume must not trust that flag.
+        final FakeRealtime realtime = FakeRealtime();
+        final FakeTransport first = await realtime.connect();
+        realtime.service.subscribeToBooking('42');
+        expect(realtime.service.isConnected, isTrue);
+
+        int reconnects = 0;
+        realtime.service.reconnected.listen((_) => reconnects++);
+
+        // No serverDrops() here — the old transport never fires onDisconnect,
+        // exactly as it would not while the isolate is suspended.
+        realtime.service.debugResume();
+        expect(realtime.service.isConnected, isFalse);
+        // Opening the fresh transport awaits the access token and the session
+        // contract before it exists.
+        await Future<void>.delayed(Duration.zero);
+
+        // A fresh transport is opened and rooms are rejoined on it, not the
+        // stale one.
+        expect(realtime.transports, hasLength(2));
+        final FakeTransport second = realtime.transport;
+        expect(second, isNot(same(first)));
+        expect(first.disposed, isTrue);
+
+        second.serverConnects();
+        await Future<void>.delayed(Duration.zero);
+        expect(realtime.service.isConnected, isTrue);
+        expect(second.emittedData('booking:subscribe'), [
+          {'bookingId': 42},
+        ]);
+        // Screens are told to refetch once the replacement is actually up.
+        expect(reconnects, 1);
+
+        realtime.service.stop();
+      },
+    );
+
+    test('resuming while signed out (guest) does nothing', () async {
+      final FakeRealtime realtime = FakeRealtime();
+      // Never connected: never signed in.
+      realtime.service.debugResume();
+      expect(realtime.transports, isEmpty);
+    });
+
+    test('a real reconnect the socket already handled is left alone', () async {
+      // If `onDisconnect`/`onConnect` fired normally (app stayed alive
+      // through a brief network blip), the status is trustworthy and a
+      // resume that follows should not need to be told anything went wrong
+      // — but it still safely forces a fresh connection either way.
+      final FakeRealtime realtime = FakeRealtime();
+      await realtime.connect();
+      expect(realtime.service.isConnected, isTrue);
+
+      realtime.service.debugResume();
+      await Future<void>.delayed(Duration.zero);
+      realtime.transport.serverConnects();
+      await Future<void>.delayed(Duration.zero);
+
+      expect(realtime.service.isConnected, isTrue);
+      realtime.service.stop();
+    });
   });
 }

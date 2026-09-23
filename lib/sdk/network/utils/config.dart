@@ -50,6 +50,7 @@ String bookingCompletionCode(String id) => '$BOOKINGS/$id/work/completion-code';
 
 /// `POST` — the customer approves a job the tasker submitted as done.
 String bookingComplete(String id) => '$BOOKINGS/$id/complete';
+String bookingCompletePayment(String id) => '$BOOKINGS/$id/complete-payment';
 String bookingExtend(String id) => '$BOOKINGS/$id/extend';
 String bookingDurationReviewApprove(String id) =>
     '$BOOKINGS/$id/duration-review/approve';

@@ -39,6 +39,9 @@ import 'package:intl/intl.dart';
 import 'package:persistent_bottom_nav_bar_v2/persistent_bottom_nav_bar_v2.dart';
 import 'package:provider/provider.dart';
 
+/// Position of the Wallet tab in the dashboard's nav bar.
+const int _walletTabIndex = 3;
+
 /// One task, live: where it stands, what the customer can do about it right
 /// now, and the job itself.
 ///
@@ -312,6 +315,12 @@ class _TaskDetailsBodyState extends State<_TaskDetailsBody>
     ];
   }
 
+  /// Back to the dashboard, on the Wallet tab, to add funds before paying.
+  void _openWallet() {
+    Navigator.of(context).popUntil((route) => route.isFirst);
+    context.read<HomeViewModel?>()?.goToTab(_walletTabIndex);
+  }
+
   Future<void> _extend(Booking booking) async {
     final int? minutes = await ExtendTimeSheet.show(
       context,
@@ -489,9 +498,42 @@ class _TaskDetailsBodyState extends State<_TaskDetailsBody>
           StageCard(
             icon: Icons.hourglass_top_rounded,
             title: 'Waiting for $name to accept',
+            message: booking.payment.source == 'cash'
+                ? 'You pay $name in cash when the job is done. You can '
+                      'message them while you wait.'
+                : 'Nothing is charged until $name accepts. You can message '
+                      'them while you wait.',
+          ),
+        ],
+        BookingStatus.awaitingPayment => [
+          StageCard(
+            icon: Icons.payments_outlined,
+            color: const Color(0xFF9A6B21),
+            title: '$name accepted — pay to confirm',
             message:
-                'Nothing is charged until the job is done. You can message '
-                '$name while you wait.',
+                'Pay ${booking.acceptanceAmountLabel} '
+                '${booking.paidFromWallet ? 'from your wallet' : 'with your saved card'} '
+                'to confirm the booking. $name can set off once it is paid.'
+                '${booking.timing.estimatedDurationMinutes > 0 ? ' It covers the estimated ${booking.timing.durationLabel}; any extra time is billed at the end.' : ''}',
+            children: [
+              PrimaryButton(
+                label: 'Pay ${booking.acceptanceAmountLabel}',
+                icon: booking.paidFromWallet
+                    ? Icons.account_balance_wallet_rounded
+                    : Icons.credit_card_rounded,
+                height: 50,
+                loading: model.isBusy(TaskAction.pay),
+                onPressed: model.payForBooking,
+              ),
+              if (booking.paidFromWallet) ...[
+                const SizedBox(height: 10),
+                OutlineAction(
+                  label: 'Top up wallet',
+                  icon: Icons.add_card_rounded,
+                  onTap: _openWallet,
+                ),
+              ],
+            ],
           ),
         ],
         BookingStatus.confirmed || BookingStatus.unknown => [
@@ -883,6 +925,7 @@ class _StatusHero extends StatelessWidget {
         : booking.counterparty.firstName;
     return switch (booking.status) {
       BookingStatus.pending => 'Request sent to $name',
+      BookingStatus.awaitingPayment => '$name accepted — payment due',
       BookingStatus.confirmed || BookingStatus.unknown => '$name is booked',
       BookingStatus.enRoute => '$name is on the way',
       BookingStatus.arrived => '$name has arrived',

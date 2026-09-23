@@ -28,11 +28,13 @@ const int _tasksTabIndex = 1;
 ///
 /// `POST /api/bookings` reserves the tasker's slot and takes no money; the
 /// tasker then accepts it with their own `POST /api/bookings/:id/confirm`. So
-/// this screen has two faces:
+/// this screen has three faces:
 ///
 /// * **Pending** — the request is with the tasker. The customer can message
 ///   them and can withdraw the request. There is nothing to track yet.
-/// * **Confirmed** — the tasker accepted. Tracking opens up.
+/// * **Payment due** — the tasker accepted a card or wallet booking. It is
+///   confirmed only once paid, which "Pay now" does on the task's screen.
+/// * **Confirmed** — accepted (and paid, or cash). Tracking opens up.
 ///
 /// It re-reads `GET /api/bookings/:id` on open and on pull-to-refresh, which
 /// is how the change from one face to the other arrives; there is no push
@@ -128,7 +130,9 @@ class _BookingConfirmedScreenState extends State<BookingConfirmedScreen> {
       // Accepted since the Tasks tab last looked: its card changes from
       // "waiting" to the booking, and tracking opens up.
       _refreshTasks();
-      if (_booking.isConfirmed) {
+      if (_booking.isAwaitingPayment) {
+        _toast('$_firstName accepted — pay to confirm', AppColor.toastSuccess);
+      } else if (_booking.isConfirmed) {
         _toast('$_firstName accepted your request', AppColor.toastSuccess);
       }
     } catch (_) {
@@ -236,6 +240,7 @@ class _BookingConfirmedScreenState extends State<BookingConfirmedScreen> {
   Widget build(BuildContext context) {
     final bool pending = _booking.isPending;
     final bool cancelled = _booking.isCancelled;
+    final bool awaitingPayment = _booking.isAwaitingPayment;
 
     return Scaffold(
       backgroundColor: AppColor.cream,
@@ -247,6 +252,8 @@ class _BookingConfirmedScreenState extends State<BookingConfirmedScreen> {
                 ? 'Request Withdrawn'
                 : pending
                 ? 'Request Sent'
+                : awaitingPayment
+                ? 'Payment Due'
                 : 'Booking Confirmed',
           ),
           Expanded(
@@ -266,6 +273,8 @@ class _BookingConfirmedScreenState extends State<BookingConfirmedScreen> {
                               ? 'Request Withdrawn'
                               : pending
                               ? 'Request Sent!'
+                              : awaitingPayment
+                              ? 'Accepted — Payment Due'
                               : 'Booking Confirmed!',
                           textAlign: TextAlign.center,
                           style: GoogleFonts.manrope(
@@ -284,8 +293,11 @@ class _BookingConfirmedScreenState extends State<BookingConfirmedScreen> {
                                     'calendar'
                               : pending
                               ? '$_firstName has your request. Nothing is '
-                                    'charged until the job is done and you '
-                                    'approve it.'
+                                    'charged until they accept it.'
+                              : awaitingPayment
+                              ? '$_firstName accepted. Pay now to confirm the '
+                                    'booking — they can set off once it is '
+                                    'paid.'
                               : '$_firstName accepted — your task is booked',
                           textAlign: TextAlign.center,
                           style: GoogleFonts.manrope(
@@ -332,6 +344,21 @@ class _BookingConfirmedScreenState extends State<BookingConfirmedScreen> {
                               ),
                             ),
                           ),
+                        ] else if (awaitingPayment) ...[
+                          // Paying lives on the task's own screen, which also
+                          // runs the bank's approval step and shows the
+                          // booking turn confirmed.
+                          _ConfirmButton(
+                            label: 'Pay now',
+                            filled: true,
+                            onTap: _openTask,
+                          ),
+                          const SizedBox(height: 12),
+                          _ConfirmButton(
+                            label: 'Message $_firstName',
+                            filled: false,
+                            onTap: _messageTasker,
+                          ),
                         ] else if (cancelled) ...[
                           _ConfirmButton(
                             label: 'Back to Tasks',
@@ -376,9 +403,10 @@ class _StatusMark extends StatelessWidget {
   Widget build(BuildContext context) {
     final bool pending = status == BookingStatus.pending;
     final bool cancelled = status == BookingStatus.cancelled;
+    final bool awaitingPayment = status == BookingStatus.awaitingPayment;
     final Color colour = cancelled
         ? AppColor.textSecondary
-        : pending
+        : pending || awaitingPayment
         ? AppColor.sand
         : const Color(0xFF3BB54A);
 
@@ -402,6 +430,8 @@ class _StatusMark extends StatelessWidget {
               ? Icons.cancel_outlined
               : pending
               ? Icons.schedule_rounded
+              : awaitingPayment
+              ? Icons.payments_outlined
               : Icons.check_circle_outline_rounded,
           size: 78,
           color: colour,

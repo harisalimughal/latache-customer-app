@@ -398,6 +398,32 @@ class BookingPaymentState {
       );
 }
 
+/// What paying for an accepted booking answered with.
+@immutable
+class AcceptancePayment {
+  const AcceptancePayment({this.confirmed = false, this.clientSecret = ''});
+
+  /// The money was taken and the booking is now confirmed.
+  final bool confirmed;
+
+  /// Set when the bank wants the customer to approve the charge (3-D Secure).
+  final String clientSecret;
+
+  bool get needsCustomerAction => !confirmed && clientSecret.isNotEmpty;
+
+  /// `POST /api/bookings/:id/complete-payment` answers either
+  /// `{bookingId, status: "confirmed", …}` or `{requiresAction, clientSecret}`.
+  static AcceptancePayment read(Object? value) {
+    final Map<String, dynamic> json = _map(value);
+    return AcceptancePayment(
+      confirmed: asText(json['status']) == 'confirmed',
+      clientSecret: json['requiresAction'] == true
+          ? asText(json['clientSecret'])
+          : '',
+    );
+  }
+}
+
 /// What a completion, approval or payment retry answered with: the payment's
 /// new status, and — when the bank wants the customer to confirm — the
 /// secret Stripe's confirmation step needs.

@@ -15,6 +15,7 @@ import 'package:latache/sdk/patterns/interface/iDio.dart';
 /// * `GET /api/bookings/:id/timer` — the billable clock
 /// * `GET /api/bookings/:id/work-verification` — proofs and codes
 /// * `POST /api/bookings/:id/work/start-code` and `/work/completion-code`
+/// * `POST /api/bookings/:id/complete-payment` — pay once the tasker accepts
 /// * `POST /api/bookings/:id/complete` — approve a submitted job
 /// * `POST /api/bookings/:id/extend` — authorise more time
 /// * `POST /api/bookings/:id/duration-review/approve` — accept overtime
@@ -67,6 +68,22 @@ class TaskService {
   Future<WorkCode> completionCode(String bookingId) async => WorkCode.fromJson(
     await _post(bookingCompletionCode(bookingId), 'completionCode'),
     purpose: WorkCodePurpose.completion,
+  );
+
+  /// Pays for a booking the tasker accepted (`awaiting_payment`), from the
+  /// same [source] — `stripe` or `wallet` — it was booked with; the backend
+  /// refuses any other. With a card, the backend uses the one saved on the
+  /// booking, or the customer's default. Safe to call again: after a 3-D
+  /// Secure approval, calling it again is what confirms the booking.
+  Future<AcceptancePayment> payForAcceptance(
+    String bookingId, {
+    required String source,
+  }) async => AcceptancePayment.read(
+    await _post(
+      bookingCompletePayment(bookingId),
+      'payForAcceptance',
+      data: {'source': source},
+    ),
   );
 
   /// Approves a job the tasker submitted as done. This is what starts the

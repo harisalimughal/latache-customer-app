@@ -378,7 +378,8 @@ class _JobRow extends StatelessWidget {
   Color get _statusColor => switch (job.status) {
     BookingStatus.completed => AppColor.success,
     BookingStatus.cancelled || BookingStatus.disputed => AppColor.danger,
-    BookingStatus.pending => const Color(0xFF9A6B21),
+    BookingStatus.pending ||
+    BookingStatus.awaitingPayment => const Color(0xFF9A6B21),
     _ => AppColor.primary,
   };
 

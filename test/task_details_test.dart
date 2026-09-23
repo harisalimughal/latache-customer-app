@@ -12,6 +12,7 @@ import 'package:latache/Tasker/widgets/task_live_widgets.dart';
 import 'package:latache/core/realtime/realtime_service.dart';
 import 'package:latache/core/session.dart';
 import 'package:latache/services/bookings_service.dart';
+import 'package:latache/services/stripe_checkout.dart';
 import 'package:latache/services/task_service.dart';
 import 'package:latache/services/tasker_api_service.dart';
 import 'package:latache/services/reviews_service.dart';
@@ -528,6 +529,184 @@ void main() {
       tasker.dispose();
     });
   });
+
+  group('paying once the tasker accepts', () {
+    test('awaiting_payment is its own status, not a confirmed booking', () {
+      final Booking booking = Booking.fromJson(
+        bookingItem(status: 'awaiting_payment'),
+      );
+      expect(booking.status, BookingStatus.awaitingPayment);
+      expect(booking.status.label, 'Payment Due');
+      expect(booking.isUpcoming, isTrue);
+      // $45/h over the estimated 120 minutes — the sum the backend captures.
+      expect(booking.acceptanceAmount, 90);
+    });
+
+    test('paying with the saved card confirms the booking', () async {
+      final FakeDio dio = _taskDio('awaiting_payment');
+      dio.postRoutes['api/bookings/234/complete-payment'] =
+          (String url, dynamic _) {
+            dio.stub('api/bookings/234', bookingItem(status: 'confirmed'));
+            return {'bookingId': 234, 'status': 'confirmed'};
+          };
+      final _FakeStripe stripe = _FakeStripe();
+      final TaskDetailsViewModel model = TaskDetailsViewModel(
+        bookingId: '234',
+        tasks: TaskService(dio),
+        realtime: RealtimeService.inert(),
+        stripe: stripe,
+      );
+      await model.load();
+      expect(model.canCancel, isTrue);
+
+      await model.payForBooking();
+
+      expect(dio.postBodies['api/bookings/234/complete-payment'], {
+        'source': 'stripe',
+      });
+      expect(stripe.secrets, isEmpty);
+      expect(model.status, BookingStatus.confirmed);
+      model.dispose();
+    });
+
+    test('a card the bank wants approved is completed after 3-D Secure', () async {
+      final FakeDio dio = _taskDio('awaiting_payment');
+      int calls = 0;
+      dio.postRoutes['api/bookings/234/complete-payment'] =
+          (String url, dynamic _) {
+            calls++;
+            if (calls == 1) {
+              return {'requiresAction': true, 'clientSecret': 'pi_1_secret'};
+            }
+            dio.stub('api/bookings/234', bookingItem(status: 'confirmed'));
+            return {'bookingId': 234, 'status': 'confirmed'};
+          };
+      final _FakeStripe stripe = _FakeStripe();
+      final TaskDetailsViewModel model = TaskDetailsViewModel(
+        bookingId: '234',
+        tasks: TaskService(dio),
+        realtime: RealtimeService.inert(),
+        stripe: stripe,
+      );
+      await model.load();
+      await model.payForBooking();
+
+      expect(stripe.secrets, ['pi_1_secret']);
+      // The backend has no webhook for this charge: completing it again is
+      // what moves the booking to confirmed.
+      expect(calls, 2);
+      expect(model.status, BookingStatus.confirmed);
+      model.dispose();
+    });
+
+    test('closing the bank step leaves the booking waiting, quietly', () async {
+      final FakeDio dio = _taskDio('awaiting_payment');
+      int calls = 0;
+      dio.postRoutes['api/bookings/234/complete-payment'] =
+          (String url, dynamic _) {
+            calls++;
+            return {'requiresAction': true, 'clientSecret': 'pi_1_secret'};
+          };
+      final _RecordingView view = _RecordingView();
+      final TaskDetailsViewModel model = TaskDetailsViewModel(
+        bookingId: '234',
+        tasks: TaskService(dio),
+        realtime: RealtimeService.inert(),
+        stripe: _FakeStripe(outcome: PaymentOutcome.cancelled),
+      );
+      model.init(view: view);
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      await model.payForBooking();
+
+      expect(calls, 1);
+      expect(model.status, BookingStatus.awaitingPayment);
+      expect(view.errors, isEmpty);
+      model.dispose();
+    });
+
+    test('too little in the wallet says so in plain words', () async {
+      final FakeDio dio = FakeDio(
+        routes: {
+          'api/bookings/234': bookingItem(
+            status: 'awaiting_payment',
+            paymentSource: 'wallet',
+          ),
+          'api/reviews': givenReviewsBody(const []),
+          'api/disputes': disputesBody(const []),
+        },
+      );
+      dio.postRoutes['api/bookings/234/complete-payment'] = FakeDio.notFound(
+        'api/bookings/234/complete-payment',
+        status: 402,
+      );
+      final _RecordingView view = _RecordingView();
+      final TaskDetailsViewModel model = TaskDetailsViewModel(
+        bookingId: '234',
+        tasks: TaskService(dio),
+        realtime: RealtimeService.inert(),
+        stripe: _FakeStripe(),
+      );
+      model.init(view: view);
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      await model.payForBooking();
+
+      expect(dio.postBodies['api/bookings/234/complete-payment'], {
+        'source': 'wallet',
+      });
+      expect(view.errors.single, contains('wallet balance is too low'));
+      expect(model.status, BookingStatus.awaitingPayment);
+      model.dispose();
+    });
+
+    testWidgets('the screen asks for payment and confirms once paid', (
+      tester,
+    ) async {
+      _tallScreen(tester);
+      final FakeDio dio = _taskDio('awaiting_payment');
+      dio.postRoutes['api/bookings/234/complete-payment'] =
+          (String url, dynamic _) {
+            dio.stub('api/bookings/234', bookingItem(status: 'confirmed'));
+            return {'bookingId': 234, 'status': 'confirmed'};
+          };
+
+      await tester.pumpWidget(_screen(dio, RealtimeService.inert()));
+      await _settle(tester);
+
+      expect(find.text('Marcus accepted — pay to confirm'), findsOneWidget);
+      await tester.ensureVisible(find.text('Pay \$90.00'));
+      await tester.tap(find.text('Pay \$90.00'));
+      await _settle(tester);
+
+      expect(dio.posts, contains('api/bookings/234/complete-payment'));
+      expect(find.text('Marcus is booked'), findsWidgets);
+      expect(find.text('Pay \$90.00'), findsNothing);
+      await _finish(tester);
+    });
+  });
+}
+
+class _FakeStripe extends StripeCheckout {
+  _FakeStripe({this.outcome = PaymentOutcome.paid});
+
+  final PaymentOutcome outcome;
+  final List<String> secrets = [];
+
+  @override
+  Future<PaymentOutcome> handleNextAction(String clientSecret) async {
+    secrets.add(clientSecret);
+    return outcome;
+  }
+}
+
+class _RecordingView implements TaskDetailsView {
+  final List<String> errors = [];
+
+  @override
+  setViewModel(t) {}
+  @override
+  showError(String msg) => errors.add(msg);
+  @override
+  showSuccess(String msg) {}
 }
 
 class _NullView implements TaskDetailsView {

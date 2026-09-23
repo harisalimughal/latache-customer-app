@@ -20,6 +20,7 @@ import 'package:latache/services/task_service.dart';
 /// The customer-side actions on a task, named so the screen can show a
 /// spinner on exactly the button that was pressed.
 enum TaskAction {
+  pay,
   startCode,
   completionCode,
   approveCompletion,
@@ -174,6 +175,7 @@ class TaskDetailsViewModel extends ChangeNotifier {
 
   bool get canCancel =>
       status == BookingStatus.pending ||
+      status == BookingStatus.awaitingPayment ||
       status == BookingStatus.confirmed ||
       status == BookingStatus.enRoute ||
       status == BookingStatus.arrived;
@@ -375,6 +377,48 @@ class TaskDetailsViewModel extends ChangeNotifier {
     } finally {
       _busy = null;
       _notify();
+    }
+  }
+
+  /// Pays for a booking the tasker accepted, which confirms it and lets them
+  /// set off. A card the bank wants approved goes through Stripe's 3-D Secure
+  /// step, then the payment is completed again so the booking is confirmed —
+  /// the backend does not confirm it from a webhook. Closing that step leaves
+  /// the booking waiting, with the button still there to try again.
+  Future<void> payForBooking() async {
+    final Booking? current = _booking;
+    if (current == null || current.status != BookingStatus.awaitingPayment) {
+      return;
+    }
+    final String source = current.paidFromWallet ? 'wallet' : 'stripe';
+    bool paid = false;
+    final bool done = await _run(TaskAction.pay, () async {
+      AcceptancePayment result;
+      try {
+        result = await _tasks.payForAcceptance(bookingId, source: source);
+      } on ApiError catch (e) {
+        if (current.paidFromWallet && e.statusCode == 402) {
+          throw ApiError(
+            message:
+                'Your wallet balance is too low for ${current.acceptanceAmountLabel}. '
+                'Top up your wallet, then pay again.',
+          );
+        }
+        rethrow;
+      }
+      if (result.needsCustomerAction) {
+        final PaymentOutcome outcome = await _stripe.handleNextAction(
+          result.clientSecret,
+        );
+        if (outcome == PaymentOutcome.cancelled) return;
+        result = await _tasks.payForAcceptance(bookingId, source: source);
+      }
+      paid = result.confirmed;
+    }, fallback: 'The payment could not be completed');
+    if (done && paid) {
+      _view?.showSuccess(
+        'Paid — ${current.counterparty.firstName.isEmpty ? 'your tasker' : current.counterparty.firstName} is confirmed',
+      );
     }
   }
 

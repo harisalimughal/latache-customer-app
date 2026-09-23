@@ -712,6 +712,43 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('a card booking the tasker accepts asks to be paid', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 932);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final FakeDio dio = homeDio();
+    dio.stub('api/bookings/901', {
+      ...acceptedBookingBody,
+      'status': 'awaiting_payment',
+    });
+
+    await tester.pumpWidget(
+      _host(
+        BookingConfirmedScreen(
+          confirmation: BookingConfirmation(
+            taskId: '#TK-2026-0901',
+            bookingId: '901',
+            draft: _draft,
+            totalPaid: 115.80,
+          ),
+          bookingApi: BookingApiService(dio),
+        ),
+      ),
+    );
+    await _settleFetch(tester);
+
+    // Not booked yet: the tasker cannot set off until it is paid.
+    expect(find.text('Accepted — Payment Due'), findsOneWidget);
+    expect(find.text('Booking Confirmed!'), findsNothing);
+    expect(find.text('Pay now'), findsOneWidget);
+    expect(find.text('Withdraw request'), findsNothing);
+    await tester.pump(const Duration(seconds: 4));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('the Tasks tab hears about the booking just made', (
     tester,
   ) async {

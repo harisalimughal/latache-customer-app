@@ -110,6 +110,12 @@ class CallViewModel extends ChangeNotifier {
   bool _busy = false;
   bool get busy => _busy;
 
+  /// Set as soon as this side has asked the server to end/cancel/reject the
+  /// call, so a second trigger for the same thing — e.g. `dispose()` running
+  /// while `hangUp()`'s own request is still in flight — does not send it
+  /// again for a status that has not caught up yet.
+  bool _endRequested = false;
+
   bool get isVideo => args.type == CallType.video;
   bool get isIncoming => args.isIncoming;
 
@@ -160,7 +166,16 @@ class CallViewModel extends ChangeNotifier {
       type: args.type.apiValue,
       clientRequestId: _clientRequestId(),
     );
-    if (_disposed || _status.isOver) return;
+    if (_disposed || _status.isOver) {
+      // The user backed out while this was still in flight. The server does
+      // not know that — it already created the call and rang the other side
+      // — so without this it sits there as "ringing" until it naturally
+      // expires, and the busy check on the next call this person places
+      // ("already in another call") wrongly trips on it in the meantime.
+      final String id = reply == null ? '' : asText(reply['id']);
+      if (id.isNotEmpty) unawaited(_realtime.cancelCall(id));
+      return;
+    }
     if (reply == null) {
       return _fail(
         _refusal.isEmpty ? 'The call could not be started.' : _refusal,
@@ -206,7 +221,8 @@ class CallViewModel extends ChangeNotifier {
 
   Future<void> decline() async {
     final Call? current = _call;
-    if (current == null) return;
+    if (current == null || _endRequested) return;
+    _endRequested = true;
     await _realtime.rejectCall(current.id);
     await _finish(CallStatus.rejected);
   }
@@ -214,13 +230,15 @@ class CallViewModel extends ChangeNotifier {
   /// Ends the call from this side, whatever stage it is at.
   Future<void> hangUp({String? reason, String? failure}) async {
     final Call? current = _call;
-    if (_status.isOver) return;
+    if (_status.isOver || _endRequested) return;
     if (current == null) return _finish(CallStatus.cancelled);
     if (_status == CallStatus.ringing) {
       if (isIncoming) return decline();
+      _endRequested = true;
       await _realtime.cancelCall(current.id);
       return _finish(CallStatus.cancelled);
     }
+    _endRequested = true;
     await _realtime.endCall(current.id);
     if (failure != null) {
       _error = failure;
@@ -416,7 +434,8 @@ class CallViewModel extends ChangeNotifier {
     // Leaving the screen mid-call hangs up rather than leaving the other side
     // talking to nobody.
     final Call? current = _call;
-    if (current != null && !_status.isOver) {
+    if (current != null && !_status.isOver && !_endRequested) {
+      _endRequested = true;
       if (_status == CallStatus.ringing) {
         isIncoming
             ? _realtime.rejectCall(current.id)
