@@ -26,6 +26,8 @@ enum TaskAction {
   approveCompletion,
   extend,
   approveDuration,
+  approveExtension,
+  declineExtension,
   retryPayment,
   tip,
   cancel,
@@ -130,6 +132,16 @@ class TaskDetailsViewModel extends ChangeNotifier {
   BookingPaymentState? _payment;
   BookingPaymentState? get payment => _payment;
 
+  ExtensionRequest? _extensionRequest;
+
+  /// The tasker's request for more time, while it is still waiting on the
+  /// customer and the job is still running.
+  ExtensionRequest? get extensionRequest =>
+      status == BookingStatus.inProgress &&
+          (_extensionRequest?.isPending ?? false)
+      ? _extensionRequest
+      : null;
+
   RescheduleProposal? _proposal;
 
   /// A time the tasker proposed that is still waiting for an answer.
@@ -214,6 +226,9 @@ class TaskDetailsViewModel extends ChangeNotifier {
       if (previous != booking.status) _code = null;
       // The booking names a proposal waiting on the customer, so one made
       // while the app was closed is still found — not only one pushed live.
+      // Read off the booking, so a request made while the app was closed is
+      // found on open — not only one that arrived as a push.
+      _extensionRequest = ExtensionRequest.read(booking.pendingExtensionRequest);
       if (booking.pendingRescheduleProposal.isNotEmpty) {
         _proposal = RescheduleProposal.fromJson(
           booking.pendingRescheduleProposal,
@@ -318,6 +333,8 @@ class TaskDetailsViewModel extends ChangeNotifier {
         _scheduleRefresh();
       case RealtimeServerEvent.bookingUpdated:
         final String proposalId = asText(event.data['proposalId']);
+        // Every extension turn — asked, withdrawn, answered — changes what
+        // the booking says, and the re-read below is what picks it up.
         if (event.reason == 'reschedule_proposed' && proposalId.isNotEmpty) {
           _loadProposal(proposalId);
         } else if (event.reason.startsWith('reschedule_proposal')) {
@@ -380,28 +397,38 @@ class TaskDetailsViewModel extends ChangeNotifier {
     }
   }
 
-  /// Pays for a booking the tasker accepted, which confirms it and lets them
-  /// set off. A card the bank wants approved goes through Stripe's 3-D Secure
-  /// step, then the payment is completed again so the booking is confirmed —
-  /// the backend does not confirm it from a webhook. Closing that step leaves
-  /// the booking waiting, with the button still there to try again.
-  Future<void> payForBooking() async {
+  /// Pays for a booking the tasker accepted with what the customer picked:
+  /// `wallet`, `cash`, or a saved card's `pm_…` id. Paying — or choosing cash,
+  /// which takes nothing now — confirms the booking and lets the tasker set
+  /// off. A card the bank wants approved goes through Stripe's 3-D Secure step
+  /// and is then completed again with the same choice; closing that step
+  /// leaves the booking waiting, with the choice still there to retry.
+  Future<void> payForBooking(String methodId) async {
     final Booking? current = _booking;
-    if (current == null || current.status != BookingStatus.awaitingPayment) {
+    if (current == null ||
+        current.status != BookingStatus.awaitingPayment ||
+        methodId.isEmpty) {
       return;
     }
-    final String source = current.paidFromWallet ? 'wallet' : 'stripe';
-    bool paid = false;
+    final String source = switch (methodId) {
+      'wallet' => 'wallet',
+      'cash' => 'cash',
+      _ => 'stripe',
+    };
+    final String card = source == 'stripe' ? methodId : '';
+    bool confirmed = false;
     final bool done = await _run(TaskAction.pay, () async {
+      Future<AcceptancePayment> pay() =>
+          _tasks.payForAcceptance(bookingId, source: source, paymentMethodId: card);
       AcceptancePayment result;
       try {
-        result = await _tasks.payForAcceptance(bookingId, source: source);
+        result = await pay();
       } on ApiError catch (e) {
-        if (current.paidFromWallet && e.statusCode == 402) {
+        if (source == 'wallet' && e.statusCode == 402) {
           throw ApiError(
             message:
-                'Your wallet balance is too low for ${current.acceptanceAmountLabel}. '
-                'Top up your wallet, then pay again.',
+                'Your wallet balance is too low for this booking. Top up your '
+                'wallet or choose another way to pay.',
           );
         }
         rethrow;
@@ -411,13 +438,18 @@ class TaskDetailsViewModel extends ChangeNotifier {
           result.clientSecret,
         );
         if (outcome == PaymentOutcome.cancelled) return;
-        result = await _tasks.payForAcceptance(bookingId, source: source);
+        result = await pay();
       }
-      paid = result.confirmed;
+      confirmed = result.confirmed;
     }, fallback: 'The payment could not be completed');
-    if (done && paid) {
+    if (done && confirmed) {
+      final String name = current.counterparty.firstName.isEmpty
+          ? 'your tasker'
+          : current.counterparty.firstName;
       _view?.showSuccess(
-        'Paid — ${current.counterparty.firstName.isEmpty ? 'your tasker' : current.counterparty.firstName} is confirmed',
+        source == 'cash'
+            ? 'Booked — pay $name in cash when the job is done'
+            : 'Paid — $name is confirmed',
       );
     }
   }
@@ -456,6 +488,32 @@ class TaskDetailsViewModel extends ChangeNotifier {
       fallback: 'Could not add time',
     );
     if (done) _view?.showSuccess('$minutes minutes added');
+  }
+
+  /// Approves or declines the tasker's request for more time. Approving is
+  /// what adds the minutes — and what the customer is billed for at the end.
+  Future<void> respondToExtensionRequest({required bool approve}) async {
+    final ExtensionRequest? request = extensionRequest;
+    if (request == null) return;
+    final bool done = await _run(
+      approve ? TaskAction.approveExtension : TaskAction.declineExtension,
+      () async {
+        await _tasks.respondToExtensionRequest(
+          bookingId,
+          request.id,
+          approve: approve,
+        );
+        _extensionRequest = null;
+      },
+      fallback: 'Could not answer the request',
+    );
+    if (done) {
+      _view?.showSuccess(
+        approve
+            ? '${request.minutesLabel} added'
+            : 'Extra time declined',
+      );
+    }
   }
 
   Future<void> approveExtraTime() async {

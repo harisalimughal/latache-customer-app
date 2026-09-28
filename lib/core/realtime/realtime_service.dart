@@ -31,6 +31,7 @@ class RealtimeService {
     RealtimeTransportFactory? transport,
     Future<String> Function()? accessToken,
     this.enabled = true,
+    this.retryBase = const Duration(seconds: 2),
   }) : _api = api ?? RealtimeApiService(FlutterDio()),
        _openTransport = transport ?? SocketIoTransport.open,
        _accessToken = accessToken ?? _storedToken;
@@ -45,6 +46,19 @@ class RealtimeService {
   /// False for [RealtimeService.inert]: [start] does nothing, and events
   /// arrive only through [debugReceive].
   final bool enabled;
+
+  /// The first wait before this service reconnects by itself; it doubles on
+  /// each failure, up to [_retryMax].
+  final Duration retryBase;
+  static const Duration _retryMax = Duration(seconds: 30);
+  Timer? _retryTimer;
+  int _retryAttempt = 0;
+
+  /// The wait only goes back to [retryBase] once a connection has stayed up
+  /// this long. The server accepts a socket and only then refuses a bad token,
+  /// so "connected" alone does not mean the retries worked.
+  static const Duration _stableAfter = Duration(seconds: 20);
+  Timer? _stableTimer;
 
   final RealtimeApiService _api;
   final RealtimeTransportFactory _openTransport;
@@ -79,6 +93,10 @@ class RealtimeService {
   /// typing.
   Stream<RealtimeEvent> conversationEvents(String conversationId) =>
       events.where((event) => event.conversationId == conversationId);
+
+  /// Only the pushes about one support ticket: replies, status and reads.
+  Stream<RealtimeEvent> supportEvents(String ticketId) =>
+      events.where((event) => event.ticketId == ticketId);
 
   /// Every `call:*` push.
   Stream<RealtimeEvent> get callEvents => events.where((event) => event.isCall);
@@ -147,7 +165,14 @@ class RealtimeService {
         return;
       }
       _session = session;
-      final RealtimeTransport transport = _openTransport(session, token);
+      // Read again: fetching the session is a REST call, and a 401 on it
+      // renews the access token — the socket must carry the new one.
+      final String current = await _accessToken();
+      if (!_wanted || generation != _generation) return;
+      final RealtimeTransport transport = _openTransport(
+        session,
+        current.isEmpty ? token : current,
+      );
       _transport = transport;
       _bind(transport);
       transport.connect();
@@ -156,13 +181,41 @@ class RealtimeService {
       // and can be pulled to refresh — so a failure here is logged, not shown.
       log(e.toString(), name: 'start | RealtimeService');
       status.value = RealtimeStatus.disconnected;
+      // Offline at launch, or the API briefly down: nothing else would try
+      // again until the app is next brought to the foreground.
+      if (generation == _generation) _scheduleRetry();
     }
+  }
+
+  /// Opens a fresh connection after a wait, for the drops Socket.IO does not
+  /// recover from itself. A fresh connection re-reads the access token, which
+  /// the library's own reconnects never do.
+  void _scheduleRetry() {
+    if (!_wanted || !enabled) return;
+    _retryTimer?.cancel();
+    final int factor = 1 << (_retryAttempt < 5 ? _retryAttempt : 5);
+    final Duration wait = retryBase * factor > _retryMax
+        ? _retryMax
+        : retryBase * factor;
+    _retryAttempt++;
+    log('reconnecting in ${wait.inMilliseconds}ms', name: 'RealtimeService');
+    _retryTimer = Timer(wait, () {
+      if (!_wanted) return;
+      _teardown();
+      // Pushes sent while it was down are gone: announce the new connection
+      // as a reconnect, so screens refetch what they show.
+      _connectedOnce = true;
+      start();
+    });
   }
 
   void _bind(RealtimeTransport transport) {
     transport.onConnect(() {
       if (!identical(transport, _transport)) return;
       status.value = RealtimeStatus.connected;
+      _retryTimer?.cancel();
+      _stableTimer?.cancel();
+      _stableTimer = Timer(_stableAfter, () => _retryAttempt = 0);
       // Rooms do not survive a reconnect, so each is joined again.
       for (final String bookingId in _bookings.keys) {
         transport.emit(RealtimeClientEvent.bookingSubscribe, _bookingBody(bookingId));
@@ -172,12 +225,24 @@ class RealtimeService {
           'conversationId': conversationId,
         });
       }
+      for (final String ticketId in _supportTickets.keys) {
+        transport.emit(
+          RealtimeClientEvent.supportSubscribe,
+          _supportBody(ticketId),
+        );
+      }
       if (_connectedOnce && !_reconnected.isClosed) _reconnected.add(null);
       _connectedOnce = true;
     });
-    transport.onDisconnect(() {
+    transport.onDisconnect((reason) {
       if (!identical(transport, _transport)) return;
+      _stableTimer?.cancel();
       status.value = RealtimeStatus.disconnected;
+      // Socket.IO reconnects by itself after a network drop, but never after
+      // the server closed the socket — which is how the backend refuses a
+      // token or restarts a connection. Without this the app stayed offline
+      // until it was next backgrounded and resumed.
+      if (reason == 'io server disconnect') _scheduleRetry();
     });
     transport.onConnectError((error) {
       if (!identical(transport, _transport)) return;
@@ -225,14 +290,19 @@ class RealtimeService {
   /// Signed out: no more pushes, and no rooms, for that account.
   void stop() {
     _wanted = false;
+    _retryAttempt = 0;
     _teardown();
     _bookings.clear();
     _conversations.clear();
+    _supportTickets.clear();
     _lifecycle?.dispose();
     _lifecycle = null;
   }
 
   void _teardown() {
+    _retryTimer?.cancel();
+    _retryTimer = null;
+    _stableTimer?.cancel();
     _generation++;
     final RealtimeTransport? transport = _transport;
     _transport = null;
@@ -373,6 +443,45 @@ class RealtimeService {
       'isTyping': isTyping,
     });
   }
+
+  // ---------------------------------------------------------------------------
+  // Support rooms: one per ticket, for agent replies and status changes.
+
+  final Map<String, int> _supportTickets = {};
+
+  Set<String> get subscribedSupportTickets =>
+      Set.unmodifiable(_supportTickets.keys);
+
+  void subscribeToSupportTicket(String ticketId) {
+    if (ticketId.isEmpty) return;
+    final int watchers = _supportTickets[ticketId] ?? 0;
+    _supportTickets[ticketId] = watchers + 1;
+    if (watchers == 0) {
+      _transport?.emit(
+        RealtimeClientEvent.supportSubscribe,
+        _supportBody(ticketId),
+      );
+    }
+  }
+
+  void unsubscribeFromSupportTicket(String ticketId) {
+    final int? watchers = _supportTickets[ticketId];
+    if (watchers == null) return;
+    if (watchers > 1) {
+      _supportTickets[ticketId] = watchers - 1;
+      return;
+    }
+    _supportTickets.remove(ticketId);
+    _transport?.emit(
+      RealtimeClientEvent.supportUnsubscribe,
+      _supportBody(ticketId),
+    );
+  }
+
+  /// The gateway validates `ticketId` as a positive integer.
+  Map<String, dynamic> _supportBody(String ticketId) => {
+    'ticketId': int.tryParse(ticketId) ?? ticketId,
+  };
 
   // ---------------------------------------------------------------------------
   // Calls. The lifecycle runs over the socket; the media goes peer to peer.

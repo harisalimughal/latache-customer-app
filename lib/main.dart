@@ -26,6 +26,7 @@ import 'package:latache/core/session.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:latache/Calls/incoming_call_watcher.dart';
+import 'package:latache/core/notifications/call_notifications.dart';
 import 'package:latache/core/notifications/in_app_notifications.dart';
 import 'package:latache/core/notifications/notification_router.dart';
 import 'package:latache/core/notifications/push_notifications.dart';
@@ -92,12 +93,27 @@ Future<void> _startPushNotifications(NotificationRouter router) async {
   }
 }
 
-/// Runs in its own isolate when a push arrives with the app closed. The system
-/// draws the notification itself; this exists so Firebase has an entry point,
-/// and so the payload is available when the app is opened from it.
+/// Runs in its own isolate when a push arrives with the app in the background
+/// or closed.
+///
+/// The backend sends data-only pushes, so nothing is drawn unless this draws
+/// it: without this the customer sees no notification at all until they next
+/// open the app. A call is rung here rather than merely announced.
 @pragma('vm:entry-point')
 Future<void> _onBackgroundPush(RemoteMessage message) async {
-  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  try {
+    await Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
+    );
+    await CallNotifications.prepareChannels();
+    await CallNotifications.show(
+      Map<String, dynamic>.from(message.data),
+      title: message.notification?.title ?? '',
+      body: message.notification?.body ?? '',
+    );
+  } catch (e) {
+    log(e.toString(), name: 'backgroundPush | main');
+  }
 }
 
 Future<ThemeMode>  getThemeMode() async{

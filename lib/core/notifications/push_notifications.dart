@@ -7,6 +7,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:latache/Profile/model/app_notification.dart';
+import 'package:latache/core/notifications/call_notifications.dart';
 import 'package:latache/core/notifications/notification_router.dart';
 import 'package:latache/core/realtime/realtime_service.dart';
 import 'package:latache/core/shared_prefs.dart';
@@ -59,12 +60,17 @@ abstract class PushMessaging {
 /// not, and a message that arrives while the socket is down would otherwise
 /// go unseen.
 abstract class LocalNotifier {
-  Future<void> prepare({required void Function(String payload) onTap});
+  Future<void> prepare({required void Function(Map<String, dynamic> data) onTap});
   Future<void> show({
     required String title,
     required String body,
     required String payload,
   });
+
+  /// The notification the app was launched by tapping, if it was. Separate
+  /// from Firebase's own launch message: one the app drew itself is a *local*
+  /// notification, and Firebase knows nothing about it.
+  Future<Map<String, dynamic>?> launchPayload();
 }
 
 /// Registers this device for push, and turns a tapped push into a screen.
@@ -121,7 +127,7 @@ class PushNotifications {
     if (messaging == null) return;
     _started = true;
     try {
-      await _notifier?.prepare(onTap: _openPayload);
+      await _notifier?.prepare(onTap: _openData);
       if (!await messaging.requestPermission()) {
         log('push permission refused', name: 'PushNotifications');
         // Still listen: permission can be granted later from Settings, and the
@@ -134,7 +140,14 @@ class PushNotifications {
       // A push the user tapped to launch the app: opened once the first
       // screen exists.
       final PushMessage? initial = await messaging.initialMessage();
-      if (initial != null) _pending = initial;
+      if (initial != null) {
+        _pending = initial;
+      } else {
+        // Launched by tapping a notification the app drew itself — including
+        // Accept on a ringing call, which is why the choice travels with it.
+        final Map<String, dynamic>? launched = await _notifier?.launchPayload();
+        if (launched != null) _pending = PushMessage(data: launched);
+      }
     } catch (e) {
       log(e.toString(), name: 'start | PushNotifications');
     }
@@ -192,6 +205,13 @@ class PushNotifications {
   /// `notification:created`, which the in-app banner shows — so this only
   /// steps in when the socket is down, to avoid showing everything twice.
   void _onForeground(PushMessage message) {
+    // A call that is over stops ringing even while the app is open: the ring
+    // may have been drawn before the app was brought up.
+    if (CallNotifications.endsCall(message.data)) {
+      CallNotifications.dismissRinging();
+    }
+    // The socket carries the same events, and a ringing call is already on
+    // screen through it, so a second announcement would be noise.
     if (_realtime.isConnected) return;
     final AppNotification notification = message.toNotification();
     final String title = notification.title;
@@ -203,19 +223,14 @@ class PushNotifications {
     );
   }
 
-  void _openPayload(String payload) {
-    try {
-      final Object? data = jsonDecode(payload);
-      if (data is Map) {
-        _open(PushMessage(data: Map<String, dynamic>.from(data)));
-      }
-    } catch (e) {
-      log(e.toString(), name: '_openPayload | PushNotifications');
-    }
-  }
+  void _openData(Map<String, dynamic> data) => _open(PushMessage(data: data));
 
-  Future<void> _open(PushMessage message) async =>
-      router?.open(message.toNotification());
+  Future<void> _open(PushMessage message) async => router?.open(
+    message.toNotification(),
+    // Accept on a ringing call: the customer has already answered, so the
+    // call screen picks up rather than asking them a second time.
+    answerCall: message.data[CallNotifications.acceptedKey] == true,
+  );
 
   String get _platform {
     try {
@@ -296,17 +311,15 @@ class SystemNotifier implements LocalNotifier {
   /// Must match `com.google.firebase.messaging.default_notification_channel_id`
   /// in the Android manifest, so a push and a locally shown notification land
   /// in the same channel.
-  static const AndroidNotificationChannel channel = AndroidNotificationChannel(
-    'latache_default',
-    'Latache',
-    description: 'Bookings, messages and calls',
-    importance: Importance.high,
-  );
+  static const AndroidNotificationChannel channel =
+      CallNotifications.defaultChannel;
 
   bool _ready = false;
 
   @override
-  Future<void> prepare({required void Function(String payload) onTap}) async {
+  Future<void> prepare({
+    required void Function(Map<String, dynamic> data) onTap,
+  }) async {
     if (_ready) return;
     _ready = true;
     try {
@@ -321,17 +334,33 @@ class SystemNotifier implements LocalNotifier {
           ),
         ),
         onDidReceiveNotificationResponse: (NotificationResponse response) {
-          final String? payload = response.payload;
-          if (payload != null && payload.isNotEmpty) onTap(payload);
+          final Map<String, dynamic>? data = CallNotifications.payloadOf(
+            response,
+          );
+          if (data != null) onTap(data);
         },
+        onDidReceiveBackgroundNotificationResponse:
+            onBackgroundNotificationAction,
       );
-      await _plugin
-          .resolvePlatformSpecificImplementation<
-            AndroidFlutterLocalNotificationsPlugin
-          >()
-          ?.createNotificationChannel(channel);
+      await CallNotifications.prepareChannels();
     } catch (e) {
       log(e.toString(), name: 'prepare | SystemNotifier');
+    }
+  }
+
+  /// Tapping a notification the app drew itself launches through this plugin,
+  /// not through Firebase, so this is the only place that tap is recoverable.
+  @override
+  Future<Map<String, dynamic>?> launchPayload() async {
+    try {
+      final NotificationAppLaunchDetails? details = await _plugin
+          .getNotificationAppLaunchDetails();
+      if (details == null || !details.didNotificationLaunchApp) return null;
+      final NotificationResponse? response = details.notificationResponse;
+      return response == null ? null : CallNotifications.payloadOf(response);
+    } catch (e) {
+      log(e.toString(), name: 'launchPayload | SystemNotifier');
+      return null;
     }
   }
 

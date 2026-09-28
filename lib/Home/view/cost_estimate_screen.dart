@@ -5,7 +5,6 @@ import 'package:latache/Authentications/base/contract.dart';
 import 'package:latache/Home/model/booking_confirmation.dart';
 import 'package:latache/Home/model/booking_draft.dart';
 import 'package:latache/Home/model/cost_estimate.dart';
-import 'package:latache/Home/model/payment_method.dart';
 import 'package:latache/Home/view/booking_confirmed_screen.dart';
 import 'package:latache/Home/view_model/booking_view_model.dart';
 import 'package:latache/Home/widgets/brand_top_bar.dart';
@@ -122,29 +121,9 @@ class _CostEstimateViewState extends State<_CostEstimateView>
                         ),
                       ],
                       const SizedBox(height: 22),
-                      Text(
-                        'Payment Method',
-                        style: GoogleFonts.manrope(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: -0.2,
-                          color: AppColor.textPrimary,
-                        ),
+                      _HowYouPayNote(
+                        taskerName: draft.tasker.name.split(' ').first,
                       ),
-                      const SizedBox(height: 12),
-                      // The saved cards are a round trip, so the picker holds
-                      // its shape while they land.
-                      if (model.paymentLoading)
-                        const PaymentMethodSkeleton()
-                      else
-                        for (final method in model.methods)
-                          _PaymentOption(
-                            method: method,
-                            selected: method.id == model.selectedMethodId,
-                            onTap: () => model.selectMethod(method),
-                          ),
-                      const SizedBox(height: 6),
-                      _EscrowNote(chargeTiming: model.quote?.chargeTiming ?? ''),
                     ],
                   ),
                 ),
@@ -482,150 +461,6 @@ class _NoticeBox extends StatelessWidget {
   );
 }
 
-class _PaymentOption extends StatelessWidget {
-  const _PaymentOption({
-    required this.method,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final PaymentMethod method;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final Color foreground = method.enabled
-        ? AppColor.textPrimary
-        : AppColor.textSecondary;
-
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 12),
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          // A method the user has not set up yet stays on the cream ground so
-          // it reads as unavailable without being hidden.
-          color: method.enabled ? Colors.white : AppColor.fieldFill,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-            color: selected ? AppColor.primary : AppColor.fieldBorder,
-            width: selected ? 1.5 : 1,
-          ),
-        ),
-        child: Row(
-          children: [
-            Container(
-              height: 42,
-              width: 42,
-              decoration: BoxDecoration(
-                color: method.enabled
-                    ? AppColor.primary.withValues(alpha: 0.10)
-                    : Colors.white,
-                borderRadius: BorderRadius.circular(11),
-              ),
-              child: Icon(
-                method.icon,
-                size: 20,
-                color: method.enabled ? AppColor.primary : AppColor.textSecondary,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    method.label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.manrope(
-                      fontSize: 14.5,
-                      fontWeight: FontWeight.w800,
-                      color: foreground,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    method.subtitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.manrope(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w600,
-                      color: AppColor.textSecondary,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 10),
-            Icon(
-              selected
-                  ? Icons.radio_button_checked_rounded
-                  : Icons.radio_button_unchecked_rounded,
-              size: 21,
-              color: selected ? AppColor.primary : AppColor.fieldBorder,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// The escrow promise. Amber rather than terracotta so it reads as a notice
-/// and not as another card in the flow.
-class _EscrowNote extends StatelessWidget {
-  const _EscrowNote({this.chargeTiming = ''});
-
-  /// The backend's `chargeTiming`, e.g.
-  /// `after_customer_approval_or_undisputed_auto_completion`. The promise on
-  /// screen is the backend's, so it cannot drift from what actually happens.
-  final String chargeTiming;
-
-  /// Reads the machine value back as a sentence. An unrecognised value falls
-  /// back to the general escrow wording rather than being printed raw.
-  String get _promise => switch (chargeTiming) {
-    'after_customer_approval_or_undisputed_auto_completion' =>
-      'The amount will be held in escrow and released to the tasker only '
-          'after you confirm job completion.',
-    'immediately' || 'on_booking' =>
-      'The amount will be charged now to confirm your booking.',
-    _ =>
-      'The amount will be held in escrow and released to the tasker only '
-          'after you confirm job completion.',
-  };
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(14),
-    decoration: BoxDecoration(
-      color: const Color(0xFFFFFBEB),
-      borderRadius: BorderRadius.circular(12),
-      border: Border.all(color: const Color(0xFFF3E2B3)),
-    ),
-    child: RichText(
-      text: TextSpan(
-        style: GoogleFonts.manrope(
-          fontSize: 12.5,
-          height: 1.5,
-          fontWeight: FontWeight.w600,
-          color: AppColor.textPrimary,
-        ),
-        children: [
-          const TextSpan(
-            text: 'Note: ',
-            style: TextStyle(fontWeight: FontWeight.w800),
-          ),
-          TextSpan(text: _promise),
-        ],
-      ),
-    ),
-  );
-}
-
 class _PayBar extends StatelessWidget {
   const _PayBar({
     required this.label,
@@ -668,6 +503,55 @@ class _PayBar extends StatelessWidget {
           ),
         ),
       ),
+    ),
+  );
+}
+
+/// Nothing is paid when the request is sent: the customer chooses card, wallet
+/// or cash once the tasker accepts, and pays then to confirm the booking.
+class _HowYouPayNote extends StatelessWidget {
+  const _HowYouPayNote({required this.taskerName});
+
+  final String taskerName;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(14),
+    decoration: BoxDecoration(
+      color: const Color(0xFFFFFBEB),
+      borderRadius: BorderRadius.circular(12),
+      border: Border.all(color: const Color(0xFFF3E2B3)),
+    ),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Icon(Icons.payments_outlined, size: 20, color: Color(0xFF9A6B21)),
+        const SizedBox(width: 10),
+        Expanded(
+          child: RichText(
+            text: TextSpan(
+              style: GoogleFonts.manrope(
+                fontSize: 12.5,
+                height: 1.5,
+                fontWeight: FontWeight.w600,
+                color: AppColor.textPrimary,
+              ),
+              children: [
+                const TextSpan(
+                  text: 'No payment now. ',
+                  style: TextStyle(fontWeight: FontWeight.w800),
+                ),
+                TextSpan(
+                  text:
+                      'Once ${taskerName.isEmpty ? 'your tasker' : taskerName} '
+                      'accepts, you choose card, wallet or cash and pay to '
+                      'confirm the booking.',
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
     ),
   );
 }

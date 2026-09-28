@@ -291,6 +291,66 @@ class WorkCode {
   );
 }
 
+/// A tasker's request for more time on a job in progress, waiting on the
+/// customer.
+///
+/// The tasker asking does **not** add the minutes: the request sits pending
+/// until the customer approves it, which is what raises the time they are
+/// billed for. Arrives on the booking as `pendingExtensionRequest`, and live
+/// as a `booking:updated` with reason `extension_requested`.
+@immutable
+class ExtensionRequest {
+  const ExtensionRequest({
+    required this.id,
+    this.minutes = 0,
+    this.note = '',
+    this.status = '',
+    this.requestedByRole = '',
+    this.createdAt,
+  });
+
+  final String id;
+
+  /// How many more minutes the tasker is asking for.
+  final int minutes;
+
+  /// Why, in their words. Often empty.
+  final String note;
+
+  /// `pending` / `approved` / `rejected` / `cancelled` / `expired`.
+  final String status;
+  final String requestedByRole;
+  final DateTime? createdAt;
+
+  bool get isPending => status == 'pending';
+
+  /// "30 minutes" / "1 hour".
+  String get minutesLabel {
+    if (minutes <= 0) return '';
+    if (minutes % 60 != 0) return '$minutes minutes';
+    final int hours = minutes ~/ 60;
+    return '$hours hour${hours == 1 ? '' : 's'}';
+  }
+
+  factory ExtensionRequest.fromJson(Map<String, dynamic> json) =>
+      ExtensionRequest(
+        id: asText(json['id']),
+        minutes: asInt(json['minutes']),
+        note: asText(json['note']),
+        status: asText(json['status']),
+        requestedByRole: asText(json['requestedByRole']),
+        createdAt: _date(json['createdAt']),
+      );
+
+  static ExtensionRequest? read(Object? value) {
+    if (value is! Map) return null;
+    final ExtensionRequest request = ExtensionRequest.fromJson(
+      Map<String, dynamic>.from(value),
+    );
+    return request.id.isEmpty ? null : request;
+  }
+}
+
 /// A new time the tasker proposed. Nothing about the booking changes until
 /// the customer accepts it.
 @immutable

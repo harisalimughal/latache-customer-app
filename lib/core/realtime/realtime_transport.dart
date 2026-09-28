@@ -9,7 +9,10 @@ import 'package:socket_io_client/socket_io_client.dart' as io;
 /// fake instead of a server.
 abstract class RealtimeTransport {
   void onConnect(void Function() handler);
-  void onDisconnect(void Function() handler);
+
+  /// [reason] is Socket.IO's own: `io server disconnect` (the server closed
+  /// it — Socket.IO will not retry), `transport close`, `ping timeout`…
+  void onDisconnect(void Function(String reason) handler);
   void onConnectError(void Function(Object? error) handler);
   void on(String event, void Function(Object? payload) handler);
   void connect();
@@ -59,8 +62,8 @@ class SocketIoTransport implements RealtimeTransport {
   void onConnect(void Function() handler) => _socket.onConnect((_) => handler());
 
   @override
-  void onDisconnect(void Function() handler) =>
-      _socket.onDisconnect((_) => handler());
+  void onDisconnect(void Function(String reason) handler) =>
+      _socket.onDisconnect((reason) => handler(reason?.toString() ?? ''));
 
   @override
   void onConnectError(void Function(Object? error) handler) =>

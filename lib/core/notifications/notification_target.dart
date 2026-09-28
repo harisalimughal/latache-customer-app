@@ -34,6 +34,9 @@ sealed class NotificationTarget {
             : TaskTarget(bookingId, proposalId: id);
       case 'dispute':
         return id.isEmpty ? const FeedTarget() : DisputeTarget(id);
+      case 'support_ticket':
+        // An agent replied, or the request was resolved.
+        return id.isEmpty ? const FeedTarget() : SupportTarget(id);
       case 'booking':
         // Accepted, on the way, arrived, codes, completion, payment — the
         // task. (A message notification from before chat moved to
@@ -122,4 +125,17 @@ final class FeedTarget extends NotificationTarget {
   bool operator ==(Object other) => other is FeedTarget;
   @override
   int get hashCode => 0;
+}
+
+/// One support request's conversation.
+final class SupportTarget extends NotificationTarget {
+  const SupportTarget(this.ticketId);
+  final String ticketId;
+
+  @override
+  bool operator ==(Object other) =>
+      other is SupportTarget && other.ticketId == ticketId;
+
+  @override
+  int get hashCode => ticketId.hashCode;
 }

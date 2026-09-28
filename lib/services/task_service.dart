@@ -18,6 +18,7 @@ import 'package:latache/sdk/patterns/interface/iDio.dart';
 /// * `POST /api/bookings/:id/complete-payment` — pay once the tasker accepts
 /// * `POST /api/bookings/:id/complete` — approve a submitted job
 /// * `POST /api/bookings/:id/extend` — authorise more time
+/// * `POST …/extension-requests/:id/respond` — answer the tasker's request
 /// * `POST /api/bookings/:id/duration-review/approve` — accept overtime
 /// * `PATCH /api/bookings/:id/billing` — tip
 /// * `POST /api/bookings/:id/reschedule` — move it to another open slot
@@ -70,19 +71,24 @@ class TaskService {
     purpose: WorkCodePurpose.completion,
   );
 
-  /// Pays for a booking the tasker accepted (`awaiting_payment`), from the
-  /// same [source] — `stripe` or `wallet` — it was booked with; the backend
-  /// refuses any other. With a card, the backend uses the one saved on the
-  /// booking, or the customer's default. Safe to call again: after a 3-D
-  /// Secure approval, calling it again is what confirms the booking.
+  /// Pays for a booking the tasker accepted (`awaiting_payment`) with what the
+  /// customer chooses now: `stripe` (with [paymentMethodId], a saved `pm_…`),
+  /// `wallet`, or `cash` — which confirms the booking with nothing charged.
+  /// Safe to call again: after a 3-D Secure approval, calling it again with
+  /// the same choice is what confirms the booking.
   Future<AcceptancePayment> payForAcceptance(
     String bookingId, {
     required String source,
+    String paymentMethodId = '',
   }) async => AcceptancePayment.read(
     await _post(
       bookingCompletePayment(bookingId),
       'payForAcceptance',
-      data: {'source': source},
+      data: {
+        'source': source,
+        if (source == 'stripe' && paymentMethodId.isNotEmpty)
+          'paymentMethodId': paymentMethodId,
+      },
     ),
   );
 
@@ -111,6 +117,21 @@ class TaskService {
     );
     return asInt(body['authorizedDurationMinutes']);
   }
+
+  /// Answers the tasker's request for more time while the job is in progress.
+  /// Approving adds the minutes to what the customer is billed for; declining
+  /// leaves the job as it is. Answers with the booking as it now stands.
+  Future<Booking?> respondToExtensionRequest(
+    String bookingId,
+    String requestId, {
+    required bool approve,
+  }) async => _bookingIn(
+    await _post(
+      extensionRequestRespond(bookingId, requestId),
+      'respondToExtensionRequest',
+      data: {'approve': approve},
+    ),
+  );
 
   /// Accepts the extra time a job ran over by, which lets the held charge go
   /// through.

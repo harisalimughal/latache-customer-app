@@ -102,7 +102,6 @@ Future<BookingViewModel> _readyToSend(FakeDio dio) async {
     initialLocation: _place,
     taskerApi: TaskerApiService(dio),
     bookingApi: BookingApiService(dio),
-    paymentsApi: PaymentsService(dio),
     uploads: UploadsService(dio),
     conversations: ConversationsService(dio),
   );
@@ -121,10 +120,7 @@ Future<BookingViewModel> _readyToSend(FakeDio dio) async {
   ]);
   await pumpEventQueue();
   expect(await booking.continueToPayment(), isNotNull);
-  await booking.loadPayment();
-  if (!booking.canSend) {
-    booking.selectMethod(booking.methods.firstWhere((m) => m.enabled));
-  }
+  await booking.loadEstimate();
   return booking;
 }
 

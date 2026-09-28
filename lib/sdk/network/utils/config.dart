@@ -52,6 +52,8 @@ String bookingCompletionCode(String id) => '$BOOKINGS/$id/work/completion-code';
 String bookingComplete(String id) => '$BOOKINGS/$id/complete';
 String bookingCompletePayment(String id) => '$BOOKINGS/$id/complete-payment';
 String bookingExtend(String id) => '$BOOKINGS/$id/extend';
+String extensionRequestRespond(String bookingId, String requestId) =>
+    '$BOOKINGS/$bookingId/extension-requests/$requestId/respond';
 String bookingDurationReviewApprove(String id) =>
     '$BOOKINGS/$id/duration-review/approve';
 String bookingBilling(String id) => '$BOOKINGS/$id/billing';
@@ -76,6 +78,7 @@ const String GUEST_TOKEN = 'api/guest/token';
 
 // the signed-in account
 const String AUTH_ME = 'api/auth/me';
+const String AUTH_REFRESH = 'api/auth/refresh';
 
 // one file up to Cloudinary through the API, answered with its `secureUrl` —
 // how a profile photo becomes the URL `PATCH /api/auth/me` takes
@@ -123,6 +126,11 @@ String conversationWithMessages(String userId) =>
     '$CONVERSATIONS/with/$userId/messages';
 
 /// Calls stay booking-scoped, unaffected by the relationship-scoped chat.
+/// Declining a ringing call over REST, for a Decline tapped with the app
+/// closed — no socket to open first.
+String conversationCallReject(String bookingId, String callId) =>
+    '$CONVERSATIONS/$bookingId/calls/$callId/reject';
+
 String conversationCall(String bookingId, String callId) =>
     '$CONVERSATIONS/$bookingId/calls/$callId';
 
@@ -201,6 +209,16 @@ String disputeEvidence(String id) => '$DISPUTES/$id/evidence';
 String disputeActions(String id) => '$DISPUTES/$id/actions';
 String disputeSatisfaction(String id) => '$DISPUTES/$id/satisfaction';
 String bookingDisputes(String bookingId) => '$BOOKINGS/$bookingId/disputes';
+
+// support tickets: asking Latache for help, and the conversation that follows
+const String SUPPORT_TICKETS = 'api/support/tickets';
+const String SUPPORT_UNREAD = '$SUPPORT_TICKETS/unread-count';
+const String SUPPORT_CAPABILITIES = '$SUPPORT_TICKETS/capabilities';
+String supportTicketById(String id) => '$SUPPORT_TICKETS/$id';
+String supportTicketMessages(String id) => '$SUPPORT_TICKETS/$id/messages';
+String supportTicketRead(String id) => '$SUPPORT_TICKETS/$id/read';
+String supportTicketActions(String id) => '$SUPPORT_TICKETS/$id/actions';
+String supportTicketFeedback(String id) => '$SUPPORT_TICKETS/$id/feedback';
 
 /// Locales the backend accepts. The app also ships `ur` and `hi`, which the
 /// API rejects with `UNSUPPORTED_LOCALE`, so anything outside this list is

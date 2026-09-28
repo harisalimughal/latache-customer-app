@@ -530,6 +530,244 @@ void main() {
     });
   });
 
+  group('the tasker asking for more time', () {
+    Map<String, dynamic> requestBody({
+      String id = 'ext-1',
+      int minutes = 30,
+      String note = 'The wiring is older than expected.',
+      String status = 'pending',
+    }) => {
+      'id': id,
+      'requestedByRole': 'tasker',
+      'minutes': minutes,
+      'note': note,
+      'status': status,
+      'createdAt': '2026-09-20T10:00:00.000Z',
+    };
+
+    FakeDio workingDio({Map<String, dynamic>? request}) {
+      final FakeDio dio = _taskDio(
+        'in_progress',
+        extra: {
+          'api/bookings/234/timer': timerBody(elapsedSeconds: 65),
+          'api/bookings/234/work-verification': workVerificationBody(
+            status: 'in_progress',
+            started: true,
+            timerStatus: 'running',
+          ),
+        },
+      );
+      if (request != null) {
+        dio.stub('api/bookings/234', {
+          ...bookingItem(status: 'in_progress'),
+          'pendingExtensionRequest': request,
+        });
+      }
+      return dio;
+    }
+
+    test('a request waiting on the booking is picked up, and approved', () async {
+      final FakeDio dio = workingDio(request: requestBody());
+      dio.postRoutes['api/bookings/234/extension-requests/ext-1/respond'] =
+          (String url, dynamic _) {
+            dio.stub('api/bookings/234', bookingItem(status: 'in_progress'));
+            return {'booking': bookingItem(status: 'in_progress')};
+          };
+      final TaskDetailsViewModel model = TaskDetailsViewModel(
+        bookingId: '234',
+        tasks: TaskService(dio),
+        realtime: RealtimeService.inert(),
+      );
+      await model.load();
+
+      expect(model.extensionRequest?.minutes, 30);
+      expect(model.extensionRequest?.minutesLabel, '30 minutes');
+      expect(model.extensionRequest?.note, contains('older than expected'));
+
+      await model.respondToExtensionRequest(approve: true);
+      expect(
+        dio.postBodies['api/bookings/234/extension-requests/ext-1/respond'],
+        {'approve': true},
+      );
+      expect(model.extensionRequest, isNull);
+      model.dispose();
+    });
+
+    test('it is offered only while the job is running', () async {
+      final FakeDio dio = _taskDio('awaiting_customer_approval', extra: {
+        'api/bookings/234/timer': timerBody(status: 'stopped'),
+      });
+      dio.stub('api/bookings/234', {
+        ...bookingItem(status: 'awaiting_customer_approval'),
+        // The backend only sends it while in progress; ignored if it lingers.
+        'pendingExtensionRequest': requestBody(),
+      });
+      final TaskDetailsViewModel model = TaskDetailsViewModel(
+        bookingId: '234',
+        tasks: TaskService(dio),
+        realtime: RealtimeService.inert(),
+      );
+      await model.load();
+      expect(model.extensionRequest, isNull);
+      model.dispose();
+    });
+
+    test('an answered or withdrawn request stops being offered', () async {
+      final FakeDio dio = workingDio(request: requestBody(status: 'cancelled'));
+      final TaskDetailsViewModel model = TaskDetailsViewModel(
+        bookingId: '234',
+        tasks: TaskService(dio),
+        realtime: RealtimeService.inert(),
+      );
+      await model.load();
+      expect(model.extensionRequest, isNull);
+      model.dispose();
+    });
+
+    test('a request pushed live arrives without a refresh', () async {
+      final FakeDio dio = workingDio();
+      final RealtimeService realtime = RealtimeService.inert();
+      final TaskDetailsViewModel model = TaskDetailsViewModel(
+        bookingId: '234',
+        tasks: TaskService(dio),
+        realtime: realtime,
+        refreshDelay: Duration.zero,
+      );
+      model.init(view: _NullView());
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      expect(model.extensionRequest, isNull);
+
+      dio.stub('api/bookings/234', {
+        ...bookingItem(status: 'in_progress'),
+        'pendingExtensionRequest': requestBody(minutes: 60),
+      });
+      realtime.debugReceive(
+        'booking:updated',
+        FakeRealtime.envelope({
+          'bookingId': '234',
+          'status': 'in_progress',
+          'reason': 'extension_requested',
+          'extensionRequestId': 'ext-1',
+          'requestedMinutes': 60,
+        }),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+
+      expect(model.extensionRequest?.minutesLabel, '1 hour');
+      model.dispose();
+    });
+
+    testWidgets('the card shows what it costs, and declines', (tester) async {
+      _tallScreen(tester);
+      final FakeDio dio = workingDio(request: requestBody());
+      dio.postRoutes['api/bookings/234/extension-requests/ext-1/respond'] =
+          (String url, dynamic _) {
+            dio.stub('api/bookings/234', bookingItem(status: 'in_progress'));
+            return {'booking': bookingItem(status: 'in_progress')};
+          };
+
+      await tester.pumpWidget(_screen(dio, RealtimeService.inert()));
+      await _settle(tester);
+
+      expect(find.text('Marcus needs 30 minutes more'), findsOneWidget);
+      expect(find.textContaining('older than expected'), findsOneWidget);
+      // $45/h over 30 minutes.
+      expect(find.textContaining('about \$22.50 more'), findsOneWidget);
+
+      await tester.ensureVisible(find.text('Decline'));
+      await tester.tap(find.text('Decline'));
+      await _settle(tester);
+
+      expect(
+        dio.postBodies['api/bookings/234/extension-requests/ext-1/respond'],
+        {'approve': false},
+      );
+      expect(find.text('Marcus needs 30 minutes more'), findsNothing);
+      await _finish(tester);
+    });
+  });
+
+  testWidgets('an unfinished job is priced from the estimate, not from nothing', (
+    tester,
+  ) async {
+    _tallScreen(tester);
+    // The server writes the booking's own line items only when it makes the
+    // final charge, so before that they are empty and `estimate` is the only
+    // breakdown there is. Reading the empty ones printed a total of $0.00.
+    final FakeDio dio = _taskDio('confirmed');
+    dio.stub('api/bookings/234', {
+      ...bookingItem(status: 'confirmed'),
+      'payment': {
+        'source': 'stripe',
+        'status': 'ready',
+        'currency': 'USD',
+        'serviceAmount': null,
+        'platformFeeAmount': 0,
+        'taxAmount': 0,
+        'serviceSurchargeAmount': 0,
+        'tipAmount': 0,
+        'donationAmount': 0,
+        'referralDiscountAmount': 0,
+        'totalChargedAmount': null,
+        'estimate': {
+          'billableMinutes': 120,
+          'serviceAmount': 90,
+          'platformFeeAmount': 13.5,
+          'serviceSurchargeAmount': 0,
+          'taxAmount': 5.2,
+          'taxInclusive': false,
+          'tipAmount': 0,
+          'donationAmount': 0,
+          'total': 108.7,
+        },
+      },
+    });
+
+    await tester.pumpWidget(_screen(dio, RealtimeService.inert()));
+    await _settle(tester);
+
+    expect(find.text('Estimated total'), findsOneWidget);
+    expect(find.text('\$108.70'), findsOneWidget);
+    expect(find.text('\$90.00'), findsOneWidget);
+    expect(find.text('\$13.50'), findsOneWidget);
+    expect(find.text('\$0.00'), findsNothing);
+    await _finish(tester);
+  });
+
+  testWidgets('overtime says how far over, and roughly what it adds', (
+    tester,
+  ) async {
+    _tallScreen(tester);
+    // 145 worked against 120 authorised, at $45/h.
+    final FakeDio dio = _taskDio(
+      'completed',
+      extra: {
+        'api/bookings/234/timer': timerBody(
+          status: 'stopped',
+          elapsedSeconds: 145 * 60,
+        ),
+        'api/payments/bookings/234': paymentStateBody(
+          status: 'review_required_duration_exceeded',
+          total: null,
+          failureReason:
+              'Actual task duration (145 minutes) exceeds the customer-authorized duration (120 minutes).',
+        ),
+      },
+    );
+
+    await tester.pumpWidget(_screen(dio, RealtimeService.inert()));
+    await _settle(tester);
+
+    // Approving is agreeing to a charge, so its size is on screen.
+    expect(
+      find.textContaining('25 minutes over the time you authorised'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('about \$18.75 more'), findsOneWidget);
+    expect(find.text('Approve extra time'), findsOneWidget);
+    await _finish(tester);
+  });
+
   group('paying once the tasker accepts', () {
     test('awaiting_payment is its own status, not a confirmed booking', () {
       final Booking booking = Booking.fromJson(
@@ -538,8 +776,17 @@ void main() {
       expect(booking.status, BookingStatus.awaitingPayment);
       expect(booking.status.label, 'Payment Due');
       expect(booking.isUpcoming, isTrue);
-      // $45/h over the estimated 120 minutes — the sum the backend captures.
-      expect(booking.acceptanceAmount, 90);
+      // Not chosen until the tasker accepts.
+      expect(Booking.fromJson({
+        ...bookingItem(status: 'pending'),
+        'payment': {'source': null, 'status': 'payment_method_required'},
+      }).paymentSource, isEmpty);
+      // The amount due is the backend's to state; the app never guesses it.
+      expect(booking.payment.amountDueLabel, isEmpty);
+      expect(Booking.fromJson({
+        ...bookingItem(status: 'awaiting_payment'),
+        'payment': {'currency': 'USD', 'amountDue': 118.8},
+      }).payment.amountDueLabel, '\$118.80');
     });
 
     test('paying with the saved card confirms the booking', () async {
@@ -559,10 +806,11 @@ void main() {
       await model.load();
       expect(model.canCancel, isTrue);
 
-      await model.payForBooking();
+      await model.payForBooking('pm_visa_4242');
 
       expect(dio.postBodies['api/bookings/234/complete-payment'], {
         'source': 'stripe',
+        'paymentMethodId': 'pm_visa_4242',
       });
       expect(stripe.secrets, isEmpty);
       expect(model.status, BookingStatus.confirmed);
@@ -589,11 +837,11 @@ void main() {
         stripe: stripe,
       );
       await model.load();
-      await model.payForBooking();
+      await model.payForBooking('pm_visa_4242');
 
       expect(stripe.secrets, ['pi_1_secret']);
-      // The backend has no webhook for this charge: completing it again is
-      // what moves the booking to confirmed.
+      // Completing it again, with the same card, confirms the booking at once
+      // (the webhook would too, but later).
       expect(calls, 2);
       expect(model.status, BookingStatus.confirmed);
       model.dispose();
@@ -616,7 +864,7 @@ void main() {
       );
       model.init(view: view);
       await Future<void>.delayed(const Duration(milliseconds: 10));
-      await model.payForBooking();
+      await model.payForBooking('pm_visa_4242');
 
       expect(calls, 1);
       expect(model.status, BookingStatus.awaitingPayment);
@@ -627,10 +875,7 @@ void main() {
     test('too little in the wallet says so in plain words', () async {
       final FakeDio dio = FakeDio(
         routes: {
-          'api/bookings/234': bookingItem(
-            status: 'awaiting_payment',
-            paymentSource: 'wallet',
-          ),
+          'api/bookings/234': bookingItem(status: 'awaiting_payment'),
           'api/reviews': givenReviewsBody(const []),
           'api/disputes': disputesBody(const []),
         },
@@ -648,7 +893,7 @@ void main() {
       );
       model.init(view: view);
       await Future<void>.delayed(const Duration(milliseconds: 10));
-      await model.payForBooking();
+      await model.payForBooking('wallet');
 
       expect(dio.postBodies['api/bookings/234/complete-payment'], {
         'source': 'wallet',
@@ -658,7 +903,95 @@ void main() {
       model.dispose();
     });
 
-    testWidgets('the screen asks for payment and confirms once paid', (
+    test('choosing cash confirms the booking with nothing charged', () async {
+      final FakeDio dio = _taskDio('awaiting_payment');
+      dio.postRoutes['api/bookings/234/complete-payment'] =
+          (String url, dynamic _) {
+            dio.stub(
+              'api/bookings/234',
+              bookingItem(status: 'confirmed', paymentSource: 'cash'),
+            );
+            return {
+              'bookingId': 234,
+              'status': 'confirmed',
+              'paymentSource': 'cash',
+              'capturedAmount': 0,
+              'capturedAt': null,
+            };
+          };
+      final _FakeStripe stripe = _FakeStripe();
+      final TaskDetailsViewModel model = TaskDetailsViewModel(
+        bookingId: '234',
+        tasks: TaskService(dio),
+        realtime: RealtimeService.inert(),
+        stripe: stripe,
+      );
+      await model.load();
+      await model.payForBooking('cash');
+
+      expect(dio.postBodies['api/bookings/234/complete-payment'], {
+        'source': 'cash',
+      });
+      expect(stripe.secrets, isEmpty);
+      expect(model.status, BookingStatus.confirmed);
+      model.dispose();
+    });
+
+    testWidgets('a cash job never asks to be paid in the app', (tester) async {
+      _tallScreen(tester);
+      final FakeDio dio = FakeDio(
+        routes: {
+          'api/bookings/234': bookingItem(
+            status: 'confirmed',
+            paymentSource: 'cash',
+          ),
+          'api/reviews': givenReviewsBody(const []),
+          'api/disputes': disputesBody(const []),
+        },
+      );
+      await tester.pumpWidget(_screen(dio, RealtimeService.inert()));
+      await _settle(tester);
+
+      expect(find.text('Marcus is booked'), findsWidgets);
+      expect(find.textContaining('Pay \$'), findsNothing);
+      expect(find.text('Paid in cash to your tasker'), findsOneWidget);
+      await _finish(tester);
+    });
+
+    testWidgets('the pay-by deadline is shown, and missing it is explained', (
+      tester,
+    ) async {
+      _tallScreen(tester);
+      final DateTime due = DateTime.now().add(const Duration(minutes: 30));
+      final FakeDio dio = _taskDio('awaiting_payment');
+      dio.stub('api/bookings/234', {
+        ...bookingItem(status: 'awaiting_payment'),
+        'paymentDueAt': due.toUtc().toIso8601String(),
+      });
+      await tester.pumpWidget(_screen(dio, RealtimeService.inert()));
+      await _settle(tester);
+      expect(
+        find.textContaining('or the booking is cancelled and you are not charged'),
+        findsOneWidget,
+      );
+      await _finish(tester);
+
+      dio.stub('api/bookings/234', {
+        ...bookingItem(status: 'cancelled'),
+        'cancelledByRole': 'system',
+        'cancellationReason':
+            'Automatically cancelled: payment was not completed before the deadline',
+      });
+      await tester.pumpWidget(_screen(dio, RealtimeService.inert()));
+      await _settle(tester);
+      expect(
+        find.text('Cancelled — payment was not completed in time'),
+        findsOneWidget,
+      );
+      await _finish(tester);
+    });
+
+    testWidgets('the screen offers wallet, cards and cash, and pays with the default card', (
       tester,
     ) async {
       _tallScreen(tester);
@@ -672,14 +1005,54 @@ void main() {
       await tester.pumpWidget(_screen(dio, RealtimeService.inert()));
       await _settle(tester);
 
-      expect(find.text('Marcus accepted — pay to confirm'), findsOneWidget);
-      await tester.ensureVisible(find.text('Pay \$90.00'));
-      await tester.tap(find.text('Pay \$90.00'));
+      expect(find.text('Marcus accepted — choose how to pay'), findsOneWidget);
+      expect(find.text('Latache Wallet'), findsOneWidget);
+      expect(find.text('Visa •••• 4242'), findsOneWidget);
+      expect(find.text('Cash'), findsOneWidget);
+      expect(find.text('Add a card'), findsOneWidget);
+      // No amount until the backend states one.
+      await tester.ensureVisible(find.text('Pay now'));
+      await tester.tap(find.text('Pay now'));
       await _settle(tester);
 
-      expect(dio.posts, contains('api/bookings/234/complete-payment'));
+      expect(dio.postBodies['api/bookings/234/complete-payment'], {
+        'source': 'stripe',
+        'paymentMethodId': 'pm_visa_4242',
+      });
       expect(find.text('Marcus is booked'), findsWidgets);
-      expect(find.text('Pay \$90.00'), findsNothing);
+      expect(find.text('Pay now'), findsNothing);
+      await _finish(tester);
+    });
+
+    testWidgets('picking cash turns the button into a cash confirmation', (
+      tester,
+    ) async {
+      _tallScreen(tester);
+      final FakeDio dio = _taskDio('awaiting_payment');
+      dio.postRoutes['api/bookings/234/complete-payment'] =
+          (String url, dynamic _) {
+            dio.stub(
+              'api/bookings/234',
+              bookingItem(status: 'confirmed', paymentSource: 'cash'),
+            );
+            return {'bookingId': 234, 'status': 'confirmed', 'paymentSource': 'cash'};
+          };
+
+      await tester.pumpWidget(_screen(dio, RealtimeService.inert()));
+      await _settle(tester);
+
+      await tester.ensureVisible(find.text('Cash'));
+      await tester.tap(find.text('Cash'));
+      await tester.pump();
+      expect(find.text('Top up wallet'), findsNothing);
+      await tester.ensureVisible(find.text('Confirm — pay in cash'));
+      await tester.tap(find.text('Confirm — pay in cash'));
+      await _settle(tester);
+
+      expect(dio.postBodies['api/bookings/234/complete-payment'], {
+        'source': 'cash',
+      });
+      expect(find.text('Paid in cash to your tasker'), findsOneWidget);
       await _finish(tester);
     });
   });

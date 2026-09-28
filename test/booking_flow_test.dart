@@ -99,7 +99,6 @@ Map<String, Widget> _screens(FakeDio dio) => {
 BookingViewModel _draftModel(FakeDio dio) => BookingViewModel.forDraft(
   _draft,
   bookingApi: BookingApiService(dio),
-  paymentsApi: PaymentsService(dio),
 );
 
 /// A booking model on the schedule step, wired the same way.
@@ -108,7 +107,6 @@ BookingViewModel _scheduleModel(FakeDio dio) => BookingViewModel(
   serviceName: 'Electrician',
   taskerApi: TaskerApiService(dio),
   bookingApi: BookingApiService(dio),
-  paymentsApi: PaymentsService(dio),
 );
 
 Widget _host(
@@ -581,7 +579,6 @@ void main() {
           serviceName: 'Electrician',
           taskerApi: TaskerApiService(dio),
           bookingApi: BookingApiService(dio),
-          paymentsApi: PaymentsService(dio),
         ),
         home: home,
       ),
@@ -648,16 +645,15 @@ void main() {
     expect(body['taskerId'], '42');
     expect(body['date'], _draft.apiDate);
     expect(body['time'], _draft.apiTime);
-    // The saved default card is pre-selected, so the source is Stripe's —
-    // recorded now, charged only when the job is done.
-    expect(body['paymentSource'], 'stripe');
+    // No payment is chosen yet: the customer picks card, wallet or cash once
+    // the tasker accepts.
+    expect(body.containsKey('paymentSource'), isFalse);
+    expect(body.containsKey('stripePaymentMethodId'), isFalse);
     // The endpoint rejects `slotId` outright ("property slotId should not
     // exist"); the slot travels as the date and time it resolved to.
     expect(body.containsKey('slotId'), isFalse);
     // The variant the quote priced, so the booking is for what was quoted.
     expect(body['serviceOptionId'], '7');
-    // The selected card's id is already a Stripe `pm_…`.
-    expect(body['stripePaymentMethodId'], 'pm_123');
     expect(
       Map<String, dynamic>.from(body['location'] as Map)['label'],
       isNotEmpty,
@@ -743,7 +739,7 @@ void main() {
     // Not booked yet: the tasker cannot set off until it is paid.
     expect(find.text('Accepted — Payment Due'), findsOneWidget);
     expect(find.text('Booking Confirmed!'), findsNothing);
-    expect(find.text('Pay now'), findsOneWidget);
+    expect(find.text('Choose payment'), findsOneWidget);
     expect(find.text('Withdraw request'), findsNothing);
     await tester.pump(const Duration(seconds: 4));
     expect(tester.takeException(), isNull);
@@ -861,7 +857,6 @@ void main() {
           serviceName: 'Electrician',
           taskerApi: TaskerApiService(dio),
           bookingApi: BookingApiService(dio),
-          paymentsApi: PaymentsService(dio),
         ),
         home: home,
       ),
@@ -882,9 +877,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('the payment picker lists the saved card, default first', (
-    tester,
-  ) async {
+  testWidgets('the estimate asks for no payment method', (tester) async {
     tester.view.physicalSize = const Size(390, 932);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
@@ -894,18 +887,16 @@ void main() {
     await tester.pumpWidget(_host(CostEstimateScreen(model: model)));
     await _settleFetch(tester);
 
-    expect(dio.gets.map((g) => g.url), contains('api/payments/methods'));
-    expect(find.text('Latache Wallet'), findsOneWidget);
-    expect(find.text('Visa •••• 4242'), findsOneWidget);
-    expect(find.text('Expires 12/28 · Default'), findsOneWidget);
-    // The nominated method is what the picker opens on.
-    expect(model.selectedMethodId, 'pm_123');
-    // And the "add a card" row still closes the list.
-    expect(find.text('Credit/Debit Card'), findsOneWidget);
+    expect(find.text('Payment Method'), findsNothing);
+    expect(find.text('Latache Wallet'), findsNothing);
+    expect(find.textContaining('No payment now.', findRichText: true), findsOneWidget);
+    // Nothing to choose, so nothing to fetch.
+    expect(dio.gets.map((g) => g.url), isNot(contains('api/payments/methods')));
+    expect(model.canSend, isTrue);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('a failed card list still leaves the wallet as a way to pay', (
+  testWidgets('a confirmed booking offers tracking, not payment', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(390, 932);
@@ -913,17 +904,27 @@ void main() {
     addTearDown(tester.view.reset);
 
     final FakeDio dio = homeDio();
-    dio.stub(
-      'api/payments/methods',
-      FakeDio.notFound('/api/payments/methods', status: 500),
-    );
+    // Already paid (or cash chosen): nothing left to pay.
+    dio.stub('api/bookings/901', acceptedBookingBody);
 
-    final BookingViewModel model = _draftModel(dio);
-    await tester.pumpWidget(_host(CostEstimateScreen(model: model)));
+    await tester.pumpWidget(
+      _host(
+        BookingConfirmedScreen(
+          confirmation: BookingConfirmation(
+            taskId: '#TK-2026-0901',
+            bookingId: '901',
+            draft: _draft,
+            totalPaid: 115.80,
+          ),
+          bookingApi: BookingApiService(dio),
+        ),
+      ),
+    );
     await _settleFetch(tester);
 
-    expect(find.text('Latache Wallet'), findsOneWidget);
-    expect(model.selectedMethodId, 'wallet');
+    expect(find.text('Booking Confirmed!'), findsOneWidget);
+    expect(find.text('Choose payment'), findsNothing);
+    expect(find.text('Track Task'), findsOneWidget);
     await tester.pump(const Duration(seconds: 4));
     expect(tester.takeException(), isNull);
   });

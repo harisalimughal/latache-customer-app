@@ -3,10 +3,8 @@ import 'package:latache/services/uploads_service.dart';
 import 'package:latache/Home/model/booking_draft.dart';
 import 'package:latache/Home/model/user_location.dart';
 
-/// Which pot the job is settled from, as `POST /api/bookings` names them.
-///
-/// Chosen when the request is sent, but **not charged then**: the endpoint
-/// saves the card and takes nothing until the work is finished and approved.
+/// How a booking is settled, as the booking endpoints name them. Chosen after
+/// the tasker accepts, on the task's screen — not when the request is sent.
 enum PaymentSource {
   /// A saved Stripe card.
   stripe,
@@ -123,8 +121,8 @@ class BookingDetailsRequest {
 ///   quote response. The client does not pick it; the backend resolved it when
 ///   it priced the job, and sending a different one would book something other
 ///   than what was quoted.
-/// * `stripePaymentMethodId` — the saved card's own id, which is already a
-///   Stripe `pm_…`. Only sent when the source is Stripe.
+/// * `paymentSource` — normally absent: the customer chooses how to pay only
+///   once the tasker accepts, and the backend stores it as not yet chosen.
 ///
 /// There is deliberately **no `slotId`**: the endpoint reserves on `date` +
 /// `time` and rejects the property outright. The chosen slot still supplies
@@ -136,7 +134,7 @@ class BookingRequest {
     required this.serviceSlug,
     required this.date,
     required this.time,
-    required this.paymentSource,
+    this.paymentSource,
     this.serviceOptionId = '',
     this.stripePaymentMethodId = '',
     this.location,
@@ -158,10 +156,10 @@ class BookingRequest {
   /// "HH:mm", the slot's 24-hour start.
   final String time;
 
-  final PaymentSource paymentSource;
+  /// Null — not chosen yet — for a request sent from the app.
+  final PaymentSource? paymentSource;
 
-  /// The Stripe payment method to charge when the work is approved. Empty for
-  /// wallet and cash, which have no card behind them.
+  /// Only with a Stripe [paymentSource].
   final String stripePaymentMethodId;
 
   final BookingLocation? location;
@@ -189,9 +187,7 @@ class BookingRequest {
       if (serviceOptionId.isNotEmpty) 'serviceOptionId': serviceOptionId,
       'date': date,
       'time': time,
-      'paymentSource': paymentSource.name,
-      // Only meaningful for a card. Sending it alongside `wallet` would be
-      // naming a card the backend is not going to charge.
+      if (paymentSource != null) 'paymentSource': paymentSource!.name,
       if (paymentSource == PaymentSource.stripe &&
           stripePaymentMethodId.isNotEmpty)
         'stripePaymentMethodId': stripePaymentMethodId,
@@ -203,12 +199,11 @@ class BookingRequest {
     };
   }
 
-  /// Everything but the payment source comes off the draft the two booking
-  /// screens filled in.
+  /// Everything comes off the draft the two booking screens filled in.
   factory BookingRequest.fromDraft(
     BookingDraft draft, {
     required String serviceSlug,
-    required PaymentSource paymentSource,
+    PaymentSource? paymentSource,
     String serviceOptionId = '',
     String stripePaymentMethodId = '',
     UserLocation? location,

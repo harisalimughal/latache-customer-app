@@ -1,10 +1,12 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latache/Profile/model/app_notification.dart';
 import 'package:latache/Profile/view/notifications_screen.dart';
 import 'package:latache/Profile/view_model/profile_view_model.dart';
+import 'package:latache/core/notifications/call_notifications.dart';
 import 'package:latache/core/notifications/in_app_notifications.dart';
 import 'package:latache/core/notifications/notification_router.dart';
 import 'package:latache/core/notifications/notification_target.dart';
@@ -57,9 +59,17 @@ class RecordingRouter extends NotificationRouter {
 
   final List<AppNotification> opened = [];
 
+  /// Whether each was opened as "already answered" — Accept on a ringing call.
+  final List<bool> answered = [];
+
   @override
-  Future<void> open(AppNotification notification) async =>
-      opened.add(notification);
+  Future<void> open(
+    AppNotification notification, {
+    bool answerCall = false,
+  }) async {
+    opened.add(notification);
+    answered.add(answerCall);
+  }
 }
 
 class FakeMessaging implements PushMessaging {
@@ -98,12 +108,21 @@ class FakeMessaging implements PushMessaging {
 }
 
 class FakeNotifier implements LocalNotifier {
+  FakeNotifier({this.launched});
+
   final List<({String title, String body, String payload})> shown = [];
-  void Function(String payload)? tap;
+  void Function(Map<String, dynamic> data)? tap;
+
+  /// A notification the app was launched by tapping, if any.
+  Map<String, dynamic>? launched;
 
   @override
-  Future<void> prepare({required void Function(String payload) onTap}) async =>
-      tap = onTap;
+  Future<void> prepare({
+    required void Function(Map<String, dynamic> data) onTap,
+  }) async => tap = onTap;
+
+  @override
+  Future<Map<String, dynamic>?> launchPayload() async => launched;
 
   @override
   Future<void> show({
@@ -348,7 +367,11 @@ void main() {
       // Tapping the shown notification routes by its payload.
       final RecordingRouter router = RecordingRouter();
       push.router = router;
-      notifier.tap!(notifier.shown.single.payload);
+      notifier.tap!(
+        Map<String, dynamic>.from(
+          jsonDecode(notifier.shown.single.payload) as Map,
+        ),
+      );
       await Future<void>.delayed(Duration.zero);
       expect(router.opened.single.bookingId, '234');
       live.service.stop();
@@ -375,6 +398,34 @@ void main() {
       expect(router.opened, isEmpty);
       await push.openLaunchMessage();
       expect(router.opened.single.entityId, 'dsp-1');
+    });
+
+    test('a notification the app drew itself still opens on launch', () async {
+      // Firebase knows nothing about a locally drawn notification, so its
+      // own launch message is null and this is the only way back to it.
+      final RecordingRouter router = RecordingRouter();
+      final PushNotifications push = PushNotifications(
+        messaging: FakeMessaging(),
+        notifier: FakeNotifier(
+          launched: {
+            'notificationId': 'n9',
+            'entityType': 'conversation_call',
+            'entityId': 'call-1',
+            'bookingId': '234',
+            CallNotifications.acceptedKey: true,
+          },
+        ),
+        api: NotificationsService(homeDio()),
+        realtime: RealtimeService.inert(),
+      )..router = router;
+
+      await push.start();
+      await push.openLaunchMessage();
+
+      expect(router.opened.single.entityId, 'call-1');
+      // Accept was the way in, so the call screen picks up rather than
+      // asking again.
+      expect(router.answered.single, isTrue);
     });
 
     test('signing in registers, and leaving unregisters', () async {

@@ -15,7 +15,10 @@ enum UploadFolder {
   bookingAttachments('booking-attachments'),
 
   /// Photos sent in a chat.
-  conversationAttachments('conversation-attachments');
+  conversationAttachments('conversation-attachments'),
+
+  /// Screenshots and photos sent to Latache support.
+  supportAttachments('support-attachments');
 
   const UploadFolder(this.value);
 

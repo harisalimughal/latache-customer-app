@@ -32,9 +32,9 @@ const int _tasksTabIndex = 1;
 ///
 /// * **Pending** — the request is with the tasker. The customer can message
 ///   them and can withdraw the request. There is nothing to track yet.
-/// * **Payment due** — the tasker accepted a card or wallet booking. It is
-///   confirmed only once paid, which "Pay now" does on the task's screen.
-/// * **Confirmed** — accepted (and paid, or cash). Tracking opens up.
+/// * **Payment due** — the tasker accepted. The customer chooses card, wallet
+///   or cash on the task's screen; that confirms the booking.
+/// * **Confirmed** — accepted and paid (or cash chosen). Tracking opens up.
 ///
 /// It re-reads `GET /api/bookings/:id` on open and on pull-to-refresh, which
 /// is how the change from one face to the other arrives; there is no push
@@ -295,9 +295,9 @@ class _BookingConfirmedScreenState extends State<BookingConfirmedScreen> {
                               ? '$_firstName has your request. Nothing is '
                                     'charged until they accept it.'
                               : awaitingPayment
-                              ? '$_firstName accepted. Pay now to confirm the '
-                                    'booking — they can set off once it is '
-                                    'paid.'
+                              ? '$_firstName accepted. Choose how to pay — '
+                                    'card, wallet or cash — to confirm the '
+                                    'booking.'
                               : '$_firstName accepted — your task is booked',
                           textAlign: TextAlign.center,
                           style: GoogleFonts.manrope(
@@ -349,7 +349,7 @@ class _BookingConfirmedScreenState extends State<BookingConfirmedScreen> {
                           // runs the bank's approval step and shows the
                           // booking turn confirmed.
                           _ConfirmButton(
-                            label: 'Pay now',
+                            label: 'Choose payment',
                             filled: true,
                             onTap: _openTask,
                           ),

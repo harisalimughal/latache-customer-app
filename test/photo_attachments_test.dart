@@ -100,7 +100,6 @@ BookingViewModel _bookingOn(FakeDio dio) => BookingViewModel(
   initialLocation: _place,
   taskerApi: TaskerApiService(dio),
   bookingApi: BookingApiService(dio),
-  paymentsApi: PaymentsService(dio),
   uploads: UploadsService(dio),
 );
 

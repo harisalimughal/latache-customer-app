@@ -20,11 +20,9 @@ import 'package:latache/Utils/colors.dart';
 import 'package:latache/Utils/photo_picker.dart';
 import 'package:latache/Utils/primary_button.dart';
 import 'package:latache/Utils/responsive.dart';
-import 'package:latache/Wallet/view_model/wallet_view_model.dart';
 import 'package:latache/core/toast_message.dart';
 import 'package:latache/services/booking_api_service.dart';
 import 'package:latache/services/conversations_service.dart';
-import 'package:latache/services/payments_service.dart';
 import 'package:latache/services/tasker_api_service.dart';
 import 'package:latache/services/uploads_service.dart';
 import 'package:persistent_bottom_nav_bar_v2/persistent_bottom_nav_bar_v2.dart';
@@ -39,7 +37,6 @@ class BookingScheduleScreen extends StatelessWidget {
     required this.serviceName,
     this.taskerApi,
     this.bookingApi,
-    this.paymentsApi,
     this.uploads,
     this.conversations,
     this.pickPhotos = pickTaskPhotos,
@@ -52,12 +49,11 @@ class BookingScheduleScreen extends StatelessWidget {
   /// test hands in its own.
   final PhotosPicker pickPhotos;
 
-  /// Injected by tests so the slot, quote and payment-method calls can be
+  /// Injected by tests so the slot and quote calls can be
   /// answered without a network. All null in the app, where the view model
   /// builds its own on `FlutterDio`.
   final TaskerApiService? taskerApi;
   final BookingApiService? bookingApi;
-  final PaymentsService? paymentsApi;
   final UploadsService? uploads;
   final ConversationsService? conversations;
 
@@ -69,12 +65,8 @@ class BookingScheduleScreen extends StatelessWidget {
       tasker: tasker,
       serviceName: serviceName,
       initialLocation: context.read<HomeViewModel>().location,
-      // Handed the app's wallet so the payment step offers the user's real
-      // cards and charges the balance they can see on the Wallet tab.
-      wallet: context.read<WalletViewModel>(),
       taskerApi: taskerApi,
       bookingApi: bookingApi,
-      paymentsApi: paymentsApi,
       uploads: uploads,
       conversations: conversations,
     ),

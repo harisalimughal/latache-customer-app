@@ -5,11 +5,11 @@ import 'package:latache/Tasker/model/booking.dart';
 /// agreed to yet.
 ///
 /// The name is historical — this used to be a receipt for money already taken.
-/// It is not one any more. Creating a booking reserves the tasker's slot and
-/// saves the payment source; nothing is charged yet. What the customer is
+/// It is not one any more. Creating a booking reserves the tasker's slot;
+/// no payment is chosen or charged yet. What the customer is
 /// waiting for is the tasker's `POST /api/bookings/:id/confirm`, which moves
-/// [status] from `pending` to `confirmed` for cash, or to `awaiting_payment`
-/// for a card or wallet booking — which the customer then pays to confirm.
+/// [status] from `pending` to `awaiting_payment`; the customer then chooses
+/// how to pay, which confirms it.
 class BookingConfirmation {
   const BookingConfirmation({
     required this.taskId,

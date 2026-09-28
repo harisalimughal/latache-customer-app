@@ -34,7 +34,7 @@ class FakeTransport implements RealtimeTransport {
   final List<({String event, Object? data})> emitted = [];
   final Map<String, void Function(Object?)> _handlers = {};
   void Function()? _onConnect;
-  void Function()? _onDisconnect;
+  void Function(String reason)? _onDisconnect;
   bool connected = false;
   bool disposed = false;
 
@@ -46,7 +46,8 @@ class FakeTransport implements RealtimeTransport {
   void onConnect(void Function() handler) => _onConnect = handler;
 
   @override
-  void onDisconnect(void Function() handler) => _onDisconnect = handler;
+  void onDisconnect(void Function(String reason) handler) =>
+      _onDisconnect = handler;
 
   @override
   void onConnectError(void Function(Object? error) handler) {}
@@ -77,9 +78,17 @@ class FakeTransport implements RealtimeTransport {
     _onConnect?.call();
   }
 
+  /// The network went: Socket.IO retries this on its own.
   void serverDrops() {
     connected = false;
-    _onDisconnect?.call();
+    _onDisconnect?.call('transport close');
+  }
+
+  /// The server closed the socket itself — a refused token, say. Socket.IO
+  /// never retries this one.
+  void serverKicks() {
+    connected = false;
+    _onDisconnect?.call('io server disconnect');
   }
 
   void push(String event, Object? payload) => _handlers[event]?.call(payload);
@@ -92,10 +101,14 @@ class FakeTransport implements RealtimeTransport {
 
 /// A realtime service wired to [FakeTransport]s, signed in with a token.
 class FakeRealtime {
-  FakeRealtime({Map<String, dynamic>? session}) {
+  FakeRealtime({
+    Map<String, dynamic>? session,
+    Duration retryBase = const Duration(milliseconds: 5),
+  }) {
     dio.stub('api/realtime/session', session ?? realtimeSessionBody());
     service = RealtimeService(
       api: RealtimeApiService(dio),
+      retryBase: retryBase,
       accessToken: () async => 'member-token',
       transport: (RealtimeSession session, String token) {
         final FakeTransport transport = FakeTransport();

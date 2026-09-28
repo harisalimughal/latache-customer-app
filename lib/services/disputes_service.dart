@@ -11,7 +11,7 @@ import 'package:latache/services/uploads_service.dart';
 /// Disputes on the customer's bookings:
 ///
 /// * `POST /api/bookings/:bookingId/disputes` — report a problem
-/// * `GET /api/disputes?bookingId=` and `GET /api/disputes/:id`
+/// * `GET /api/disputes` (optionally `?bookingId=`) and `GET /api/disputes/:id`
 /// * `POST /api/disputes/:id/evidence` — answer a request for evidence
 /// * `POST /api/disputes/:id/actions` — comment, withdraw, respond to a
 ///   proposed settlement, appeal
@@ -21,19 +21,22 @@ class DisputesService {
 
   final IDio _dio;
 
-  Future<List<Dispute>> forBooking(String bookingId) async {
+  Future<List<Dispute>> forBooking(String bookingId) => _list({
+    'bookingId': int.tryParse(bookingId) ?? bookingId,
+  }, 'forBooking');
+
+  /// Every dispute the customer has opened, on any booking.
+  Future<List<Dispute>> mine() => _list(const {}, 'mine');
+
+  Future<List<Dispute>> _list(Map<String, dynamic> filter, String tag) async {
     dynamic result;
     try {
       result = await _dio.iGet(
         DISPUTES,
-        queryParameters: {
-          'bookingId': int.tryParse(bookingId) ?? bookingId,
-          'status': 'all',
-          'limit': 30,
-        },
+        queryParameters: {...filter, 'status': 'all', 'limit': 30},
       );
     } catch (e) {
-      throw _failed(e, 'forBooking');
+      throw _failed(e, tag);
     }
     if (result is! Map) {
       throw ApiError(message: 'Unexpected response from the server.');

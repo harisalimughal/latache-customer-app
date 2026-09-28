@@ -13,12 +13,14 @@ import 'package:latache/Messages/model/conversation.dart';
 import 'package:latache/Messages/view/chat_screen.dart';
 import 'package:latache/Messages/view_model/chat_view_model.dart';
 import 'package:latache/Messages/widgets/chat_photo_widgets.dart';
+import 'package:latache/Support/view/new_support_request_screen.dart';
 import 'package:latache/Tasker/model/booking.dart';
 import 'package:latache/Tasker/model/task_live.dart';
 import 'package:latache/Tasker/view_model/task_details_view_model.dart';
 import 'package:latache/Tasker/view_model/tasker_view_model.dart';
 import 'package:latache/Tasker/widgets/task_action_sheets.dart';
 import 'package:latache/Tasker/widgets/review_sheet.dart';
+import 'package:latache/Tasker/widgets/pay_step.dart';
 import 'package:latache/Tasker/widgets/task_live_widgets.dart';
 import 'package:latache/Tasker/model/task_review.dart';
 import 'package:latache/Utils/photo_picker.dart';
@@ -29,6 +31,7 @@ import 'package:latache/Utils/app_surfaces.dart';
 import 'package:latache/Utils/colors.dart';
 import 'package:latache/Utils/primary_button.dart';
 import 'package:latache/Utils/responsive.dart';
+import 'package:latache/Wallet/view/payment_methods_screen.dart';
 import 'package:latache/core/realtime/realtime_service.dart';
 import 'package:latache/core/toast_message.dart';
 import 'package:latache/sdk/network/flutter_dio.dart';
@@ -299,7 +302,7 @@ class _TaskDetailsBodyState extends State<_TaskDetailsBody>
         ),
       if (model.canReportProblem)
         Padding(
-          padding: const EdgeInsets.only(bottom: 14),
+          padding: const EdgeInsets.only(bottom: 4),
           child: Center(
             child: TextButton.icon(
               onPressed: () => _reportProblem(booking),
@@ -312,8 +315,41 @@ class _TaskDetailsBodyState extends State<_TaskDetailsBody>
             ),
           ),
         ),
+      Padding(
+        padding: const EdgeInsets.only(bottom: 14),
+        child: Center(
+          child: TextButton.icon(
+            onPressed: () => _contactSupport(booking),
+            icon: const Icon(Icons.support_agent_rounded, size: 18),
+            label: Text(
+              'Contact support about this booking',
+              style: GoogleFonts.manrope(fontWeight: FontWeight.w800),
+            ),
+            style: TextButton.styleFrom(foregroundColor: AppColor.primary),
+          ),
+        ),
+      ),
     ];
   }
+
+  /// Help with anything about the job — not only a dispute over the work.
+  Future<void> _contactSupport(Booking booking) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => NewSupportRequestScreen(
+          bookingId: booking.id,
+          bookingLabel: [
+            booking.serviceName,
+            booking.formattedDate,
+          ].where((part) => part.isNotEmpty).join(' · '),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _addCard() => Navigator.of(context).push(
+    MaterialPageRoute<void>(builder: (_) => const PaymentMethodsScreen()),
+  );
 
   /// Back to the dashboard, on the Wallet tab, to add funds before paying.
   void _openWallet() {
@@ -493,46 +529,46 @@ class _TaskDetailsBodyState extends State<_TaskDetailsBody>
             ),
           ],
         ),
+      if (model.extensionRequest != null)
+        _ExtensionRequestCard(
+          request: model.extensionRequest!,
+          booking: booking,
+          taskerName: name,
+          model: model,
+        ),
       ...switch (booking.status) {
         BookingStatus.pending => [
           StageCard(
             icon: Icons.hourglass_top_rounded,
             title: 'Waiting for $name to accept',
-            message: booking.payment.source == 'cash'
-                ? 'You pay $name in cash when the job is done. You can '
-                      'message them while you wait.'
-                : 'Nothing is charged until $name accepts. You can message '
-                      'them while you wait.',
+            message:
+                'Nothing is charged now. Once $name accepts, you choose how '
+                'to pay — card, wallet or cash. You can message them while '
+                'you wait.',
           ),
         ],
         BookingStatus.awaitingPayment => [
           StageCard(
             icon: Icons.payments_outlined,
             color: const Color(0xFF9A6B21),
-            title: '$name accepted — pay to confirm',
+            title: '$name accepted — choose how to pay',
             message:
-                'Pay ${booking.acceptanceAmountLabel} '
-                '${booking.paidFromWallet ? 'from your wallet' : 'with your saved card'} '
-                'to confirm the booking. $name can set off once it is paid.'
-                '${booking.timing.estimatedDurationMinutes > 0 ? ' It covers the estimated ${booking.timing.durationLabel}; any extra time is billed at the end.' : ''}',
+                'Pay the estimate to confirm the booking, or choose cash to '
+                'pay $name in person when the job is done. $name can set off '
+                'once it is confirmed.'
+                '${booking.timing.estimatedDurationMinutes > 0 ? ' The estimate covers ${booking.timing.durationLabel}; any extra time is billed at the end.' : ''}'
+                '${booking.paymentDueAt == null ? '' : '\n\nChoose by ${_dueLabel(booking.paymentDueAt!)}, or the booking is cancelled and you are not charged.'}',
             children: [
-              PrimaryButton(
-                label: 'Pay ${booking.acceptanceAmountLabel}',
-                icon: booking.paidFromWallet
-                    ? Icons.account_balance_wallet_rounded
-                    : Icons.credit_card_rounded,
-                height: 50,
-                loading: model.isBusy(TaskAction.pay),
-                onPressed: model.payForBooking,
+              PayStep(
+                amountDueLabel: booking.payment.amountDueLabel,
+                initialMethodId: booking.paymentSource == 'stripe'
+                    ? ''
+                    : booking.paymentSource,
+                paying: model.isBusy(TaskAction.pay),
+                onPay: model.payForBooking,
+                onTopUp: _openWallet,
+                onAddCard: _addCard,
               ),
-              if (booking.paidFromWallet) ...[
-                const SizedBox(height: 10),
-                OutlineAction(
-                  label: 'Top up wallet',
-                  icon: Icons.add_card_rounded,
-                  onTap: _openWallet,
-                ),
-              ],
             ],
           ),
         ],
@@ -584,6 +620,10 @@ class _TaskDetailsBodyState extends State<_TaskDetailsBody>
             title: switch (booking.cancelledByRole) {
               'customer' => 'You cancelled this booking',
               'tasker' => '$name cancelled this booking',
+              'system' when booking.cancellationReason.toLowerCase().contains(
+                'payment',
+              ) =>
+                'Cancelled — payment was not completed in time',
               'system' => 'This request expired',
               _ => 'This booking was cancelled',
             },
@@ -788,6 +828,7 @@ class _TaskDetailsBodyState extends State<_TaskDetailsBody>
         trailing: payment == null ? null : _PaymentChip(payment: payment),
         children: [
           if (payment != null && payment.needsDurationReview) ...[
+            _OvertimeSummary(booking: booking, timer: model.timer),
             PrimaryButton(
               label: 'Approve extra time',
               icon: Icons.more_time_rounded,
@@ -852,6 +893,14 @@ class _TaskDetailsBodyState extends State<_TaskDetailsBody>
 
   String _time(DateTime? at) =>
       at == null ? '' : DateFormat('h:mm a').format(at);
+
+  /// "3:45 PM" today, "Fri 3:45 PM" on another day.
+  String _dueLabel(DateTime at) {
+    final DateTime now = DateTime.now();
+    final bool today =
+        at.year == now.year && at.month == now.month && at.day == now.day;
+    return DateFormat(today ? 'h:mm a' : 'EEE h:mm a').format(at);
+  }
 
   @override
   setViewModel(t) => _provider = t;
@@ -1337,12 +1386,23 @@ class _PriceCard extends StatelessWidget {
           const SizedBox(height: 12),
           if (booking.hourlyRate > 0)
             _PriceRow(label: 'Rate', value: '${booking.rateLabel}/hr'),
-          if (payment.serviceAmount > 0)
-            _PriceRow(label: 'Service', value: money(payment.serviceAmount)),
-          if (payment.platformFeeAmount > 0)
-            _PriceRow(label: 'Platform fee', value: money(payment.platformFeeAmount)),
-          if (payment.taxAmount > 0)
-            _PriceRow(label: 'Tax', value: money(payment.taxAmount)),
+          if (payment.lineServiceAmount > 0)
+            _PriceRow(label: 'Service', value: money(payment.lineServiceAmount)),
+          if (payment.linePlatformFeeAmount > 0)
+            _PriceRow(
+              label: 'Platform fee',
+              value: money(payment.linePlatformFeeAmount),
+            ),
+          if (payment.lineSurchargeAmount > 0)
+            _PriceRow(
+              label: 'Service charge',
+              value: money(payment.lineSurchargeAmount),
+            ),
+          if (payment.lineTaxAmount > 0)
+            _PriceRow(
+              label: payment.lineTaxInclusive ? 'Tax (included)' : 'Tax',
+              value: money(payment.lineTaxAmount),
+            ),
           if (payment.tipAmount > 0)
             _PriceRow(label: 'Tip', value: money(payment.tipAmount)),
           if (payment.referralDiscountAmount > 0)
@@ -1360,8 +1420,13 @@ class _PriceCard extends StatelessWidget {
           Text(
             switch (payment.source) {
               'cash' => 'Paid in cash to your tasker',
-              'wallet' => 'Paid from your Latache wallet',
-              _ => 'Charged to your card when the job is complete',
+              'wallet' =>
+                'Paid from your Latache wallet when the tasker accepts; '
+                    'any extra time at the end',
+              'stripe' =>
+                'Charged to your card when the tasker accepts; any extra '
+                    'time at the end',
+              _ => 'You choose how to pay once the tasker accepts',
             },
             style: GoogleFonts.manrope(
               fontSize: 12,
@@ -1399,4 +1464,135 @@ class _PriceRow extends StatelessWidget {
       ),
     );
   }
+}
+
+/// How far a finished job ran over, and roughly what approving it adds.
+///
+/// Approving is the customer agreeing to a charge, so the size of it belongs
+/// on screen. The figure is the rate over the extra minutes and is introduced
+/// as approximate: fees and tax are the server's to apply, and the exact total
+/// only exists once it has.
+class _OvertimeSummary extends StatelessWidget {
+  const _OvertimeSummary({required this.booking, required this.timer});
+
+  final Booking booking;
+  final TaskTimer? timer;
+
+  /// Worked minutes beyond what was authorised, from the timer the server
+  /// bills on. Zero when the timer has not landed, which hides the estimate
+  /// rather than showing a made-up one.
+  int get _overMinutes {
+    final TaskTimer? clock = timer;
+    if (clock == null) return 0;
+    final int authorised = booking.timing.authorizedDurationMinutes;
+    if (authorised <= 0) return 0;
+    final int worked = (clock.elapsedSeconds / 60).ceil();
+    return worked > authorised ? worked - authorised : 0;
+  }
+
+  /// "25 minutes" / "1 hour" — this is read as a sentence, where the "25m" the
+  /// timer chip uses would not be.
+  String get _overLabel {
+    final int minutes = _overMinutes;
+    if (minutes % 60 != 0) return '$minutes minutes';
+    final int hours = minutes ~/ 60;
+    return '$hours hour${hours == 1 ? '' : 's'}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final int over = _overMinutes;
+    if (over <= 0) return const SizedBox.shrink();
+    final String cost = booking.hourlyRate > 0
+        ? booking.currency.formatExact(
+            (booking.hourlyRate * over / 60 * 100).round() / 100,
+          )
+        : '';
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: softTint(AppColor.danger, radius: 12, alpha: 0.08),
+        child: Text(
+          cost.isEmpty
+              ? '$_overLabel over the time you authorised.'
+              : '$_overLabel over the time you authorised — about '
+                    '$cost more, plus fees and tax.',
+          style: GoogleFonts.manrope(
+            fontSize: 12.5,
+            height: 1.4,
+            fontWeight: FontWeight.w700,
+            color: AppColor.textPrimary,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The tasker is asking for more time on a job that is running.
+///
+/// Approving is a spending decision — the extra minutes are billed at the end
+/// — so the rough cost is on screen next to the answer, not buried.
+class _ExtensionRequestCard extends StatelessWidget {
+  const _ExtensionRequestCard({
+    required this.request,
+    required this.booking,
+    required this.taskerName,
+    required this.model,
+  });
+
+  final ExtensionRequest request;
+  final Booking booking;
+  final String taskerName;
+  final TaskDetailsViewModel model;
+
+  /// The rate over the minutes asked for. The real bill is the backend's, on
+  /// the time actually worked, so this is introduced as roughly.
+  String get _cost {
+    if (booking.hourlyRate <= 0 || request.minutes <= 0) return '';
+    return booking.currency.formatExact(
+      (booking.hourlyRate * request.minutes / 60 * 100).round() / 100,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => StageCard(
+    icon: Icons.more_time_rounded,
+    color: const Color(0xFF9A6B21),
+    title: '$taskerName needs ${request.minutesLabel} more',
+    message: [
+      if (request.note.isNotEmpty) '“${request.note}”',
+      if (_cost.isEmpty)
+        'Approving adds the time to what you are billed for at the end.'
+      else
+        'That is about $_cost more, added to your final bill. You are billed '
+            'for the time actually worked.',
+    ].join('\n\n'),
+    children: [
+      Row(
+        children: [
+          Expanded(
+            child: OutlineAction(
+              label: 'Decline',
+              icon: Icons.close_rounded,
+              color: AppColor.textSecondary,
+              loading: model.isBusy(TaskAction.declineExtension),
+              onTap: () => model.respondToExtensionRequest(approve: false),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: PrimaryButton(
+              label: 'Approve',
+              height: 46,
+              shadow: false,
+              loading: model.isBusy(TaskAction.approveExtension),
+              onPressed: () => model.respondToExtensionRequest(approve: true),
+            ),
+          ),
+        ],
+      ),
+    ],
+  );
 }

@@ -8,6 +8,7 @@ import 'package:latache/Profile/view/personal_information_screen.dart';
 import 'package:latache/Profile/view/saved_addresses_screen.dart';
 import 'package:latache/Profile/view_model/profile_view_model.dart';
 import 'package:latache/Profile/widgets/profile_widgets.dart';
+import 'package:latache/Support/view/support_screen.dart';
 import 'package:latache/Utils/app_dialog.dart';
 import 'package:latache/Utils/colors.dart';
 import 'package:latache/Utils/responsive.dart';
@@ -182,14 +183,10 @@ class _ProfileScreenState extends State<ProfileScreen>
                       ),
                     ),
                     SettingsRow(
-                      icon: Icons.help_outline_rounded,
-                      title: 'Help & FAQ',
-                      subtitle: 'Get help',
-                      onTap: () => _openPlaceholder(
-                        'Help & FAQ',
-                        Icons.help_outline_rounded,
-                        'Answers and a way to reach support will live here.',
-                      ),
+                      icon: Icons.support_agent_rounded,
+                      title: 'Help & Support',
+                      subtitle: 'Contact support, your requests and disputes',
+                      onTap: () => _open(const SupportScreen()),
                     ),
                     const SizedBox(height: 18),
                     SettingsRow(

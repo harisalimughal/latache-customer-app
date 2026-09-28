@@ -22,6 +22,8 @@ class RealtimeClientEvent {
   static const String callAnswer = 'call:answer';
   static const String callIceCandidate = 'call:ice_candidate';
   static const String callMediaState = 'call:media_state';
+  static const String supportSubscribe = 'support:subscribe';
+  static const String supportUnsubscribe = 'support:unsubscribe';
 }
 
 /// Events the server pushes that the customer app acts on.
@@ -46,6 +48,9 @@ class RealtimeServerEvent {
   static const String callError = 'call:error';
   static const String presenceOnline = 'presence:online';
   static const String presenceOffline = 'presence:offline';
+  static const String supportMessage = 'support:message';
+  static const String supportTicketUpdated = 'support:ticket_updated';
+  static const String supportRead = 'support:read';
   static const String authSessionInvalid = 'auth:session_invalid';
   static const String realtimeError = 'realtime:error';
 
@@ -69,6 +74,9 @@ class RealtimeServerEvent {
     callError,
     presenceOnline,
     presenceOffline,
+    supportMessage,
+    supportTicketUpdated,
+    supportRead,
     authSessionInvalid,
     realtimeError,
   ];
@@ -132,6 +140,9 @@ class RealtimeEvent {
   /// Chat events name the conversation instead: chat is scoped to the pair,
   /// not to a booking.
   String get conversationId => asText(data['conversationId']);
+
+  /// The support ticket a `support:*` push is about — its numeric id.
+  String get ticketId => asText(data['ticketId']);
 
   /// `booking:updated`'s own word for what changed: `tasker_confirmed`,
   /// `navigation_started`, `reschedule_proposed`…

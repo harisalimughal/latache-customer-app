@@ -12,6 +12,7 @@ import 'package:latache/Messages/view_model/chat_view_model.dart';
 import 'package:latache/Profile/model/app_notification.dart';
 import 'package:latache/Profile/view/notifications_screen.dart';
 import 'package:latache/Profile/view_model/profile_view_model.dart';
+import 'package:latache/Support/view/support_ticket_screen.dart';
 import 'package:latache/Tasker/view/task_details_screen.dart';
 import 'package:latache/core/notifications/notification_target.dart';
 import 'package:latache/core/realtime/realtime_service.dart';
@@ -42,7 +43,10 @@ class NotificationRouter {
   /// Position of the Wallet tab in the dashboard's nav bar.
   static const int walletTabIndex = 3;
 
-  Future<void> open(AppNotification notification) async {
+  Future<void> open(
+    AppNotification notification, {
+    bool answerCall = false,
+  }) async {
     final NavigatorState? navigator = _navigatorKey.currentState;
     final BuildContext? context = _navigatorKey.currentContext;
     if (navigator == null || context == null) return;
@@ -69,11 +73,23 @@ class NotificationRouter {
           MaterialPageRoute<void>(builder: (_) => const ChatScreen()),
         );
       case CallTarget(:final String bookingId, :final String callId):
-        await _openCall(navigator, context, bookingId, callId);
+        await _openCall(
+          navigator,
+          context,
+          bookingId,
+          callId,
+          answer: answerCall,
+        );
       case DisputeTarget(:final String disputeId):
         await navigator.push(
           MaterialPageRoute<void>(
             builder: (_) => DisputeScreen(disputeId: disputeId),
+          ),
+        );
+      case SupportTarget(:final String ticketId):
+        await navigator.push(
+          MaterialPageRoute<void>(
+            builder: (_) => SupportTicketScreen(ticketId: ticketId),
           ),
         );
       case WalletTarget():
@@ -93,8 +109,9 @@ class NotificationRouter {
     NavigatorState navigator,
     BuildContext context,
     String bookingId,
-    String callId,
-  ) async {
+    String callId, {
+    bool answer = false,
+  }) async {
     final RealtimeService realtime = _realtime ?? RealtimeService.shared;
     Call? call;
     try {
@@ -114,6 +131,7 @@ class NotificationRouter {
           builder: (_) => CallScreen(
             args: CallArgs.incoming(call!, myUserId: realtime.session?.userId ?? ''),
             realtime: realtime,
+            autoAccept: answer,
           ),
         ),
       );

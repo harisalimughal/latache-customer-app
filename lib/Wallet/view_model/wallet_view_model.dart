@@ -32,8 +32,8 @@ enum TopUpStage {
 /// Methods screen reached from either Wallet or Profile, and the Add Payment
 /// Method form.
 ///
-/// It is also what the booking flow charges against — [paymentOptions] is the
-/// list the cost estimate offers — so the balance the user tops up here is the
+/// It is also what an accepted booking is paid with — [paymentOptions] is the
+/// list the task's pay step offers — so the balance the user tops up here is the
 /// same number the payment step checks. That shared truth is the reason the
 /// three screens sit behind one view model rather than three.
 ///
@@ -483,9 +483,8 @@ class WalletViewModel extends ChangeNotifier with AccountBoot {
   // ---------------------------------------------------------------------------
   // What the booking flow can charge.
 
-  /// The payment picker on the cost estimate: the wallet first, then every
-  /// saved card. Built here so adding a card in the wallet shows up in the
-  /// booking flow without either screen knowing about the other.
+  /// How an accepted booking can be paid: the wallet, every saved card, then
+  /// cash. Built here so a card added on the Wallet tab shows up at once.
   List<PaymentMethod> get paymentOptions => [
     PaymentMethod(
       id: 'wallet',
@@ -494,14 +493,7 @@ class WalletViewModel extends ChangeNotifier with AccountBoot {
       icon: Icons.account_balance_wallet_outlined,
     ),
     for (final SavedPaymentMethod card in _cards) card.toPaymentMethod(),
-    // Always last: the row that exists to be tapped when nothing above fits.
-    const PaymentMethod(
-      id: 'add_card',
-      label: 'Credit/Debit Card',
-      subtitle: 'Add new card',
-      icon: Icons.add_card_outlined,
-      enabled: false,
-    ),
+    cashPaymentMethod,
   ];
 
   @override

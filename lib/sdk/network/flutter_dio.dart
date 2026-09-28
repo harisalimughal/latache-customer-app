@@ -1,10 +1,10 @@
 import 'package:dio/dio.dart';
-import 'package:latache/core/shared_prefs.dart';
 import 'package:latache/sdk/network/api_logger.dart';
 import 'package:latache/sdk/network/utils/api_response.dart';
 import 'package:latache/sdk/patterns/interface/iDio.dart';
 
 import 'dio_instance.dart';
+import 'token_refresher.dart';
 
 /// The app's [IDio]. Every method here goes through a Dio instance carrying
 /// [ApiLogger], so requests, responses and failures are logged in one place
@@ -16,9 +16,8 @@ class FlutterDio implements IDio {
     String url, {
     Map<String, dynamic>? queryParameters,
   }) async {
-    var res = await dioInstance(await _accessCode()).get(
-      url,
-      queryParameters: queryParameters,
+    var res = await withFreshToken(
+      (token) => dioInstance(token).get(url, queryParameters: queryParameters),
     );
 
     var result = ApiResponse().dioResponse(res);
@@ -34,11 +33,14 @@ class FlutterDio implements IDio {
   }) async {
 
     try{
-      var res = await dioInstance(await _accessCode()).post(
-        url,
-        data: data,
-        queryParameters: queryParameters,
-        options: _options(headers),
+      var res = await withFreshToken(
+        (token) => dioInstance(token).post(
+          url,
+          // A multipart body is spent once sent, so a retry needs its own.
+          data: data is FormData ? data.clone() : data,
+          queryParameters: queryParameters,
+          options: _options(headers),
+        ),
       );
       var result = ApiResponse().dioResponse(res);
       return result;
@@ -68,11 +70,13 @@ class FlutterDio implements IDio {
     Map<String, dynamic>? queryParameters,
     Map<String, String>? headers,
   }) async {
-    var res = await dioInstance(await _accessCode()).patch(
-      url,
-      data: data,
-      queryParameters: queryParameters,
-      options: _options(headers),
+    var res = await withFreshToken(
+      (token) => dioInstance(token).patch(
+        url,
+        data: data,
+        queryParameters: queryParameters,
+        options: _options(headers),
+      ),
     );
     var result = ApiResponse().dioResponse(res);
     return result;
@@ -90,10 +94,12 @@ class FlutterDio implements IDio {
         Map<String, dynamic>? data,
         Map<String, dynamic>? queryParameters
       }) async {
-    var res = await dioInstance(await _accessCode()).put(
-      url,
-      data: data,
-      queryParameters: queryParameters,
+    var res = await withFreshToken(
+      (token) => dioInstance(token).put(
+        url,
+        data: data,
+        queryParameters: queryParameters,
+      ),
     );
     var result = ApiResponse().dioResponse(res);
     return result;
@@ -102,20 +108,15 @@ class FlutterDio implements IDio {
   @override
   Future iDelete(String url,
       {Map<String, dynamic>? data, Map<String, dynamic>? queryParameters}) async {
-    var res = await dioInstance(await _accessCode()).delete(
-      url,
-      data: data,
-      queryParameters: queryParameters,
+    var res = await withFreshToken(
+      (token) => dioInstance(token).delete(
+        url,
+        data: data,
+        queryParameters: queryParameters,
+      ),
     );
     var result = ApiResponse().dioResponse(res);
     return result;
-  }
-
-  /// The bearer token every authenticated call travels with. Empty for a guest,
-  /// which is what the catalogue endpoints expect.
-  Future<String> _accessCode() async {
-    final String? code = await SharedPrefs().getAccessCode();
-    return code ?? '';
   }
 
   @override

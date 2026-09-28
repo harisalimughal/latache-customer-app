@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:latache/core/realtime/realtime_models.dart';
 import 'package:latache/core/realtime/realtime_service.dart';
 
+import 'support/fake_dio.dart';
 import 'support/fake_realtime.dart';
 
 void main() {
@@ -262,6 +263,95 @@ void main() {
         realtime.service.stop();
       },
     );
+
+    test('a socket the server closed is reopened by the app itself', () async {
+      // Socket.IO never retries an `io server disconnect`, which is how the
+      // backend refuses a token or kicks a connection.
+      final FakeRealtime realtime = FakeRealtime();
+      final FakeTransport first = await realtime.connect();
+      realtime.service.subscribeToBooking('42');
+      realtime.service.subscribeToSupportTicket('7');
+      int reconnects = 0;
+      realtime.service.reconnected.listen((_) => reconnects++);
+
+      first.serverKicks();
+      expect(realtime.service.isConnected, isFalse);
+      await Future<void>.delayed(const Duration(milliseconds: 30));
+
+      expect(realtime.transports, hasLength(2));
+      expect(first.disposed, isTrue);
+      realtime.transport.serverConnects();
+      await Future<void>.delayed(Duration.zero);
+      expect(realtime.service.isConnected, isTrue);
+      expect(realtime.transport.emittedData('booking:subscribe'), [
+        {'bookingId': 42},
+      ]);
+      expect(realtime.transport.emittedData('support:subscribe'), [
+        {'ticketId': 7},
+      ]);
+      expect(reconnects, 1);
+      realtime.service.stop();
+    });
+
+    test('a kick straight after connecting keeps retrying', () async {
+      final FakeRealtime realtime = FakeRealtime();
+      await realtime.connect();
+      for (int i = 0; i < 3; i++) {
+        realtime.transport.serverKicks();
+        await Future<void>.delayed(const Duration(milliseconds: 80));
+        realtime.transport.serverConnects();
+      }
+      expect(realtime.transports, hasLength(4));
+      realtime.service.stop();
+    });
+
+    test('a network drop is left to Socket.IO to retry', () async {
+      final FakeRealtime realtime = FakeRealtime();
+      await realtime.connect();
+      realtime.transport.serverDrops();
+      await Future<void>.delayed(const Duration(milliseconds: 30));
+      // Same socket: the library reconnects it, with the rooms rejoined on
+      // its connect (covered above).
+      expect(realtime.transports, hasLength(1));
+      realtime.service.stop();
+    });
+
+    test('offline at launch, it keeps trying until the API answers', () async {
+      final FakeRealtime realtime = FakeRealtime();
+      realtime.dio.stub(
+        'api/realtime/session',
+        FakeDio.notFound('api/realtime/session', status: 503),
+      );
+      await realtime.service.start();
+      expect(realtime.transports, isEmpty);
+
+      realtime.dio.stub('api/realtime/session', realtimeSessionBody());
+      await Future<void>.delayed(const Duration(milliseconds: 60));
+      expect(realtime.transports, hasLength(1));
+      realtime.transport.serverConnects();
+      expect(realtime.service.isConnected, isTrue);
+      realtime.service.stop();
+    });
+
+    test('a revoked session is not reconnected', () async {
+      final FakeRealtime realtime = FakeRealtime();
+      final FakeTransport transport = await realtime.connect();
+      transport.push('auth:session_invalid', {'reason': 'revoked'});
+      transport.serverKicks();
+      await Future<void>.delayed(const Duration(milliseconds: 30));
+      expect(realtime.transports, hasLength(1));
+    });
+
+    test('signing out cancels a pending reconnect', () async {
+      final FakeRealtime realtime = FakeRealtime(
+        retryBase: const Duration(milliseconds: 20),
+      );
+      await realtime.connect();
+      realtime.transport.serverKicks();
+      realtime.service.stop();
+      await Future<void>.delayed(const Duration(milliseconds: 60));
+      expect(realtime.transports, hasLength(1));
+    });
 
     test('resuming while signed out (guest) does nothing', () async {
       final FakeRealtime realtime = FakeRealtime();

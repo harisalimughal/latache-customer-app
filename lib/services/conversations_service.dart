@@ -207,6 +207,27 @@ class ConversationsService {
     await _get(conversationCall(bookingId, callId), const {}, tag: 'call'),
   );
 
+  /// Declines a ringing call. The REST twin of the socket's `call:reject`,
+  /// for a Decline tapped while the app is closed: no socket to open, and no
+  /// handshake to lose on a weak network.
+  Future<void> rejectCall(
+    String bookingId,
+    String callId, {
+    String reason = 'declined',
+  }) async {
+    try {
+      await _dio.iPost(
+        conversationCallReject(bookingId, callId),
+        data: {'reason': reason},
+      );
+    } catch (e) {
+      final ApiError error = ApiError.from(e);
+      log('failed....${error.statusCode} ${error.displayMessage}',
+          name: 'rejectCall | catch | ConversationsService');
+      throw error;
+    }
+  }
+
   /// A client id for one outgoing message.
   ///
   /// The documented examples are ULIDs; what matters is only that it is unique

@@ -19,3 +19,12 @@ class PaymentMethod {
   /// unselectable, so they can see it exists.
   final bool enabled;
 }
+
+/// Paying the tasker in person. Nothing is charged in the app: the tasker's
+/// acceptance confirms the booking straight away, with no payment step.
+const PaymentMethod cashPaymentMethod = PaymentMethod(
+  id: 'cash',
+  label: 'Cash',
+  subtitle: 'Pay your tasker in person when the job is done',
+  icon: Icons.payments_outlined,
+);

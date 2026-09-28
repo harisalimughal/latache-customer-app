@@ -23,6 +23,7 @@ class CallScreen extends StatelessWidget {
     required this.args,
     this.realtime,
     this.media,
+    this.autoAccept = false,
     this.closeDelay = const Duration(milliseconds: 1600),
   });
 
@@ -31,6 +32,10 @@ class CallScreen extends StatelessWidget {
   /// Injected by tests.
   final RealtimeService? realtime;
   final CallMedia? media;
+
+  /// Answers as soon as the screen opens — the customer already said yes, on
+  /// the ringing notification, and should not be asked again.
+  final bool autoAccept;
 
   /// How long "Call ended" stays up before the screen closes.
   final Duration closeDelay;
@@ -50,8 +55,19 @@ class CallScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ChangeNotifierProvider<CallViewModel>(
-    create: (_) =>
-        CallViewModel(args: args, realtime: realtime, media: media)..start(),
+    create: (_) {
+      final CallViewModel model = CallViewModel(
+        args: args,
+        realtime: realtime,
+        media: media,
+      );
+      // Answering needs the ringing call in hand, which start() is what
+      // fetches; a call that has since been cancelled simply is not accepted.
+      model.start().then((_) {
+        if (autoAccept && model.awaitingAnswer) model.accept();
+      });
+      return model;
+    },
     child: _CallBody(closeDelay: closeDelay),
   );
 }

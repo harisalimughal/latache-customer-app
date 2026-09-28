@@ -128,5 +128,7 @@ class SavedPaymentMethod {
         ? (isDefault ? 'Default method' : brandLabel)
         : (isDefault ? '${expiryLabel} · Default' : expiryLabel),
     icon: icon,
+    // Shown, so the customer sees why it is not offered, but not payable.
+    enabled: !isExpired,
   );
 }

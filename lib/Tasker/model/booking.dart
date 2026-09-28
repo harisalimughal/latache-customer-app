@@ -22,9 +22,9 @@ extension BookingBucketX on BookingBucket {
 enum BookingStatus {
   pending,
 
-  /// The tasker accepted a card or wallet booking (`awaiting_payment`). The
-  /// customer pays the estimate now to confirm it; the tasker cannot set off
-  /// until they do. Cash bookings skip this and go straight to [confirmed].
+  /// The tasker accepted (`awaiting_payment`). The customer now chooses card,
+  /// wallet or cash; paying (or choosing cash) confirms it, and the tasker
+  /// cannot set off until then.
   awaitingPayment,
   confirmed,
 
@@ -442,6 +442,8 @@ class BookingPayment {
     this.referralDiscountAmount = 0,
     this.referralDiscountPercent = 0,
     this.totalChargedAmount = 0,
+    this.amountDue,
+    this.estimate,
   });
 
   final String source;
@@ -463,20 +465,56 @@ class BookingPayment {
   /// What actually left the customer's account.
   final double totalChargedAmount;
 
+  /// What paying an accepted booking takes now, when the backend states it
+  /// (`payment.amountDue`). Null until it does — the app never guesses it,
+  /// because it includes fees and tax only the backend can price.
+  final double? amountDue;
+
+  /// What the job is priced at before it is finished (`payment.estimate`).
+  ///
+  /// The booking's own line items stay empty until the final charge is made —
+  /// the server writes them from the time actually worked — so up to that
+  /// point this is the only real breakdown there is.
+  final BookingEstimate? estimate;
+
+  String get amountDueLabel =>
+      amountDue == null ? '' : currency.formatExact(amountDue!);
+
   bool get hasTotal => totalChargedAmount > 0;
+
+  /// What to bill each line against: the settled figures once the job has
+  /// been charged, and the estimate until then. The booking's own line items
+  /// are empty before the final charge, so reading them too early would print
+  /// a total of nothing.
+  double get lineServiceAmount => hasSettled ? serviceAmount : estimate?.serviceAmount ?? 0;
+  double get linePlatformFeeAmount =>
+      hasSettled ? platformFeeAmount : estimate?.platformFeeAmount ?? 0;
+  double get lineSurchargeAmount =>
+      hasSettled ? serviceSurchargeAmount : estimate?.serviceSurchargeAmount ?? 0;
+  double get lineTaxAmount => hasSettled ? taxAmount : estimate?.taxAmount ?? 0;
+  bool get lineTaxInclusive => hasSettled ? taxInclusive : estimate?.taxInclusive ?? false;
+
+  /// Whether the server has priced the work that was actually done. Before
+  /// that the breakdown is an estimate, however the screen labels it.
+  bool get hasSettled => serviceAmount > 0;
 
   /// The total, or the sum of the lines when the backend has not settled one
   /// yet. Read leniently on purpose: this field arrives as a string in some
   /// responses.
-  double get displayTotal => hasTotal
-      ? totalChargedAmount
-      : serviceAmount +
-            platformFeeAmount +
-            serviceSurchargeAmount +
-            taxAmount +
-            tipAmount +
-            donationAmount -
-            referralDiscountAmount;
+  double get displayTotal {
+    if (hasTotal) return totalChargedAmount;
+    final BookingEstimate? quoted = estimate;
+    if (!hasSettled && quoted != null) {
+      return quoted.total - referralDiscountAmount;
+    }
+    return serviceAmount +
+        platformFeeAmount +
+        serviceSurchargeAmount +
+        (taxInclusive ? 0 : taxAmount) +
+        tipAmount +
+        donationAmount -
+        referralDiscountAmount;
+  }
 
   String get totalLabel => currency.formatExact(displayTotal);
 
@@ -502,11 +540,58 @@ class BookingPayment {
     // rather than cast — an unreadable total becomes 0 and [displayTotal]
     // falls back to the lines.
     totalChargedAmount: asDouble(json['totalChargedAmount']),
+    amountDue: json['amountDue'] == null ? null : asDouble(json['amountDue']),
+    estimate: BookingEstimate.read(json['estimate']),
   );
 
   static BookingPayment read(Object? value) => value is Map
       ? BookingPayment.fromJson(Map<String, dynamic>.from(value))
       : none;
+}
+
+/// `payment.estimate` — what the job is priced at on its booked terms, before
+/// the work is done and the real duration is known.
+@immutable
+class BookingEstimate {
+  const BookingEstimate({
+    this.billableMinutes = 0,
+    this.serviceAmount = 0,
+    this.platformFeeAmount = 0,
+    this.serviceSurchargeAmount = 0,
+    this.taxAmount = 0,
+    this.taxInclusive = false,
+    this.tipAmount = 0,
+    this.donationAmount = 0,
+    this.total = 0,
+  });
+
+  /// What is actually billed for: the booked time, or the platform's minimum
+  /// where that is longer.
+  final int billableMinutes;
+  final double serviceAmount;
+  final double platformFeeAmount;
+  final double serviceSurchargeAmount;
+  final double taxAmount;
+  final bool taxInclusive;
+  final double tipAmount;
+  final double donationAmount;
+  final double total;
+
+  factory BookingEstimate.fromJson(Map<String, dynamic> json) => BookingEstimate(
+    billableMinutes: asInt(json['billableMinutes']),
+    serviceAmount: asDouble(json['serviceAmount']),
+    platformFeeAmount: asDouble(json['platformFeeAmount']),
+    serviceSurchargeAmount: asDouble(json['serviceSurchargeAmount']),
+    taxAmount: asDouble(json['taxAmount']),
+    taxInclusive: json['taxInclusive'] == true,
+    tipAmount: asDouble(json['tipAmount']),
+    donationAmount: asDouble(json['donationAmount']),
+    total: asDouble(json['total']),
+  );
+
+  static BookingEstimate? read(Object? value) => value is Map
+      ? BookingEstimate.fromJson(Map<String, dynamic>.from(value))
+      : null;
 }
 
 /// Badge counts on a booking.
@@ -565,6 +650,8 @@ class Booking {
     this.cancelledByRole = '',
     this.cancellationReason = '',
     this.pendingRescheduleProposal = const {},
+    this.pendingExtensionRequest = const {},
+    this.paymentDueAt,
     this.createdAt,
     this.updatedAt,
   });
@@ -606,6 +693,15 @@ class Booking {
   /// none. Sent on the booking so an app opened after the push can still
   /// find and answer it.
   final Map<String, dynamic> pendingRescheduleProposal;
+
+  /// A tasker's request for more time that is waiting on the customer — the
+  /// raw object, read by `ExtensionRequest.read`. Empty when there is none,
+  /// and only ever set while the job is in progress.
+  final Map<String, dynamic> pendingExtensionRequest;
+
+  /// Only while [BookingStatus.awaitingPayment]: pay by then, or the booking
+  /// is cancelled automatically and the slot goes back to the tasker.
+  final DateTime? paymentDueAt;
   final DateTime? createdAt;
   final DateTime? updatedAt;
 
@@ -653,16 +749,9 @@ class Booking {
 
   String get rateLabel => currency.format(hourlyRate);
 
-  /// What paying an [BookingStatus.awaitingPayment] booking takes: the rate
-  /// over the estimated duration — the same sum the backend captures.
-  double get acceptanceAmount =>
-      (hourlyRate * timing.estimatedDurationMinutes / 60 * 100).round() / 100;
-
-  String get acceptanceAmountLabel =>
-      currency.formatExact(acceptanceAmount);
-
-  /// Whether this booking is settled from the wallet rather than a card.
-  bool get paidFromWallet => payment.source == 'wallet';
+  /// How the customer chose to pay — `stripe`, `wallet` or `cash` — or empty
+  /// until they choose, which is after the tasker accepts.
+  String get paymentSource => payment.source;
 
   /// "06/02/2025" — the format the booking rows show.
   String get formattedDate => DateFormat('dd/MM/yyyy').format(scheduledAt);
@@ -715,6 +804,10 @@ class Booking {
       pendingRescheduleProposal: json['pendingRescheduleProposal'] is Map
           ? Map<String, dynamic>.from(json['pendingRescheduleProposal'] as Map)
           : const {},
+      pendingExtensionRequest: json['pendingExtensionRequest'] is Map
+          ? Map<String, dynamic>.from(json['pendingExtensionRequest'] as Map)
+          : const {},
+      paymentDueAt: _date(json['paymentDueAt']),
       createdAt: _date(json['createdAt']),
       updatedAt: _date(json['updatedAt']),
     );
