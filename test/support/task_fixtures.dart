@@ -115,11 +115,38 @@ Map<String, dynamic> proposalBody({
   'createdAt': '2026-09-17T10:00:00.000Z',
 };
 
+/// The server's pricing of a job that ran past its authorised time, as
+/// `payment.durationReview`. Approving charges exactly [remaining].
+Map<String, dynamic> durationReviewBody({
+  int actualMinutes = 145,
+  int authorizedMinutes = 120,
+  double additional = 22.50,
+  double proposedTotal = 131.20,
+  double alreadyPaid = 108.70,
+  double remaining = 22.50,
+}) => {
+  'actualMinutes': actualMinutes,
+  'authorizedMinutes': authorizedMinutes,
+  'additionalMinutes': actualMinutes - authorizedMinutes,
+  'current': {'total': proposedTotal - additional},
+  'proposed': {'total': proposedTotal},
+  'additionalAmount': additional,
+  'currentTotal': proposedTotal - additional,
+  'proposedTotal': proposedTotal,
+  'alreadyPaid': alreadyPaid,
+  'remainingAmount': remaining,
+  'currency': 'USD',
+  'commissionRatePercent': 10,
+  'taxRatePercent': 0,
+  'calculatedAt': '2026-09-17T12:05:00.000Z',
+};
+
 Map<String, dynamic> paymentStateBody({
   String status = 'paid',
   String source = 'stripe',
   double? total = 90,
   String? failureReason,
+  Map<String, dynamic>? durationReview,
 }) => {
   'bookingId': '234',
   'source': source,
@@ -141,4 +168,5 @@ Map<String, dynamic> paymentStateBody({
   'totalChargedAmount': total,
   'failureReason': failureReason,
   'paidAt': status == 'paid' ? '2026-09-17T12:10:00.000Z' : null,
+  'durationReview': durationReview,
 };

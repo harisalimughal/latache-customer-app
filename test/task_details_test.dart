@@ -734,11 +734,10 @@ void main() {
     await _finish(tester);
   });
 
-  testWidgets('overtime says how far over, and roughly what it adds', (
+  testWidgets('overtime states the exact charge the server priced', (
     tester,
   ) async {
     _tallScreen(tester);
-    // 145 worked against 120 authorised, at $45/h.
     final FakeDio dio = _taskDio(
       'completed',
       extra: {
@@ -751,6 +750,7 @@ void main() {
           total: null,
           failureReason:
               'Actual task duration (145 minutes) exceeds the customer-authorized duration (120 minutes).',
+          durationReview: durationReviewBody(),
         ),
       },
     );
@@ -758,11 +758,40 @@ void main() {
     await tester.pumpWidget(_screen(dio, RealtimeService.inert()));
     await _settle(tester);
 
-    // Approving is agreeing to a charge, so its size is on screen.
+    // The server's figure, not the app's guess: no "about".
     expect(
-      find.textContaining('25 minutes over the time you authorised'),
+      find.textContaining('25 minutes over the 2h you authorised'),
       findsOneWidget,
     );
+    expect(find.textContaining('Approving charges \$22.50'), findsOneWidget);
+    // Not hedged: the server priced it, so it is not "about" anything.
+    expect(find.textContaining('about \$'), findsNothing);
+    // And the amount is on the button that spends it.
+    expect(find.text('Approve & pay \$22.50'), findsOneWidget);
+    await _finish(tester);
+  });
+
+  testWidgets('overtime falls back to an estimate, said as one', (tester) async {
+    _tallScreen(tester);
+    // An older booking priced before durationReview existed.
+    final FakeDio dio = _taskDio(
+      'completed',
+      extra: {
+        'api/bookings/234/timer': timerBody(
+          status: 'stopped',
+          elapsedSeconds: 145 * 60,
+        ),
+        'api/payments/bookings/234': paymentStateBody(
+          status: 'review_required_duration_exceeded',
+          total: null,
+        ),
+      },
+    );
+
+    await tester.pumpWidget(_screen(dio, RealtimeService.inert()));
+    await _settle(tester);
+
+    // $45/h over 25 minutes, and honest about being approximate.
     expect(find.textContaining('about \$18.75 more'), findsOneWidget);
     expect(find.text('Approve extra time'), findsOneWidget);
     await _finish(tester);

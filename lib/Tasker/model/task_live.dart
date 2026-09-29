@@ -416,6 +416,7 @@ class BookingPaymentState {
     this.tipAmount = 0,
     this.failureReason = '',
     this.paidAt,
+    this.durationReview,
   });
 
   /// `ready` / `processing` / `paid` / `failed` / `requires_action` /
@@ -430,6 +431,10 @@ class BookingPaymentState {
   final double tipAmount;
   final String failureReason;
   final DateTime? paidAt;
+
+  /// What approving the overtime costs, priced by the server. Non-null only
+  /// while [needsDurationReview], which is the only moment it means anything.
+  final DurationReview? durationReview;
 
   bool get isPaid =>
       status == 'paid' || status == 'cash_confirmed' || status == 'refunded' ||
@@ -455,7 +460,74 @@ class BookingPaymentState {
         tipAmount: asDouble(json['tipAmount']),
         failureReason: asText(json['failureReason']),
         paidAt: _date(json['paidAt']),
+        durationReview: DurationReview.read(json['durationReview']),
       );
+}
+
+/// What the customer is agreeing to when they approve a job that ran over.
+///
+/// Priced by the server from the persisted timer, so this is the charge
+/// itself rather than an estimate of it: approving takes exactly
+/// [remainingAmount], the part of [proposedTotal] not already prepaid.
+@immutable
+class DurationReview {
+  const DurationReview({
+    this.actualMinutes = 0,
+    this.authorizedMinutes = 0,
+    this.additionalMinutes = 0,
+    this.additionalAmount = 0,
+    this.currentTotal = 0,
+    this.proposedTotal = 0,
+    this.alreadyPaid = 0,
+    this.remainingAmount = 0,
+    this.currency = Currency.fallback,
+  });
+
+  /// Worked, and what the customer had authorised, in minutes.
+  final int actualMinutes;
+  final int authorizedMinutes;
+  final int additionalMinutes;
+
+  /// What the extra time adds to the job's price.
+  final double additionalAmount;
+
+  /// The job priced at the authorised time, and at the time really worked.
+  final double currentTotal;
+  final double proposedTotal;
+
+  /// Taken at acceptance already — zero for cash, or when nothing was prepaid.
+  final double alreadyPaid;
+
+  /// What approving actually charges now.
+  final double remainingAmount;
+  final Currency currency;
+
+  String get additionalLabel => currency.formatExact(additionalAmount);
+  String get remainingLabel => currency.formatExact(remainingAmount);
+
+  /// "25 minutes" / "1 hour" — read as a sentence, not as a chip.
+  String get additionalMinutesLabel {
+    if (additionalMinutes <= 0) return '';
+    if (additionalMinutes % 60 != 0) return '$additionalMinutes minutes';
+    final int hours = additionalMinutes ~/ 60;
+    return '$hours hour${hours == 1 ? '' : 's'}';
+  }
+
+  factory DurationReview.fromJson(Map<String, dynamic> json) => DurationReview(
+    actualMinutes: asInt(json['actualMinutes']),
+    authorizedMinutes: asInt(json['authorizedMinutes']),
+    additionalMinutes: asInt(json['additionalMinutes']),
+    additionalAmount: asDouble(json['additionalAmount']),
+    currentTotal: asDouble(json['currentTotal']),
+    proposedTotal: asDouble(json['proposedTotal']),
+    alreadyPaid: asDouble(json['alreadyPaid']),
+    remainingAmount: asDouble(json['remainingAmount']),
+    currency: Currency.fromCode(asText(json['currency'])),
+  );
+
+  static DurationReview? read(Object? value) => value is Map
+      ? DurationReview.fromJson(Map<String, dynamic>.from(value))
+      : null;
 }
 
 /// What paying for an accepted booking answered with.

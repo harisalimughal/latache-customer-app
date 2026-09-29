@@ -828,9 +828,17 @@ class _TaskDetailsBodyState extends State<_TaskDetailsBody>
         trailing: payment == null ? null : _PaymentChip(payment: payment),
         children: [
           if (payment != null && payment.needsDurationReview) ...[
-            _OvertimeSummary(booking: booking, timer: model.timer),
+            _OvertimeSummary(
+              booking: booking,
+              timer: model.timer,
+              review: payment.durationReview,
+            ),
             PrimaryButton(
-              label: 'Approve extra time',
+              // Naming the amount on the button itself: this is the tap that
+              // spends it.
+              label: payment.durationReview == null
+                  ? 'Approve extra time'
+                  : 'Approve & pay ${payment.durationReview!.remainingLabel}',
               icon: Icons.more_time_rounded,
               height: 50,
               loading: model.isBusy(TaskAction.approveDuration),
@@ -880,11 +888,11 @@ class _TaskDetailsBodyState extends State<_TaskDetailsBody>
             ? 'The payment did not go through.'
             : payment.failureReason,
       'on_hold_dispute' => 'Payment is on hold while the dispute is reviewed.',
+      // The figures are said properly by the card under this, so this line
+      // only has to explain why nothing has been charged.
       'review_required_duration_exceeded' =>
-        payment.failureReason.isEmpty
-            ? 'The job ran past the time you authorised. Approve the extra '
-                  'time to finish paying.'
-            : payment.failureReason,
+        'The job ran past the time you authorised. Nothing is charged until '
+            'you approve the extra time.',
       'refunded' => 'Refunded.',
       'partially_refunded' => 'Partly refunded.',
       _ => 'The final charge is being prepared.',
@@ -1466,20 +1474,25 @@ class _PriceRow extends StatelessWidget {
   }
 }
 
-/// How far a finished job ran over, and roughly what approving it adds.
+/// How far a finished job ran over, and what approving it charges.
 ///
-/// Approving is the customer agreeing to a charge, so the size of it belongs
-/// on screen. The figure is the rate over the extra minutes and is introduced
-/// as approximate: fees and tax are the server's to apply, and the exact total
-/// only exists once it has.
+/// Approving is the customer agreeing to a charge, so its size belongs on
+/// screen. [review] is the server's own pricing of the time actually worked —
+/// approving takes exactly its remaining amount — so it is stated plainly.
+/// Without it the timer gives an approximation instead, introduced as one.
 class _OvertimeSummary extends StatelessWidget {
-  const _OvertimeSummary({required this.booking, required this.timer});
+  const _OvertimeSummary({
+    required this.booking,
+    required this.timer,
+    this.review,
+  });
 
   final Booking booking;
   final TaskTimer? timer;
+  final DurationReview? review;
 
   /// Worked minutes beyond what was authorised, from the timer the server
-  /// bills on. Zero when the timer has not landed, which hides the estimate
+  /// bills on. Zero when the timer has not landed, which hides the figure
   /// rather than showing a made-up one.
   int get _overMinutes {
     final TaskTimer? clock = timer;
@@ -1499,25 +1512,37 @@ class _OvertimeSummary extends StatelessWidget {
     return '$hours hour${hours == 1 ? '' : 's'}';
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final int over = _overMinutes;
-    if (over <= 0) return const SizedBox.shrink();
+  String get _message {
+    final DurationReview? priced = review;
+    if (priced != null && priced.additionalMinutes > 0) {
+      return '${priced.additionalMinutesLabel} over the '
+          '${minutesLabel(priced.authorizedMinutes)} you authorised. '
+          'Approving charges ${priced.remainingLabel}.';
+    }
+    if (_overMinutes <= 0) return '';
+    // No server figure yet: say roughly, and say that it is roughly.
     final String cost = booking.hourlyRate > 0
         ? booking.currency.formatExact(
-            (booking.hourlyRate * over / 60 * 100).round() / 100,
+            (booking.hourlyRate * _overMinutes / 60 * 100).round() / 100,
           )
         : '';
+    return cost.isEmpty
+        ? '$_overLabel over the time you authorised.'
+        : '$_overLabel over the time you authorised — about $cost more, '
+              'plus fees and tax.';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final String message = _message;
+    if (message.isEmpty) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Container(
         padding: const EdgeInsets.all(12),
         decoration: softTint(AppColor.danger, radius: 12, alpha: 0.08),
         child: Text(
-          cost.isEmpty
-              ? '$_overLabel over the time you authorised.'
-              : '$_overLabel over the time you authorised — about '
-                    '$cost more, plus fees and tax.',
+          message,
           style: GoogleFonts.manrope(
             fontSize: 12.5,
             height: 1.4,
