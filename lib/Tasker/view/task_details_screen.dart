@@ -1117,11 +1117,11 @@ class _TaskerCard extends StatelessWidget {
               label: 'Call ${tasker.firstName}',
               onTap: () => onCall!(CallType.voice),
             ),
-            _RoundAction(
-              icon: Icons.videocam_outlined,
-              label: 'Video call ${tasker.firstName}',
-              onTap: () => onCall!(CallType.video),
-            ),
+            // _RoundAction(
+            //   icon: Icons.videocam_outlined,
+            //   label: 'Video call ${tasker.firstName}',
+            //   onTap: () => onCall!(CallType.video),
+            // ),
           ],
           if (onMessage != null)
             _RoundAction(

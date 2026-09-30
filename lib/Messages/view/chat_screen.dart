@@ -264,15 +264,15 @@ class _ChatHeader extends StatelessWidget {
                 tooltip: 'Voice call',
                 onTap: () => _call(context, CallType.voice),
               ),
-              _HeaderAction(
-                icon: Icons.videocam_outlined,
-                tooltip: 'Video call',
-                onTap: () => _call(context, CallType.video),
-              ),
-              _HeaderAction(
-                icon: Icons.more_vert_rounded,
-                onTap: () => _notYet(context, 'Conversation options'),
-              ),
+              // _HeaderAction(
+              //   icon: Icons.videocam_outlined,
+              //   tooltip: 'Video call',
+              //   onTap: () => _call(context, CallType.video),
+              // ),
+              // _HeaderAction(
+              //   icon: Icons.more_vert_rounded,
+              //   onTap: () => _notYet(context, 'Conversation options'),
+              // ),
             ],
           ),
         ),
