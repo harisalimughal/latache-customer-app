@@ -443,6 +443,16 @@ class BookingPaymentState {
   /// The charge failed or the bank wants the customer — retry can fix it.
   bool get canRetry => status == 'failed' || status == 'requires_action';
 
+  /// The work is done and owed for, but there is nothing to take it with: an
+  /// empty wallet, or a card booking with no saved card. Often how a bill
+  /// grown by approved extra time lands. The customer has to act — top up, or
+  /// add a card — and the charge can then be retried.
+  bool get needsPaymentMethod => status == 'payment_method_required';
+
+  /// Whether the final charge is waiting on the customer at all.
+  bool get needsCustomer =>
+      canRetry || needsPaymentMethod || needsDurationReview;
+
   /// The job ran past the time the customer authorised, and nothing is
   /// charged until they approve the extra time.
   bool get needsDurationReview =>

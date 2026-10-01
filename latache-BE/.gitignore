@@ -1,0 +1,16 @@
+node_modules/
+dist/
+coverage/
+src/generated/prisma/
+guides/
+.env
+.env.*
+.env.example
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.DS_Store
+.idea/
+.vscode/
+*.log
+.claude/settings.local.json

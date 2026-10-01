@@ -734,6 +734,69 @@ void main() {
     await _finish(tester);
   });
 
+  testWidgets('a wallet too short to settle offers a way out, not a shrug', (
+    tester,
+  ) async {
+    _tallScreen(tester);
+    // The likely ending after extra time is approved: the bill grew past the
+    // balance. The work is done and owed for, so the screen has to offer
+    // something — this used to read "The final charge is being prepared."
+    final FakeDio dio = _taskDio(
+      'completed',
+      extra: {
+        'api/bookings/234/timer': timerBody(status: 'stopped'),
+        'api/payments/bookings/234': paymentStateBody(
+          status: 'payment_method_required',
+          source: 'wallet',
+          total: null,
+          failureReason: 'Customer wallet balance is insufficient',
+        ),
+      },
+    );
+    dio.postRoutes['api/payments/bookings/234/retry'] = {'status': 'paid'};
+
+    await tester.pumpWidget(_screen(dio, RealtimeService.inert()));
+    await _settle(tester);
+
+    expect(find.text('Action needed'), findsOneWidget);
+    expect(
+      find.textContaining('Customer wallet balance is insufficient'),
+      findsOneWidget,
+    );
+    expect(find.text('The final charge is being prepared.'), findsNothing);
+    expect(find.text('Top up wallet'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Try the payment again'));
+    await tester.tap(find.text('Try the payment again'));
+    await _settle(tester);
+    expect(dio.posts, contains('api/payments/bookings/234/retry'));
+    await _finish(tester);
+  });
+
+  testWidgets('a card booking with no card saved offers to add one', (
+    tester,
+  ) async {
+    _tallScreen(tester);
+    final FakeDio dio = _taskDio(
+      'completed',
+      extra: {
+        'api/bookings/234/timer': timerBody(status: 'stopped'),
+        'api/payments/bookings/234': paymentStateBody(
+          status: 'payment_method_required',
+          total: null,
+        ),
+      },
+    );
+
+    await tester.pumpWidget(_screen(dio, RealtimeService.inert()));
+    await _settle(tester);
+
+    expect(find.textContaining('no card saved'), findsOneWidget);
+    expect(find.text('Add a card'), findsOneWidget);
+    expect(find.text('Top up wallet'), findsNothing);
+    await _finish(tester);
+  });
+
   testWidgets('overtime states the exact charge the server priced', (
     tester,
   ) async {

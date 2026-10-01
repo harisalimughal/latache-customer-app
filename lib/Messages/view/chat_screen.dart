@@ -264,6 +264,7 @@ class _ChatHeader extends StatelessWidget {
                 tooltip: 'Voice call',
                 onTap: () => _call(context, CallType.voice),
               ),
+              //we dont need video call in out app.
               // _HeaderAction(
               //   icon: Icons.videocam_outlined,
               //   tooltip: 'Video call',

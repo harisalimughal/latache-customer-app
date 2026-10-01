@@ -844,6 +844,26 @@ class _TaskDetailsBodyState extends State<_TaskDetailsBody>
               loading: model.isBusy(TaskAction.approveDuration),
               onPressed: model.approveExtraTime,
             ),
+          ] else if (payment != null && payment.needsPaymentMethod) ...[
+            // Nothing to charge with. The way out comes first — topping up or
+            // adding a card — and the charge is then retried.
+            PrimaryButton(
+              label: payment.source == 'wallet'
+                  ? 'Top up wallet'
+                  : 'Add a card',
+              icon: payment.source == 'wallet'
+                  ? Icons.account_balance_wallet_rounded
+                  : Icons.add_card_rounded,
+              height: 50,
+              onPressed: payment.source == 'wallet' ? _openWallet : _addCard,
+            ),
+            const SizedBox(height: 10),
+            OutlineAction(
+              label: 'Try the payment again',
+              icon: Icons.refresh_rounded,
+              loading: model.isBusy(TaskAction.retryPayment),
+              onTap: model.retryPayment,
+            ),
           ] else if (payment != null && payment.canRetry) ...[
             PrimaryButton(
               label: payment.status == 'requires_action'
@@ -856,8 +876,7 @@ class _TaskDetailsBodyState extends State<_TaskDetailsBody>
             ),
           ],
           if (payment != null && payment.canChangeTip && payment.source != 'cash') ...[
-            if (payment.needsDurationReview || payment.canRetry)
-              const SizedBox(height: 10),
+            if (payment.needsCustomer) const SizedBox(height: 10),
             OutlineAction(
               label: booking.payment.tipAmount > 0
                   ? 'Tip: ${booking.payment.currency.format(booking.payment.tipAmount)}'
@@ -888,6 +907,15 @@ class _TaskDetailsBodyState extends State<_TaskDetailsBody>
             ? 'The payment did not go through.'
             : payment.failureReason,
       'on_hold_dispute' => 'Payment is on hold while the dispute is reviewed.',
+      // Owed, with nothing to take it with. The buttons below say what to do;
+      // this says what happened, in the server's words when it has them.
+      'payment_method_required' =>
+        payment.failureReason.isNotEmpty
+            ? '${payment.failureReason}. $total is still to pay.'
+            : payment.source == 'wallet'
+            ? 'Your wallet does not cover $total. Top it up to finish paying.'
+            : 'There is no card saved to charge $total to. Add one to finish '
+                  'paying.',
       // The figures are said properly by the card under this, so this line
       // only has to explain why nothing has been charged.
       'review_required_duration_exceeded' =>
@@ -1117,6 +1145,7 @@ class _TaskerCard extends StatelessWidget {
               label: 'Call ${tasker.firstName}',
               onTap: () => onCall!(CallType.voice),
             ),
+            //we dont need video call in out app.
             // _RoundAction(
             //   icon: Icons.videocam_outlined,
             //   label: 'Video call ${tasker.firstName}',
@@ -1262,7 +1291,7 @@ class _PaymentChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final (String label, Color color) = payment.isPaid
         ? ('Paid', AppColor.success)
-        : payment.canRetry || payment.needsDurationReview
+        : payment.needsCustomer
         ? ('Action needed', AppColor.danger)
         : ('Pending', const Color(0xFF9A6B21));
     return Container(
