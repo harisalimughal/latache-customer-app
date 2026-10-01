@@ -1,3 +1,4 @@
+import 'package:latache/core/locale/app_text.dart';
 import 'dart:developer';
 
 import 'package:latache/Tasker/model/booking.dart';
@@ -39,7 +40,7 @@ class TaskService {
       'booking',
     );
     if (asText(body['id']).isEmpty) {
-      throw ApiError(message: 'That booking could not be found.');
+      throw ApiError(message: appText.errBookingNotFound);
     }
     return Booking.fromJson(body);
   }
@@ -248,7 +249,7 @@ class TaskService {
       throw _failed(e, tag);
     }
     if (result is! Map) {
-      throw ApiError(message: 'Unexpected response from the server.');
+      throw ApiError(message: appText.errUnexpectedResponse);
     }
     return Map<String, dynamic>.from(result);
   }

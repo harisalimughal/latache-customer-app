@@ -1,3 +1,4 @@
+import 'package:latache/core/locale/app_text.dart';
 import 'dart:developer';
 
 import 'package:flutter/material.dart';
@@ -129,7 +130,7 @@ class BookingViewModel extends ChangeNotifier {
     if (photos.isEmpty) return;
     final int room = taskPhotoSlotsLeft;
     if (photos.length > room) {
-      _showError('Up to $maxTaskPhotos photos per request');
+      _showError(appText.uiUpToPhotosPerRequest(maxTaskPhotos));
     }
     if (room <= 0) return;
     final List<TaskPhoto> added = [
@@ -201,7 +202,7 @@ class BookingViewModel extends ChangeNotifier {
       final ApiError error = ApiError.from(e);
       _showError(
         error.displayMessage.isEmpty
-            ? 'A photo could not be uploaded'
+            ? appText.errPhotoNotUploaded
             : error.displayMessage,
       );
     }
@@ -350,7 +351,7 @@ class BookingViewModel extends ChangeNotifier {
       _availability = TaskerAvailability.empty;
       _showError(
         error.displayMessage.isEmpty
-            ? 'Could not load available times'
+            ? appText.errCouldNotLoadTimes
             : error.displayMessage,
       );
     } finally {
@@ -422,11 +423,11 @@ class BookingViewModel extends ChangeNotifier {
   Future<BookingDraft?> continueToPayment() async {
     if (_quoting) return null;
     if (_location == null) {
-      _showError('Choose where you need the tasker first');
+      _showError(appText.errChooseLocationFirst);
       return null;
     }
     if (!canContinue) {
-      _showError('Pick a date and a time slot first');
+      _showError(appText.errPickDateTimeFirst);
       return null;
     }
 
@@ -441,7 +442,7 @@ class BookingViewModel extends ChangeNotifier {
       notifyListeners();
     }
     if (_taskPhotos.any((photo) => photo.failed)) {
-      _showError('A photo did not upload — tap it to retry, or remove it');
+      _showError(appText.errPhotoDidNotUploadRetry);
       return null;
     }
 
@@ -475,7 +476,7 @@ class BookingViewModel extends ChangeNotifier {
           name: 'continueToPayment | catch | BookingViewModel');
       _showError(
         error.displayMessage.isEmpty
-            ? 'We could not price this booking. Please try again.'
+            ? appText.errCouldNotPrice
             : error.displayMessage,
       );
       return null;
@@ -537,7 +538,7 @@ class BookingViewModel extends ChangeNotifier {
       // user can see beats an empty breakdown — and says the retry failed.
       _showError(
         error.displayMessage.isEmpty
-            ? 'Could not refresh the price'
+            ? appText.errCouldNotRefreshPrice
             : error.displayMessage,
       );
     } finally {
@@ -628,7 +629,7 @@ class BookingViewModel extends ChangeNotifier {
       // The tasker gets the details in the chat too — the first thing in the
       // thread, so the conversation starts from what was asked for.
       final bool sentToChat = await _sendSummaryToChat(booking);
-      _showSuccess('Request sent to ${tasker.name.split(' ').first}');
+      _showSuccess(appText.uiRequestSentTo(tasker.name.split(' ').first));
       return booking.copyWith(detailsSentToChat: sentToChat);
     } catch (e) {
       final ApiError error = ApiError.from(e);
@@ -636,7 +637,7 @@ class BookingViewModel extends ChangeNotifier {
           name: 'sendRequest | catch | BookingViewModel');
       _showError(
         error.displayMessage.isEmpty
-            ? 'Could not send your request'
+            ? appText.errCouldNotSendRequest
             : error.displayMessage,
       );
       return null;
@@ -738,7 +739,7 @@ class BookingViewModel extends ChangeNotifier {
       _sending = true;
       notifyListeners();
       await _bookingApi.cancel(bookingId, reason: reason);
-      _showSuccess('Request withdrawn');
+      _showSuccess(appText.uiRequestWithdrawnToast);
       return true;
     } catch (e) {
       final ApiError error = ApiError.from(e);
@@ -746,7 +747,7 @@ class BookingViewModel extends ChangeNotifier {
           name: 'cancelBooking | catch | BookingViewModel');
       _showError(
         error.displayMessage.isEmpty
-            ? 'Could not withdraw the request'
+            ? appText.uiCouldNotWithdrawRequest
             : error.displayMessage,
       );
       return false;

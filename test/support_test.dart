@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:latache/core/locale/app_locale.dart';
+import 'package:latache/l10n/app_localizations.dart';
 import 'package:latache/Profile/model/app_notification.dart';
 import 'package:latache/Support/model/support_ticket.dart';
 import 'package:latache/Support/view/new_support_request_screen.dart';
@@ -274,6 +276,9 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocale.supportedLocales,
+      
         home: NewSupportRequestScreen(
           bookingId: '234',
           bookingLabel: 'Electrician · 12/09/2026',
@@ -318,6 +323,9 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocale.supportedLocales,
+      
         home: SupportScreen(
           support: SupportService(dio),
           disputes: DisputesService(dio),

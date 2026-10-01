@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:latache/core/locale/app_locale.dart';
+import 'package:latache/l10n/app_localizations.dart';
 import 'package:latache/Home/model/tasker.dart';
 import 'package:latache/Home/model/user_location.dart';
 import 'package:latache/Home/view/dashboard_screen.dart';
@@ -51,7 +53,10 @@ Widget _host(
       ChangeNotifierProvider(create: (_) => profileModel(shared)),
       ChangeNotifierProvider(create: (_) => chatModel(shared)),
     ],
-    child: MaterialApp(home: child),
+    child: MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocale.supportedLocales,
+      home: child),
   );
 }
 

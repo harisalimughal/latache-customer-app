@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:latache/core/locale/app_locale.dart';
+import 'package:latache/l10n/app_localizations.dart';
 import 'package:latache/Navigation/navigation_service.dart';
 
 /// Stands in for the dashboard.
@@ -19,6 +21,9 @@ class _Dashboard extends StatelessWidget {
 }
 
 Widget _app(NavigationService nav) => MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocale.supportedLocales,
+      
   navigatorKey: nav.navigatorKey,
   initialRoute: 'home',
   onGenerateRoute: (settings) => MaterialPageRoute(
@@ -61,6 +66,9 @@ void main() {
     final NavigationService nav = NavigationService();
     await tester.pumpWidget(
       MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocale.supportedLocales,
+      
         navigatorKey: nav.navigatorKey,
         initialRoute: 'login',
         onGenerateRoute: (settings) => MaterialPageRoute(

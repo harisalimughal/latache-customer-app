@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:latache/core/locale/app_locale.dart';
+import 'package:latache/l10n/app_localizations.dart';
 import 'package:latache/Home/model/dashboard_overview.dart';
 import 'package:latache/Home/view/home_screen.dart';
 import 'package:latache/Home/widgets/home_skeletons.dart';
@@ -38,7 +40,10 @@ Widget _host(Widget child, {HomeViewModel? home, TaskerViewModel? tasker}) =>
         // signed-in dashboard.
         ChangeNotifierProvider(create: (_) => memberSession(homeDio())),
       ],
-      child: MaterialApp(home: child),
+      child: MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocale.supportedLocales,
+      home: child),
     );
 
 Future<void> _settle(WidgetTester tester) async {

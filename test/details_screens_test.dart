@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:latache/core/locale/app_locale.dart';
+import 'package:latache/l10n/app_localizations.dart';
 import 'package:latache/Home/view/booking_schedule_screen.dart';
 import 'package:latache/Home/view/tasker_profile_screen.dart';
 import 'package:latache/Home/view_model/home_view_model.dart';
@@ -101,7 +103,10 @@ Widget _host(
     // guest at that moment.
     ChangeNotifierProvider<SessionViewModel>.value(value: memberSession(dio)),
   ],
-  child: MaterialApp(home: child),
+  child: MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocale.supportedLocales,
+      home: child),
 );
 
 Future<void> _settle(WidgetTester tester) async {

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:latache/core/locale/status_labels.dart';
+import 'package:latache/l10n/app_localizations.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:latache/Authentications/base/contract.dart';
 import 'package:latache/Home/model/service_category.dart';
@@ -97,7 +99,7 @@ class _AvailableTaskersScreenState extends State<AvailableTaskersScreen>
   /// Booking is where a guest has to become a member; browsing the results is
   /// not.
   Future<void> _openBooking(Tasker tasker) async {
-    if (!await SignInGate.require(context, reason: 'book a tasker')) return;
+    if (!await SignInGate.require(context, reason: AppLocalizations.of(context).uiSignInToBookTasker)) return;
     if (!mounted) return;
     pushScreen(
       context,
@@ -111,7 +113,7 @@ class _AvailableTaskersScreenState extends State<AvailableTaskersScreen>
 
   /// A heart is stored against the account, so it needs one.
   Future<void> _toggleFavorite(HomeViewModel model, Tasker tasker) async {
-    if (!await SignInGate.require(context, reason: 'save taskers')) return;
+    if (!await SignInGate.require(context, reason: AppLocalizations.of(context).uiSignInToSaveTaskers)) return;
     await model.toggleFavorite(tasker);
   }
 
@@ -148,15 +150,17 @@ class _AvailableTaskersScreenState extends State<AvailableTaskersScreen>
         children: [
           BrandTopBar(
             title: widget.category == null
-                ? 'All Taskers'
-                : 'Available Taskers',
+                ? AppLocalizations.of(context).uiAllTaskers
+                : AppLocalizations.of(context).uiAvailableTaskers,
           ),
           _FilterBar(
             selected: model.filter,
             onSelect: model.setFilter,
             filterLabel: model.hasActiveFilters
-                ? 'Filters (${model.activeFilterCount})'
-                : 'More Filters',
+                ? AppLocalizations.of(
+                    context,
+                  ).uiFiltersCount(model.activeFilterCount)
+                : AppLocalizations.of(context).uiMoreFilters,
             filtersActive: model.hasActiveFilters,
             onOpenFilters: _openFilters,
             onClearFilters: model.resetFilters,
@@ -177,7 +181,9 @@ class _AvailableTaskersScreenState extends State<AvailableTaskersScreen>
                         children: [
                           Text(
                             model.categoryLoading
-                                ? 'Finding taskers near you…'
+                                ? AppLocalizations.of(
+                                    context,
+                                  ).uiFindingTaskersNearYou
                                 : model.resultLabel,
                             style: GoogleFonts.manrope(
                               fontSize: 13.5,
@@ -207,16 +213,19 @@ class _AvailableTaskersScreenState extends State<AvailableTaskersScreen>
                                 // comes back empty, so the message names them
                                 // rather than leaving the user to guess.
                                 message: model.hasActiveFilters
-                                    ? 'No taskers match these filters. Try '
-                                          'widening the distance or the price.'
-                                    : 'No taskers are working in this area yet.',
+                                    ? AppLocalizations.of(
+                                        context,
+                                      ).uiNoTaskersMatch
+                                    : AppLocalizations.of(
+                                        context,
+                                      ).uiNoTaskersInAreaYet,
                               ),
                               if (model.hasActiveFilters)
                                 Center(
                                   child: TextButton(
                                     onPressed: model.resetFilters,
                                     child: Text(
-                                      'Clear filters',
+                                      AppLocalizations.of(context).uiClearFilters,
                                       style: GoogleFonts.manrope(
                                         fontSize: 14,
                                         fontWeight: FontWeight.w800,
@@ -313,7 +322,7 @@ class _FilterBar extends StatelessWidget {
         children: [
           for (final filter in TaskerFilter.values) ...[
             _FilterChip(
-              label: filter.label,
+              label: filter.localizedLabel(context),
               selected: filter == selected,
               onTap: () => onSelect(filter),
             ),
@@ -431,7 +440,7 @@ class _TaskerResultCard extends StatelessWidget {
               onTap: onFavorite,
               behavior: HitTestBehavior.opaque,
               child: Padding(
-                padding: const EdgeInsets.only(left: 4),
+                padding: const EdgeInsetsDirectional.only(start: 4),
                 child: Icon(
                   tasker.isFavorite
                       ? Icons.favorite_rounded
@@ -547,7 +556,9 @@ class _Identity extends StatelessWidget {
           ),
           MetaChip(
             icon: Icons.place_outlined,
-            label: '${tasker.distanceKm.toStringAsFixed(1)} km',
+            label: AppLocalizations.of(
+              context,
+            ).uiKmAway(tasker.distanceKm.toStringAsFixed(1)),
             iconSize: 14,
           ),
         ],
@@ -573,7 +584,7 @@ class _AvailabilityRow extends StatelessWidget {
     final String place = tasker.location.displayName;
     final String value = hasSlot
         ? tasker.availability
-        : (place.isEmpty ? 'On request' : place);
+        : (place.isEmpty ? AppLocalizations.of(context).uiOnRequest : place);
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.end,
@@ -583,7 +594,9 @@ class _AvailabilityRow extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                hasSlot ? 'Available' : 'Works in',
+                hasSlot
+                    ? AppLocalizations.of(context).uiAvailableWord
+                    : AppLocalizations.of(context).uiWorksIn,
                 style: GoogleFonts.manrope(
                   fontSize: 11.5,
                   fontWeight: FontWeight.w600,
@@ -642,7 +655,7 @@ class _LoadMoreButton extends StatelessWidget {
                   ),
                 )
               : Text(
-                  'Show more taskers',
+                  AppLocalizations.of(context).uiShowMoreTaskers,
                   style: GoogleFonts.manrope(
                     fontSize: 14,
                     fontWeight: FontWeight.w800,
@@ -668,12 +681,12 @@ class _CardActions extends StatelessWidget {
     builder: (context, constraints) {
       final bool stacked = constraints.maxWidth < 260 * clampedTextScale(context);
       final Widget outlined = _ActionButton(
-        label: 'View Profile',
+        label: AppLocalizations.of(context).homeViewProfile,
         onTap: onViewProfile,
         filled: false,
       );
       final Widget filled = _ActionButton(
-        label: 'Book Now',
+        label: AppLocalizations.of(context).homeBookNow,
         onTap: onBookNow,
         filled: true,
       );

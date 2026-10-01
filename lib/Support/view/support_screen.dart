@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:latache/core/locale/status_labels.dart';
+import 'package:latache/l10n/app_localizations.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:latache/Disputes/model/dispute.dart';
@@ -66,7 +68,7 @@ class _SupportBody extends StatelessWidget {
       backgroundColor: AppColor.cream,
       body: Column(
         children: [
-          const BrandTopBar(title: 'Help & Support'),
+          BrandTopBar(title: AppLocalizations.of(context).supportTitle),
           Expanded(
             child: RefreshIndicator(
               color: AppColor.primary,
@@ -79,15 +81,14 @@ class _SupportBody extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        const PageHeading(
-                          title: 'How can we help?',
+                        PageHeading(
+                          title: AppLocalizations.of(context).supportHowCanWeHelp,
                           subtitle:
-                              'Message Latache support about anything — a '
-                              'booking, a payment, or your account.',
+                              AppLocalizations.of(context).uiSupportIntro,
                         ),
                         const SizedBox(height: 16),
                         PrimaryButton(
-                          label: 'Contact support',
+                          label: AppLocalizations.of(context).supportContact,
                           icon: Icons.support_agent_rounded,
                           onPressed: () => _push(
                             context,
@@ -100,7 +101,7 @@ class _SupportBody extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 26),
-                        const SectionHeading(title: 'Your requests'),
+                        SectionHeading(title: AppLocalizations.of(context).supportYourRequests),
                         const SizedBox(height: 10),
                         if (model.loading)
                           const Padding(
@@ -117,9 +118,9 @@ class _SupportBody extends StatelessWidget {
                             message: model.loadError,
                           )
                         else if (model.tickets.isEmpty)
-                          const EmptyStateBox(
+                          EmptyStateBox(
                             icon: Icons.forum_outlined,
-                            message: 'No support requests yet.',
+                            message: AppLocalizations.of(context).supportNoRequests,
                           )
                         else
                           for (final SupportTicket ticket in model.tickets)
@@ -138,9 +139,9 @@ class _SupportBody extends StatelessWidget {
                             ),
                         if (model.disputes.isNotEmpty) ...[
                           const SizedBox(height: 22),
-                          const SectionHeading(
-                            title: 'Your disputes',
-                            subtitle: 'Problems you reported with a job',
+                          SectionHeading(
+                            title: AppLocalizations.of(context).supportYourDisputes,
+                            subtitle: AppLocalizations.of(context).supportDisputesSubtitle,
                           ),
                           const SizedBox(height: 10),
                           for (final Dispute dispute in model.disputes)
@@ -299,7 +300,7 @@ class _DisputeRow extends StatelessWidget {
     final Color color = dispute.isActive ? AppColor.danger : AppColor.textSecondary;
     return _RowCard(
       icon: Icons.flag_outlined,
-      title: dispute.category.label,
+      title: dispute.category.localizedLabel(context),
       subtitle: [
         if (dispute.serviceName.isNotEmpty) dispute.serviceName,
         if (dispute.createdAt != null)
@@ -309,7 +310,7 @@ class _DisputeRow extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
         decoration: softTint(color, radius: 20, alpha: 0.12),
         child: Text(
-          dispute.statusLabel,
+          localizedDisputeStatus(AppLocalizations.of(context), dispute.status),
           style: GoogleFonts.manrope(
             fontSize: 11.5,
             fontWeight: FontWeight.w800,

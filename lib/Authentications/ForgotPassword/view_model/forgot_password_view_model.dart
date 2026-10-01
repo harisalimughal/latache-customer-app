@@ -1,3 +1,4 @@
+import 'package:latache/core/locale/app_text.dart';
 import 'dart:developer';
 
 import 'package:flutter/material.dart';
@@ -91,7 +92,7 @@ class ForgotPasswordViewModel extends ChangeNotifier {
       _setSendingOtp(false);
       if (!silent) {
         _showSuccess(response.message.isEmpty
-            ? 'If an eligible account exists, a reset code is on its way.'
+            ? appText.okResetCodeOnWay
             : response.message);
       }
       return true;
@@ -123,7 +124,7 @@ class ForgotPasswordViewModel extends ChangeNotifier {
 
       _setResetting(false);
       _showSuccess(response.message.isEmpty
-          ? 'Your password has been reset. Please sign in.'
+          ? appText.okPasswordReset
           : response.message);
       return true;
     } catch (e) {

@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:latache/l10n/app_localizations.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:latache/Utils/app_surfaces.dart';
@@ -107,22 +108,24 @@ String mimeTypeFor(String filename) {
 class PhotoSourceSheet extends StatelessWidget {
   const PhotoSourceSheet({
     super.key,
-    this.title = 'Profile photo',
-    this.subtitle = 'Taskers see it on your bookings and messages.',
-    this.libraryLabel = 'Choose from library',
+    this.title,
+    this.subtitle,
+    this.libraryLabel,
   });
 
-  final String title;
-  final String subtitle;
+  /// Null falls back to the translated default at draw time, which a
+  /// constructor default could not do.
+  final String? title;
+  final String? subtitle;
 
   /// "Choose from library", or "Choose photos" where several can be picked.
-  final String libraryLabel;
+  final String? libraryLabel;
 
   static Future<ImageSource?> show(
     BuildContext context, {
-    String title = 'Profile photo',
-    String subtitle = 'Taskers see it on your bookings and messages.',
-    String libraryLabel = 'Choose from library',
+    String? title,
+    String? subtitle,
+    String? libraryLabel,
   }) => showModalBottomSheet<ImageSource>(
     context: context,
     backgroundColor: Colors.transparent,
@@ -134,7 +137,9 @@ class PhotoSourceSheet extends StatelessWidget {
   );
 
   @override
-  Widget build(BuildContext context) => Container(
+  Widget build(BuildContext context) {
+    final AppLocalizations text = AppLocalizations.of(context);
+    return Container(
     decoration: const BoxDecoration(
       color: Colors.white,
       borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
@@ -160,7 +165,7 @@ class PhotoSourceSheet extends StatelessWidget {
               ),
               const SizedBox(height: 18),
               Text(
-                title,
+                title ?? text.uiProfilePhoto,
                 style: GoogleFonts.manrope(
                   fontSize: 19,
                   fontWeight: FontWeight.w800,
@@ -170,7 +175,7 @@ class PhotoSourceSheet extends StatelessWidget {
               ),
               const SizedBox(height: 4),
               Text(
-                subtitle,
+                subtitle ?? text.uiTaskersSeeItOnBookings,
                 style: GoogleFonts.manrope(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w600,
@@ -180,12 +185,12 @@ class PhotoSourceSheet extends StatelessWidget {
               const SizedBox(height: 16),
               _SourceRow(
                 icon: Icons.photo_camera_outlined,
-                label: 'Take photo',
+                label: text.utilsTakePhoto,
                 onTap: () => Navigator.of(context).pop(ImageSource.camera),
               ),
               _SourceRow(
                 icon: Icons.photo_library_outlined,
-                label: libraryLabel,
+                label: libraryLabel ?? text.uiChooseFromLibrary,
                 onTap: () => Navigator.of(context).pop(ImageSource.gallery),
               ),
             ],
@@ -193,7 +198,8 @@ class PhotoSourceSheet extends StatelessWidget {
         ),
       ),
     ),
-  );
+    );
+  }
 }
 
 class _SourceRow extends StatelessWidget {

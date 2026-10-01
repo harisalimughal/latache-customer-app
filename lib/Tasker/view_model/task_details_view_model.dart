@@ -1,3 +1,4 @@
+import 'package:latache/core/locale/app_text.dart';
 import 'dart:async';
 import 'dart:developer';
 
@@ -243,7 +244,7 @@ class TaskDetailsViewModel extends ChangeNotifier {
           name: 'load | TaskDetailsViewModel');
       if (_booking == null) {
         _loadError = error.displayMessage.isEmpty
-            ? 'This task could not be loaded.'
+            ? appText.errTaskNotLoaded
             : error.displayMessage;
       }
     } finally {
@@ -426,9 +427,7 @@ class TaskDetailsViewModel extends ChangeNotifier {
       } on ApiError catch (e) {
         if (source == 'wallet' && e.statusCode == 402) {
           throw ApiError(
-            message:
-                'Your wallet balance is too low for this booking. Top up your '
-                'wallet or choose another way to pay.',
+            message: appText.errWalletBalanceTooLow,
           );
         }
         rethrow;
@@ -441,10 +440,10 @@ class TaskDetailsViewModel extends ChangeNotifier {
         result = await pay();
       }
       confirmed = result.confirmed;
-    }, fallback: 'The payment could not be completed');
+    }, fallback: appText.errPaymentNotCompleted);
     if (done && confirmed) {
       final String name = current.counterparty.firstName.isEmpty
-          ? 'your tasker'
+          ? appText.uiYourTaskerLower
           : current.counterparty.firstName;
       _view?.showSuccess(
         source == 'cash'
@@ -457,14 +456,14 @@ class TaskDetailsViewModel extends ChangeNotifier {
   Future<void> generateStartCode() => _run(
     TaskAction.startCode,
     () async => _code = await _tasks.startCode(bookingId),
-    fallback: 'Could not create a start code',
+    fallback: appText.errCouldNotCreateStartCode,
     reload: false,
   );
 
   Future<void> generateCompletionCode() => _run(
     TaskAction.completionCode,
     () async => _code = await _tasks.completionCode(bookingId),
-    fallback: 'Could not create a completion code',
+    fallback: appText.errCouldNotCreateCompletionCode,
     reload: false,
   );
 
@@ -477,15 +476,15 @@ class TaskDetailsViewModel extends ChangeNotifier {
     final bool done = await _run(TaskAction.approveCompletion, () async {
       final result = await _tasks.approveCompletion(bookingId);
       await _confirmPaymentIfNeeded(result.payment);
-    }, fallback: 'Could not approve the task');
-    if (done) _view?.showSuccess('Task approved — thank you!');
+    }, fallback: appText.errCouldNotApproveTask);
+    if (done) _view?.showSuccess(appText.okTaskApproved);
   }
 
   Future<void> extend(int minutes) async {
     final bool done = await _run(
       TaskAction.extend,
       () => _tasks.extend(bookingId, minutes: minutes),
-      fallback: 'Could not add time',
+      fallback: appText.errCouldNotAddTime,
     );
     if (done) _view?.showSuccess('$minutes minutes added');
   }
@@ -505,13 +504,13 @@ class TaskDetailsViewModel extends ChangeNotifier {
         );
         _extensionRequest = null;
       },
-      fallback: 'Could not answer the request',
+      fallback: appText.errCouldNotAnswerRequest,
     );
     if (done) {
       _view?.showSuccess(
         approve
             ? '${request.minutesLabel} added'
-            : 'Extra time declined',
+            : appText.okExtraTimeDeclined,
       );
     }
   }
@@ -520,8 +519,8 @@ class TaskDetailsViewModel extends ChangeNotifier {
     final bool done = await _run(TaskAction.approveDuration, () async {
       final result = await _tasks.approveDurationReview(bookingId);
       await _confirmPaymentIfNeeded(result.payment);
-    }, fallback: 'Could not approve the extra time');
-    if (done) _view?.showSuccess('Extra time approved');
+    }, fallback: appText.errCouldNotApproveExtraTime);
+    if (done) _view?.showSuccess(appText.okExtraTimeApproved);
   }
 
   Future<void> retryPayment({String? paymentMethodId}) async {
@@ -531,26 +530,26 @@ class TaskDetailsViewModel extends ChangeNotifier {
         paymentMethodId: paymentMethodId,
       );
       await _confirmPaymentIfNeeded(attempt);
-    }, fallback: 'The payment could not be retried');
-    if (done && (_payment?.isPaid ?? false)) _view?.showSuccess('Payment complete');
+    }, fallback: appText.errPaymentNotRetried);
+    if (done && (_payment?.isPaid ?? false)) _view?.showSuccess(appText.okPaymentComplete);
   }
 
   Future<void> updateTip(double amount) async {
     final bool done = await _run(
       TaskAction.tip,
       () => _tasks.updateTip(bookingId, tipAmount: amount),
-      fallback: 'Could not update the tip',
+      fallback: appText.errCouldNotUpdateTip,
     );
-    if (done) _view?.showSuccess(amount > 0 ? 'Tip added' : 'Tip removed');
+    if (done) _view?.showSuccess(amount > 0 ? 'Tip added' : appText.okTipRemoved);
   }
 
   Future<bool> cancel(String reason) async {
     final bool done = await _run(
       TaskAction.cancel,
       () => _tasks.cancel(bookingId, reason: reason),
-      fallback: 'Could not cancel this booking',
+      fallback: appText.errCouldNotCancelBooking,
     );
-    if (done) _view?.showSuccess('Booking cancelled');
+    if (done) _view?.showSuccess(appText.okBookingCancelled);
     return done;
   }
 
@@ -558,9 +557,9 @@ class TaskDetailsViewModel extends ChangeNotifier {
     final bool done = await _run(
       TaskAction.reschedule,
       () => _tasks.reschedule(bookingId, date: date, time: time),
-      fallback: 'Could not move this booking',
+      fallback: appText.errCouldNotMoveBooking,
     );
-    if (done) _view?.showSuccess('New time sent for confirmation');
+    if (done) _view?.showSuccess(appText.okNewTimeSent);
     return done;
   }
 
@@ -574,10 +573,10 @@ class TaskDetailsViewModel extends ChangeNotifier {
         current.id,
         accept: accept,
       ),
-      fallback: 'Could not answer the proposal',
+      fallback: appText.errCouldNotAnswerProposal,
     );
     if (done) {
-      _view?.showSuccess(accept ? 'New time accepted' : 'Proposal declined');
+      _view?.showSuccess(accept ? appText.okNewTimeAccepted : appText.okProposalDeclined);
     }
   }
 
@@ -588,9 +587,9 @@ class TaskDetailsViewModel extends ChangeNotifier {
       _myReview = existing == null
           ? await _reviews.create(bookingId, rating: rating, comment: comment)
           : await _reviews.update(existing.id, rating: rating, comment: comment);
-    }, fallback: 'Could not save your review', reload: false);
+    }, fallback: appText.errCouldNotSaveReview, reload: false);
     if (done) {
-      _view?.showSuccess(existing == null ? 'Thanks for your review' : 'Review updated');
+      _view?.showSuccess(existing == null ? appText.okThanksForReview : appText.okReviewUpdated);
     }
     return done;
   }

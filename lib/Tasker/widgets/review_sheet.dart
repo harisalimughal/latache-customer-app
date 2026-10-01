@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:latache/l10n/app_localizations.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:latache/Utils/colors.dart';
 import 'package:latache/Utils/primary_button.dart';
@@ -25,7 +26,7 @@ class StarRatingInput extends StatelessWidget {
         Semantics(
           button: onChanged != null,
           selected: star <= rating,
-          label: '$star star${star == 1 ? '' : 's'}',
+          label: AppLocalizations.of(context).uiStarsCount(star),
           child: GestureDetector(
             onTap: onChanged == null ? null : () => onChanged!(star),
             behavior: HitTestBehavior.opaque,
@@ -84,13 +85,14 @@ class _ReviewSheetState extends State<ReviewSheet> {
     text: widget.initialComment,
   );
 
-  static const List<String> _words = [
+  /// The word for each star count, 1–5; index 0 is "nothing chosen yet".
+  static List<String> _words(AppLocalizations text) => <String>[
     '',
-    'Poor',
-    'Could be better',
-    'Good',
-    'Great',
-    'Excellent',
+    text.uiRatingPoor,
+    text.uiRatingCouldBeBetter,
+    text.uiRatingGood,
+    text.uiRatingGreat,
+    text.uiRatingExcellent,
   ];
 
   @override
@@ -132,7 +134,9 @@ class _ReviewSheetState extends State<ReviewSheet> {
                 ),
                 const SizedBox(height: 18),
                 Text(
-                  'How did ${widget.taskerName} do?',
+                  AppLocalizations.of(
+                    context,
+                  ).uiHowDidNameDo(widget.taskerName),
                   textAlign: TextAlign.center,
                   style: GoogleFonts.manrope(
                     fontSize: 19,
@@ -142,8 +146,7 @@ class _ReviewSheetState extends State<ReviewSheet> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Your review helps other customers choose, and helps '
-                  '${widget.taskerName} grow.',
+                  AppLocalizations.of(context).uiReviewHelps(widget.taskerName),
                   textAlign: TextAlign.center,
                   style: GoogleFonts.manrope(
                     fontSize: 12.5,
@@ -159,7 +162,7 @@ class _ReviewSheetState extends State<ReviewSheet> {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  _words[_rating],
+                  _words(AppLocalizations.of(context))[_rating],
                   textAlign: TextAlign.center,
                   style: GoogleFonts.manrope(
                     fontSize: 13.5,
@@ -175,7 +178,7 @@ class _ReviewSheetState extends State<ReviewSheet> {
                   textCapitalization: TextCapitalization.sentences,
                   style: GoogleFonts.manrope(fontSize: 14),
                   decoration: InputDecoration(
-                    hintText: 'What went well? Anything to improve?',
+                    hintText: AppLocalizations.of(context).taskReviewHint,
                     hintStyle: GoogleFonts.manrope(color: AppColor.textSecondary),
                     filled: true,
                     fillColor: AppColor.fieldFill,
@@ -191,7 +194,9 @@ class _ReviewSheetState extends State<ReviewSheet> {
                 ),
                 const SizedBox(height: 10),
                 PrimaryButton(
-                  label: widget.initialRating == 0 ? 'Submit review' : 'Update review',
+                  label: widget.initialRating == 0
+                      ? AppLocalizations.of(context).uiSubmitReview
+                      : AppLocalizations.of(context).uiUpdateReview,
                   icon: Icons.rate_review_outlined,
                   height: 50,
                   onPressed: _rating == 0

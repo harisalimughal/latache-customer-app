@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:latache/l10n/app_localizations.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:latache/Authentications/base/contract.dart';
 import 'package:latache/Home/model/user_location.dart';
@@ -183,7 +184,7 @@ class _PickerHeader extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Where do you need help?',
+                  AppLocalizations.of(context).uiWhereHelp,
                   style: GoogleFonts.manrope(
                     fontSize: 19,
                     fontWeight: FontWeight.w800,
@@ -194,7 +195,7 @@ class _PickerHeader extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'We use it to find the taskers closest to you',
+                  AppLocalizations.of(context).uiLocationWhy,
                   style: GoogleFonts.manrope(
                     fontSize: 12.5,
                     height: 1.35,
@@ -261,7 +262,7 @@ class _SearchField extends StatelessWidget {
               isDense: true,
               border: InputBorder.none,
               contentPadding: const EdgeInsets.symmetric(vertical: 16),
-              hintText: 'Search street, area or city',
+              hintText: AppLocalizations.of(context).homeSearchAddress,
               hintStyle: GoogleFonts.manrope(
                 fontSize: 14.5,
                 fontWeight: FontWeight.w500,
@@ -275,7 +276,7 @@ class _SearchField extends StatelessWidget {
             onTap: onClear,
             behavior: HitTestBehavior.opaque,
             child: const Padding(
-              padding: EdgeInsets.only(left: 6),
+              padding: EdgeInsetsDirectional.only(start: 6),
               child: Icon(
                 Icons.close_rounded,
                 size: 18,
@@ -316,7 +317,7 @@ class _CurrentLocationTile extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Use my current location',
+                  AppLocalizations.of(context).uiUseCurrentLocation,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: GoogleFonts.manrope(
@@ -327,7 +328,7 @@ class _CurrentLocationTile extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  'Fastest way to see taskers near you',
+                  AppLocalizations.of(context).uiFastestWay,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: GoogleFonts.manrope(
@@ -371,11 +372,9 @@ class _Results extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (!model.isConfigured) {
-      return const EmptyStateBox(
+      return EmptyStateBox(
         icon: Icons.key_off_outlined,
-        message:
-            'Address search is not configured in this build.\n'
-            'You can still use your current location.',
+        message: AppLocalizations.of(context).uiAddressSearchOff,
       );
     }
     if (model.searching && model.suggestions.isEmpty) {
@@ -384,15 +383,15 @@ class _Results extends StatelessWidget {
       );
     }
     if (!model.hasQuery) {
-      return const EmptyStateBox(
+      return EmptyStateBox(
         icon: Icons.travel_explore_outlined,
-        message: 'Start typing an address, or use your current location.',
+        message: AppLocalizations.of(context).homeAddressHint,
       );
     }
     if (model.suggestions.isEmpty) {
       return EmptyStateBox(
         icon: Icons.search_off_rounded,
-        message: 'Nothing matches "${model.query}"',
+        message: AppLocalizations.of(context).uiNothingMatchesQuery(model.query),
       );
     }
 

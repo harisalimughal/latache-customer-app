@@ -1,3 +1,4 @@
+import 'package:latache/core/locale/app_text.dart';
 import 'dart:developer';
 
 import 'package:latache/Authentications/SignIn/Model/LoginResponse.dart';
@@ -31,14 +32,14 @@ class SignInApiService {
     }
 
     if (result is! Map) {
-      throw ApiError(message: 'Unexpected response from the server.');
+      throw ApiError(message: appText.errUnexpectedResponse);
     }
 
     final response = LoginResponse.fromJson(Map<String, dynamic>.from(result));
     if (!response.success) {
       throw ApiError(
         message: response.message.isEmpty
-            ? 'We could not sign you in. Please try again.'
+            ? appText.errCouldNotSignIn
             : response.message,
       );
     }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:latache/l10n/app_localizations.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:latache/Authentications/base/contract.dart';
 import 'package:latache/Home/widgets/brand_top_bar.dart';
@@ -6,6 +7,7 @@ import 'package:latache/Profile/model/app_notification.dart';
 import 'package:latache/Profile/view_model/profile_view_model.dart';
 import 'package:latache/Profile/widgets/profile_skeletons.dart';
 import 'package:latache/Profile/widgets/profile_widgets.dart';
+import 'package:latache/core/locale/status_labels.dart';
 import 'package:latache/core/notifications/notification_router.dart';
 import 'package:latache/Utils/app_surfaces.dart';
 import 'package:latache/Utils/colors.dart';
@@ -66,7 +68,7 @@ class _NotificationsScreenState extends State<NotificationsScreen>
       body: Column(
         children: [
           BrandTopBar(
-            title: 'Notifications',
+            title: AppLocalizations.of(context).profileNotifications,
             trailing: model.unreadCount == 0
                 ? null
                 : _MarkAllButton(onTap: model.markAllRead),
@@ -92,7 +94,7 @@ class _NotificationsScreenState extends State<NotificationsScreen>
                           const NotificationListSkeleton()
                         else ...[
                           if (unread.isNotEmpty) ...[
-                            const GroupLabel('New'),
+                            GroupLabel(AppLocalizations.of(context).uiGroupNew),
                             for (final AppNotification item in unread)
                               _NotificationCard(
                                 notification: item,
@@ -101,7 +103,9 @@ class _NotificationsScreenState extends State<NotificationsScreen>
                             const SizedBox(height: 14),
                           ],
                           if (earlier.isNotEmpty) ...[
-                            const GroupLabel('Earlier'),
+                            GroupLabel(
+                              AppLocalizations.of(context).uiGroupEarlier,
+                            ),
                             for (final AppNotification item in earlier)
                               _NotificationCard(
                                 notification: item,
@@ -113,9 +117,15 @@ class _NotificationsScreenState extends State<NotificationsScreen>
                               icon: Icons.notifications_none_rounded,
                               message:
                                   model.category == NotificationCategory.all
-                                  ? 'Nothing to catch up on yet.'
-                                  : 'Nothing here under '
-                                        '${model.category.label}.',
+                                  ? AppLocalizations.of(
+                                      context,
+                                    ).uiNothingToCatchUp
+                                  : AppLocalizations.of(context)
+                                        .uiNothingHereUnder(
+                                          model.category.localizedLabel(
+                                            context,
+                                          ),
+                                        ),
                             ),
                           if (model.hasMoreNotifications)
                             _LoadMoreButton(
@@ -175,7 +185,7 @@ class _MarkAllButton extends StatelessWidget {
     child: Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Text(
-        'Mark all as read',
+        AppLocalizations.of(context).uiMarkAllRead,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
         style: GoogleFonts.manrope(
@@ -349,7 +359,7 @@ class _CategoryBar extends StatelessWidget {
               ),
             ),
             child: Text(
-              category.label,
+              category.localizedLabel(context),
               style: GoogleFonts.manrope(
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
@@ -393,7 +403,7 @@ class _LoadMoreButton extends StatelessWidget {
                   ),
                 )
               : Text(
-                  'Show more',
+                  AppLocalizations.of(context).uiShowMore,
                   style: GoogleFonts.manrope(
                     fontSize: 14,
                     fontWeight: FontWeight.w800,

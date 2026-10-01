@@ -5,10 +5,14 @@ import 'package:latache/Home/view/saved_taskers_screen.dart';
 import 'package:latache/Home/view/tab_placeholder_screen.dart';
 import 'package:latache/Home/view_model/home_view_model.dart';
 import 'package:latache/Profile/view/personal_information_screen.dart';
+import 'package:latache/Profile/view/language_screen.dart';
 import 'package:latache/Profile/view/saved_addresses_screen.dart';
 import 'package:latache/Profile/view_model/profile_view_model.dart';
 import 'package:latache/Profile/widgets/profile_widgets.dart';
 import 'package:latache/Support/view/support_screen.dart';
+import 'package:latache/core/locale/app_locale.dart';
+import 'package:latache/core/locale/locale_controller.dart';
+import 'package:latache/l10n/app_localizations.dart';
 import 'package:latache/Utils/app_dialog.dart';
 import 'package:latache/Utils/colors.dart';
 import 'package:latache/Utils/responsive.dart';
@@ -82,19 +86,20 @@ class _ProfileScreenState extends State<ProfileScreen>
   /// "3 saved", or — before anyone is saved — how to start, so the row
   /// explains itself instead of reading "0".
   String _savedTaskersSummary(HomeViewModel home) {
-    if (!home.savedLoaded) return 'Your favourite taskers';
+    final AppLocalizations text = AppLocalizations.of(context);
+    if (!home.savedLoaded) return text.uiYourFavouriteTaskers;
     final int count = home.savedTaskerCount;
-    if (count == 0) return 'Tap the heart on a tasker to save them';
-    return count == 1 ? '1 saved' : '$count saved';
+    if (count == 0) return text.uiTapHeartToSave;
+    return text.uiSavedCount(count);
   }
 
   Future<bool> _askToLogOut() => showConfirmDialog(
         context,
         icon: Icons.logout_rounded,
-        title: 'Log out?',
-        message: 'You will need to sign in again to book a tasker.',
-        confirmLabel: 'Log Out',
-        cancelLabel: 'Stay Signed In',
+        title: AppLocalizations.of(context).profileLogOutQuestion,
+        message: AppLocalizations.of(context).profileLogOutBody,
+        confirmLabel: AppLocalizations.of(context).profileLogOut,
+        cancelLabel: AppLocalizations.of(context).uiStaySignedIn,
         destructive: true,
       );
 
@@ -105,6 +110,10 @@ class _ProfileScreenState extends State<ProfileScreen>
     // The saved taskers live on Home's view model, which already loaded them
     // for the hearts — so the count here is free, and moves with every heart.
     final HomeViewModel home = context.watch<HomeViewModel>();
+    // Optional: the app always provides one, but a screen should not fall
+    // over in a harness that has not. Its only use here is the subtitle.
+    final LocaleController? locales = context.watch<LocaleController?>();
+    final AppLocalizations text = AppLocalizations.of(context);
 
     return Scaffold(
       backgroundColor: AppColor.cream,
@@ -132,66 +141,71 @@ class _ProfileScreenState extends State<ProfileScreen>
                     const SizedBox(height: 18),
                     AccountDetailsCard(profile: model.profile),
                     const SizedBox(height: 24),
-                    const GroupLabel('Account'),
+                    GroupLabel(text.profileAccount),
                     SettingsRow(
                       icon: Icons.person_outline_rounded,
-                      title: 'Personal Information',
-                      subtitle: 'Update your details',
+                      title: text.profilePersonalInformation,
+                      subtitle: text.profilePersonalInformationSubtitle,
                       onTap: () => _open(const PersonalInformationScreen()),
                     ),
                     SettingsRow(
                       icon: Icons.place_outlined,
-                      title: 'Saved Addresses',
+                      title: text.profileSavedAddresses,
                       subtitle: model.addressSummary,
                       onTap: () => _open(const SavedAddressesScreen()),
                     ),
                     SettingsRow(
                       icon: Icons.favorite_border_rounded,
-                      title: 'Saved Taskers',
+                      title: text.profileSavedTaskers,
                       subtitle: _savedTaskersSummary(home),
                       onTap: () => _open(const SavedTaskersScreen()),
                     ),
                     SettingsRow(
                       icon: Icons.credit_card_rounded,
-                      title: 'Payment Methods',
+                      title: text.profilePaymentMethods,
                       subtitle: wallet.cardSummary,
                       onTap: () => _open(const PaymentMethodsScreen()),
                     ),
                     const SizedBox(height: 18),
-                    const GroupLabel('Preferences'),
+                    GroupLabel(text.profilePreferences),
+                    SettingsRow(
+                      icon: Icons.translate_rounded,
+                      title: text.languageName,
+                      subtitle: (locales?.current ?? AppLocale.fallback).nativeName,
+                      onTap: () => _open(const LanguageScreen()),
+                    ),
                     SettingsRow(
                       icon: Icons.shield_outlined,
-                      title: 'Privacy & Security',
-                      subtitle: 'Password, 2FA',
+                      title: text.profilePrivacy,
+                      subtitle: text.profilePrivacySubtitle,
                       onTap: () => _openPlaceholder(
                         'Privacy & Security',
                         Icons.shield_outlined,
-                        'Password changes and two-factor authentication will '
-                        'live here.',
+                        AppLocalizations.of(context).uiPrivacyPlaceholder,
                       ),
                     ),
                     const SizedBox(height: 18),
-                    const GroupLabel('Support'),
+                    GroupLabel(text.profileSupport),
                     SettingsRow(
                       icon: Icons.star_outline_rounded,
-                      title: 'Rate the App',
-                      subtitle: 'Share your feedback',
+                      title: text.profileRateApp,
+                      subtitle: text.profileRateAppSubtitle,
                       onTap: () => _openPlaceholder(
-                        'Rate the App',
+                        text.profileRateApp,
                         Icons.star_outline_rounded,
-                        'The store review prompt will open from here.',
+                        text.uiStoreReviewPrompt,
                       ),
                     ),
                     SettingsRow(
                       icon: Icons.support_agent_rounded,
-                      title: 'Help & Support',
-                      subtitle: 'Contact support, your requests and disputes',
+                      title: text.profileHelp,
+                      subtitle: text.profileHelpSubtitle,
                       onTap: () => _open(const SupportScreen()),
                     ),
                     const SizedBox(height: 18),
                     SettingsRow(
                       icon: Icons.logout_rounded,
-                      title: 'Log Out',
+                      title: text.profileLogOut,
                       danger: true,
                       onTap: _confirmLogOut,
                     ),

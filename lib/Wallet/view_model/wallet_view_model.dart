@@ -1,3 +1,4 @@
+import 'package:latache/core/locale/app_text.dart';
 import 'dart:developer';
 
 import 'package:flutter/material.dart';
@@ -173,7 +174,7 @@ class WalletViewModel extends ChangeNotifier with AccountBoot {
           ? summary.defaultCardId
           : (_cards.isEmpty ? '' : _cards.first.id);
     } catch (e) {
-      _showApiError(e, 'Could not load your wallet');
+      _showApiError(e, appText.errCouldNotLoadWallet);
     }
   }
 
@@ -189,7 +190,7 @@ class WalletViewModel extends ChangeNotifier with AccountBoot {
       _transactionPages = result.totalPages;
     } catch (e) {
       if (page == 1) _transactions = const [];
-      _showApiError(e, 'Could not load your transactions');
+      _showApiError(e, appText.errCouldNotLoadTransactions);
     } finally {
       _transactionsLoading = false;
       notifyListeners();
@@ -257,7 +258,7 @@ class WalletViewModel extends ChangeNotifier with AccountBoot {
   /// nothing was charged.
   Future<WalletTopUp?> addFunds(double amount, {String? paymentMethodId}) async {
     if (amount <= 0) {
-      _showError('Enter an amount to add');
+      _showError(appText.errEnterAmount);
       return null;
     }
     // A second tap while one is in flight would start a second charge.
@@ -306,7 +307,7 @@ class WalletViewModel extends ChangeNotifier with AccountBoot {
       _showSuccess('${topUp.amount.label} added to your wallet');
       return topUp;
     } catch (e) {
-      _showApiError(e, 'Could not add funds');
+      _showApiError(e, appText.errCouldNotAddFunds);
       return null;
     } finally {
       _topUpStage = TopUpStage.idle;
@@ -329,7 +330,7 @@ class WalletViewModel extends ChangeNotifier with AccountBoot {
 
   /// Summary for the Profile row ("Visa ··· 4242").
   String get cardSummary {
-    if (_cards.isEmpty) return 'No card added';
+    if (_cards.isEmpty) return appText.uiNoCardAdded;
     final SavedPaymentMethod card = _cards.firstWhere(
       (c) => c.isDefault,
       orElse: () => _cards.first,
@@ -360,7 +361,7 @@ class WalletViewModel extends ChangeNotifier with AccountBoot {
     } catch (e) {
       _cards = before;
       notifyListeners();
-      _showApiError(e, 'Could not change your primary card');
+      _showApiError(e, appText.errCouldNotChangePrimaryCard);
     }
   }
 
@@ -388,7 +389,7 @@ class WalletViewModel extends ChangeNotifier with AccountBoot {
       _cards = before;
       _selectedCardId = previousSelection;
       notifyListeners();
-      _showApiError(e, 'Could not remove that card');
+      _showApiError(e, appText.errCouldNotRemoveCard);
     }
   }
 
@@ -452,7 +453,7 @@ class WalletViewModel extends ChangeNotifier with AccountBoot {
   /// that has actually changed.
   Future<bool> saveCard() async {
     if (!canSaveCard) {
-      _showError('Fill in the card details first');
+      _showError(appText.errFillCardDetails);
       return false;
     }
     try {
@@ -469,10 +470,10 @@ class WalletViewModel extends ChangeNotifier with AccountBoot {
       // The list is the authority on what is saved, so it is re-read rather
       // than having a card appended to it locally.
       await _loadWallet();
-      _showSuccess('Card saved');
+      _showSuccess(appText.okCardSaved);
       return true;
     } catch (e) {
-      _showApiError(e, 'Could not save that card');
+      _showApiError(e, appText.errCouldNotSaveCard);
       return false;
     } finally {
       _savingCard = false;
@@ -488,7 +489,7 @@ class WalletViewModel extends ChangeNotifier with AccountBoot {
   List<PaymentMethod> get paymentOptions => [
     PaymentMethod(
       id: 'wallet',
-      label: 'Latache Wallet',
+      label: appText.uiLatacheWallet,
       subtitle: 'Balance: ${_money(_balance)}',
       icon: Icons.account_balance_wallet_outlined,
     ),

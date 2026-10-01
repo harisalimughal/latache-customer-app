@@ -1,5 +1,6 @@
 import 'package:intl/intl.dart';
 import 'package:latache/Tasker/model/booking.dart';
+import 'package:latache/l10n/app_localizations.dart';
 
 /// Where the next booking stands, which decides what the reminder card can
 /// honestly say and offer.
@@ -66,49 +67,57 @@ class TaskReminder {
   String get formattedTime => DateFormat('hh:mm a').format(scheduledAt);
 
   /// The words on the chip above the headline.
-  String get badge => switch (stage) {
-    ReminderStage.awaitingAcceptance => 'Awaiting Confirmation',
-    ReminderStage.confirmed => 'Next Task Reminder',
+  String badge(AppLocalizations text) => switch (stage) {
+    ReminderStage.awaitingAcceptance => text.reminderBadgeAwaiting,
+    ReminderStage.confirmed => text.reminderBadgeNext,
     ReminderStage.underway => switch (status) {
-      BookingStatus.enRoute => 'On the Way',
-      BookingStatus.arrived => 'Tasker Arrived',
-      BookingStatus.awaitingApproval => 'Ready for Review',
-      _ => 'Task in Progress',
+      BookingStatus.enRoute => text.reminderBadgeOnTheWay,
+      BookingStatus.arrived => text.reminderBadgeArrived,
+      BookingStatus.awaitingApproval => text.reminderBadgeReadyForReview,
+      _ => text.reminderBadgeInProgress,
     },
   };
 
-  String get headline => switch (stage) {
-    ReminderStage.awaitingAcceptance => 'Waiting for $taskerName to accept',
+  String headline(AppLocalizations text) => switch (stage) {
+    ReminderStage.awaitingAcceptance => text.uiWaitingToAccept(taskerName),
     ReminderStage.underway => switch (status) {
-      BookingStatus.enRoute => '$taskerName is on the way',
-      BookingStatus.arrived => '$taskerName has arrived',
-      BookingStatus.awaitingApproval => '$taskerName finished the job',
-      _ => '$taskerName is on the job',
+      BookingStatus.enRoute => text.uiNameIsOnTheWay(taskerName),
+      BookingStatus.arrived => text.uiNameHasArrived(taskerName),
+      BookingStatus.awaitingApproval => text.uiNameFinishedJob(taskerName),
+      _ => text.reminderOnTheJob(taskerName),
     },
     // "Arriving soon" only on the day. A tasker booked for next week is not
     // arriving soon, and saying so makes the card cry wolf.
     ReminderStage.confirmed => switch (_daysAway) {
-      <= 0 => '$taskerName is arriving soon!',
-      1 => '$taskerName is coming tomorrow',
-      _ => '$taskerName is confirmed',
+      <= 0 => text.reminderArrivingSoon(taskerName),
+      1 => text.reminderComingTomorrow(taskerName),
+      _ => text.reminderConfirmed(taskerName),
     },
   };
 
-  String get body => switch (stage) {
-    ReminderStage.awaitingAcceptance =>
-      'Your ${_service}request for $_when at $formattedTime has been sent. '
-          "We'll let you know as soon as $taskerName accepts.",
+  String body(AppLocalizations text) => switch (stage) {
+    ReminderStage.awaitingAcceptance => text.reminderBodyAwaiting(
+      _service,
+      _when(text),
+      formattedTime,
+      taskerName,
+    ),
     ReminderStage.underway => switch (status) {
-      BookingStatus.enRoute =>
-        'Follow them live on the map for your ${_service}task at $formattedTime.',
-      BookingStatus.arrived =>
-        'Open the task to check their arrival and share the start code.',
-      BookingStatus.awaitingApproval =>
-        'Check the finished ${_service}task and approve it to complete.',
-      _ => 'Your ${_service}task started at $formattedTime.',
+      BookingStatus.enRoute => text.reminderBodyEnRoute(
+        _service,
+        formattedTime,
+      ),
+      BookingStatus.arrived => text.reminderBodyArrived,
+      BookingStatus.awaitingApproval => text.reminderBodyAwaitingApproval(
+        _service,
+      ),
+      _ => text.reminderBodyInProgress(_service, formattedTime),
     },
-    ReminderStage.confirmed =>
-      'Your ${_service}task is scheduled for $_when at $formattedTime.',
+    ReminderStage.confirmed => text.reminderBodyConfirmed(
+      _service,
+      _when(text),
+      formattedTime,
+    ),
   };
 
   /// "cleaning " — lower-cased to sit mid-sentence, with its own trailing
@@ -129,9 +138,9 @@ class TaskReminder {
 
   /// "today" / "tomorrow" / the plain date, so the copy stays truthful as the
   /// booking gets closer instead of always saying "tomorrow".
-  String get _when => switch (_daysAway) {
-    0 => 'today',
-    1 => 'tomorrow',
+  String _when(AppLocalizations text) => switch (_daysAway) {
+    0 => text.uiToday,
+    1 => text.uiTomorrow,
     _ => formattedDate,
   };
 }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:latache/l10n/app_localizations.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:latache/Authentications/base/contract.dart';
 import 'package:latache/Home/widgets/brand_top_bar.dart';
@@ -60,7 +61,7 @@ class _PaymentMethodsScreenState extends State<PaymentMethodsScreen>
         backgroundColor: Colors.white,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Text(
-          'Remove card?',
+          AppLocalizations.of(context).uiRemoveCard,
           style: GoogleFonts.manrope(
             fontSize: 18,
             fontWeight: FontWeight.w800,
@@ -79,7 +80,7 @@ class _PaymentMethodsScreenState extends State<PaymentMethodsScreen>
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
             child: Text(
-              'Keep',
+              AppLocalizations.of(context).uiKeep,
               style: GoogleFonts.manrope(
                 fontWeight: FontWeight.w700,
                 color: AppColor.textSecondary,
@@ -89,7 +90,7 @@ class _PaymentMethodsScreenState extends State<PaymentMethodsScreen>
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
             child: Text(
-              'Remove',
+              AppLocalizations.of(context).uiRemove,
               style: GoogleFonts.manrope(
                 fontWeight: FontWeight.w800,
                 color: AppColor.danger,
@@ -114,7 +115,7 @@ class _PaymentMethodsScreenState extends State<PaymentMethodsScreen>
       body: Column(
         children: [
           BrandTopBar(
-            title: 'Payment Methods',
+            title: AppLocalizations.of(context).walletPaymentMethods,
             trailing: _AddButton(onTap: _addCard),
           ),
           Expanded(
@@ -125,7 +126,7 @@ class _PaymentMethodsScreenState extends State<PaymentMethodsScreen>
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const GroupLabel('Your Cards'),
+                      GroupLabel(AppLocalizations.of(context).uiYourCards),
                       if (model.loading)
                         const CardListSkeleton()
                       else ...[
@@ -137,22 +138,21 @@ class _PaymentMethodsScreenState extends State<PaymentMethodsScreen>
                             onTap: () => _confirmDelete(card),
                           ),
                         if (model.cards.isEmpty)
-                          const EmptyStateBox(
+                          EmptyStateBox(
                             icon: Icons.credit_card_off_outlined,
-                            message: 'No cards saved yet.',
+                            message: AppLocalizations.of(context).walletNoCards,
                           ),
                       ],
                       const SizedBox(height: 2),
                       DashedAddTile(
-                        label: 'Add New Credit/Debit Card',
+                        label: AppLocalizations.of(context).walletAddCard,
                         onTap: _addCard,
                       ),
                       const SizedBox(height: 20),
-                      const InfoNote(
+                      InfoNote(
                         icon: Icons.info_outline_rounded,
                         message:
-                            'Tap a card to remove it, or press and hold to make '
-                            'it your primary card at checkout.',
+                            AppLocalizations.of(context).uiCardsHint,
                       ),
                     ],
                   ),

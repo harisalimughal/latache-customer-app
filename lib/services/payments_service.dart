@@ -1,3 +1,4 @@
+import 'package:latache/core/locale/app_text.dart';
 import 'dart:developer';
 
 import 'package:latache/Wallet/model/saved_payment_method.dart';
@@ -35,7 +36,7 @@ class PaymentsService {
 
     final Object? rows = result is Map ? result['items'] : result;
     if (rows is! List) {
-      throw ApiError(message: 'Unexpected response from the server.');
+      throw ApiError(message: appText.errUnexpectedResponse);
     }
 
     final List<SavedPaymentMethod> methods = [
@@ -66,7 +67,7 @@ class PaymentsService {
     }
 
     if (result is! Map) {
-      throw ApiError(message: 'Unexpected response from the server.');
+      throw ApiError(message: appText.errUnexpectedResponse);
     }
     return SavedPaymentMethod.fromJson(Map<String, dynamic>.from(result));
   }
@@ -100,14 +101,14 @@ class PaymentsService {
     }
 
     if (result is! Map) {
-      throw ApiError(message: 'Unexpected response from the server.');
+      throw ApiError(message: appText.errUnexpectedResponse);
     }
     final PaymentSetupIntent intent = PaymentSetupIntent.fromJson(
       Map<String, dynamic>.from(result),
     );
     if (!intent.isUsable) {
       throw ApiError(
-        message: 'We could not start adding a card. Please try again.',
+        message: appText.errCouldNotStartAddingCard,
       );
     }
     return intent;

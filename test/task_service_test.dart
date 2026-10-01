@@ -1,3 +1,5 @@
+import 'package:flutter/widgets.dart';
+import 'package:latache/l10n/app_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latache/Tasker/model/booking.dart';
 import 'package:latache/Tasker/model/task_live.dart';
@@ -7,6 +9,8 @@ import 'package:latache/services/task_service.dart';
 import 'support/api_fixtures.dart';
 import 'support/fake_dio.dart';
 import 'support/task_fixtures.dart';
+
+final AppLocalizations _en = lookupAppLocalizations(const Locale('en'));
 
 void main() {
   group('booking statuses', () {
@@ -33,9 +37,9 @@ void main() {
       TaskReminder reminder(String status) => TaskReminder.fromBooking(
         Booking.fromJson(bookingItem(status: status)),
       );
-      expect(reminder('en_route').headline, 'Marcus is on the way');
-      expect(reminder('arrived').headline, 'Marcus has arrived');
-      expect(reminder('awaiting_customer_approval').badge, 'Ready for Review');
+      expect(reminder('en_route').headline(_en), 'Marcus is on the way');
+      expect(reminder('arrived').headline(_en), 'Marcus has arrived');
+      expect(reminder('awaiting_customer_approval').badge(_en), 'Ready for Review');
       expect(reminder('en_route').canTrack, isTrue);
     });
   });

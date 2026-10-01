@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:latache/l10n/app_localizations.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:latache/Authentications/base/contract.dart';
 import 'package:latache/Home/widgets/brand_top_bar.dart';
@@ -60,8 +61,10 @@ class _WalletScreenState extends State<WalletScreen> implements HomeScreenView {
     ];
     final double? amount = await AmountSheet.show(
       context,
-      title: 'Add funds',
-      actionLabel: cards.isEmpty ? 'Add to wallet' : 'Continue',
+      title: AppLocalizations.of(context).walletAddFunds,
+      actionLabel: cards.isEmpty
+          ? AppLocalizations.of(context).uiAddToWallet
+          : AppLocalizations.of(context).actionContinue,
     );
     if (amount == null || !mounted) return;
 
@@ -95,7 +98,7 @@ class _WalletScreenState extends State<WalletScreen> implements HomeScreenView {
         children: [
           Column(
             children: [
-              const BrandTopBar(title: 'My Wallet', showBack: false),
+              BrandTopBar(title: AppLocalizations.of(context).walletTitle, showBack: false),
               Expanded(
                 child: RefreshIndicator(
                   color: AppColor.primary,
@@ -120,7 +123,7 @@ class _WalletScreenState extends State<WalletScreen> implements HomeScreenView {
                                 children: [
                                   Expanded(
                                     child: MoneyTile(
-                                      label: 'Money In',
+                                      label: AppLocalizations.of(context).walletMoneyIn,
                                       amount: model.moneyIn,
                                       credit: true,
                                     ),
@@ -128,7 +131,7 @@ class _WalletScreenState extends State<WalletScreen> implements HomeScreenView {
                                   const SizedBox(width: 12),
                                   Expanded(
                                     child: MoneyTile(
-                                      label: 'Money Out',
+                                      label: AppLocalizations.of(context).walletMoneyOut,
                                       amount: model.moneyOut,
                                       credit: false,
                                     ),
@@ -138,7 +141,7 @@ class _WalletScreenState extends State<WalletScreen> implements HomeScreenView {
                             ],
                             const SizedBox(height: 26),
                             _SectionRow(
-                              title: 'Payment Methods',
+                              title: AppLocalizations.of(context).walletPaymentMethods,
                               actionLabel: '+ Add New',
                               onAction: () =>
                                   _open(const AddPaymentMethodScreen()),
@@ -155,9 +158,9 @@ class _WalletScreenState extends State<WalletScreen> implements HomeScreenView {
                                   onTap: () => model.selectCard(card),
                                 ),
                               if (model.cards.isEmpty)
-                                const EmptyStateBox(
+                                EmptyStateBox(
                                   icon: Icons.credit_card_off_outlined,
-                                  message: 'No cards yet — add one to pay faster.',
+                                  message: AppLocalizations.of(context).walletNoCardsHint,
                                 ),
                             ],
                             const SizedBox(height: 4),
@@ -166,9 +169,9 @@ class _WalletScreenState extends State<WalletScreen> implements HomeScreenView {
                             ),
                             const SizedBox(height: 26),
                             _SectionRow(
-                              title: 'Recent Transactions',
+                              title: AppLocalizations.of(context).walletRecentTransactions,
                               actionLabel: model.transactions.length > _recentCount
-                                  ? 'View All'
+                                  ? AppLocalizations.of(context).uiViewAll
                                   : '',
                               onAction: () => _open(const _AllTransactionsScreen()),
                             ),
@@ -183,9 +186,9 @@ class _WalletScreenState extends State<WalletScreen> implements HomeScreenView {
                                       _openTransaction(context, transaction),
                                 ),
                               if (model.transactions.isEmpty)
-                                const EmptyStateBox(
+                                EmptyStateBox(
                                   icon: Icons.receipt_long_outlined,
-                                  message: 'Your transactions will appear here.',
+                                  message: AppLocalizations.of(context).uiNoTransactions,
                                 ),
                             ],
                           ],
@@ -204,12 +207,16 @@ class _WalletScreenState extends State<WalletScreen> implements HomeScreenView {
               child: TopUpProgress(
                 amount: model.topUpAmount,
                 status: switch (model.topUpStage) {
-                  TopUpStage.preparing => 'Preparing your payment…',
+                  TopUpStage.preparing => AppLocalizations.of(
+                    context,
+                  ).uiPreparingPayment,
                   TopUpStage.paying => model.topUpCard.isEmpty
-                      ? 'Confirming your payment…'
-                      : 'Charging ${model.topUpCard}…',
-                  TopUpStage.updating ||
-                  TopUpStage.idle => 'Updating your balance…',
+                      ? AppLocalizations.of(context).uiConfirmingPayment
+                      : AppLocalizations.of(
+                          context,
+                        ).uiChargingCard(model.topUpCard),
+                  TopUpStage.updating || TopUpStage.idle =>
+                    AppLocalizations.of(context).uiUpdatingBalance,
                 },
               ),
             ),
@@ -312,7 +319,7 @@ class _ManageCardsLink extends StatelessWidget {
         const SizedBox(width: 7),
         Flexible(
           child: Text(
-            'Manage payment methods',
+            AppLocalizations.of(context).uiManagePaymentMethods,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: GoogleFonts.manrope(
@@ -339,7 +346,7 @@ class _AllTransactionsScreen extends StatelessWidget {
       backgroundColor: AppColor.cream,
       body: Column(
         children: [
-          const BrandTopBar(title: 'Transactions'),
+          BrandTopBar(title: AppLocalizations.of(context).uiTransactions),
           Expanded(
             child: ListView(
               padding: const EdgeInsets.fromLTRB(20, 18, 20, 28),
@@ -355,9 +362,9 @@ class _AllTransactionsScreen extends StatelessWidget {
                                       _openTransaction(context, transaction),
                                 ),
                       if (model.transactions.isEmpty)
-                        const EmptyStateBox(
+                        EmptyStateBox(
                           icon: Icons.receipt_long_outlined,
-                          message: 'Your transactions will appear here.',
+                          message: AppLocalizations.of(context).uiNoTransactions,
                         ),
                     ],
                   ),

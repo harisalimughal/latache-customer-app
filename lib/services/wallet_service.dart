@@ -1,3 +1,4 @@
+import 'package:latache/core/locale/app_text.dart';
 import 'dart:developer';
 import 'dart:math' as math;
 
@@ -87,7 +88,7 @@ class WalletService {
     String? idempotencyKey,
   }) async {
     if (amount <= 0) {
-      throw ApiError(message: 'Enter an amount to add.');
+      throw ApiError(message: appText.errEnterAmountDot);
     }
 
     dynamic result;
@@ -109,7 +110,7 @@ class WalletService {
     }
 
     if (result is! Map) {
-      throw ApiError(message: 'Unexpected response from the server.');
+      throw ApiError(message: appText.errUnexpectedResponse);
     }
     return WalletTopUp.fromJson(Map<String, dynamic>.from(result));
   }
@@ -139,7 +140,7 @@ class WalletService {
     }
 
     if (result is! Map) {
-      throw ApiError(message: 'Unexpected response from the server.');
+      throw ApiError(message: appText.errUnexpectedResponse);
     }
     return Map<String, dynamic>.from(result);
   }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:latache/l10n/app_localizations.dart';
 import 'package:latache/Authentications/base/contract.dart';
 import 'package:latache/Home/widgets/brand_top_bar.dart';
 import 'package:latache/Messages/model/conversation.dart';
@@ -52,7 +53,7 @@ class _MessagesScreenState extends State<MessagesScreen>
       backgroundColor: AppColor.cream,
       body: Column(
         children: [
-          const BrandTopBar(title: 'Messages', showBack: false),
+          BrandTopBar(title: AppLocalizations.of(context).msgTitle, showBack: false),
           Expanded(
             child: RefreshIndicator(
               color: AppColor.primary,
@@ -72,12 +73,10 @@ class _MessagesScreenState extends State<MessagesScreen>
                             onTap: () => _openChat(conversation),
                           ),
                         if (model.conversations.isEmpty && !model.loading)
-                          const EmptyStateBox(
+                          EmptyStateBox(
                             icon: Icons.chat_bubble_outline_rounded,
                             message:
-                                'No conversations yet. Message a tasker from '
-                                'their profile or a booking and it will show '
-                                'up here.',
+                                AppLocalizations.of(context).uiNoConversations,
                           ),
                       ],
                     ),

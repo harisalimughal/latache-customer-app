@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:latache/l10n/app_localizations.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:latache/Messages/widgets/chat_photo_widgets.dart';
@@ -86,14 +87,15 @@ class TaskProgressSteps extends StatelessWidget {
 
   final BookingStatus status;
 
-  static const List<(String, IconData)> _steps = [
-    ('Requested', Icons.send_rounded),
-    ('Accepted', Icons.handshake_outlined),
-    ('On the way', Icons.directions_car_filled_outlined),
-    ('Arrived', Icons.door_front_door_outlined),
-    ('Working', Icons.handyman_outlined),
-    ('Done', Icons.task_alt_rounded),
-  ];
+  static List<(String, IconData)> _stepsIn(AppLocalizations text) =>
+      <(String, IconData)>[
+        (text.uiStepRequested, Icons.send_rounded),
+        (text.uiStepAccepted, Icons.handshake_outlined),
+        (text.uiStepOnTheWay, Icons.directions_car_filled_outlined),
+        (text.uiStepArrived, Icons.door_front_door_outlined),
+        (text.uiStepWorking, Icons.handyman_outlined),
+        (text.uiStepDone, Icons.task_alt_rounded),
+      ];
 
   int get _reached => switch (status) {
     BookingStatus.pending => 0,
@@ -111,10 +113,11 @@ class TaskProgressSteps extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final int reached = _reached;
+    final List<(String, IconData)> steps = _stepsIn(AppLocalizations.of(context));
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        for (int i = 0; i < _steps.length; i++) ...[
+        for (int i = 0; i < steps.length; i++) ...[
           Expanded(
             child: Column(
               children: [
@@ -131,7 +134,7 @@ class TaskProgressSteps extends StatelessWidget {
                         : null,
                   ),
                   child: Icon(
-                    _steps[i].$2,
+                    steps[i].$2,
                     size: 15,
                     color: i <= reached
                         ? AppColor.primary
@@ -140,7 +143,7 @@ class TaskProgressSteps extends StatelessWidget {
                 ),
                 const SizedBox(height: 5),
                 Text(
-                  _steps[i].$1,
+                  steps[i].$1,
                   textAlign: TextAlign.center,
                   maxLines: 2,
                   style: GoogleFonts.manrope(
@@ -514,9 +517,12 @@ class TaskTimerPanel extends StatelessWidget {
             const SizedBox(height: 7),
             Text(
               over
-                  ? 'Past the ${minutesLabel(authorised)} you authorised. '
-                        'Extra time needs your approval before it is charged.'
-                  : '${minutesLabel(authorised)} authorised',
+                  ? AppLocalizations.of(
+                      context,
+                    ).uiPastAuthorised(minutesLabel(authorised))
+                  : AppLocalizations.of(
+                      context,
+                    ).uiMinutesAuthorised(minutesLabel(authorised)),
               style: GoogleFonts.manrope(
                 fontSize: 12.5,
                 height: 1.4,
@@ -538,11 +544,12 @@ class _TimerStatusChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final AppLocalizations text = AppLocalizations.of(context);
     final (String label, Color color) = switch (timer.status) {
-      'running' => ('Running', AppColor.success),
-      'paused' => ('Paused', const Color(0xFF9A6B21)),
-      'stopped' => ('Stopped', AppColor.textSecondary),
-      _ => ('Not started', AppColor.textSecondary),
+      'running' => (text.uiTimerRunning, AppColor.success),
+      'paused' => (text.uiTimerPaused, const Color(0xFF9A6B21)),
+      'stopped' => (text.uiTimerStoppedWord, AppColor.textSecondary),
+      _ => (text.uiTimerNotStarted, AppColor.textSecondary),
     };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
@@ -605,8 +612,8 @@ class WorkCodePanel extends StatelessWidget {
           children: [
             Text(
               expired
-                  ? 'This code has expired'
-                  : 'Read this code to $taskerName',
+                  ? AppLocalizations.of(context).uiCodeExpired
+                  : AppLocalizations.of(context).uiReadCodeTo(taskerName),
               style: GoogleFonts.manrope(
                 fontSize: 12.5,
                 fontWeight: FontWeight.w700,
@@ -649,14 +656,16 @@ class WorkCodePanel extends StatelessWidget {
             const SizedBox(height: 10),
             if (expired)
               OutlineAction(
-                label: 'New code',
+                label: AppLocalizations.of(context).taskNewCode,
                 icon: Icons.refresh_rounded,
                 loading: regenerating,
                 onTap: onRegenerate,
               )
             else
               Text(
-                'Expires in ${clockLabel(code.remainingAt(now))}',
+                AppLocalizations.of(
+                  context,
+                ).uiExpiresIn(clockLabel(code.remainingAt(now))),
                 style: GoogleFonts.manrope(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w700,

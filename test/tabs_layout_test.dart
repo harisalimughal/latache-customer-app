@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:latache/core/locale/app_locale.dart';
+import 'package:latache/l10n/app_localizations.dart';
 import 'package:latache/Home/view/home_screen.dart';
 import 'package:latache/Home/view_model/home_view_model.dart';
 import 'package:latache/Messages/view/messages_screen.dart';
@@ -32,6 +34,9 @@ Widget _host(Widget child, {double textScale = 1.0}) => MultiProvider(
     ChangeNotifierProvider(create: (_) => memberSession(homeDio())),
   ],
   child: MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocale.supportedLocales,
+      
     home: MediaQuery(
       data: MediaQueryData(textScaler: TextScaler.linear(textScale)),
       child: child,

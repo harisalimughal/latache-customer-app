@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:latache/l10n/app_localizations.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:latache/Navigation/Navigation_service.dart';
@@ -11,13 +12,33 @@ import 'package:latache/Utils/entrance_animation.dart';
 import 'package:latache/Utils/otp_input.dart';
 import 'package:latache/Utils/primary_button.dart';
 import 'package:latache/core/toast_message.dart';
+import 'package:latache/sdk/network/flutter_dio.dart';
+import 'package:latache/sdk/network/utils/api_error.dart';
+import 'package:latache/services/email_verification_service.dart';
 import 'package:latache/locator.dart';
 import 'package:latache/navigation/router_path.dart' as router;
 
+/// What the verification screen is opened with.
+///
+/// [sendCode] is true when nothing has emailed a code yet — a login the server
+/// refused for an unverified address — so the screen asks for one itself. After
+/// signup the code is already on its way, so it does not send a second.
+class VerifyAccountArgs {
+  const VerifyAccountArgs({required this.email, this.sendCode = false});
+
+  final String email;
+  final bool sendCode;
+}
+
 class VerifyAccountScreen extends StatefulWidget {
   final String email;
+  final bool sendCodeOnOpen;
 
-  const VerifyAccountScreen({super.key, required this.email});
+  const VerifyAccountScreen({
+    super.key,
+    required this.email,
+    this.sendCodeOnOpen = false,
+  });
 
   @override
   State<VerifyAccountScreen> createState() => _VerifyAccountScreenState();
@@ -26,12 +47,16 @@ class VerifyAccountScreen extends StatefulWidget {
 class _VerifyAccountScreenState extends State<VerifyAccountScreen> {
   static const int _resendCooldown = 45;
 
+
   late final NavigationService _navigationService;
   final GlobalKey<OtpInputState> _otpKey = GlobalKey<OtpInputState>();
 
   Timer? _timer;
   int _secondsLeft = _resendCooldown;
+  late final EmailVerificationService _service =
+      EmailVerificationService(FlutterDio());
   bool _verifying = false;
+  bool _resending = false;
   String _code = '';
 
   @override
@@ -39,6 +64,9 @@ class _VerifyAccountScreenState extends State<VerifyAccountScreen> {
     super.initState();
     _navigationService = locator<NavigationService>();
     _startTimer();
+    if (widget.sendCodeOnOpen) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _sendCode(initial: true));
+    }
   }
 
   void _startTimer() {
@@ -74,7 +102,7 @@ class _VerifyAccountScreenState extends State<VerifyAccountScreen> {
         context: context,
         bgColor: AppColor.danger,
         icon: const Icon(Icons.error_outline, color: Colors.white),
-        text: 'Please enter the full 6-digit code',
+        text: AppLocalizations.of(context).valFullCode,
       );
       return;
     }
@@ -82,8 +110,15 @@ class _VerifyAccountScreenState extends State<VerifyAccountScreen> {
     FocusScope.of(context).unfocus();
     setState(() => _verifying = true);
 
-    // TODO: swap for the real verify-code endpoint once it exists.
-    await Future.delayed(const Duration(milliseconds: 900));
+    try {
+      await _service.verifyEmail(email: widget.email, otp: _code);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _verifying = false);
+      _otpKey.currentState?.shake();
+      _toastError(ApiError.from(e).displayMessage);
+      return;
+    }
     if (!mounted) return;
     setState(() => _verifying = false);
 
@@ -92,21 +127,42 @@ class _VerifyAccountScreenState extends State<VerifyAccountScreen> {
       context: context,
       bgColor: AppColor.toastSuccess,
       icon: const Icon(Icons.check_circle_outline, color: Colors.white),
-      text: 'Account verified successfully',
+      text: AppLocalizations.of(context).uiAccountVerified,
     );
     _navigationService.navigatePushReplace(router.Login);
   }
 
-  void _resend() {
-    if (_secondsLeft > 0) return;
-    _otpKey.currentState?.clear();
-    _startTimer();
-    ToastMessages.showToast(
-      context: context,
-      bgColor: AppColor.primary,
-      icon: const Icon(Icons.mark_email_read_outlined, color: Colors.white),
-      text: 'A new code is on its way',
-    );
+  void _resend() => _sendCode();
+
+  void _toastError(String message) => ToastMessages.showToast(
+        context: context,
+        bgColor: AppColor.danger,
+        icon: const Icon(Icons.error_outline, color: Colors.white),
+        text: message,
+      );
+
+  /// Asks the server to email a fresh code. [initial] is the automatic send on
+  /// arrival, which has no cooldown to respect and is quieter about success.
+  Future<void> _sendCode({bool initial = false}) async {
+    if (_resending || (!initial && _secondsLeft > 0)) return;
+    setState(() => _resending = true);
+    try {
+      await _service.resendVerification(email: widget.email);
+      if (!mounted) return;
+      _otpKey.currentState?.clear();
+      _startTimer();
+      ToastMessages.showToast(
+        context: context,
+        bgColor: AppColor.primary,
+        icon: const Icon(Icons.mark_email_read_outlined, color: Colors.white),
+        text: AppLocalizations.of(context).uiNewCodeOnWay,
+      );
+    } catch (e) {
+      if (!mounted) return;
+      _toastError(ApiError.from(e).displayMessage);
+    } finally {
+      if (mounted) setState(() => _resending = false);
+    }
   }
 
   @override
@@ -124,11 +180,11 @@ class _VerifyAccountScreenState extends State<VerifyAccountScreen> {
                   Align(
                     alignment: Alignment.centerLeft,
                     child: Padding(
-                      padding: const EdgeInsets.only(left: 8),
+                      padding: const EdgeInsetsDirectional.only(start: 8),
                       child: IconButton(
                         onPressed: () => _navigationService.goBack(),
                         icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
-                        tooltip: 'Back',
+                        tooltip: AppLocalizations.of(context).uiBack,
                       ),
                     ),
                   ),
@@ -168,7 +224,7 @@ class _VerifyAccountScreenState extends State<VerifyAccountScreen> {
                               ),
                               const SizedBox(height: 18),
                               Text(
-                                'Verify Account',
+                                AppLocalizations.of(context).uiVerifyAccount,
                                 style: GoogleFonts.playfairDisplay(
                                   fontSize: 25,
                                   fontWeight: FontWeight.w700,
@@ -184,7 +240,9 @@ class _VerifyAccountScreenState extends State<VerifyAccountScreen> {
                               ),
                               const SizedBox(height: 4),
                               Text(
-                                widget.email.isEmpty ? 'your inbox' : widget.email,
+                                widget.email.isEmpty
+                                    ? AppLocalizations.of(context).uiYourInbox
+                                    : widget.email,
                                 textAlign: TextAlign.center,
                                 style: GoogleFonts.manrope(
                                   fontSize: 14,
@@ -196,7 +254,7 @@ class _VerifyAccountScreenState extends State<VerifyAccountScreen> {
                               Align(
                                 alignment: Alignment.centerLeft,
                                 child: Text(
-                                  'ENTER 6-DIGIT CODE',
+                                  AppLocalizations.of(context).uiEnterCode,
                                   style: GoogleFonts.manrope(
                                     fontSize: 11,
                                     fontWeight: FontWeight.w800,
@@ -214,7 +272,7 @@ class _VerifyAccountScreenState extends State<VerifyAccountScreen> {
                               ),
                               const SizedBox(height: 26),
                               PrimaryButton(
-                                label: 'Verify & Continue',
+                                label: AppLocalizations.of(context).authVerifyContinue,
                                 loading: _verifying,
                                 onPressed: _code.length == 6 ? _verify : null,
                               ),
@@ -228,7 +286,7 @@ class _VerifyAccountScreenState extends State<VerifyAccountScreen> {
                               TextButton(
                                 onPressed: () => _navigationService.goBack(),
                                 child: Text(
-                                  'Use a different email',
+                                  AppLocalizations.of(context).uiUseDifferentEmail,
                                   style: GoogleFonts.manrope(
                                     fontSize: 13,
                                     fontWeight: FontWeight.w700,
@@ -272,7 +330,7 @@ class _ResendRow extends StatelessWidget {
           const Icon(Icons.timer_outlined, size: 15, color: AppColor.textSecondary),
           const SizedBox(width: 6),
           Text(
-            'Resend code in $timerLabel',
+            AppLocalizations.of(context).uiResendCodeIn(timerLabel),
             style: GoogleFonts.manrope(fontSize: 12.5, color: AppColor.textSecondary),
           ),
         ],
@@ -288,7 +346,7 @@ class _ResendRow extends StatelessWidget {
         GestureDetector(
           onTap: onResend,
           child: Text(
-            'Resend Code',
+            AppLocalizations.of(context).uiResendCode,
             style: GoogleFonts.manrope(
               fontSize: 12.5,
               fontWeight: FontWeight.w800,

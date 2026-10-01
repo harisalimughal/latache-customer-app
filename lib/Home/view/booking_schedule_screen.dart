@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:latache/core/locale/status_labels.dart';
+import 'package:latache/l10n/app_localizations.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:latache/Authentications/base/contract.dart';
 import 'package:image_picker/image_picker.dart';
@@ -106,16 +108,18 @@ class _BookingScheduleViewState extends State<_BookingScheduleView>
     final int room = _provider.taskPhotoSlotsLeft;
     if (room <= 0) {
       showError(
-        'Up to ${BookingViewModel.maxTaskPhotos} photos per request',
+        AppLocalizations.of(
+          context,
+        ).uiUpToPhotosPerRequest(BookingViewModel.maxTaskPhotos),
       );
       return;
     }
     final String name = _provider.tasker.name.split(' ').first;
     final ImageSource? source = await PhotoSourceSheet.show(
       context,
-      title: 'Photos of the job',
-      subtitle: 'Show $name what needs doing — up to $room more.',
-      libraryLabel: 'Choose photos',
+      title: AppLocalizations.of(context).homePhotosOfJob,
+      subtitle: AppLocalizations.of(context).uiShowWhatNeedsDoing(name, room),
+      libraryLabel: AppLocalizations.of(context).uiChoosePhotos,
     );
     if (source == null || !mounted) return;
     try {
@@ -123,10 +127,11 @@ class _BookingScheduleViewState extends State<_BookingScheduleView>
     } catch (e) {
       // Refused camera or library access is the usual reason; the system has
       // already asked, so this just says why nothing happened.
-      final String what = source == ImageSource.camera ? 'camera' : 'photos';
-      showError(
-        'Latache could not open your $what. Check its access in Settings.',
-      );
+      final AppLocalizations text = AppLocalizations.of(context);
+      final String what = source == ImageSource.camera
+          ? text.uiWordCamera
+          : text.uiWordPhotos;
+      showError(text.uiCouldNotOpenWhat(what));
     }
   }
 
@@ -138,8 +143,9 @@ class _BookingScheduleViewState extends State<_BookingScheduleView>
     // calendar with every other day greyed out would only look broken.
     if (_provider.isDateFixedToToday) {
       showError(
-        '${_provider.urgency.label} jobs are scheduled for today. '
-        'Switch to Normal to pick another day.',
+        AppLocalizations.of(
+          context,
+        ).uiUrgencyScheduledToday(_provider.urgency.localizedLabel(context)),
       );
       return;
     }
@@ -220,7 +226,7 @@ class _BookingScheduleViewState extends State<_BookingScheduleView>
       backgroundColor: AppColor.cream,
       body: Column(
         children: [
-          const BrandTopBar(title: 'Select Date & Time'),
+          BrandTopBar(title: AppLocalizations.of(context).homeSelectDateTime),
           Expanded(
             // The chat nudge floats over the form rather than sitting in it,
             // so it stays reachable however far down the user has scrolled.
@@ -235,8 +241,8 @@ class _BookingScheduleViewState extends State<_BookingScheduleView>
                         children: [
                           TaskerSummaryCard(tasker: model.tasker),
                           const SizedBox(height: 22),
-                          const _FieldLabel(
-                            'Service Location',
+                          _FieldLabel(
+                            AppLocalizations.of(context).uiServiceLocationTitle,
                             icon: Icons.place_outlined,
                           ),
                           const SizedBox(height: 12),
@@ -246,29 +252,30 @@ class _BookingScheduleViewState extends State<_BookingScheduleView>
                             onChange: _changeLocation,
                           ),
                           const SizedBox(height: 22),
-                          const _FieldLabel('Service Urgency'),
+                          _FieldLabel(AppLocalizations.of(context).uiServiceUrgency),
                           const SizedBox(height: 12),
                           _UrgencyPicker(
                             selected: model.urgency,
                             onSelect: model.setUrgency,
                           ),
                           const SizedBox(height: 22),
-                          const _FieldLabel(
-                            'Select Date',
+                          _FieldLabel(
+                            AppLocalizations.of(context).uiSelectDate,
                             icon: Icons.calendar_today_rounded,
                           ),
                           const SizedBox(height: 12),
                           _DateField(
                             label: model.formattedDate,
                             note: model.isDateFixedToToday
-                                ? '${model.urgency.label} jobs are booked for '
-                                      'today'
+                                ? AppLocalizations.of(context).uiUrgencyBookedToday(
+                                    model.urgency.localizedLabel(context),
+                                  )
                                 : null,
                             onTap: _pickDate,
                           ),
                           const SizedBox(height: 22),
-                          const _FieldLabel(
-                            'Select Time',
+                          _FieldLabel(
+                            AppLocalizations.of(context).uiSelectTime,
                             icon: Icons.schedule_rounded,
                           ),
                           const SizedBox(height: 12),
@@ -282,18 +289,19 @@ class _BookingScheduleViewState extends State<_BookingScheduleView>
                               selected: model.timeSlot,
                               onSelect: model.setTimeSlot,
                               emptyMessage: model.hasNoPublishedSlots
-                                  ? '${model.tasker.name.split(' ').first} has '
-                                        'not published any times yet. Send a '
-                                        'message to arrange one.'
+                                  ? AppLocalizations.of(context).uiNoPublishedTimes(
+                                      model.tasker.name.split(' ').first,
+                                    )
                                   : model.date == null
-                                  ? 'Pick a date to see the times that are free.'
-                                  : 'Nothing free on this day — try another '
-                                        'date.',
+                                  ? AppLocalizations.of(context).uiPickDateToSeeTimes
+                                  : AppLocalizations.of(context).uiNoSlotsThatDay,
                             ),
                           if (model.timezone.isNotEmpty && !model.loading) ...[
                             const SizedBox(height: 8),
                             Text(
-                              'Times shown in ${model.timezone}',
+                              AppLocalizations.of(
+                                context,
+                              ).uiTimesShownIn(model.timezone),
                               style: GoogleFonts.manrope(
                                 fontSize: 11.5,
                                 fontWeight: FontWeight.w600,
@@ -302,15 +310,15 @@ class _BookingScheduleViewState extends State<_BookingScheduleView>
                             ),
                           ],
                           const SizedBox(height: 22),
-                          const _FieldLabel(
-                            'Task Details',
+                          _FieldLabel(
+                            AppLocalizations.of(context).uiTaskDetailsLabel,
                             icon: Icons.assignment_outlined,
                           ),
                           const SizedBox(height: 6),
                           Text(
-                            'Tell ${model.tasker.name.split(' ').first} what '
-                            'the job involves. Photos help them see it before '
-                            'they arrive.',
+                            AppLocalizations.of(context).uiTellWhatJobInvolves(
+                              model.tasker.name.split(' ').first,
+                            ),
                             style: GoogleFonts.manrope(
                               fontSize: 12.5,
                               height: 1.4,
@@ -449,7 +457,9 @@ class _LocationCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  address.isEmpty ? 'Choose an address' : address,
+                  address.isEmpty
+                      ? AppLocalizations.of(context).uiChooseAnAddress
+                      : address,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: GoogleFonts.manrope(
@@ -466,7 +476,7 @@ class _LocationCard extends StatelessWidget {
                 if (overridden) ...[
                   const SizedBox(height: 3),
                   Text(
-                    'Just for this booking',
+                    AppLocalizations.of(context).uiJustThisBooking,
                     style: GoogleFonts.manrope(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w700,
@@ -479,7 +489,7 @@ class _LocationCard extends StatelessWidget {
           ),
           const SizedBox(width: 8),
           Text(
-            'Change',
+            AppLocalizations.of(context).uiChange,
             style: GoogleFonts.manrope(
               fontSize: 12.5,
               fontWeight: FontWeight.w800,
@@ -606,7 +616,9 @@ class _DateField extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  label.isEmpty ? 'Choose a day' : label,
+                  label.isEmpty
+                      ? AppLocalizations.of(context).uiChooseADay
+                      : label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: GoogleFonts.manrope(
@@ -788,8 +800,7 @@ class _TaskDetailsCard extends StatelessWidget {
           decoration: InputDecoration(
             border: InputBorder.none,
             hintText:
-                'e.g. The kitchen tap drips and the cabinet under the sink '
-                'is damp. Parking is on the street.',
+                AppLocalizations.of(context).uiJobDescriptionHint,
             hintMaxLines: 3,
             hintStyle: GoogleFonts.manrope(
               fontSize: 14,
@@ -809,7 +820,7 @@ class _TaskDetailsCard extends StatelessWidget {
             ),
             const SizedBox(width: 6),
             Text(
-              'Photos',
+              AppLocalizations.of(context).disputePhotos,
               style: GoogleFonts.manrope(
                 fontSize: 13.5,
                 fontWeight: FontWeight.w800,
@@ -887,10 +898,10 @@ class _TaskPhotoTile extends StatelessWidget {
           child: Semantics(
             button: photo.failed,
             label: photo.failed
-                ? 'Photo did not upload. Retry'
+                ? AppLocalizations.of(context).uiPhotoDidNotUpload
                 : photo.isUploading
-                ? 'Photo uploading'
-                : 'Photo added',
+                ? AppLocalizations.of(context).uiPhotoUploading
+                : AppLocalizations.of(context).uiPhotoAdded,
             child: GestureDetector(
               onTap: photo.failed ? onRetry : null,
               child: ClipRRect(
@@ -928,7 +939,7 @@ class _TaskPhotoTile extends StatelessWidget {
                                 size: 20,
                               ),
                               Text(
-                                'Retry',
+                                AppLocalizations.of(context).uiRetry,
                                 style: GoogleFonts.manrope(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w800,
@@ -968,7 +979,7 @@ class _TaskPhotoTile extends StatelessWidget {
           right: 0,
           child: Semantics(
             button: true,
-            label: 'Remove photo',
+            label: AppLocalizations.of(context).homeRemovePhoto,
             child: GestureDetector(
               onTap: onRemove,
               child: Container(
@@ -1005,7 +1016,7 @@ class _AddPhotoTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
     button: true,
-    label: 'Add photos of the job',
+    label: AppLocalizations.of(context).homeAddPhotos,
     child: GestureDetector(
       onTap: onTap,
       child: Container(
@@ -1033,7 +1044,7 @@ class _AddPhotoTile extends StatelessWidget {
                   ),
                   const SizedBox(width: 8),
                   Text(
-                    'Add photos',
+                    AppLocalizations.of(context).disputeAddPhotos,
                     style: GoogleFonts.manrope(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w800,
@@ -1074,7 +1085,7 @@ class _ContinueBar extends StatelessWidget {
       duration: const Duration(milliseconds: 180),
       opacity: enabled ? 1 : 0.65,
       child: PrimaryButton(
-        label: 'Continue to Payment',
+        label: AppLocalizations.of(context).homeContinueToPayment,
         height: 52,
         color: AppColor.primary,
         loading: loading,

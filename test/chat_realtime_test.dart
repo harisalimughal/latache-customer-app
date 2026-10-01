@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:latache/core/locale/app_locale.dart';
+import 'package:latache/l10n/app_localizations.dart';
 import 'package:latache/Messages/model/chat_message.dart';
 import 'package:latache/Messages/model/conversation.dart';
 import 'package:latache/Messages/view/chat_screen.dart';
@@ -110,7 +112,10 @@ void main() {
     await tester.pumpWidget(
       ChangeNotifierProvider<ChatViewModel>.value(
         value: chat,
-        child: const MaterialApp(home: ChatScreen()),
+        child: MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocale.supportedLocales,
+      home: const ChatScreen()),
       ),
     );
     chat.openWithTasker(_marcus);

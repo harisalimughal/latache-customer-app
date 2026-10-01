@@ -20,6 +20,8 @@ import 'package:latache/Tasker/model/task_review.dart';
 import 'package:latache/Tasker/view_model/tasker_view_model.dart';
 import 'package:latache/Utils/app_surfaces.dart';
 import 'package:latache/Utils/colors.dart';
+import 'package:latache/l10n/app_localizations.dart';
+import 'package:latache/core/locale/status_labels.dart';
 import 'package:latache/Tasker/widgets/task_skeletons.dart';
 import 'package:latache/Utils/responsive.dart';
 import 'package:latache/Wallet/view_model/wallet_view_model.dart';
@@ -125,7 +127,7 @@ class _TaskerScreenState extends State<TaskerScreen> implements TaskerView {
           children: [
             DashboardHeader(
               userName: model.userName,
-              subtitle: "Here's what's happening on your trail today",
+              subtitle: AppLocalizations.of(context).uiTrailToday,
               loading: home.overviewLoading,
               children: [
                 // The balance holds its shape until the dashboard states it,
@@ -224,14 +226,16 @@ class _TaskerScreenState extends State<TaskerScreen> implements TaskerView {
                       _TaskList(
                         tasks: model.visibleTasks,
                         emptyMessage: model.segment == TaskSegment.history
-                            ? 'No past tasks yet.'
-                            : 'You have no booked tasks yet.',
+                            ? AppLocalizations.of(context).tasksNoPast
+                            : AppLocalizations.of(context).tasksNoBooked,
                         onOpen: _openTask,
                         onEdit: (task) => _openInTab(
                           task.serviceName,
                           Icons.edit_calendar_outlined,
-                          'Editing the ${task.serviceName.toLowerCase()} '
-                          'booking with ${task.taskerName} will happen here.',
+                          AppLocalizations.of(context).uiEditingBookingHere(
+                            task.serviceName.toLowerCase(),
+                            task.taskerName,
+                          ),
                         ),
                       ),
                       if (model.segmentHasMore)
@@ -308,7 +312,7 @@ class _ViewBalanceLink extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
-            'View',
+            AppLocalizations.of(context).tasksView,
             style: GoogleFonts.manrope(
               fontSize: 12.5,
               fontWeight: FontWeight.w800,
@@ -342,7 +346,7 @@ class _StatsRow extends StatelessWidget {
         Expanded(
           child: _StatTile(
             icon: Icons.calendar_today_outlined,
-            label: 'Total Bookings',
+            label: AppLocalizations.of(context).tasksTotalBookings,
             value: '${stats.totalBookings}',
           ),
         ),
@@ -350,7 +354,7 @@ class _StatsRow extends StatelessWidget {
         Expanded(
           child: _StatTile(
             icon: Icons.star_rounded,
-            label: 'Avg. Rating',
+            label: AppLocalizations.of(context).tasksAvgRating,
             value: stats.averageRating.toStringAsFixed(1),
             caption: '/5.0',
             accent: AppColor.sand,
@@ -360,7 +364,7 @@ class _StatsRow extends StatelessWidget {
         Expanded(
           child: _StatTile(
             icon: Icons.check_circle_outline,
-            label: 'Completion Rate',
+            label: AppLocalizations.of(context).tasksCompletionRate,
             value: '${stats.completionRate}%',
             accent: AppColor.success,
           ),
@@ -517,9 +521,9 @@ class _ReminderCard extends StatelessWidget {
                     children: [
                       const SizedBox(height: 16),
                       if (reminder.stage == ReminderStage.awaitingAcceptance)
-                        ..._awaitingActions()
+                        ..._awaitingActions(context)
                       else
-                        ..._bookedActions(),
+                        ..._bookedActions(context),
                     ],
                   ),
                 ],
@@ -531,11 +535,11 @@ class _ReminderCard extends StatelessWidget {
     ),
   );
 
-  List<Widget> _awaitingActions() => [
+  List<Widget> _awaitingActions(BuildContext context) => [
     // A pending request moves when the two of them talk, so messaging the
     // tasker is the one thing to do — and the card's main button.
     _ReminderAction(
-      label: 'Message ${reminder.taskerName}',
+      label: AppLocalizations.of(context).uiMessageName(reminder.taskerName),
       icon: Icons.chat_bubble_outline_rounded,
       onTap: onStartChat,
       filled: true,
@@ -545,13 +549,15 @@ class _ReminderCard extends StatelessWidget {
     // what unlocks it — rather than finding a "Track" that follows someone
     // who has not said yes.
     _ReminderAction(
-      label: 'Track ${reminder.taskerName}',
+      label: AppLocalizations.of(context).uiTrackName(reminder.taskerName),
       icon: Icons.lock_outline_rounded,
       onTap: null,
     ),
     const SizedBox(height: 8),
     Text(
-      'Tracking opens once ${reminder.taskerName} accepts.',
+      AppLocalizations.of(
+            context,
+          ).uiTrackingOpensOnAccept(reminder.taskerName),
       textAlign: TextAlign.center,
       style: GoogleFonts.manrope(
         fontSize: 12,
@@ -561,21 +567,21 @@ class _ReminderCard extends StatelessWidget {
     ),
   ];
 
-  List<Widget> _bookedActions() => [
+  List<Widget> _bookedActions(BuildContext context) => [
     _ReminderAction(
-      label: 'Start Chat',
+      label: AppLocalizations.of(context).tasksStartChat,
       icon: Icons.chat_bubble_outline_rounded,
       onTap: onStartChat,
     ),
     const SizedBox(height: 10),
     _ReminderAction(
-      label: 'Track ${reminder.taskerName}',
+      label: AppLocalizations.of(context).uiTrackName(reminder.taskerName),
       icon: Icons.location_on_outlined,
       onTap: onTrack,
     ),
     const SizedBox(height: 10),
     _ReminderAction(
-      label: 'Send Reminder',
+      label: AppLocalizations.of(context).tasksSendReminder,
       icon: Icons.check_rounded,
       onTap: onSendReminder,
       filled: true,
@@ -615,7 +621,7 @@ class _ReminderDetails extends StatelessWidget {
             const SizedBox(width: 6),
             Flexible(
               child: Text(
-                reminder.badge,
+                reminder.badge(AppLocalizations.of(context)),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: GoogleFonts.manrope(
@@ -631,7 +637,7 @@ class _ReminderDetails extends StatelessWidget {
       ),
       const SizedBox(height: 14),
       Text(
-        reminder.headline,
+        reminder.headline(AppLocalizations.of(context)),
         style: GoogleFonts.manrope(
           fontSize: 20,
           fontWeight: FontWeight.w800,
@@ -642,7 +648,7 @@ class _ReminderDetails extends StatelessWidget {
       ),
       const SizedBox(height: 6),
       Text(
-        reminder.body,
+        reminder.body(AppLocalizations.of(context)),
         style: GoogleFonts.manrope(
           fontSize: 13.5,
           height: 1.45,
@@ -759,7 +765,9 @@ class _ReminderCarouselState extends State<_ReminderCarousel> {
             ),
             Positioned.fill(
               child: Semantics(
-                label: 'Upcoming tasks, ${_index + 1} of ${widget.count}',
+                label: AppLocalizations.of(
+      context,
+    ).uiUpcomingTasksPosition(_index + 1, widget.count),
                 child: PageView.builder(
                   controller: _controller,
                   // The first card lines up with the list below it rather than
@@ -829,19 +837,25 @@ class _RequestProgress extends StatelessWidget {
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Expanded(
-          child: _ProgressStep(label: 'Requested', state: _StepState.done),
+        Expanded(
+          child: _ProgressStep(
+            label: AppLocalizations.of(context).tasksRequested,
+            state: _StepState.done,
+          ),
         ),
         _ProgressLine(active: true),
         Expanded(
           child: _ProgressStep(
-            label: '$taskerName accepts',
+            label: AppLocalizations.of(context).uiNameAccepts(taskerName),
             state: _StepState.current,
           ),
         ),
         _ProgressLine(active: false),
-        const Expanded(
-          child: _ProgressStep(label: 'Job day', state: _StepState.upcoming),
+        Expanded(
+          child: _ProgressStep(
+            label: AppLocalizations.of(context).tasksJobDay,
+            state: _StepState.upcoming,
+          ),
         ),
       ],
     ),
@@ -1049,15 +1063,20 @@ class _SegmentBar extends StatelessWidget {
   final TaskSegment segment;
   final ValueChanged<TaskSegment> onChanged;
 
-  static const List<MapEntry<TaskSegment, String>> _labels = [
-    MapEntry(TaskSegment.booked, 'Booked Tasks'),
-    MapEntry(TaskSegment.history, 'History'),
-    MapEntry(TaskSegment.reviews, 'Reviews'),
+  /// Built per language rather than held as a constant: the order is the
+  /// contract, the words are not.
+  static List<MapEntry<TaskSegment, String>> _labelsOf(AppLocalizations text) => [
+    MapEntry(TaskSegment.booked, text.tasksBooked),
+    MapEntry(TaskSegment.history, text.tasksHistory),
+    MapEntry(TaskSegment.reviews, text.tasksReviews),
   ];
 
   @override
   Widget build(BuildContext context) {
-    final int index = _labels.indexWhere((e) => e.key == segment);
+    final List<MapEntry<TaskSegment, String>> labels = _labelsOf(
+      AppLocalizations.of(context),
+    );
+    final int index = labels.indexWhere((e) => e.key == segment);
 
     return Container(
       padding: const EdgeInsets.all(5),
@@ -1079,11 +1098,11 @@ class _SegmentBar extends StatelessWidget {
                 duration: const Duration(milliseconds: 240),
                 curve: Curves.easeOutCubic,
                 alignment: Alignment(
-                  -1 + index * (2 / (_labels.length - 1)),
+                  -1 + index * (2 / (labels.length - 1)),
                   0,
                 ),
                 child: Container(
-                  width: constraints.maxWidth / _labels.length,
+                  width: constraints.maxWidth / labels.length,
                   height: 42,
                   decoration: BoxDecoration(
                     gradient: AppColor.primaryGradient,
@@ -1094,7 +1113,7 @@ class _SegmentBar extends StatelessWidget {
               ),
               Row(
                 children: [
-                  for (final entry in _labels)
+                  for (final entry in labels)
                     Expanded(
                       child: GestureDetector(
                         onTap: () => onChanged(entry.key),
@@ -1249,14 +1268,14 @@ class _TaskCard extends StatelessWidget {
                             flex: 2,
                             child: _StatusChip(
                               color: color,
-                              label: task.status.label,
+                              label: task.status.localizedLabel(context),
                             ),
                           ),
                         ],
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'With ${task.taskerName}',
+                        AppLocalizations.of(context).uiWithName(task.taskerName),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: GoogleFonts.manrope(
@@ -1292,7 +1311,9 @@ class _TaskCard extends StatelessWidget {
                       if (task.hourlyRate > 0)
                         MetaChip(
                           icon: Icons.payments_outlined,
-                          label: '${task.rateLabel}/hr',
+                          label: AppLocalizations.of(
+            context,
+          ).uiRatePerHourShortValue(task.rateLabel),
                         ),
                       if (task.counts.messages > 0)
                         MetaChip(
@@ -1431,7 +1452,7 @@ class _EditPill extends StatelessWidget {
           const Icon(Icons.edit_outlined, size: 14, color: AppColor.primary),
           const SizedBox(width: 6),
           Text(
-            'Edit',
+            AppLocalizations.of(context).tasksEdit,
             style: GoogleFonts.manrope(
               fontSize: 12.5,
               fontWeight: FontWeight.w800,
@@ -1453,9 +1474,9 @@ class _ReviewList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (reviews.isEmpty) {
-      return const EmptyStateBox(
+      return EmptyStateBox(
         icon: Icons.rate_review_outlined,
-        message: 'You have not left any reviews yet.',
+        message: AppLocalizations.of(context).tasksNoReviews,
       );
     }
     return Column(
@@ -1529,7 +1550,7 @@ class _ReviewCard extends StatelessWidget {
             children: [
               Container(
                 width: 3,
-                margin: const EdgeInsets.only(right: 11),
+                margin: const EdgeInsetsDirectional.only(end: 11),
                 decoration: BoxDecoration(
                   color: AppColor.sand.withValues(alpha: 0.45),
                   borderRadius: BorderRadius.circular(2),
@@ -1607,8 +1628,8 @@ class _PreviouslyHiredCard extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         SectionHeading(
-          title: 'Previously Hired',
-          subtitle: 'Taskers you have worked with in the past',
+          title: AppLocalizations.of(context).tasksPreviouslyHired,
+          subtitle: AppLocalizations.of(context).tasksPreviouslyHiredSubtitle,
           trailing: Container(
             padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
             decoration: softTint(AppColor.primary, radius: 20, alpha: 0.08),
@@ -1782,7 +1803,7 @@ class _LoadMoreButton extends StatelessWidget {
                   ),
                 )
               : Text(
-                  'Show more tasks',
+                  AppLocalizations.of(context).tasksShowMore,
                   style: GoogleFonts.manrope(
                     fontSize: 14,
                     fontWeight: FontWeight.w800,

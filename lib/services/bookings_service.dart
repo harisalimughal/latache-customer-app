@@ -1,3 +1,4 @@
+import 'package:latache/core/locale/app_text.dart';
 import 'dart:developer';
 
 import 'package:latache/Tasker/model/booking.dart';
@@ -69,7 +70,7 @@ class BookingsService {
     }
 
     if (result is! Map) {
-      throw ApiError(message: 'Unexpected response from the server.');
+      throw ApiError(message: appText.errUnexpectedResponse);
     }
 
     final Map<String, dynamic> body = Map<String, dynamic>.from(result);

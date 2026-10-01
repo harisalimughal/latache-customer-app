@@ -1,3 +1,4 @@
+import 'package:latache/core/locale/app_text.dart';
 import 'dart:developer';
 
 import 'package:flutter/material.dart';
@@ -47,7 +48,7 @@ class StripeCheckout {
     String? amountLabel,
   }) => _present(
     clientSecret: clientSecret,
-    fallback: 'The payment could not be completed.',
+    fallback: appText.errPaymentNotCompletedDot,
     amountLabel: amountLabel,
   );
 
@@ -70,7 +71,7 @@ class StripeCheckout {
     required String paymentMethodId,
     String status = '',
   }) async {
-    const String fallback = 'The payment could not be completed.';
+    final String fallback = appText.errPaymentNotCompletedDot;
     if (clientSecret.isEmpty || paymentMethodId.isEmpty) {
       throw ApiError(message: fallback);
     }
@@ -94,7 +95,7 @@ class StripeCheckout {
         // Back to needing a card means this one was refused.
         PaymentIntentsStatus.RequiresPaymentMethod => throw ApiError(
           message:
-              'Your card was declined. Try another card or add a new one.',
+              appText.errCardDeclinedTryAnotherOrAdd,
         ),
         _ => throw ApiError(message: fallback),
       };
@@ -114,7 +115,7 @@ class StripeCheckout {
   /// Runs the bank's confirmation step (3-D Secure) for an intent the backend
   /// already confirmed — a booking charge that came back `requires_action`.
   Future<PaymentOutcome> handleNextAction(String clientSecret) async {
-    const String fallback = 'The payment could not be completed.';
+    final String fallback = appText.errPaymentNotCompletedDot;
     if (clientSecret.isEmpty) throw ApiError(message: fallback);
     try {
       final PaymentIntent intent = await Stripe.instance.handleNextAction(
@@ -125,7 +126,7 @@ class StripeCheckout {
         PaymentIntentsStatus.Processing ||
         PaymentIntentsStatus.RequiresCapture => PaymentOutcome.paid,
         PaymentIntentsStatus.RequiresPaymentMethod => throw ApiError(
-          message: 'Your card was declined. Try another card.',
+          message: appText.errCardDeclinedTryAnother,
         ),
         _ => throw ApiError(message: fallback),
       };
@@ -152,7 +153,7 @@ class StripeCheckout {
     required String clientSecret,
     String cardholderName = '',
   }) async {
-    const String fallback = 'The card could not be saved.';
+    final String fallback = appText.errCardNotSaved;
     if (clientSecret.isEmpty) {
       throw ApiError(message: fallback);
     }

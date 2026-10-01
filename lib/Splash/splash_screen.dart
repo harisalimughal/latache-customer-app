@@ -184,8 +184,8 @@ class _SplashscreenState extends State<Splashscreen> with TickerProviderStateMix
                       ImageFiltered(
                         imageFilter: ui.ImageFilter.blur(sigmaX: 46, sigmaY: 46),
                         child: Container(
-                          width: 210,
-                          height: 210,
+                          width: 260,
+                          height: 260,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
                             color: Colors.white.withValues(alpha: 0.85),
@@ -195,8 +195,8 @@ class _SplashscreenState extends State<Splashscreen> with TickerProviderStateMix
                       ImageFiltered(
                         imageFilter: ui.ImageFilter.blur(sigmaX: 18, sigmaY: 18),
                         child: Container(
-                          width: 120,
-                          height: 120,
+                          width: 150,
+                          height: 150,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
                             color: Colors.white.withValues(alpha: 0.9),
@@ -226,9 +226,9 @@ class _SplashscreenState extends State<Splashscreen> with TickerProviderStateMix
                           ),
                         );
                       },
-                      child: const CamelMark(size: 72, glow: false),
+                      child: const CamelMark(size: 92, glow: false),
                     ),
-                    const SizedBox(width: 16),
+                    const SizedBox(width: 20),
                     AnimatedBuilder(
                       animation: _entrance,
                       builder: (context, child) {
@@ -240,7 +240,7 @@ class _SplashscreenState extends State<Splashscreen> with TickerProviderStateMix
                           ),
                         );
                       },
-                      child: const TextLogo(height: 46),
+                      child: const TextLogo(height: 58),
                     ),
                   ],
                 ),

@@ -1,3 +1,4 @@
+import 'package:latache/core/locale/app_text.dart';
 import 'dart:developer';
 
 import 'package:flutter/foundation.dart';
@@ -52,7 +53,7 @@ class DisputeViewModel extends ChangeNotifier {
       final ApiError error = ApiError.from(e);
       if (_dispute == null) {
         _loadError = error.displayMessage.isEmpty
-            ? 'This dispute could not be loaded.'
+            ? appText.errDisputeNotLoaded
             : error.displayMessage;
       }
     } finally {
@@ -93,15 +94,15 @@ class DisputeViewModel extends ChangeNotifier {
     return _run(
       DisputeAction.comment,
       () async => _dispute = await _api.comment(disputeId, message),
-      fallback: 'Could not send your comment',
+      fallback: appText.errCouldNotSendComment,
     );
   }
 
   Future<bool> withdraw() => _run(
     DisputeAction.withdraw,
     () async => _dispute = await _api.withdraw(disputeId),
-    fallback: 'Could not withdraw the dispute',
-    success: 'Dispute withdrawn',
+    fallback: appText.errCouldNotWithdrawDispute,
+    success: appText.okDisputeWithdrawn,
   );
 
   Future<bool> respondToProposal({required bool accept}) {
@@ -114,16 +115,16 @@ class DisputeViewModel extends ChangeNotifier {
         resolutionId: proposal.id,
         accept: accept,
       ),
-      fallback: 'Could not send your answer',
-      success: accept ? 'Resolution accepted' : 'Resolution declined',
+      fallback: appText.errCouldNotSendAnswer,
+      success: accept ? appText.okResolutionAccepted : appText.okResolutionDeclined,
     );
   }
 
   Future<bool> appeal(String message) => _run(
     DisputeAction.appeal,
     () async => _dispute = await _api.appeal(disputeId, message),
-    fallback: 'Could not send the appeal',
-    success: 'Appeal sent',
+    fallback: appText.errCouldNotSendAppeal,
+    success: appText.okAppealSent,
   );
 
   /// Uploads [photos] and attaches them as evidence.
@@ -140,7 +141,7 @@ class DisputeViewModel extends ChangeNotifier {
           ),
       ]);
       _dispute = await _api.addEvidence(disputeId, files);
-    }, fallback: 'Could not add your photos', success: 'Evidence added');
+    }, fallback: appText.errCouldNotAddPhotos, success: appText.okEvidenceAdded);
   }
 
   Future<bool> rate(int rating, {String comment = ''}) => _run(
@@ -149,8 +150,8 @@ class DisputeViewModel extends ChangeNotifier {
       await _api.rate(disputeId, rating: rating, comment: comment);
       _dispute = await _api.detail(disputeId);
     },
-    fallback: 'Could not save your rating',
-    success: 'Thanks for your feedback',
+    fallback: appText.errCouldNotSaveRating,
+    success: appText.okThanksForFeedback,
   );
 
   void _notify() {

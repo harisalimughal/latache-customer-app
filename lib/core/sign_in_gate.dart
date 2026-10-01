@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:latache/l10n/app_localizations.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:latache/Navigation/router_path.dart' as routes;
 import 'package:latache/Utils/app_surfaces.dart';
@@ -77,7 +78,7 @@ class _SignInSheet extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           Text(
-            'Sign in to $reason',
+            AppLocalizations.of(context).uiSignInTo(reason),
             textAlign: TextAlign.center,
             style: GoogleFonts.manrope(
               fontSize: 18,
@@ -88,8 +89,7 @@ class _SignInSheet extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            'You can keep browsing services and taskers without an account. '
-            'Booking, messages and your wallet need one.',
+            AppLocalizations.of(context).uiGuestHint,
             textAlign: TextAlign.center,
             style: GoogleFonts.manrope(
               fontSize: 13.5,
@@ -100,7 +100,7 @@ class _SignInSheet extends StatelessWidget {
           ),
           const SizedBox(height: 20),
           PrimaryButton(
-            label: 'Sign in',
+            label: AppLocalizations.of(context).uiSignIn,
             onPressed: () => Navigator.of(context).pop(true),
           ),
           const SizedBox(height: 6),
@@ -108,7 +108,7 @@ class _SignInSheet extends StatelessWidget {
             child: TextButton(
               onPressed: () => Navigator.of(context).pop(false),
               child: Text(
-                'Keep browsing',
+                AppLocalizations.of(context).uiKeepBrowsing,
                 style: GoogleFonts.manrope(
                   fontSize: 14,
                   fontWeight: FontWeight.w700,

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:latache/l10n/app_localizations.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:latache/Calls/call_media.dart';
 import 'package:latache/Calls/model/call.dart';
@@ -184,7 +185,9 @@ class _Heading extends StatelessWidget {
     child: Column(
       children: [
         Text(
-          model.args.party.name.isEmpty ? 'Your tasker' : model.args.party.name,
+          model.args.party.name.isEmpty
+              ? AppLocalizations.of(context).uiYourTasker
+              : model.args.party.name,
           textAlign: TextAlign.center,
           style: GoogleFonts.manrope(
             fontSize: compact ? 18 : 26,
@@ -370,14 +373,14 @@ class _AnswerRow extends StatelessWidget {
     children: [
       _RoundButton(
         icon: Icons.call_end_rounded,
-        label: 'Decline',
+        label: AppLocalizations.of(context).callDecline,
         color: AppColor.danger,
         size: 70,
         onTap: model.decline,
       ),
       _RoundButton(
         icon: model.isVideo ? Icons.videocam_rounded : Icons.call_rounded,
-        label: 'Accept',
+        label: AppLocalizations.of(context).callAccept,
         color: AppColor.success,
         size: 70,
         loading: model.busy,
@@ -404,7 +407,9 @@ class _Controls extends StatelessWidget {
           children: [
             _RoundButton(
               icon: model.microphoneOn ? Icons.mic_rounded : Icons.mic_off_rounded,
-              label: model.microphoneOn ? 'Mute' : 'Unmute',
+              label: model.microphoneOn
+                  ? AppLocalizations.of(context).uiMute
+                  : AppLocalizations.of(context).uiUnmute,
               selected: !model.microphoneOn,
               onTap: model.toggleMicrophone,
             ),
@@ -412,7 +417,7 @@ class _Controls extends StatelessWidget {
               icon: model.speakerOn
                   ? Icons.volume_up_rounded
                   : Icons.volume_down_rounded,
-              label: 'Speaker',
+              label: AppLocalizations.of(context).callSpeaker,
               selected: model.speakerOn,
               onTap: model.toggleSpeaker,
             ),
@@ -421,13 +426,15 @@ class _Controls extends StatelessWidget {
                 icon: model.cameraOn
                     ? Icons.videocam_rounded
                     : Icons.videocam_off_rounded,
-                label: model.cameraOn ? 'Camera' : 'Camera off',
+                label: model.cameraOn
+                    ? AppLocalizations.of(context).uiCameraOn
+                    : AppLocalizations.of(context).uiCameraOff,
                 selected: !model.cameraOn,
                 onTap: model.toggleCamera,
               ),
               _RoundButton(
                 icon: Icons.cameraswitch_rounded,
-                label: 'Flip',
+                label: AppLocalizations.of(context).callFlip,
                 onTap: model.switchCamera,
               ),
             ],
@@ -436,7 +443,9 @@ class _Controls extends StatelessWidget {
         const SizedBox(height: 26),
         _RoundButton(
           icon: Icons.call_end_rounded,
-          label: model.status == CallStatus.ringing ? 'Cancel' : 'End',
+          label: model.status == CallStatus.ringing
+              ? AppLocalizations.of(context).actionCancel
+              : AppLocalizations.of(context).uiEndCall,
           color: AppColor.danger,
           size: 70,
           onTap: model.hangUp,

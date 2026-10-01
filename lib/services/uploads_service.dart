@@ -1,3 +1,4 @@
+import 'package:latache/core/locale/app_text.dart';
 import 'dart:developer';
 
 import 'package:dio/dio.dart';
@@ -126,7 +127,7 @@ class UploadsService {
     required UploadFolder folder,
   }) async {
     if (bytes.isEmpty) {
-      throw ApiError(message: 'That file is empty.');
+      throw ApiError(message: appText.errFileEmpty);
     }
 
     final List<String> type = mimeType.split('/');
@@ -153,17 +154,17 @@ class UploadsService {
         message: switch (error.statusCode) {
           // The server's own wording for these is written for developers
           // ("MIME type is not allowed for the selected folder").
-          413 => 'That photo is too large. Try a smaller one.',
-          415 => 'That kind of file is not supported. Try a JPG or PNG.',
+          413 => appText.errPhotoTooLarge,
+          415 => appText.errFileTypeUnsupported,
           _ => error.displayMessage.isEmpty
-              ? 'The photo could not be uploaded.'
+              ? appText.errPhotoNotUploadedDot
               : error.displayMessage,
         },
       );
     }
 
     if (result is! Map) {
-      throw ApiError(message: 'Unexpected response from the server.');
+      throw ApiError(message: appText.errUnexpectedResponse);
     }
     final Map<String, dynamic> body = Map<String, dynamic>.from(result);
     final Object? data = body['data'];
@@ -173,7 +174,7 @@ class UploadsService {
     // A 2xx with no URL is a failure — there is nothing to point the profile
     // at, and saving an empty picture would clear the one the account has.
     if (file.secureUrl.isEmpty) {
-      throw ApiError(message: 'The photo could not be uploaded.');
+      throw ApiError(message: appText.errPhotoNotUploadedDot);
     }
     return file;
   }

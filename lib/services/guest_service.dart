@@ -1,3 +1,4 @@
+import 'package:latache/core/locale/app_text.dart';
 import 'dart:developer';
 
 import 'package:flutter/foundation.dart';
@@ -96,7 +97,7 @@ class GuestService {
         ? result['data']
         : result;
     if (row is! Map) {
-      throw ApiError(message: 'Unexpected response from the server.');
+      throw ApiError(message: appText.errUnexpectedResponse);
     }
 
     final GuestSession session = GuestSession.fromJson(
@@ -106,7 +107,7 @@ class GuestService {
     // storing it means the caller falls back to asking for a sign-in, instead
     // of every later call failing with a 401 it cannot explain.
     if (!session.isUsable) {
-      throw ApiError(message: 'Could not start a guest session.');
+      throw ApiError(message: appText.errGuestSessionFailed);
     }
     return session;
   }

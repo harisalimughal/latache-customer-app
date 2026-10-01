@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:latache/l10n/app_localizations.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:latache/Home/widgets/brand_top_bar.dart';
 import 'package:latache/Profile/model/user_profile.dart';
@@ -170,7 +171,7 @@ class ProfileHeader extends StatelessWidget {
                     BrandBarRow(notificationCount: notificationCount),
                     const SizedBox(height: 18),
                     Text(
-                      'Profile',
+                      AppLocalizations.of(context).navProfile,
                       style: GoogleFonts.manrope(
                         fontSize: 25,
                         fontWeight: FontWeight.w800,
@@ -290,21 +291,21 @@ class _StatsRow extends StatelessWidget {
       Expanded(
         child: _StatTile(
           value: '${profile.tasksDone}',
-          label: 'Tasks Done',
+          label: AppLocalizations.of(context).profileTasksDone,
         ),
       ),
       const SizedBox(width: 10),
       Expanded(
         child: _StatTile(
           value: '${profile.reviewCount}',
-          label: 'Reviews',
+          label: AppLocalizations.of(context).tasksReviews,
         ),
       ),
       const SizedBox(width: 10),
       Expanded(
         child: _StatTile(
           value: profile.averageRating.toStringAsFixed(1),
-          label: 'Avg. Rating',
+          label: AppLocalizations.of(context).tasksAvgRating,
         ),
       ),
     ],
@@ -402,7 +403,7 @@ class MemberCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Latache Member',
+                AppLocalizations.of(context).uiLatacheMember,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: GoogleFonts.manrope(
@@ -457,7 +458,7 @@ class GroupLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(left: 4, bottom: 10),
+    padding: const EdgeInsetsDirectional.only(start: 4, bottom: 10),
     child: Text(
       label.toUpperCase(),
       style: GoogleFonts.manrope(
@@ -680,32 +681,32 @@ class AccountDetailsCard extends StatelessWidget {
       if (profile.email.isNotEmpty)
         _DetailRow(
           icon: Icons.mail_outline_rounded,
-          label: 'Email',
+          label: AppLocalizations.of(context).profileEmail,
           value: profile.email,
           trailing: profile.isVerified ? const _VerifiedPill() : null,
         ),
       if (profile.phone.isNotEmpty)
         _DetailRow(
           icon: Icons.phone_outlined,
-          label: 'Phone',
+          label: AppLocalizations.of(context).profilePhone,
           value: profile.phone,
         ),
       if (profile.roleLabel.isNotEmpty)
         _DetailRow(
           icon: Icons.badge_outlined,
-          label: 'Account Type',
+          label: AppLocalizations.of(context).profileAccountType,
           value: profile.roleLabel,
         ),
       if (profile.zipCode.isNotEmpty)
         _DetailRow(
           icon: Icons.markunread_mailbox_outlined,
-          label: 'Zip Code',
+          label: AppLocalizations.of(context).authZipCode,
           value: profile.zipCode,
         ),
       if (profile.formattedDateOfBirth.isNotEmpty)
         _DetailRow(
           icon: Icons.cake_outlined,
-          label: 'Date of Birth',
+          label: AppLocalizations.of(context).profileDateOfBirth,
           value: profile.formattedDateOfBirth,
         ),
     ];
@@ -797,7 +798,7 @@ class _VerifiedPill extends StatelessWidget {
         const Icon(Icons.verified_rounded, size: 13, color: AppColor.success),
         const SizedBox(width: 4),
         Text(
-          'Verified',
+          AppLocalizations.of(context).uiVerified,
           style: GoogleFonts.manrope(
             fontSize: 10.5,
             fontWeight: FontWeight.w800,

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:latache/l10n/app_localizations.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:latache/Home/model/tasker.dart';
 import 'package:latache/Home/widgets/tasker_widgets.dart';
@@ -110,7 +111,9 @@ class SavedHeartButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
     button: true,
-    label: saved ? 'Remove from saved taskers' : 'Save tasker',
+    label: saved
+        ? AppLocalizations.of(context).uiRemoveFromSavedTaskers
+        : AppLocalizations.of(context).uiSaveTasker,
     child: GestureDetector(
       onTap: onTap,
       behavior: HitTestBehavior.opaque,
@@ -228,7 +231,7 @@ class _TrackRecord extends StatelessWidget {
       if (tasker.jobsDone > 0)
         MetaChip(
           icon: Icons.task_alt_rounded,
-          label: '${tasker.jobsDone} tasks done',
+          label: AppLocalizations.of(context).uiTasksDoneCount(tasker.jobsDone),
           background: AppColor.fieldFill,
         ),
     ],
@@ -249,12 +252,12 @@ class _SavedActions extends StatelessWidget {
       final bool stacked =
           constraints.maxWidth < 260 * clampedTextScale(context);
       final Widget profile = _CardButton(
-        label: 'View Profile',
+        label: AppLocalizations.of(context).homeViewProfile,
         onTap: onOpen,
         filled: false,
       );
       final Widget book = _CardButton(
-        label: 'Book Again',
+        label: AppLocalizations.of(context).homeBookAgain,
         icon: Icons.event_available_rounded,
         onTap: onBook,
         filled: true,
@@ -336,7 +339,7 @@ class _RemovedBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     height: 44,
-    padding: const EdgeInsets.only(left: 14, right: 4),
+    padding: const EdgeInsetsDirectional.only(start: 14, end: 4),
     decoration: BoxDecoration(
       color: AppColor.fieldFill,
       borderRadius: BorderRadius.circular(12),
@@ -353,8 +356,8 @@ class _RemovedBar extends StatelessWidget {
         Expanded(
           child: Text(
             name.isEmpty
-                ? 'Removed from your saved taskers'
-                : '$name removed from saved',
+                ? AppLocalizations.of(context).uiRemovedFromSaved
+                : AppLocalizations.of(context).uiNameRemovedFromSaved(name),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: GoogleFonts.manrope(
@@ -372,7 +375,7 @@ class _RemovedBar extends StatelessWidget {
             minimumSize: const Size(0, 36),
           ),
           child: Text(
-            'Undo',
+            AppLocalizations.of(context).uiUndo,
             style: GoogleFonts.manrope(
               fontSize: 13.5,
               fontWeight: FontWeight.w800,
@@ -412,13 +415,17 @@ class SavedTaskersRail extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       SectionHeading(
-        title: 'Your Saved Taskers',
+        title: AppLocalizations.of(context).homeYourSavedTaskers,
         subtitle: total == 1
-            ? 'The one you keep for next time'
-            : 'Book the people you trust again',
+            ? AppLocalizations.of(context).uiKeepForNextTime
+            : AppLocalizations.of(context).uiBookPeopleYouTrust,
         trailing: GestureDetector(
           onTap: onSeeAll,
-          child: GhostPill(label: total > taskers.length ? 'See All ($total)' : 'See All'),
+          child: GhostPill(
+            label: total > taskers.length
+                ? AppLocalizations.of(context).uiSeeAllCount(total)
+                : AppLocalizations.of(context).uiSeeAll,
+          ),
         ),
       ),
       const SizedBox(height: 14),

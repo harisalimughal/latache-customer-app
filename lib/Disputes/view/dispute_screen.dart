@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:latache/core/locale/status_labels.dart';
+import 'package:latache/l10n/app_localizations.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
@@ -89,16 +91,16 @@ class _DisputeBodyState extends State<_DisputeBody> {
   Future<void> _addEvidence(DisputeViewModel model) async {
     final ImageSource? source = await PhotoSourceSheet.show(
       context,
-      title: 'Add evidence',
-      subtitle: 'Photos that show support what happened.',
-      libraryLabel: 'Choose photos',
+      title: AppLocalizations.of(context).disputeAddEvidence,
+      subtitle: AppLocalizations.of(context).disputeEvidenceHint,
+      libraryLabel: AppLocalizations.of(context).uiChoosePhotos,
     );
     if (source == null || !mounted) return;
     try {
       await model.addEvidence(await widget.pickPhotos(source, 5));
     } catch (_) {
       model.onMessage?.call(
-        'Latache could not open your photos. Check its access in Settings.',
+        AppLocalizations.of(context).uiCouldNotOpenPhotos,
         error: true,
       );
     }
@@ -107,11 +109,10 @@ class _DisputeBodyState extends State<_DisputeBody> {
   Future<void> _withdraw(DisputeViewModel model) async {
     final bool sure = await showConfirmDialog(
       context,
-      title: 'Withdraw this dispute?',
+      title: AppLocalizations.of(context).uiWithdrawDisputeQ,
       message:
-          'Support stops looking into it, and the payment hold on the booking '
-          'is released.',
-      confirmLabel: 'Withdraw',
+          AppLocalizations.of(context).uiWithdrawDisputeHint,
+      confirmLabel: AppLocalizations.of(context).uiWithdraw,
       icon: Icons.undo_rounded,
       destructive: true,
     );
@@ -125,24 +126,24 @@ class _DisputeBodyState extends State<_DisputeBody> {
       builder: (context) => AlertDialog(
         backgroundColor: Colors.white,
         title: Text(
-          'Appeal the decision',
+          AppLocalizations.of(context).uiAppealDecision,
           style: GoogleFonts.manrope(fontWeight: FontWeight.w800),
         ),
         content: TextField(
           controller: reason,
           maxLines: 4,
-          decoration: const InputDecoration(
-            hintText: 'Why should the decision be reviewed again?',
+          decoration: InputDecoration(
+            hintText: AppLocalizations.of(context).uiWhyReview,
           ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Cancel'),
+            child: Text(AppLocalizations.of(context).actionCancel),
           ),
           TextButton(
             onPressed: () => Navigator.of(context).pop(reason.text.trim()),
-            child: const Text('Send appeal'),
+            child: Text(AppLocalizations.of(context).disputeSendAppeal),
           ),
         ],
       ),
@@ -160,7 +161,7 @@ class _DisputeBodyState extends State<_DisputeBody> {
       backgroundColor: AppColor.cream,
       body: Column(
         children: [
-          const BrandTopBar(title: 'Dispute'),
+          BrandTopBar(title: AppLocalizations.of(context).disputeTitle),
           Expanded(
             child: dispute == null
                 ? Center(
@@ -206,13 +207,24 @@ class _DisputeBodyState extends State<_DisputeBody> {
         StageCard(
           icon: Icons.handshake_outlined,
           color: const Color(0xFF9A6B21),
-          title: 'Proposed resolution: ${proposal.typeLabel}',
+          title: AppLocalizations.of(
+            context,
+          ).uiProposedResolution(
+            localizedDisputeOutcome(
+              AppLocalizations.of(context),
+              proposal.type,
+            ),
+          ),
           message: [
             if (proposal.refundAmount != null && proposal.refundAmount! > 0)
-              'Refund of ${proposal.currency.formatExact(proposal.refundAmount!)}',
+              AppLocalizations.of(context).uiRefundOf(
+                proposal.currency.formatExact(proposal.refundAmount!),
+              ),
             if (proposal.summary.isNotEmpty) proposal.summary,
             if (proposal.responseDueAt != null)
-              'Please respond by ${DateFormat("d MMM 'at' h:mm a").format(proposal.responseDueAt!)}.',
+              AppLocalizations.of(context).uiPleaseRespondBy(
+                DateFormat("d MMM 'at' h:mm a").format(proposal.responseDueAt!),
+              ),
           ].join('\n'),
           children: [
             if (dispute.can('accept_proposal'))
@@ -220,7 +232,7 @@ class _DisputeBodyState extends State<_DisputeBody> {
                 children: [
                   Expanded(
                     child: OutlineAction(
-                      label: 'Decline',
+                      label: AppLocalizations.of(context).actionDecline,
                       icon: Icons.close_rounded,
                       color: AppColor.textSecondary,
                       loading: model.isBusy(DisputeAction.reject),
@@ -230,7 +242,7 @@ class _DisputeBodyState extends State<_DisputeBody> {
                   const SizedBox(width: 10),
                   Expanded(
                     child: PrimaryButton(
-                      label: 'Accept',
+                      label: AppLocalizations.of(context).actionAccept,
                       height: 46,
                       shadow: false,
                       loading: model.isBusy(DisputeAction.accept),
@@ -242,8 +254,8 @@ class _DisputeBodyState extends State<_DisputeBody> {
             else if (proposal.myResponse.isNotEmpty)
               Text(
                 proposal.myResponse == 'accept_proposal'
-                    ? 'You accepted this resolution.'
-                    : 'You declined this resolution.',
+                    ? AppLocalizations.of(context).uiYouAcceptedResolution
+                    : AppLocalizations.of(context).uiYouDeclinedResolution,
                 style: GoogleFonts.manrope(
                   fontWeight: FontWeight.w700,
                   color: AppColor.textSecondary,
@@ -255,16 +267,25 @@ class _DisputeBodyState extends State<_DisputeBody> {
         StageCard(
           icon: Icons.gavel_rounded,
           color: AppColor.success,
-          title: 'Decision: ${resolution.typeLabel}',
+          title: AppLocalizations.of(
+            context,
+          ).uiDecisionLabel(
+            localizedDisputeOutcome(
+              AppLocalizations.of(context),
+              resolution.type,
+            ),
+          ),
           message: [
             if (resolution.refundAmount != null && resolution.refundAmount! > 0)
-              'Refund of ${resolution.currency.formatExact(resolution.refundAmount!)}',
+              AppLocalizations.of(context).uiRefundOf(
+                resolution.currency.formatExact(resolution.refundAmount!),
+              ),
             if (resolution.summary.isNotEmpty) resolution.summary,
           ].join('\n'),
           children: [
             if (dispute.can('appeal'))
               OutlineAction(
-                label: 'Appeal decision',
+                label: AppLocalizations.of(context).disputeAppeal,
                 icon: Icons.replay_rounded,
                 loading: model.isBusy(DisputeAction.appeal),
                 onTap: () => _appeal(model),
@@ -275,7 +296,7 @@ class _DisputeBodyState extends State<_DisputeBody> {
         StageCard(
           icon: Icons.add_photo_alternate_outlined,
           color: AppColor.danger,
-          title: 'Support needs more evidence',
+          title: AppLocalizations.of(context).disputeNeedsEvidence,
           message: [
             request.message,
             if (request.dueAt != null)
@@ -283,7 +304,7 @@ class _DisputeBodyState extends State<_DisputeBody> {
           ].join('\n'),
           children: [
             PrimaryButton(
-              label: 'Add photos',
+              label: AppLocalizations.of(context).disputeAddPhotos,
               icon: Icons.upload_rounded,
               height: 48,
               loading: model.isBusy(DisputeAction.evidence),
@@ -297,7 +318,7 @@ class _DisputeBodyState extends State<_DisputeBody> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const SectionHeading(title: 'What you reported'),
+            SectionHeading(title: AppLocalizations.of(context).disputeWhatYouReported),
             const SizedBox(height: 10),
             Text(
               dispute.description,
@@ -350,8 +371,8 @@ class _DisputeBodyState extends State<_DisputeBody> {
             children: [
               Text(
                 dispute.satisfactionRating > 0
-                    ? 'Your rating of how this was handled'
-                    : 'How did we handle this?',
+                    ? AppLocalizations.of(context).uiYourRatingOfHandling
+                    : AppLocalizations.of(context).uiHowDidWeHandle,
                 style: GoogleFonts.manrope(
                   fontSize: 15,
                   fontWeight: FontWeight.w800,
@@ -366,7 +387,7 @@ class _DisputeBodyState extends State<_DisputeBody> {
               if (_rating > 0 && _rating != dispute.satisfactionRating) ...[
                 const SizedBox(height: 12),
                 PrimaryButton(
-                  label: 'Send rating',
+                  label: AppLocalizations.of(context).supportSendRating,
                   height: 46,
                   loading: model.isBusy(DisputeAction.rate),
                   onPressed: () => model.rate(_rating),
@@ -379,7 +400,7 @@ class _DisputeBodyState extends State<_DisputeBody> {
       if (dispute.can('withdraw')) ...[
         const SizedBox(height: 18),
         OutlineAction(
-          label: 'Withdraw dispute',
+          label: AppLocalizations.of(context).uiWithdrawDispute,
           icon: Icons.undo_rounded,
           color: AppColor.danger,
           loading: model.isBusy(DisputeAction.withdraw),
@@ -412,7 +433,7 @@ class _StatusCard extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  dispute.category.label,
+                  dispute.category.localizedLabel(context),
                   style: GoogleFonts.manrope(
                     fontSize: 17,
                     fontWeight: FontWeight.w800,
@@ -424,7 +445,10 @@ class _StatusCard extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: softTint(color, radius: 20, alpha: 0.12),
                 child: Text(
-                  dispute.statusLabel,
+                  localizedDisputeStatus(
+                    AppLocalizations.of(context),
+                    dispute.status,
+                  ),
                   style: GoogleFonts.manrope(
                     fontSize: 11.5,
                     fontWeight: FontWeight.w800,
@@ -450,8 +474,9 @@ class _StatusCard extends StatelessWidget {
           if (dispute.isActive && dispute.slaDueAt != null) ...[
             const SizedBox(height: 10),
             Text(
-              'Support aims to respond by '
-              '${DateFormat("d MMM 'at' h:mm a").format(dispute.slaDueAt!)}.',
+              AppLocalizations.of(context).uiSupportRespondBy(
+                DateFormat("d MMM 'at' h:mm a").format(dispute.slaDueAt!),
+              ),
               style: GoogleFonts.manrope(
                 fontSize: 12.5,
                 fontWeight: FontWeight.w700,
@@ -485,11 +510,11 @@ class _CommentsCard extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SectionHeading(title: 'Updates & comments'),
+        SectionHeading(title: AppLocalizations.of(context).disputeUpdates),
         const SizedBox(height: 10),
         if (dispute.comments.isEmpty)
           Text(
-            'No comments yet.',
+            AppLocalizations.of(context).uiNoComments,
             style: GoogleFonts.manrope(color: AppColor.textSecondary),
           ),
         for (final DisputeComment comment in dispute.comments)
@@ -540,7 +565,7 @@ class _CommentsCard extends StatelessWidget {
                   textCapitalization: TextCapitalization.sentences,
                   style: GoogleFonts.manrope(fontSize: 14),
                   decoration: InputDecoration(
-                    hintText: 'Add a comment',
+                    hintText: AppLocalizations.of(context).disputeAddComment,
                     isDense: true,
                     filled: true,
                     fillColor: AppColor.fieldFill,
@@ -553,7 +578,7 @@ class _CommentsCard extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               IconButton.filled(
-                tooltip: 'Send comment',
+                tooltip: AppLocalizations.of(context).uiSendComment,
                 onPressed: sending ? null : onSend,
                 style: IconButton.styleFrom(backgroundColor: AppColor.primary),
                 icon: sending

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:latache/l10n/app_localizations.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:latache/Authentications/base/contract.dart';
 import 'package:latache/Home/model/service_category.dart';
@@ -71,7 +72,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeScreenView {
     final UserLocation? picked = await LocationPickerSheet.show(context);
     if (picked == null) return;
     await _provider.setLocation(picked);
-    showSuccess('Showing taskers near ${picked.label}');
+    showSuccess(AppLocalizations.of(context).uiShowingTaskersNear(picked.label));
   }
 
   void _openTasker(Tasker tasker) => pushScreen(
@@ -100,6 +101,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeScreenView {
     // The wallet owns the balance, so a top-up on the Wallet tab shows here
     // without the two screens having to agree on a number separately.
     final WalletViewModel wallet = context.watch<WalletViewModel>();
+    final AppLocalizations text = AppLocalizations.of(context);
 
     return Scaffold(
       backgroundColor: AppColor.cream,
@@ -148,24 +150,24 @@ class _HomeScreenState extends State<HomeScreen> implements HomeScreenView {
                     // shape of what is coming rather than collapsing to a
                     // spinner, so nothing jumps when the data lands.
                     if (model.loading) ...[
-                      const SectionHeading(
-                        title: 'Service Categories',
-                        subtitle: 'Pick a trade to see who is nearby',
+                      SectionHeading(
+                        title: text.homeServiceCategories,
+                        subtitle: text.homePickTrade,
                       ),
                       const SizedBox(height: 16),
                       const CategoryGridSkeleton(),
                       const SizedBox(height: 28),
-                      const SectionHeading(
-                        title: 'Featured Taskers',
-                        subtitle: 'Top rated around you this week',
+                      SectionHeading(
+                        title: text.homeFeaturedTaskers,
+                        subtitle: text.homeTopRated,
                       ),
                       const SizedBox(height: 16),
                       const FeaturedTaskerSkeleton(),
                     ] else ...[
                       if (model.categories.isNotEmpty) ...[
-                        const SectionHeading(
-                          title: 'Service Categories',
-                          subtitle: 'Pick a trade to see who is nearby',
+                        SectionHeading(
+                          title: text.homeServiceCategories,
+                          subtitle: AppLocalizations.of(context).homePickTrade,
                         ),
                         const SizedBox(height: 16),
                         _CategoryGrid(
@@ -192,11 +194,11 @@ class _HomeScreenState extends State<HomeScreen> implements HomeScreenView {
                       ],
                       if (model.taskers.isNotEmpty) ...[
                         SectionHeading(
-                          title: 'Featured Taskers',
-                          subtitle: 'Top rated around you this week',
+                          title: text.homeFeaturedTaskers,
+                          subtitle: text.homeTopRated,
                           trailing: GestureDetector(
                             onTap: _openAllTaskers,
-                            child: const GhostPill(label: 'View All'),
+                            child: GhostPill(label: text.homeViewAll),
                           ),
                         ),
                         const SizedBox(height: 16),
@@ -210,9 +212,10 @@ class _HomeScreenState extends State<HomeScreen> implements HomeScreenView {
                         EmptyStateBox(
                           icon: Icons.search_off_rounded,
                           message: model.searchQuery.isEmpty
-                              ? 'Nothing to show here yet. Pull down to try '
-                                    'again.'
-                              : 'Nothing matches "${model.searchQuery}"',
+                              ? AppLocalizations.of(context).uiNothingHereYet
+                              : AppLocalizations.of(
+                                  context,
+                                ).uiNothingMatchesQuery(model.searchQuery),
                         ),
                     ],
                   ],
@@ -269,7 +272,7 @@ class _SearchField extends StatelessWidget {
     ),
     child: AppTextField(
       controller: controller,
-      hintText: 'What service do you need?',
+      hintText: AppLocalizations.of(context).homeWhatService,
       icon: Icons.search_rounded,
       fillColor: Colors.white,
       borderColor: kCardBorder,
@@ -456,7 +459,7 @@ class _RatePill extends StatelessWidget {
           ),
         ),
         Text(
-          'per hr',
+          AppLocalizations.of(context).uiPerHour,
           maxLines: 1,
           style: GoogleFonts.manrope(
             fontSize: 9.5,
@@ -490,11 +493,13 @@ class _TaskerStats extends StatelessWidget {
       ),
       MetaChip(
         icon: Icons.work_history_outlined,
-        label: '${tasker.jobsDone} jobs',
+        label: AppLocalizations.of(context).uiJobsCount(tasker.jobsDone),
       ),
       MetaChip(
         icon: Icons.place_outlined,
-        label: '${tasker.distanceKm.toStringAsFixed(1)} km',
+        label: AppLocalizations.of(
+          context,
+        ).uiKmAway(tasker.distanceKm.toStringAsFixed(1)),
       ),
     ],
   );

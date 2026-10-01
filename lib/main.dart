@@ -1,5 +1,6 @@
 
 import 'dart:developer';
+import 'dart:ui' show PlatformDispatcher;
 
 import 'package:flutter/material.dart';
 import 'package:latache/Authentications/ForgotPassword/view_model/forgot_password_view_model.dart';
@@ -26,6 +27,9 @@ import 'package:latache/core/session.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:latache/Calls/incoming_call_watcher.dart';
+import 'package:latache/core/locale/app_locale.dart';
+import 'package:latache/core/locale/locale_controller.dart';
+import 'package:latache/core/locale/locale_refresher.dart';
 import 'package:latache/core/notifications/call_notifications.dart';
 import 'package:latache/core/notifications/in_app_notifications.dart';
 import 'package:latache/core/notifications/notification_router.dart';
@@ -43,6 +47,14 @@ Future<void> main() async {
   await StripeCheckout.init();
 
   ThemeMode mode = await getThemeMode();
+
+  // Before the first frame, so the app opens in the customer's language
+  // rather than flashing English and switching. Falls back to the phone's own
+  // language when they have never chosen one.
+  final LocaleController locales = LocaleController();
+  await locales.load(
+    deviceLocale: PlatformDispatcher.instance.locale,
+  );
 
   final GlobalKey<NavigatorState> navigatorKey =
       locator<NavigationService>().navigatorKey;
@@ -71,7 +83,7 @@ Future<void> main() async {
 
 
 
-  runApp( MyApp(mode: mode,));
+  runApp(MyApp(mode: mode, locales: locales));
 }
 /// Firebase, and this device's push registration.
 ///
@@ -139,7 +151,11 @@ Future<ThemeMode>  getThemeMode() async{
 class MyApp extends StatelessWidget {
   final ThemeMode mode;
 
-  const MyApp({super.key, Key, required this.mode});
+  /// Built before `runApp` so the first frame is already in the right
+  /// language, and shared rather than recreated so changing it rebuilds.
+  final LocaleController locales;
+
+  const MyApp({super.key, required this.mode, required this.locales});
 
   @override
   Widget build(BuildContext context) {
@@ -164,9 +180,9 @@ class MyApp extends StatelessWidget {
 
 
         ],
-        child:ChangeNotifierProvider<StartViewModel>(
-            create: (_) => StartViewModel(),
-            child:Consumer<StartViewModel>(builder: (_, model, __)  {
+        child:ChangeNotifierProvider<LocaleController>.value(
+            value: locales,
+            child:Consumer<LocaleController>(builder: (_, model, __)  {
               return  MaterialApp(
 
                 debugShowCheckedModeBanner: false,
@@ -177,9 +193,18 @@ class MyApp extends StatelessWidget {
                 // an iPhone cannot drag a list off the scaffold.
                 scrollBehavior: const AppScrollBehavior(),
 
-                locale: model.getLocal,
+                locale: model.locale,
                 localizationsDelegates: AppLocalizations.localizationsDelegates,
-                supportedLocales: AppLocalizations.supportedLocales,
+                supportedLocales: AppLocale.supportedLocales,
+                // What the phone asks for, resolved against what Latache
+                // offers. Without this a Moroccan phone set to Darija would
+                // fall through to the first supported locale — English.
+                localeResolutionCallback: (device, _) =>
+                    AppLocale.resolve(device).locale,
+                // Re-fetches server-translated content when the language
+                // changes, so the catalogue does not stay in the old one.
+                builder: (_, child) =>
+                    child == null ? const SizedBox.shrink() : LocaleRefresher(child: child),
                 home:  Splashscreen(mode: mode,),
                 navigatorKey: locator<NavigationService>().navigatorKey,
                 onGenerateRoute: routes.generateRoute,

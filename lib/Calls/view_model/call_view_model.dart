@@ -1,3 +1,4 @@
+import 'package:latache/core/locale/app_text.dart';
 import 'dart:async';
 import 'dart:developer';
 import 'dart:math' show Random;
@@ -122,16 +123,22 @@ class CallViewModel extends ChangeNotifier {
   /// Ringing on this phone, waiting for the user to pick up or decline.
   bool get awaitingAnswer => isIncoming && _status == CallStatus.ringing;
 
+  /// Read from [appText] rather than a context: the label is rebuilt by the
+  /// view model as the call moves, and there is no widget tree down here.
   String get statusLabel => switch (_status) {
     CallStatus.ringing => isIncoming
-        ? 'Incoming ${isVideo ? 'video' : 'voice'} call'
-        : 'Ringing…',
-    CallStatus.accepted => _remoteMediaFlowing ? 'Connected' : 'Connecting…',
-    CallStatus.rejected => isIncoming ? 'Call declined' : 'Call declined',
-    CallStatus.cancelled => isIncoming ? 'Missed call' : 'Call cancelled',
-    CallStatus.missed => isIncoming ? 'Missed call' : 'No answer',
-    CallStatus.ended => 'Call ended',
-    CallStatus.failed => _error.isEmpty ? 'Call failed' : _error,
+        ? (isVideo ? appText.callIncomingVideo : appText.callIncomingVoice)
+        : appText.callRinging,
+    CallStatus.accepted => _remoteMediaFlowing
+        ? appText.callConnected
+        : appText.callConnecting,
+    CallStatus.rejected => appText.okCallDeclined,
+    CallStatus.cancelled => isIncoming
+        ? appText.okMissedCall
+        : appText.okCallCancelled,
+    CallStatus.missed => isIncoming ? appText.okMissedCall : appText.callNoAnswer,
+    CallStatus.ended => appText.okCallEnded,
+    CallStatus.failed => _error.isEmpty ? appText.errCallFailed : _error,
   };
 
   // ---------------------------------------------------------------------------
@@ -147,7 +154,7 @@ class CallViewModel extends ChangeNotifier {
       _notify();
     };
     _media.onConnectionLost = () {
-      if (_status.isLive) hangUp(reason: 'connection_lost', failure: 'The connection dropped');
+      if (_status.isLive) hangUp(reason: 'connection_lost', failure: appText.errConnectionDropped);
     };
 
     if (isIncoming) {
@@ -158,7 +165,7 @@ class CallViewModel extends ChangeNotifier {
     }
 
     if (!_realtime.isConnected) {
-      return _fail('Calls need a live connection. Check your internet and try again.');
+      return _fail(appText.errCallsNeedConnection);
     }
     if (!await _openMedia()) return;
     final Map<String, dynamic>? reply = await _realtime.initiateCall(
@@ -178,7 +185,7 @@ class CallViewModel extends ChangeNotifier {
     }
     if (reply == null) {
       return _fail(
-        _refusal.isEmpty ? 'The call could not be started.' : _refusal,
+        _refusal.isEmpty ? appText.errCallNotStarted : _refusal,
       );
     }
     _apply(Call.fromJson(reply));
@@ -190,8 +197,8 @@ class CallViewModel extends ChangeNotifier {
     if (await _media.open(video: isVideo)) return true;
     _fail(
       isVideo
-          ? 'Allow camera and microphone access for Latache in Settings to make video calls.'
-          : 'Allow microphone access for Latache in Settings to make calls.',
+          ? appText.errAllowCameraMic
+          : appText.errAllowMic,
     );
     return false;
   }
@@ -209,7 +216,7 @@ class CallViewModel extends ChangeNotifier {
       // A lost reply does not mean the accept was lost; the server knows.
       accepted ??= await _fetch(current.id);
       if (accepted == null || accepted.status != CallStatus.accepted) {
-        return _fail(_refusal.isEmpty ? 'This call has ended.' : _refusal);
+        return _fail(_refusal.isEmpty ? appText.errCallEnded : _refusal);
       }
       await _preparePeer();
       _apply(accepted);
@@ -311,7 +318,7 @@ class CallViewModel extends ChangeNotifier {
         _realtime.sendOffer(update.id, offer);
       } catch (e) {
         log(e.toString(), name: 'offer | CallViewModel');
-        await hangUp(failure: 'The call could not connect.');
+        await hangUp(failure: appText.errCallNotConnect);
       }
     }
   }
@@ -325,7 +332,7 @@ class CallViewModel extends ChangeNotifier {
       _realtime.sendAnswer(id, answer);
     } catch (e) {
       log(e.toString(), name: 'answer | CallViewModel');
-      await hangUp(failure: 'The call could not connect.');
+      await hangUp(failure: appText.errCallNotConnect);
     }
   }
 

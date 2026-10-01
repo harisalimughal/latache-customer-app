@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:latache/l10n/app_localizations.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:latache/Utils/colors.dart';
@@ -135,7 +136,7 @@ class _PhoneFieldState extends State<PhoneField> {
         Expanded(
           child: AppTextField(
             controller: widget.controller,
-            hintText: 'Phone Number',
+            hintText: AppLocalizations.of(context).utilsPhoneNumber,
             keyboardType: TextInputType.phone,
             textInputAction: widget.textInputAction,
             onFieldSubmitted: widget.onFieldSubmitted,
@@ -214,7 +215,7 @@ class _CountryPickerSheetState extends State<_CountryPickerSheet> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Select country',
+                      AppLocalizations.of(context).uiSelectCountry,
                       style: GoogleFonts.playfairDisplay(
                         fontSize: 20,
                         fontWeight: FontWeight.w700,
@@ -224,7 +225,7 @@ class _CountryPickerSheetState extends State<_CountryPickerSheet> {
                     const SizedBox(height: 12),
                     AppTextField(
                       controller: _search,
-                      hintText: 'Search country or code',
+                      hintText: AppLocalizations.of(context).utilsSearchCountry,
                       icon: Icons.search_rounded,
                       textInputAction: TextInputAction.search,
                       onChanged: _filter,

@@ -1,3 +1,4 @@
+import 'package:latache/core/locale/app_text.dart';
 import 'dart:developer';
 import 'dart:math' as math;
 
@@ -151,7 +152,7 @@ class ConversationsService {
     required List<Map<String, dynamic>> attachments,
   }) async {
     if (body.trim().isEmpty && attachments.isEmpty) {
-      throw ApiError(message: 'Write something to send.');
+      throw ApiError(message: appText.errWriteSomething);
     }
 
     dynamic result;
@@ -174,7 +175,7 @@ class ConversationsService {
     }
 
     if (result is! Map) {
-      throw ApiError(message: 'Unexpected response from the server.');
+      throw ApiError(message: appText.errUnexpectedResponse);
     }
     return ChatMessage.fromJson(Map<String, dynamic>.from(result));
   }
@@ -255,7 +256,7 @@ class ConversationsService {
     }
 
     if (result is! Map) {
-      throw ApiError(message: 'Unexpected response from the server.');
+      throw ApiError(message: appText.errUnexpectedResponse);
     }
     return Map<String, dynamic>.from(result);
   }

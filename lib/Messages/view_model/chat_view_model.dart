@@ -1,3 +1,4 @@
+import 'package:latache/core/locale/app_text.dart';
 import 'dart:async';
 import 'dart:developer';
 
@@ -400,7 +401,7 @@ class ChatViewModel extends ChangeNotifier with AccountBoot {
       _syncRooms();
     } catch (e) {
       _conversations = const [];
-      _showApiError(e, 'Could not load your messages');
+      _showApiError(e, appText.errCouldNotLoadMessages);
     }
   }
 
@@ -444,7 +445,7 @@ class ChatViewModel extends ChangeNotifier with AccountBoot {
       _page = page.page;
       _totalPages = page.totalPages;
     } catch (e) {
-      _showApiError(e, 'Could not load more messages');
+      _showApiError(e, appText.errCouldNotLoadMoreMessages);
     } finally {
       _loadingMore = false;
       notifyListeners();
@@ -522,7 +523,7 @@ class ChatViewModel extends ChangeNotifier with AccountBoot {
     if (photos.isEmpty) return;
     final int room = photoSlotsLeft;
     if (photos.length > room) {
-      _showError('Up to $maxPhotosPerMessage photos per message');
+      _showError(appText.uiUpToPhotosPerMessage(maxPhotosPerMessage));
     }
     if (room <= 0) return;
     _draftPhotos = [..._draftPhotos, ...photos.take(room)];
@@ -660,7 +661,7 @@ class ChatViewModel extends ChangeNotifier with AccountBoot {
       _replaceActive(loaded, previousKey: conversation.threadKey);
       await _markThreadRead();
     } catch (e) {
-      _showApiError(e, 'Could not load this conversation');
+      _showApiError(e, appText.errCouldNotLoadConversation);
     } finally {
       _threadLoading = false;
       notifyListeners();
@@ -686,7 +687,7 @@ class ChatViewModel extends ChangeNotifier with AccountBoot {
       _threadHasMore = page.canLoadMore;
       notifyListeners();
     } catch (e) {
-      _showApiError(e, 'Could not load older messages');
+      _showApiError(e, appText.errCouldNotLoadOlderMessages);
     }
   }
 
@@ -816,8 +817,8 @@ class ChatViewModel extends ChangeNotifier with AccountBoot {
       _showApiError(
         e,
         pending.localImages.isEmpty
-            ? 'Could not send that message'
-            : 'Could not send ${pending.localImages.length == 1 ? 'that photo' : 'those photos'}',
+            ? appText.errCouldNotSendMessage
+            : appText.errCouldNotSendPhotos(pending.localImages.length),
       );
     }
   }

@@ -1,3 +1,4 @@
+import 'package:latache/core/locale/app_text.dart';
 import 'dart:developer';
 
 import 'package:latache/Home/model/currency.dart';
@@ -156,7 +157,7 @@ class TaskerApiService {
     }
 
     if (result is! Map) {
-      throw ApiError(message: 'Unexpected response from the server.');
+      throw ApiError(message: appText.errUnexpectedResponse);
     }
     return Map<String, dynamic>.from(result);
   }

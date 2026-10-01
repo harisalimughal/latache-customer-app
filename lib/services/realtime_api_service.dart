@@ -1,3 +1,4 @@
+import 'package:latache/core/locale/app_text.dart';
 import 'dart:developer';
 
 import 'package:latache/core/realtime/realtime_models.dart';
@@ -24,7 +25,7 @@ class RealtimeApiService {
       throw error;
     }
     if (result is! Map) {
-      throw ApiError(message: 'Unexpected response from the server.');
+      throw ApiError(message: appText.errUnexpectedResponse);
     }
     return RealtimeSession.fromJson(Map<String, dynamic>.from(result));
   }

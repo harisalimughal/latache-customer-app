@@ -10,60 +10,3315 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
-  String get what_lang => 'What language is this?';
+  String get languageName => 'Language';
 
   @override
-  String get what_creating => 'What are we creating today?';
+  String get languageSubtitle => 'App language';
 
   @override
-  String get find_your_category =>
-      'Find your category or ask me anything here.';
+  String get languagePickerTitle => 'Choose your language';
 
   @override
-  String get ask_anything => 'ASK ANYTHING';
+  String get languagePickerSubtitle =>
+      'Latache will use this for the app, and for the notifications and emails we send you.';
 
   @override
-  String get dashboard => 'Dashboard';
+  String get navHome => 'Home';
 
   @override
-  String get template => 'Templates';
+  String get navTasks => 'Tasks';
 
   @override
-  String get well_space => 'Well Space';
+  String get navMessages => 'Messages';
 
   @override
-  String get workflows => 'WORKFLOWS';
+  String get navWallet => 'Wallet';
 
   @override
-  String get ai_assistant => 'AI Assistant';
+  String get navProfile => 'Profile';
 
   @override
-  String get article_generater => 'Artical Generator';
+  String get actionCancel => 'Cancel';
 
   @override
-  String get content_rewriter => 'Content Rewriter';
+  String get actionSave => 'Save';
 
   @override
-  String get image_generator => 'Image Generator';
+  String get actionRetry => 'Try again';
 
   @override
-  String get smart_editor => 'Smart Editor';
+  String get actionClose => 'Close';
 
   @override
-  String get today => 'Today';
+  String get actionContinue => 'Continue';
 
   @override
-  String get yesterday => 'Yesterday';
+  String get actionApprove => 'Approve';
 
   @override
-  String get days_ago => '3 days ago';
+  String get actionDecline => 'Decline';
 
   @override
-  String get documents => 'Documents';
+  String get actionAccept => 'Accept';
 
   @override
-  String get activity_log => 'Activity Log';
+  String get profileAccount => 'Account';
 
   @override
-  String get view_all => 'View All';
+  String get profilePreferences => 'Preferences';
+
+  @override
+  String get profileSupport => 'Support';
+
+  @override
+  String get profilePersonalInformation => 'Personal Information';
+
+  @override
+  String get profilePersonalInformationSubtitle => 'Update your details';
+
+  @override
+  String get profileSavedAddresses => 'Saved Addresses';
+
+  @override
+  String get profileSavedTaskers => 'Saved Taskers';
+
+  @override
+  String get profilePaymentMethods => 'Payment Methods';
+
+  @override
+  String get profilePrivacy => 'Privacy & Security';
+
+  @override
+  String get profilePrivacySubtitle => 'Password, 2FA';
+
+  @override
+  String get profileRateApp => 'Rate the App';
+
+  @override
+  String get profileRateAppSubtitle => 'Share your feedback';
+
+  @override
+  String get profileHelp => 'Help & Support';
+
+  @override
+  String get profileHelpSubtitle =>
+      'Contact support, your requests and disputes';
+
+  @override
+  String get profileLogOut => 'Log Out';
+
+  @override
+  String get profileLogOutConfirm => 'Log out of Latache?';
+
+  @override
+  String get bookingStatusPending => 'Pending';
+
+  @override
+  String get bookingStatusPaymentDue => 'Payment Due';
+
+  @override
+  String get bookingStatusBooked => 'Booked';
+
+  @override
+  String get bookingStatusOnTheWay => 'On the Way';
+
+  @override
+  String get bookingStatusArrived => 'Arrived';
+
+  @override
+  String get bookingStatusInProgress => 'In Progress';
+
+  @override
+  String get bookingStatusAwaitingApproval => 'Awaiting Approval';
+
+  @override
+  String get bookingStatusCompleted => 'Completed';
+
+  @override
+  String get bookingStatusCancelled => 'Cancelled';
+
+  @override
+  String get bookingStatusDisputed => 'Disputed';
+
+  @override
+  String durationHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count hours',
+      one: '1 hour',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String durationMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count minutes',
+      one: '1 minute',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get homeWhatService => 'What service do you need?';
+
+  @override
+  String get homeServiceCategories => 'Service Categories';
+
+  @override
+  String get homeFeaturedTaskers => 'Featured Taskers';
+
+  @override
+  String get homeTopRated => 'Top rated around you this week';
+
+  @override
+  String get homeViewAll => 'View All';
+
+  @override
+  String get homeFindTasker => 'Find a Tasker';
+
+  @override
+  String get homePickTrade => 'Pick a trade to see who is nearby';
+
+  @override
+  String get homeSavedTaskers => 'Saved Taskers';
+
+  @override
+  String get homeYourSavedTaskers => 'Your Saved Taskers';
+
+  @override
+  String get homeNoReviews => 'No reviews yet — be the first to hire.';
+
+  @override
+  String get homeViewProfile => 'View Profile';
+
+  @override
+  String get homeBookNow => 'Book Now';
+
+  @override
+  String get homeBookAgain => 'Book Again';
+
+  @override
+  String get homeApplyFilters => 'Apply Filters';
+
+  @override
+  String get homeDistance => 'Distance';
+
+  @override
+  String get homeHourlyRate => 'Hourly Rate';
+
+  @override
+  String get homeExperience => 'Experience';
+
+  @override
+  String get homeJobsDone => 'Jobs Done';
+
+  @override
+  String get homeSearchAddress => 'Search street, area or city';
+
+  @override
+  String get homeAddressHint =>
+      'Start typing an address, or use your current location.';
+
+  @override
+  String get homeSelectDateTime => 'Select Date & Time';
+
+  @override
+  String get homeDateTime => 'Date & Time';
+
+  @override
+  String get homeDate => 'Date';
+
+  @override
+  String get homeTime => 'Time';
+
+  @override
+  String get homeUrgency => 'Urgency';
+
+  @override
+  String get homeFlexible => 'Flexible';
+
+  @override
+  String get homeToday => 'Today';
+
+  @override
+  String get homePhotosOfJob => 'Photos of the job';
+
+  @override
+  String get homeAddPhotos => 'Add photos of the job';
+
+  @override
+  String get homeRemovePhoto => 'Remove photo';
+
+  @override
+  String get homeContinueToPayment => 'Continue to Payment';
+
+  @override
+  String get homeCostEstimate => 'Cost Estimate';
+
+  @override
+  String get homeService => 'Service';
+
+  @override
+  String get homeServiceTotal => 'Service Total';
+
+  @override
+  String get homePlatformFee => 'Platform Fee';
+
+  @override
+  String get homeServiceSurcharge => 'Service Surcharge';
+
+  @override
+  String get homeTip => 'Tip';
+
+  @override
+  String get homeDonation => 'Donation';
+
+  @override
+  String get homeTotalCost => 'Total Cost';
+
+  @override
+  String get homeEstimatedTime => 'Estimated Time';
+
+  @override
+  String get homeLocation => 'Location';
+
+  @override
+  String get homeTasker => 'Tasker';
+
+  @override
+  String get homeTaskerProfile => 'Tasker Profile';
+
+  @override
+  String get homeTaskDetails => 'Task details';
+
+  @override
+  String get homeTrackTask => 'Track Task';
+
+  @override
+  String get homeViewInTasks => 'View in Tasks';
+
+  @override
+  String get homeBackToTasks => 'Back to Tasks';
+
+  @override
+  String get homeMessageTasker => 'Message Tasker';
+
+  @override
+  String get homeChoosePayment => 'Choose payment';
+
+  @override
+  String get homeCash => 'Cash';
+
+  @override
+  String get homeCashSubtitle =>
+      'Pay your tasker in person when the job is done';
+
+  @override
+  String get tasksBooked => 'Booked Tasks';
+
+  @override
+  String get tasksHistory => 'History';
+
+  @override
+  String get tasksReviews => 'Reviews';
+
+  @override
+  String get tasksNoBooked => 'You have no booked tasks yet.';
+
+  @override
+  String get tasksNoPast => 'No past tasks yet.';
+
+  @override
+  String get tasksNoReviews => 'You have not left any reviews yet.';
+
+  @override
+  String get tasksShowMore => 'Show more tasks';
+
+  @override
+  String get tasksPreviouslyHired => 'Previously Hired';
+
+  @override
+  String get tasksPreviouslyHiredSubtitle =>
+      'Taskers you have worked with in the past';
+
+  @override
+  String get tasksTotalBookings => 'Total Bookings';
+
+  @override
+  String get tasksAvgRating => 'Avg. Rating';
+
+  @override
+  String get tasksCompletionRate => 'Completion Rate';
+
+  @override
+  String get tasksJobDay => 'Job day';
+
+  @override
+  String get tasksRequested => 'Requested';
+
+  @override
+  String get tasksSendReminder => 'Send Reminder';
+
+  @override
+  String get tasksStartChat => 'Start Chat';
+
+  @override
+  String get tasksEdit => 'Edit';
+
+  @override
+  String get tasksView => 'View';
+
+  @override
+  String get msgTitle => 'Messages';
+
+  @override
+  String get msgEmpty => 'No messages yet — say hello.';
+
+  @override
+  String get msgSend => 'Send';
+
+  @override
+  String get msgHint => 'Share a message';
+
+  @override
+  String get msgSendPhotos => 'Send photos';
+
+  @override
+  String get msgAddMorePhotos => 'Add more photos';
+
+  @override
+  String get walletTitle => 'My Wallet';
+
+  @override
+  String get walletLatache => 'Latache Wallet';
+
+  @override
+  String get walletAddFunds => 'Add funds';
+
+  @override
+  String get walletAmount => 'Amount';
+
+  @override
+  String get walletRecentTransactions => 'Recent Transactions';
+
+  @override
+  String get walletMoneyIn => 'Money In';
+
+  @override
+  String get walletMoneyOut => 'Money Out';
+
+  @override
+  String get walletPaymentMethods => 'Payment Methods';
+
+  @override
+  String get walletAddPaymentMethod => 'Add Payment Method';
+
+  @override
+  String get walletAddCard => 'Add New Credit/Debit Card';
+
+  @override
+  String get walletNoCards => 'No cards saved yet.';
+
+  @override
+  String get walletNoCardsHint => 'No cards yet — add one to pay faster.';
+
+  @override
+  String get walletBookingStatus => 'Booking status';
+
+  @override
+  String get walletBookingTotal => 'Booking total';
+
+  @override
+  String get walletPaymentReference => 'Payment reference';
+
+  @override
+  String get walletDirection => 'Direction';
+
+  @override
+  String get supportTitle => 'Help & Support';
+
+  @override
+  String get supportHowCanWeHelp => 'How can we help?';
+
+  @override
+  String get supportContact => 'Contact support';
+
+  @override
+  String get supportYourRequests => 'Your requests';
+
+  @override
+  String get supportYourDisputes => 'Your disputes';
+
+  @override
+  String get supportDisputesSubtitle => 'Problems you reported with a job';
+
+  @override
+  String get supportNoRequests => 'No support requests yet.';
+
+  @override
+  String get supportSubject => 'Subject';
+
+  @override
+  String get supportTellUsMore => 'Tell us more';
+
+  @override
+  String get supportWhatIsItAbout => 'What is it about?';
+
+  @override
+  String get supportScreenshots => 'Screenshots';
+
+  @override
+  String get supportSendToSupport => 'Send to support';
+
+  @override
+  String get supportWriteToSupport => 'Write to support';
+
+  @override
+  String get supportCloseRequest => 'Close this request?';
+
+  @override
+  String get supportReopen => 'Still need help? Reopen';
+
+  @override
+  String get supportSendRating => 'Send rating';
+
+  @override
+  String get taskJobDetails => 'Job details';
+
+  @override
+  String get taskPayment => 'Payment';
+
+  @override
+  String get taskRate => 'Rate';
+
+  @override
+  String get taskPlatformFee => 'Platform fee';
+
+  @override
+  String get taskServiceCharge => 'Service charge';
+
+  @override
+  String get taskDiscount => 'Discount';
+
+  @override
+  String get taskAddTime => 'Add time';
+
+  @override
+  String get taskAddMoreTime => 'Add more time';
+
+  @override
+  String get taskReschedule => 'Reschedule';
+
+  @override
+  String get taskRequestNewTime => 'Request new time';
+
+  @override
+  String get taskNewCode => 'New code';
+
+  @override
+  String get taskGetCompletionCode => 'Get completion code';
+
+  @override
+  String get taskApproveComplete => 'Approve & complete';
+
+  @override
+  String get taskJobComplete => 'Job complete';
+
+  @override
+  String get taskUnderReview => 'This booking is under review';
+
+  @override
+  String get taskTopUpWallet => 'Top up wallet';
+
+  @override
+  String get taskTryPaymentAgain => 'Try the payment again';
+
+  @override
+  String get taskReviewHint => 'What went well? Anything to improve?';
+
+  @override
+  String get authLogin => 'Login';
+
+  @override
+  String get authCreateAccount => 'Create Account';
+
+  @override
+  String get authEmail => 'Email Address';
+
+  @override
+  String get authPassword => 'Password';
+
+  @override
+  String get authNewPassword => 'New Password';
+
+  @override
+  String get authConfirmPassword => 'Confirm password';
+
+  @override
+  String get authConfirmNewPassword => 'Confirm New Password';
+
+  @override
+  String get authResetPassword => 'Reset Password';
+
+  @override
+  String get authSendResetCode => 'Send Reset Code';
+
+  @override
+  String get authVerifyContinue => 'Verify & Continue';
+
+  @override
+  String get authFirstName => 'First Name';
+
+  @override
+  String get authLastName => 'Last Name';
+
+  @override
+  String get authZipCode => 'Zip Code';
+
+  @override
+  String get authContinueGoogle => 'Continue with Google';
+
+  @override
+  String get authContinueApple => 'Continue with Apple';
+
+  @override
+  String get callAccept => 'Accept';
+
+  @override
+  String get callDecline => 'Decline';
+
+  @override
+  String get callSpeaker => 'Speaker';
+
+  @override
+  String get callFlip => 'Flip';
+
+  @override
+  String get disputeTitle => 'Dispute';
+
+  @override
+  String get disputeReportProblem => 'Report a problem';
+
+  @override
+  String get disputeWhatWentWrong => 'What went wrong?';
+
+  @override
+  String get disputeTellUs => 'Tell us what happened';
+
+  @override
+  String get disputePhotos => 'Photos';
+
+  @override
+  String get disputeAddPhotos => 'Add photos';
+
+  @override
+  String get disputeAddEvidence => 'Add evidence';
+
+  @override
+  String get disputeEvidenceHint => 'Photos that show support what happened.';
+
+  @override
+  String get disputeSubmitReport => 'Submit report';
+
+  @override
+  String get disputeWhatYouReported => 'What you reported';
+
+  @override
+  String get disputeUpdates => 'Updates & comments';
+
+  @override
+  String get disputeAddComment => 'Add a comment';
+
+  @override
+  String get disputeNeedsEvidence => 'Support needs more evidence';
+
+  @override
+  String get disputeAppeal => 'Appeal decision';
+
+  @override
+  String get disputeSendAppeal => 'Send appeal';
+
+  @override
+  String get profileNotifications => 'Notifications';
+
+  @override
+  String get profileSaveChanges => 'Save Changes';
+
+  @override
+  String get profileYourName => 'Your name';
+
+  @override
+  String get profileEmail => 'Email';
+
+  @override
+  String get profilePhone => 'Phone';
+
+  @override
+  String get profileDateOfBirth => 'Date of Birth';
+
+  @override
+  String get profileAccountType => 'Account Type';
+
+  @override
+  String get profileTasksDone => 'Tasks Done';
+
+  @override
+  String get profileAddAddress => 'Add New Address';
+
+  @override
+  String get profileNoAddresses => 'No saved addresses yet.';
+
+  @override
+  String get profileLogOutQuestion => 'Log out?';
+
+  @override
+  String get profileLogOutBody =>
+      'You will need to sign in again to book a tasker.';
+
+  @override
+  String get utilsPhoneNumber => 'Phone Number';
+
+  @override
+  String get utilsSearchCountry => 'Search country or code';
+
+  @override
+  String get utilsTakePhoto => 'Take photo';
+
+  @override
+  String get uiBack => 'Back';
+
+  @override
+  String get uiRetry => 'Retry';
+
+  @override
+  String get uiTryAgain => 'Try Again';
+
+  @override
+  String get uiChange => 'Change';
+
+  @override
+  String get uiRemove => 'Remove';
+
+  @override
+  String get uiUndo => 'Undo';
+
+  @override
+  String get uiKeep => 'Keep';
+
+  @override
+  String get uiShowMore => 'Show more';
+
+  @override
+  String get uiStatus => 'Status';
+
+  @override
+  String get uiType => 'Type';
+
+  @override
+  String get uiVerified => 'Verified';
+
+  @override
+  String get uiFilters => 'Filters';
+
+  @override
+  String get uiClearFilters => 'Clear filters';
+
+  @override
+  String get uiSelectCountry => 'Select country';
+
+  @override
+  String get uiNoInternet =>
+      'No internet connection. Please check your network and try again.';
+
+  @override
+  String get uiServerSlow =>
+      'The server took too long to respond. Please try again.';
+
+  @override
+  String get uiNoSession =>
+      'The server did not return a session. Please try again.';
+
+  @override
+  String get uiSignIn => 'Sign in';
+
+  @override
+  String get uiWelcome => 'Welcome!';
+
+  @override
+  String get uiForgotPassword => 'Forgot Password?';
+
+  @override
+  String get uiNotAMember => 'Not a member? ';
+
+  @override
+  String get uiRegisterNow => 'Register now';
+
+  @override
+  String get uiAlreadyHaveAccount => 'Already have an account? ';
+
+  @override
+  String get uiCreateAnAccount => 'Create an Account';
+
+  @override
+  String get uiEnterDetails => 'Enter your details to get started';
+
+  @override
+  String get uiContinueAsGuest => 'Continue as guest';
+
+  @override
+  String get uiOrContinueWith => 'Or continue with';
+
+  @override
+  String get uiKeepBrowsing => 'Keep browsing';
+
+  @override
+  String get uiStaySignedIn => 'Stay Signed In';
+
+  @override
+  String get uiVerifyAccount => 'Verify Account';
+
+  @override
+  String get uiEnterCode => 'ENTER 6-DIGIT CODE';
+
+  @override
+  String get uiResendCode => 'Resend Code';
+
+  @override
+  String get uiUseDifferentEmail => 'Use a different email';
+
+  @override
+  String get uiBackToLogin => 'Back to Login';
+
+  @override
+  String get uiAvailableBalance => 'Available Balance';
+
+  @override
+  String get uiCurrentBalance => 'Current Balance';
+
+  @override
+  String get uiAddFunds => 'Add Funds';
+
+  @override
+  String get uiTransactions => 'Transactions';
+
+  @override
+  String get uiTransactionDetails => 'Transaction Details';
+
+  @override
+  String get uiTransactionId => 'Transaction ID';
+
+  @override
+  String get uiNoTransactions => 'Your transactions will appear here.';
+
+  @override
+  String get uiThisMonth => 'This month';
+
+  @override
+  String get uiPaidFor => 'Paid for';
+
+  @override
+  String get uiPayWith => 'Pay with';
+
+  @override
+  String get uiNewCard => 'New card';
+
+  @override
+  String get uiAddCard => 'Add a card';
+
+  @override
+  String get uiCreditDebitCard => 'Credit or Debit Card';
+
+  @override
+  String get uiCardHolder => 'CARD HOLDER';
+
+  @override
+  String get uiSavePaymentMethod => 'Save Payment Method';
+
+  @override
+  String get uiManagePaymentMethods => 'Manage payment methods';
+
+  @override
+  String get uiRemoveCard => 'Remove card?';
+
+  @override
+  String get uiWalletPayHint =>
+      'Pay for your bookings straight from your wallet';
+
+  @override
+  String get uiBookingSummary => 'Booking Summary';
+
+  @override
+  String get uiCostBreakdown => 'Cost Breakdown';
+
+  @override
+  String get uiTotalAmount => 'Total Amount';
+
+  @override
+  String get uiTaskId => 'Task ID';
+
+  @override
+  String get uiPerHour => 'per hr';
+
+  @override
+  String get uiServiceLocation => 'Service location';
+
+  @override
+  String get uiCertifications => 'Certifications';
+
+  @override
+  String get uiJobsTogether => 'Jobs Together';
+
+  @override
+  String get uiShowMoreTaskers => 'Show more taskers';
+
+  @override
+  String get uiNoSavedTaskers => 'No saved taskers yet';
+
+  @override
+  String get uiTrustedPeople => 'The people you trust, ready to book again';
+
+  @override
+  String get uiViewTask => 'View task';
+
+  @override
+  String get uiAboutToStart => 'About to start';
+
+  @override
+  String get uiApproveFinished => 'Approve the finished job';
+
+  @override
+  String get uiTimerStopped =>
+      'The timer has stopped. Approve when you are happy with it.';
+
+  @override
+  String get uiTimerLoading => 'The timer shows here once it has loaded.';
+
+  @override
+  String get uiCheckWorkCode =>
+      'Check the work, then share the completion code';
+
+  @override
+  String get uiTipNote =>
+      'Added to the final charge. Every bit of it goes to them.';
+
+  @override
+  String get uiNoMessages => 'No messages yet.';
+
+  @override
+  String get uiMessage => 'Message';
+
+  @override
+  String get uiVoiceCall => 'Voice call';
+
+  @override
+  String get uiVideoCall => 'Video call';
+
+  @override
+  String get uiAvailableToDiscuss => 'Available to discuss any details';
+
+  @override
+  String get uiCloseRequest => 'Close request';
+
+  @override
+  String get uiProblemSolved => 'My problem is solved — close request';
+
+  @override
+  String get uiCloseRequestHint =>
+      'Do this once your problem is sorted. You can reopen it later.';
+
+  @override
+  String get uiSendScreenshots => 'Send screenshots or photos';
+
+  @override
+  String get uiAddScreenshots => 'Add screenshots or photos';
+
+  @override
+  String get uiUpToFive => 'Up to 5 at a time.';
+
+  @override
+  String get uiNoComments => 'No comments yet.';
+
+  @override
+  String get uiSendComment => 'Send comment';
+
+  @override
+  String get uiAppealDecision => 'Appeal the decision';
+
+  @override
+  String get uiWhyReview => 'Why should the decision be reviewed again?';
+
+  @override
+  String get uiWithdraw => 'Withdraw';
+
+  @override
+  String get uiWithdrawDispute => 'Withdraw dispute';
+
+  @override
+  String get uiWithdrawDisputeQ => 'Withdraw this dispute?';
+
+  @override
+  String get uiWithdrawRequest => 'Withdraw request';
+
+  @override
+  String get uiWithdrawRequestQ => 'Withdraw this request?';
+
+  @override
+  String get uiKeepIt => 'Keep it';
+
+  @override
+  String get uiContactSupportBooking => 'Contact support about this booking';
+
+  @override
+  String get uiMarkAllRead => 'Mark all as read';
+
+  @override
+  String get uiWhereHelp => 'Where do you need help?';
+
+  @override
+  String get uiLocationWhy => 'We use it to find the taskers closest to you';
+
+  @override
+  String get uiUseCurrentLocation => 'Use my current location';
+
+  @override
+  String get uiFastestWay => 'Fastest way to see taskers near you';
+
+  @override
+  String get uiJustThisBooking => 'Just for this booking';
+
+  @override
+  String get uiRenameAddress => 'Rename address';
+
+  @override
+  String get uiAddNew => '+ Add New';
+
+  @override
+  String get uiLatacheMember => 'Latache Member';
+
+  @override
+  String get uiNoSlotsThatDay => 'Nothing free on this day — try another date.';
+
+  @override
+  String get uiSavedTaskersHint =>
+      'Tap the heart on a tasker you like and they will wait here, ready to book again without searching.';
+
+  @override
+  String get uiEstimateFallback =>
+      'This is an estimate — we could not reach our pricing service. Tap to try again.';
+
+  @override
+  String get uiNothingHereYet =>
+      'Nothing to show here yet. Pull down to try again.';
+
+  @override
+  String get uiNoTaskersMatch =>
+      'No taskers match these filters. Try widening the distance or the price.';
+
+  @override
+  String get uiRatingsNote =>
+      'Ratings are filtered on the results this app already has, so the count can be lower than the total.';
+
+  @override
+  String get uiNoConversations =>
+      'No conversations yet. Message a tasker from their profile or a booking and it will show up here.';
+
+  @override
+  String get uiResetEmailHint =>
+      'Enter the email on your account and we will send you a 6-digit code to reset it.';
+
+  @override
+  String get uiGuestHint =>
+      'You can keep browsing services and taskers without an account. Booking, messages and your wallet need one.';
+
+  @override
+  String get uiDescribeProblem =>
+      'Describe the problem — what was agreed, and what actually happened.';
+
+  @override
+  String get uiWithdrawDisputeHint =>
+      'Support stops looking into it, and the payment hold on the booking is released.';
+
+  @override
+  String get uiPrivacyPlaceholder =>
+      'Password changes and two-factor authentication will live here.';
+
+  @override
+  String get uiAddressesHint =>
+      'We use your saved addresses to help taskers find your location quickly. You can set a default address for a faster booking experience.';
+
+  @override
+  String get uiSupportIntro =>
+      'Message Latache support about anything — a booking, a payment, or your account.';
+
+  @override
+  String get uiSupportFormIntro =>
+      'Tell us what is wrong and a Latache support agent will reply here. You will get a notification.';
+
+  @override
+  String get uiCardsHint =>
+      'Tap a card to remove it, or press and hold to make it your primary card at checkout.';
+
+  @override
+  String get uiPaymentSecurityNote =>
+      'Your payment information is processed securely. We do not store full card details on our servers to ensure your privacy and safety.';
+
+  @override
+  String get uiPendingNote =>
+      'Pending means the payment is still being confirmed. Your balance updates as soon as it is.';
+
+  @override
+  String get uiFailedPaymentNote =>
+      'This did not go through, and no money moved. Keep the payment reference above if you contact support.';
+
+  @override
+  String get uiStripeFormNote =>
+      'You will enter the card on Stripe’s secure form. Latache never sees the number.';
+
+  @override
+  String get uiChargedViaStripe =>
+      'Charged to this card through Stripe. Your bank may ask you to approve it.';
+
+  @override
+  String get uiWalletTooLow =>
+      'Your wallet balance is too low for this booking. Top up your wallet or choose another way to pay.';
+
+  @override
+  String get uiNoJobsPullDown =>
+      'No jobs to show — pull down on the Tasks tab to refresh.';
+
+  @override
+  String get uiDurationReviewNote =>
+      'The job ran past the time you authorised. Nothing is charged until you approve the extra time.';
+
+  @override
+  String get uiPaidFromWalletNote =>
+      'Paid from your Latache wallet when the tasker accepts; any extra time at the end';
+
+  @override
+  String get uiChargedToCardNote =>
+      'Charged to your card when the tasker accepts; any extra time at the end';
+
+  @override
+  String get uiAddressSearchOff =>
+      'Address search is not configured in this build.\nYou can still use your current location.';
+
+  @override
+  String get uiPerHourShort => '/hour';
+
+  @override
+  String get uiForgotPasswordLower => 'Forgot password?';
+
+  @override
+  String get uiNoOtherTimes => 'No other times that day.';
+
+  @override
+  String get uiPayUnsavedCard => 'Pay with a card that is not saved';
+
+  @override
+  String get uiKeepAppOpen => 'Please keep the app open.';
+
+  @override
+  String get uiCouldNotLoadBooking =>
+      'Could not load the booking this paid for.';
+
+  @override
+  String get uiAddressSearchOffShort =>
+      'Address search is not configured in this build';
+
+  @override
+  String get uiAddressLabelHint => 'Home, Office, Mum’s place…';
+
+  @override
+  String get uiJobDescriptionHint =>
+      'e.g. The kitchen tap drips and the cabinet under the sink is damp. Parking is on the street.';
+
+  @override
+  String get uiCodeSentTo => 'Enter the 6-digit code we sent to';
+
+  @override
+  String uiMinimumCallout(String duration) {
+    return 'This tasker bills a minimum call-out, so the estimate covers $duration.';
+  }
+
+  @override
+  String uiReviewHelps(String name) {
+    return 'Your review helps other customers choose, and helps $name grow.';
+  }
+
+  @override
+  String uiSupportRespondBy(String time) {
+    return 'Support aims to respond by $time.';
+  }
+
+  @override
+  String uiReportHoldsPayment(String name) {
+    return 'Latache support reviews every report. $name’s payment for this job is held until it is resolved.';
+  }
+
+  @override
+  String uiFollowOnMap(String day) {
+    return 'You can follow them on the map once they set off on $day.';
+  }
+
+  @override
+  String uiPayOrCash(String name) {
+    return 'Pay the estimate to confirm the booking, or choose cash to pay $name in person when the job is done. $name can set off once it is confirmed.';
+  }
+
+  @override
+  String get valEnterEmail => 'Please enter your email';
+
+  @override
+  String get valValidEmail => 'Please enter a valid email address';
+
+  @override
+  String get valEnterPassword => 'Please enter your password';
+
+  @override
+  String get valEnterAPassword => 'Please enter a password';
+
+  @override
+  String get valPasswordMin8 => 'Password must be at least 8 characters';
+
+  @override
+  String get valUseAtLeast8 => 'Use at least 8 characters';
+
+  @override
+  String get valIncludeLetterNumberSpecial =>
+      'Include a letter, a number and a special character';
+
+  @override
+  String get valEnterNewPassword => 'Please enter a new password';
+
+  @override
+  String get valConfirmPassword => 'Please confirm your password';
+
+  @override
+  String get valPasswordsMismatch => 'Passwords do not match';
+
+  @override
+  String get valFullCode => 'Please enter the full 6-digit code';
+
+  @override
+  String get valEnterFirstName => 'Please enter your first name';
+
+  @override
+  String get valEnterLastName => 'Please enter your last name';
+
+  @override
+  String get valEnterZipCode => 'Please enter your zip code';
+
+  @override
+  String get valEnterPhone => 'Please enter your phone number';
+
+  @override
+  String get valPhoneTooShort => 'Phone number looks too short';
+
+  @override
+  String get valAcceptTerms => 'Please accept the Terms and Conditions';
+
+  @override
+  String get uiTermsAndConditions => 'Terms and Conditions';
+
+  @override
+  String get uiPrivacyPolicy => 'Privacy Policy';
+
+  @override
+  String get uiIAgreeToThe => 'I agree to the ';
+
+  @override
+  String get uiAndHaveReviewedThe => ' and have reviewed the ';
+
+  @override
+  String uiWillOpenHere(String what) {
+    return '$what will open here';
+  }
+
+  @override
+  String get uiNewCodeOnWay => 'A new code is on its way';
+
+  @override
+  String uiResendCodeIn(String timer) {
+    return 'Resend code in $timer';
+  }
+
+  @override
+  String get uiAccountVerified => 'Account verified successfully';
+
+  @override
+  String get uiCouldNotStartBrowsing =>
+      'Could not start browsing. Please check your connection.';
+
+  @override
+  String uiAcceptedPayToConfirm(String name) {
+    return '$name accepted — pay to confirm';
+  }
+
+  @override
+  String uiAcceptedYourRequest(String name) {
+    return '$name accepted your request';
+  }
+
+  @override
+  String get uiRequestWithdrawnToast => 'Request withdrawn';
+
+  @override
+  String get uiCouldNotWithdrawRequest => 'Could not withdraw the request';
+
+  @override
+  String get uiRequestWithdrawn => 'Request Withdrawn';
+
+  @override
+  String get uiRequestSent => 'Request Sent';
+
+  @override
+  String get uiRequestSentBang => 'Request Sent!';
+
+  @override
+  String get uiPaymentDue => 'Payment Due';
+
+  @override
+  String get uiAcceptedPaymentDue => 'Accepted — Payment Due';
+
+  @override
+  String get uiBookingConfirmedTitle => 'Booking Confirmed';
+
+  @override
+  String get uiBookingConfirmedBang => 'Booking Confirmed!';
+
+  @override
+  String uiSlotBackToCalendar(String name) {
+    return 'The slot has gone back to $name’s calendar';
+  }
+
+  @override
+  String uiHasYourRequest(String name) {
+    return '$name has your request. Nothing is charged until they accept it.';
+  }
+
+  @override
+  String uiAcceptedChoosePay(String name) {
+    return '$name accepted. Choose how to pay — card, wallet or cash — to confirm the booking.';
+  }
+
+  @override
+  String uiAcceptedTaskBooked(String name) {
+    return '$name accepted — your task is booked';
+  }
+
+  @override
+  String uiMessageName(String name) {
+    return 'Message $name';
+  }
+
+  @override
+  String uiBookingDetailsSentToChat(String name) {
+    return 'Your booking details were sent to $name in chat.';
+  }
+
+  @override
+  String uiNothingMatchesQuery(String query) {
+    return 'Nothing matches “$query”';
+  }
+
+  @override
+  String uiShowingTaskersNear(String place) {
+    return 'Showing taskers near $place';
+  }
+
+  @override
+  String get uiSeeYourTasks => 'see your tasks';
+
+  @override
+  String get uiMessageYourTaskers => 'message your taskers';
+
+  @override
+  String get uiUseYourWallet => 'use your wallet';
+
+  @override
+  String get uiSeeYourProfile => 'see your profile';
+
+  @override
+  String get uiFindingTaskersNearYou => 'Finding taskers near you…';
+
+  @override
+  String get uiNoTaskersInAreaYet => 'No taskers are working in this area yet.';
+
+  @override
+  String get uiWelcomeToLatache => 'Welcome to Latache';
+
+  @override
+  String uiWelcomeBackName(String name) {
+    return 'Welcome back, $name';
+  }
+
+  @override
+  String uiJobsCount(int count) {
+    return '$count jobs';
+  }
+
+  @override
+  String uiKmAway(String km) {
+    return '$km km';
+  }
+
+  @override
+  String uiTasksDoneCount(int count) {
+    return '$count tasks done';
+  }
+
+  @override
+  String uiUpToPhotosPerRequest(int count) {
+    return 'Up to $count photos per request';
+  }
+
+  @override
+  String uiShowWhatNeedsDoing(String name, int room) {
+    return 'Show $name what needs doing — up to $room more.';
+  }
+
+  @override
+  String get uiWordCamera => 'camera';
+
+  @override
+  String get uiWordPhotos => 'photos';
+
+  @override
+  String get uiChoosePhotos => 'Choose photos';
+
+  @override
+  String uiCouldNotOpenWhat(String what) {
+    return 'Latache could not open your $what. Check its access in Settings.';
+  }
+
+  @override
+  String get uiCouldNotOpenPhotos =>
+      'Latache could not open your photos. Check its access in Settings.';
+
+  @override
+  String get uiSwitchToNormalForDay => 'Switch to Normal to pick another day.';
+
+  @override
+  String uiNoPublishedTimes(String name) {
+    return '$name has not published any times yet.';
+  }
+
+  @override
+  String get uiPickDateToSeeTimes =>
+      'Pick a date to see the times that are free.';
+
+  @override
+  String uiTimesShownIn(String zone) {
+    return 'Times shown in $zone';
+  }
+
+  @override
+  String uiTellWhatJobInvolves(String name) {
+    return 'Tell $name what the job involves. Photos help them see it before they arrive.';
+  }
+
+  @override
+  String get urgencyNormal => 'Normal';
+
+  @override
+  String get urgencySameDay => 'Same Day';
+
+  @override
+  String get urgencyEmergency => 'Emergency';
+
+  @override
+  String uiUrgencyBookedToday(String urgency) {
+    return '$urgency jobs are booked for today';
+  }
+
+  @override
+  String uiUrgencyScheduledToday(String urgency) {
+    return '$urgency jobs are scheduled for today. Switch to Normal to pick another day.';
+  }
+
+  @override
+  String get uiServiceLocationTitle => 'Service Location';
+
+  @override
+  String get uiTaskDetailsLabel => 'Task Details';
+
+  @override
+  String get uiServiceUrgency => 'Service Urgency';
+
+  @override
+  String get uiSelectDate => 'Select Date';
+
+  @override
+  String get uiSelectTime => 'Select Time';
+
+  @override
+  String get uiChooseAnAddress => 'Choose an address';
+
+  @override
+  String get uiPhotoDidNotUpload => 'Photo did not upload. Retry';
+
+  @override
+  String get uiPhotoUploading => 'Photo uploading';
+
+  @override
+  String get uiPhotoAdded => 'Photo added';
+
+  @override
+  String get uiRemoveFromSavedTaskers => 'Remove from saved taskers';
+
+  @override
+  String get uiSaveTasker => 'Save tasker';
+
+  @override
+  String get uiRemovedFromSaved => 'Removed from your saved taskers';
+
+  @override
+  String uiNameRemovedFromSaved(String name) {
+    return '$name removed from saved';
+  }
+
+  @override
+  String get uiKeepForNextTime => 'The one you keep for next time';
+
+  @override
+  String get uiBookPeopleYouTrust => 'Book the people you trust again';
+
+  @override
+  String get uiSeeAll => 'See All';
+
+  @override
+  String uiSeeAllCount(int total) {
+    return 'See All ($total)';
+  }
+
+  @override
+  String uiSendRequestWith(String label) {
+    return 'Send Request · $label';
+  }
+
+  @override
+  String get uiNoPaymentNow => 'No payment now. ';
+
+  @override
+  String uiOnceAcceptsChoosePay(String name) {
+    return 'Once $name accepts, you choose card, wallet or cash and pay to confirm the booking.';
+  }
+
+  @override
+  String get uiYourTaskerLower => 'your tasker';
+
+  @override
+  String get uiYourTasker => 'Your tasker';
+
+  @override
+  String get uiAnyTimeThatDay => 'Any time that day';
+
+  @override
+  String uiFromTime(String time) {
+    return 'From $time';
+  }
+
+  @override
+  String get uiEarliestStart => 'Earliest start';
+
+  @override
+  String get uiLatestFinish => 'Latest finish';
+
+  @override
+  String get uiTaskCategory => 'Task Category';
+
+  @override
+  String get uiDistanceRadius => 'Distance Radius';
+
+  @override
+  String get uiAllTaskers => 'All Taskers';
+
+  @override
+  String get uiAvailableTaskers => 'Available Taskers';
+
+  @override
+  String get uiMoreFilters => 'More Filters';
+
+  @override
+  String get uiOnRequest => 'On request';
+
+  @override
+  String get uiWorksIn => 'Works in';
+
+  @override
+  String get uiRecentWork => 'Recent Work';
+
+  @override
+  String uiUpToPhotosPerMessage(int count) {
+    return 'Up to $count photos per message';
+  }
+
+  @override
+  String uiShowTheJob(int room) {
+    return 'Show the job — up to $room more.';
+  }
+
+  @override
+  String uiShowNameTheJob(String name, int room) {
+    return 'Show $name the job — up to $room more.';
+  }
+
+  @override
+  String get uiOnlineStatus => 'Online';
+
+  @override
+  String uiLastSeen(String time) {
+    return 'Last seen $time';
+  }
+
+  @override
+  String uiNotAvailableYet(String what) {
+    return '$what is not available yet';
+  }
+
+  @override
+  String get uiNotSent => 'Not sent';
+
+  @override
+  String get uiNotSentTapRetry => 'Not sent · Tap to retry';
+
+  @override
+  String get uiTypeAMessage => 'Type a message…';
+
+  @override
+  String get uiAddACaption => 'Add a caption…';
+
+  @override
+  String uiRemovePhotoNumber(int index) {
+    return 'Remove photo $index';
+  }
+
+  @override
+  String get uiBookingChat => 'Booking chat';
+
+  @override
+  String get uiConversationOptions => 'Conversation options';
+
+  @override
+  String uiShowWhatWentWrong(int room) {
+    return 'Show what went wrong — up to $room more.';
+  }
+
+  @override
+  String get uiProblemNotReported =>
+      'The problem could not be reported. Please try again.';
+
+  @override
+  String uiAtLeastChars(int count) {
+    return 'At least $count characters';
+  }
+
+  @override
+  String uiProposedResolution(String type) {
+    return 'Proposed resolution: $type';
+  }
+
+  @override
+  String uiDecisionLabel(String type) {
+    return 'Decision: $type';
+  }
+
+  @override
+  String uiRefundOf(String amount) {
+    return 'Refund of $amount';
+  }
+
+  @override
+  String uiPleaseRespondBy(String time) {
+    return 'Please respond by $time.';
+  }
+
+  @override
+  String get uiYouAcceptedResolution => 'You accepted this resolution.';
+
+  @override
+  String get uiYouDeclinedResolution => 'You declined this resolution.';
+
+  @override
+  String get uiYourRatingOfHandling => 'Your rating of how this was handled';
+
+  @override
+  String get uiHowDidWeHandle => 'How did we handle this?';
+
+  @override
+  String get notifCategoryAll => 'All';
+
+  @override
+  String get notifCategoryPayments => 'Payments';
+
+  @override
+  String get notifCategorySystem => 'System';
+
+  @override
+  String get uiNothingToCatchUp => 'Nothing to catch up on yet.';
+
+  @override
+  String uiNothingHereUnder(String category) {
+    return 'Nothing here under $category.';
+  }
+
+  @override
+  String get uiChangeProfilePhoto => 'Change Profile Photo';
+
+  @override
+  String get uiSelectDateOfBirth => 'Select your date of birth';
+
+  @override
+  String get uiFullName => 'Full Name';
+
+  @override
+  String get uiEmailAddress => 'Email Address';
+
+  @override
+  String get uiPhoneNumber => 'Phone Number';
+
+  @override
+  String get uiYourFavouriteTaskers => 'Your favourite taskers';
+
+  @override
+  String get uiTapHeartToSave => 'Tap the heart on a tasker to save them';
+
+  @override
+  String get uiStoreReviewPrompt =>
+      'The store review prompt will open from here.';
+
+  @override
+  String get uiUploadingPhoto => 'Uploading photo…';
+
+  @override
+  String uiUpToMore(int room) {
+    return 'Up to $room more.';
+  }
+
+  @override
+  String get uiRequestNotSent =>
+      'Your request could not be sent. Please try again.';
+
+  @override
+  String uiAboutYourBooking(String label) {
+    return 'About your booking: $label';
+  }
+
+  @override
+  String get uiWhatHappenedHint => 'What happened, and what you expected.';
+
+  @override
+  String get uiSupportWaitingReply => 'Support is waiting for your reply.';
+
+  @override
+  String get uiRequestFinished => 'This request is finished.';
+
+  @override
+  String uiAgentIsOnIt(String name) {
+    return '$name from Latache support is on it.';
+  }
+
+  @override
+  String get uiAgentWillReplySoon =>
+      'An agent will reply soon. You will get a notification.';
+
+  @override
+  String get uiLatacheSupport => 'Latache support';
+
+  @override
+  String uiNameSupport(String name) {
+    return '$name · Support';
+  }
+
+  @override
+  String get uiYourRatingOfHelp => 'Your rating of this help';
+
+  @override
+  String get uiHowDidSupportDo => 'How did support do?';
+
+  @override
+  String uiWhatCopied(String what) {
+    return '$what copied';
+  }
+
+  @override
+  String uiCopyWhat(String what) {
+    return 'Copy $what';
+  }
+
+  @override
+  String get uiIntoYourWallet => 'Into your wallet';
+
+  @override
+  String get uiOutOfYourWallet => 'Out of your wallet';
+
+  @override
+  String get uiViewAll => 'View All';
+
+  @override
+  String get uiPreparingPayment => 'Preparing your payment…';
+
+  @override
+  String get uiConfirmingPayment => 'Confirming your payment…';
+
+  @override
+  String uiChargingCard(String card) {
+    return 'Charging $card…';
+  }
+
+  @override
+  String get uiUpdatingBalance => 'Updating your balance…';
+
+  @override
+  String get uiSavedCards => 'Saved cards';
+
+  @override
+  String get uiContinueToCardDetails => 'Continue to card details';
+
+  @override
+  String uiPayAmount(String amount) {
+    return 'Pay $amount';
+  }
+
+  @override
+  String uiAddingToWallet(String amount, String status) {
+    return 'Adding $amount to your wallet. $status';
+  }
+
+  @override
+  String get uiCardholderName => 'Cardholder Name';
+
+  @override
+  String get uiCardDetails => 'Card Details';
+
+  @override
+  String get uiYourCards => 'Your Cards';
+
+  @override
+  String get disputeCatPoorQuality => 'Poor quality work';
+
+  @override
+  String get disputeCatMissedAppointment => 'Tasker didn’t show up';
+
+  @override
+  String get disputeCatOvercharged => 'I was overcharged';
+
+  @override
+  String get disputeCatUnprofessional => 'Unprofessional behaviour';
+
+  @override
+  String get disputeCatMisbehaved => 'Misconduct';
+
+  @override
+  String get disputeCatSafety => 'Safety concern';
+
+  @override
+  String get disputeCatScopeChange => 'Job was different from agreed';
+
+  @override
+  String get disputeCatPayment => 'Payment problem';
+
+  @override
+  String get disputeCatOther => 'Something else';
+
+  @override
+  String uiRateName(String name) {
+    return 'Rate $name';
+  }
+
+  @override
+  String get uiYourReview => 'Your review';
+
+  @override
+  String get uiHowWasTheJob =>
+      'How was the job? Your review helps others choose.';
+
+  @override
+  String get uiWriteAReview => 'Write a review';
+
+  @override
+  String get uiEditReview => 'Edit review';
+
+  @override
+  String uiDisputeLabel(String category) {
+    return 'Dispute: $category';
+  }
+
+  @override
+  String get uiSupportLookingInto =>
+      'Support is looking into this. Tap to follow it.';
+
+  @override
+  String get uiTapToSeeResolved => 'Tap to see how it was resolved.';
+
+  @override
+  String get uiTaskDetailsTitle => 'Task details';
+
+  @override
+  String uiSuggestedNewTime(String name) {
+    return '$name suggested a new time';
+  }
+
+  @override
+  String uiWaitingToAccept(String name) {
+    return 'Waiting for $name to accept';
+  }
+
+  @override
+  String uiNothingChargedNow(String name) {
+    return 'Nothing is charged now. Once $name accepts, you choose how to pay — card, wallet or cash. You can message them while you wait.';
+  }
+
+  @override
+  String uiAcceptedChooseHowToPay(String name) {
+    return '$name accepted — choose how to pay';
+  }
+
+  @override
+  String uiEstimateCoversExtra(String duration) {
+    return 'The estimate covers $duration; any extra time is billed at the end.';
+  }
+
+  @override
+  String uiChooseByOrCancelled(String time) {
+    return 'Choose by $time, or the booking is cancelled and you are not charged.';
+  }
+
+  @override
+  String uiNameIsBooked(String name) {
+    return '$name is booked';
+  }
+
+  @override
+  String uiNameFinishedJob(String name) {
+    return '$name finished the job';
+  }
+
+  @override
+  String get uiCheckAndApprove =>
+      'Check the work and approve it to complete the task.';
+
+  @override
+  String uiCheckAndApproveBy(String time) {
+    return 'Check the work and approve it. It is approved automatically on $time if you do nothing.';
+  }
+
+  @override
+  String get uiYouCancelledBooking => 'You cancelled this booking';
+
+  @override
+  String uiNameCancelledBooking(String name) {
+    return '$name cancelled this booking';
+  }
+
+  @override
+  String get uiCancelledPaymentLate =>
+      'Cancelled — payment was not completed in time';
+
+  @override
+  String get uiRequestExpired => 'This request expired';
+
+  @override
+  String get uiBookingWasCancelled => 'This booking was cancelled';
+
+  @override
+  String uiNameHasArrived(String name) {
+    return '$name has arrived';
+  }
+
+  @override
+  String uiNameIsOnTheWay(String name) {
+    return '$name is on the way';
+  }
+
+  @override
+  String get uiLivePositionSoon =>
+      'Their live position shows here as soon as it comes in.';
+
+  @override
+  String uiWaitingArrivalPhoto(String name) {
+    return 'Waiting for $name’s arrival photo';
+  }
+
+  @override
+  String get uiShareStartCode => 'Share the start code';
+
+  @override
+  String uiPhotographsFrontDoor(String name) {
+    return '$name photographs your front door first. Then you can create the code that starts their timer.';
+  }
+
+  @override
+  String uiCheckPhotoGiveCode(String name) {
+    return 'Check the photo is your door, then give $name the code. The timer starts only when they enter it.';
+  }
+
+  @override
+  String uiFrontDoorAt(String time) {
+    return 'Front door · $time';
+  }
+
+  @override
+  String get uiShowNewStartCode => 'Show a new start code';
+
+  @override
+  String get uiGetStartCode => 'Get start code';
+
+  @override
+  String uiStartsTimerWhenWork(String name) {
+    return '$name starts the timer when work begins.';
+  }
+
+  @override
+  String uiTimerStoppedGiveCode(String name) {
+    return 'The timer has stopped. When you are happy, give $name the code to complete the job — that is when the final charge is made.';
+  }
+
+  @override
+  String uiFinishedWorkAt(String time) {
+    return 'Finished work · $time';
+  }
+
+  @override
+  String get uiApproveExtraTime => 'Approve extra time';
+
+  @override
+  String uiApproveAndPay(String amount) {
+    return 'Approve & pay $amount';
+  }
+
+  @override
+  String get uiTopUpWallet => 'Top up wallet';
+
+  @override
+  String get uiAddACard => 'Add a card';
+
+  @override
+  String get uiConfirmPayment => 'Confirm payment';
+
+  @override
+  String get uiRetryPayment => 'Retry payment';
+
+  @override
+  String uiTipAmount(String amount) {
+    return 'Tip: $amount';
+  }
+
+  @override
+  String uiTipName(String name) {
+    return 'Tip $name';
+  }
+
+  @override
+  String uiPaidThanks(String total) {
+    return 'Paid $total. Thanks for booking with Latache.';
+  }
+
+  @override
+  String uiPayInCash(String name, String total) {
+    return 'Pay $name $total in cash.';
+  }
+
+  @override
+  String uiPaidInCash(String total) {
+    return 'Paid $total in cash.';
+  }
+
+  @override
+  String uiPaymentProcessing(String total) {
+    return 'Your payment of $total is processing.';
+  }
+
+  @override
+  String get uiBankNeedsConfirm =>
+      'Your bank needs you to confirm the payment.';
+
+  @override
+  String get uiPaymentDidNotGoThrough => 'The payment did not go through.';
+
+  @override
+  String get uiPaymentOnHoldDispute =>
+      'Payment is on hold while the dispute is reviewed.';
+
+  @override
+  String uiReasonStillToPay(String reason, String total) {
+    return '$reason. $total is still to pay.';
+  }
+
+  @override
+  String uiWalletDoesNotCover(String total) {
+    return 'Your wallet does not cover $total. Top it up to finish paying.';
+  }
+
+  @override
+  String uiNoCardSaved(String total) {
+    return 'There is no card saved to charge $total to. Add one to finish paying.';
+  }
+
+  @override
+  String get uiRefunded => 'Refunded.';
+
+  @override
+  String get uiPartlyRefunded => 'Partly refunded.';
+
+  @override
+  String get uiFinalChargePreparing => 'The final charge is being prepared.';
+
+  @override
+  String uiRequestSentTo(String name) {
+    return 'Request sent to $name';
+  }
+
+  @override
+  String uiAcceptedPaymentDueName(String name) {
+    return '$name accepted — payment due';
+  }
+
+  @override
+  String uiNameIsWorking(String name) {
+    return '$name is working';
+  }
+
+  @override
+  String get uiReadyForApproval => 'Ready for your approval';
+
+  @override
+  String get uiJobCompleteShort => 'Job complete';
+
+  @override
+  String get uiUnderReviewShort => 'Under review';
+
+  @override
+  String uiCallName(String name) {
+    return 'Call $name';
+  }
+
+  @override
+  String get uiPaidWord => 'Paid';
+
+  @override
+  String get uiActionNeeded => 'Action needed';
+
+  @override
+  String get uiPendingWord => 'Pending';
+
+  @override
+  String get uiTax => 'Tax';
+
+  @override
+  String get uiTaxIncluded => 'Tax (included)';
+
+  @override
+  String get uiTotalCharged => 'Total charged';
+
+  @override
+  String get uiEstimatedTotal => 'Estimated total';
+
+  @override
+  String get uiPaidInCashToTasker => 'Paid in cash to your tasker';
+
+  @override
+  String get uiChoosePayOnAccept =>
+      'You choose how to pay once the tasker accepts';
+
+  @override
+  String uiMinutesWord(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count minutes',
+      one: '1 minute',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String uiHoursWord(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count hours',
+      one: '1 hour',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String uiOverAuthorisedApproving(
+    String extra,
+    String authorised,
+    String charge,
+  ) {
+    return '$extra over the $authorised you authorised. Approving charges $charge.';
+  }
+
+  @override
+  String uiOverAuthorised(String over) {
+    return '$over over the time you authorised.';
+  }
+
+  @override
+  String uiOverAuthorisedAbout(String over, String cost) {
+    return '$over over the time you authorised — about $cost more, plus fees and tax.';
+  }
+
+  @override
+  String uiNeedsMoreTime(String name, String duration) {
+    return '$name needs $duration more';
+  }
+
+  @override
+  String get uiApprovingAddsTime =>
+      'Approving adds the time to what you are billed for at the end.';
+
+  @override
+  String uiApprovingAboutCost(String cost) {
+    return 'That is about $cost more, added to your final bill. You are billed for the time actually worked.';
+  }
+
+  @override
+  String uiLetsKeepWorking(String name) {
+    return 'Lets $name keep working past the time you booked. Nothing is charged now — you pay only for the time actually worked.';
+  }
+
+  @override
+  String uiRatePerHour(String rate) {
+    return 'Rate: $rate/hr';
+  }
+
+  @override
+  String uiAddMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Add $count minutes',
+      one: 'Add 1 minute',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get uiNoTip => 'No tip';
+
+  @override
+  String uiTipAmountAction(String amount) {
+    return 'Tip $amount';
+  }
+
+  @override
+  String get uiReasonPlansChanged => 'My plans changed';
+
+  @override
+  String get uiReasonWrongTime => 'I booked the wrong time';
+
+  @override
+  String get uiReasonFoundSomeoneElse => 'I found someone else';
+
+  @override
+  String get uiReasonNoLongerNeeded => 'The job is no longer needed';
+
+  @override
+  String get uiWithdrawThisRequestQ => 'Withdraw this request?';
+
+  @override
+  String get uiCancelThisBookingQ => 'Cancel this booking?';
+
+  @override
+  String uiToldStraightAway(String name) {
+    return '$name is told straight away, and the slot goes back to their calendar.';
+  }
+
+  @override
+  String get uiCancelBooking => 'Cancel booking';
+
+  @override
+  String get uiKeepRequest => 'Keep request';
+
+  @override
+  String get uiKeepBooking => 'Keep booking';
+
+  @override
+  String uiCouldNotLoadCalendar(String name) {
+    return 'Could not load $name’s calendar';
+  }
+
+  @override
+  String uiPickAnotherSlot(String name) {
+    return 'Pick another open slot. $name confirms the new time before it is booked.';
+  }
+
+  @override
+  String uiStarsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count stars',
+      one: '1 star',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get uiRatingPoor => 'Poor';
+
+  @override
+  String get uiRatingCouldBeBetter => 'Could be better';
+
+  @override
+  String get uiRatingGood => 'Good';
+
+  @override
+  String get uiRatingGreat => 'Great';
+
+  @override
+  String get uiRatingExcellent => 'Excellent';
+
+  @override
+  String uiHowDidNameDo(String name) {
+    return 'How did $name do?';
+  }
+
+  @override
+  String get uiSubmitReview => 'Submit review';
+
+  @override
+  String get uiUpdateReview => 'Update review';
+
+  @override
+  String get uiStepRequested => 'Requested';
+
+  @override
+  String get uiStepAccepted => 'Accepted';
+
+  @override
+  String get uiStepOnTheWay => 'On the way';
+
+  @override
+  String get uiStepArrived => 'Arrived';
+
+  @override
+  String get uiStepWorking => 'Working';
+
+  @override
+  String get uiStepDone => 'Done';
+
+  @override
+  String uiPastAuthorised(String authorised) {
+    return 'Past the $authorised you authorised. Extra time needs your approval before it is charged.';
+  }
+
+  @override
+  String uiMinutesAuthorised(String authorised) {
+    return '$authorised authorised';
+  }
+
+  @override
+  String get uiTimerRunning => 'Running';
+
+  @override
+  String get uiTimerPaused => 'Paused';
+
+  @override
+  String get uiTimerStoppedWord => 'Stopped';
+
+  @override
+  String get uiTimerNotStarted => 'Not started';
+
+  @override
+  String get uiCodeExpired => 'This code has expired';
+
+  @override
+  String uiReadCodeTo(String name) {
+    return 'Read this code to $name';
+  }
+
+  @override
+  String uiExpiresIn(String time) {
+    return 'Expires in $time';
+  }
+
+  @override
+  String get uiConfirmPayInCash => 'Confirm — pay in cash';
+
+  @override
+  String get uiPayNow => 'Pay now';
+
+  @override
+  String get uiLatacheWallet => 'Latache Wallet';
+
+  @override
+  String get uiCashWord => 'Cash';
+
+  @override
+  String get uiPayTaskerInPerson =>
+      'Pay your tasker in person when the job is done';
+
+  @override
+  String uiBookNameAgain(String name) {
+    return 'Book $name Again';
+  }
+
+  @override
+  String get uiOneJobBooked => 'The one job you have booked with them';
+
+  @override
+  String get uiEveryJobBooked => 'Every job you have booked with them';
+
+  @override
+  String get uiBookATasker => 'book a tasker';
+
+  @override
+  String uiHiredOnceLast(String date) {
+    return 'Hired once · last on $date';
+  }
+
+  @override
+  String uiHiredTimesLast(int times, String date) {
+    return 'Hired $times times · last on $date';
+  }
+
+  @override
+  String uiEditingBookingHere(String service, String name) {
+    return 'Editing the $service booking with $name will happen here.';
+  }
+
+  @override
+  String uiTrackName(String name) {
+    return 'Track $name';
+  }
+
+  @override
+  String uiTrackingOpensOnAccept(String name) {
+    return 'Tracking opens once $name accepts.';
+  }
+
+  @override
+  String uiUpcomingTasksPosition(int index, int total) {
+    return 'Upcoming tasks, $index of $total';
+  }
+
+  @override
+  String uiWithName(String name) {
+    return 'With $name';
+  }
+
+  @override
+  String uiRatePerHourShortValue(String rate) {
+    return '$rate/hr';
+  }
+
+  @override
+  String get uiMute => 'Mute';
+
+  @override
+  String get uiUnmute => 'Unmute';
+
+  @override
+  String get uiCameraOn => 'Camera';
+
+  @override
+  String get uiCameraOff => 'Camera off';
+
+  @override
+  String get uiEndCall => 'End';
+
+  @override
+  String uiNameAccepts(String name) {
+    return '$name accepts';
+  }
+
+  @override
+  String get uiTrailToday => 'Here’s what’s happening on your trail today';
+
+  @override
+  String get uiAbout => 'About';
+
+  @override
+  String get uiSkills => 'Skills';
+
+  @override
+  String get uiAvailability => 'Availability';
+
+  @override
+  String get uiRatings => 'Ratings';
+
+  @override
+  String get uiEnterSixDigitCode => 'ENTER 6-DIGIT CODE';
+
+  @override
+  String get uiNewPasswordLabel => 'NEW PASSWORD';
+
+  @override
+  String get uiGroupNew => 'New';
+
+  @override
+  String get uiGroupEarlier => 'Earlier';
+
+  @override
+  String uiDurationBooked(String duration) {
+    return '$duration booked';
+  }
+
+  @override
+  String uiMinAdded(int minutes) {
+    return '(+$minutes min added)';
+  }
+
+  @override
+  String get errConnectionDropped => 'The connection dropped';
+
+  @override
+  String get errCallsNeedConnection =>
+      'Calls need a live connection. Check your internet and try again.';
+
+  @override
+  String get errCallNotStarted => 'The call could not be started.';
+
+  @override
+  String get errAllowCameraMic =>
+      'Allow camera and microphone access for Latache in Settings to make video calls.';
+
+  @override
+  String get errAllowMic =>
+      'Allow microphone access for Latache in Settings to make calls.';
+
+  @override
+  String get errCallEnded => 'This call has ended.';
+
+  @override
+  String get errCallNotConnect => 'The call could not connect.';
+
+  @override
+  String get errPhotoNotUploaded => 'A photo could not be uploaded';
+
+  @override
+  String get errCouldNotLoadTimes => 'Could not load available times';
+
+  @override
+  String get errChooseLocationFirst => 'Choose where you need the tasker first';
+
+  @override
+  String get errPickDateTimeFirst => 'Pick a date and a time slot first';
+
+  @override
+  String get errPhotoDidNotUploadRetry =>
+      'A photo did not upload — tap it to retry, or remove it';
+
+  @override
+  String get errCouldNotPrice =>
+      'We could not price this booking. Please try again.';
+
+  @override
+  String get errCouldNotRefreshPrice => 'Could not refresh the price';
+
+  @override
+  String get errCouldNotSendRequest => 'Could not send your request';
+
+  @override
+  String get uiSetYourLocation => 'Set your location';
+
+  @override
+  String get errCouldNotLoadCategories => 'Could not load service categories';
+
+  @override
+  String get errCouldNotLoadTaskersNearby => 'Could not load taskers near you';
+
+  @override
+  String get errCouldNotLoadMoreTaskers => 'Could not load more taskers';
+
+  @override
+  String get errCouldNotRefreshSaved => 'Could not refresh your saved taskers';
+
+  @override
+  String get errCouldNotLoadMoreSaved => 'Could not load more saved taskers';
+
+  @override
+  String get errCouldNotSaveTasker => 'Could not save this tasker';
+
+  @override
+  String get errCouldNotRemoveTasker => 'Could not remove this tasker';
+
+  @override
+  String get errCouldNotLoadTasker => 'Could not load this tasker';
+
+  @override
+  String get errCouldNotLoadReviews => 'Could not load reviews';
+
+  @override
+  String get errAddressSearchNotConfigured =>
+      'Address search is not configured in this build';
+
+  @override
+  String get errCouldNotSearchAddress => 'Could not search for that address';
+
+  @override
+  String get errCouldNotOpenAddress => 'Could not open that address';
+
+  @override
+  String get errCouldNotReadLocation => 'Could not read your current location';
+
+  @override
+  String get errCouldNotLoadMessages => 'Could not load your messages';
+
+  @override
+  String get errCouldNotLoadMoreMessages => 'Could not load more messages';
+
+  @override
+  String get errCouldNotLoadConversation => 'Could not load this conversation';
+
+  @override
+  String get errCouldNotLoadOlderMessages => 'Could not load older messages';
+
+  @override
+  String get errCouldNotSendMessage => 'Could not send that message';
+
+  @override
+  String errCouldNotSendPhotos(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Could not send those photos',
+      one: 'Could not send that photo',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get okResetCodeOnWay =>
+      'If an eligible account exists, a reset code is on its way.';
+
+  @override
+  String get okPasswordReset => 'Your password has been reset. Please sign in.';
+
+  @override
+  String get errNoSession =>
+      'The server did not return a session. Please try again.';
+
+  @override
+  String get okAccountCreated => 'Account created successfully';
+
+  @override
+  String get errDisputeNotLoaded => 'This dispute could not be loaded.';
+
+  @override
+  String get errCouldNotSendComment => 'Could not send your comment';
+
+  @override
+  String get errCouldNotWithdrawDispute => 'Could not withdraw the dispute';
+
+  @override
+  String get errCouldNotSendAnswer => 'Could not send your answer';
+
+  @override
+  String get errCouldNotSendAppeal => 'Could not send the appeal';
+
+  @override
+  String get errCouldNotAddPhotos => 'Could not add your photos';
+
+  @override
+  String get errCouldNotSaveRating => 'Could not save your rating';
+
+  @override
+  String get okThanksForFeedback => 'Thanks for your feedback';
+
+  @override
+  String get errNameEmpty => 'Your name cannot be empty';
+
+  @override
+  String get errEmailLooksWrong => 'That email address does not look right';
+
+  @override
+  String get errCouldNotSaveProfile => 'Could not save your profile';
+
+  @override
+  String get okProfilePhotoUpdated => 'Profile photo updated';
+
+  @override
+  String get errCouldNotUpdatePhoto => 'Could not update your photo';
+
+  @override
+  String get errCouldNotLoadAddresses => 'Could not load your saved addresses';
+
+  @override
+  String get errCouldNotSetDefaultAddress =>
+      'Could not set that as your default address';
+
+  @override
+  String get errNoAddressToSave => 'That place has no address to save';
+
+  @override
+  String get errCouldNotSaveAddress => 'Could not save that address';
+
+  @override
+  String get errCouldNotRenameAddress => 'Could not rename that address';
+
+  @override
+  String get errCouldNotRemoveAddress => 'Could not remove that address';
+
+  @override
+  String get errCouldNotLoadNotifications =>
+      'Could not load your notifications';
+
+  @override
+  String get errCouldNotLoadMoreNotifications =>
+      'Could not load more notifications';
+
+  @override
+  String get errCouldNotMarkRead => 'Could not mark that as read';
+
+  @override
+  String get errCouldNotMarkAllRead => 'Could not mark them all as read';
+
+  @override
+  String get errCouldNotSignOut => 'Could not sign you out';
+
+  @override
+  String get errRequestNotLoaded => 'This request could not be loaded.';
+
+  @override
+  String get errMessageNotSent => 'Your message was not sent';
+
+  @override
+  String get errCouldNotCloseRequest => 'Could not close this request';
+
+  @override
+  String get errCouldNotReopenRequest => 'Could not reopen this request';
+
+  @override
+  String get errSupportRequestsNotLoaded =>
+      'Your support requests could not be loaded.';
+
+  @override
+  String get errCouldNotLoadWallet => 'Could not load your wallet';
+
+  @override
+  String get errCouldNotLoadTransactions => 'Could not load your transactions';
+
+  @override
+  String get errEnterAmount => 'Enter an amount to add';
+
+  @override
+  String get errCouldNotAddFunds => 'Could not add funds';
+
+  @override
+  String get errCouldNotChangePrimaryCard =>
+      'Could not change your primary card';
+
+  @override
+  String get errCouldNotRemoveCard => 'Could not remove that card';
+
+  @override
+  String get errFillCardDetails => 'Fill in the card details first';
+
+  @override
+  String get errCouldNotSaveCard => 'Could not save that card';
+
+  @override
+  String get errTaskNotLoaded => 'This task could not be loaded.';
+
+  @override
+  String get errWalletBalanceTooLow =>
+      'Your wallet balance is too low for this booking. Top up your wallet or choose another way to pay.';
+
+  @override
+  String get errPaymentNotCompleted => 'The payment could not be completed';
+
+  @override
+  String get errCouldNotCreateStartCode => 'Could not create a start code';
+
+  @override
+  String get errCouldNotCreateCompletionCode =>
+      'Could not create a completion code';
+
+  @override
+  String get errCouldNotApproveTask => 'Could not approve the task';
+
+  @override
+  String get okTaskApproved => 'Task approved — thank you!';
+
+  @override
+  String get errCouldNotAddTime => 'Could not add time';
+
+  @override
+  String get errCouldNotAnswerRequest => 'Could not answer the request';
+
+  @override
+  String get okExtraTimeDeclined => 'Extra time declined';
+
+  @override
+  String get errCouldNotApproveExtraTime => 'Could not approve the extra time';
+
+  @override
+  String get okExtraTimeApproved => 'Extra time approved';
+
+  @override
+  String get errPaymentNotRetried => 'The payment could not be retried';
+
+  @override
+  String get errCouldNotUpdateTip => 'Could not update the tip';
+
+  @override
+  String get errCouldNotCancelBooking => 'Could not cancel this booking';
+
+  @override
+  String get errCouldNotMoveBooking => 'Could not move this booking';
+
+  @override
+  String get okNewTimeSent => 'New time sent for confirmation';
+
+  @override
+  String get errCouldNotAnswerProposal => 'Could not answer the proposal';
+
+  @override
+  String get okNewTimeAccepted => 'New time accepted';
+
+  @override
+  String get errCouldNotSaveReview => 'Could not save your review';
+
+  @override
+  String get okThanksForReview => 'Thanks for your review';
+
+  @override
+  String get errCouldNotLoadTasks => 'Could not load your tasks';
+
+  @override
+  String get errCouldNotLoadMoreTasks => 'Could not load more tasks';
+
+  @override
+  String okReminderSentTo(String name) {
+    return 'Reminder sent to $name';
+  }
+
+  @override
+  String get errCouldNotUpdateReview => 'Could not update your review';
+
+  @override
+  String get errCouldNotVerifyAccount =>
+      'We could not verify your account. Please try again.';
+
+  @override
+  String get errCouldNotResendCode =>
+      'We could not send a new code. Please try again.';
+
+  @override
+  String get errUnexpectedResponse => 'Unexpected response from the server.';
+
+  @override
+  String get errResetCodeNotSent =>
+      'We could not send the reset code. Please try again.';
+
+  @override
+  String get errPasswordNotReset =>
+      'We could not reset your password. Please try again.';
+
+  @override
+  String get errTurnOnLocation =>
+      'Turn on location services to use your current location';
+
+  @override
+  String get errLocationDenied => 'Location permission was denied';
+
+  @override
+  String get errLocationBlocked =>
+      'Location is blocked for Latache. Enable it in Settings to continue.';
+
+  @override
+  String get errEnterAmountDot => 'Enter an amount to add.';
+
+  @override
+  String get errGuestSessionFailed => 'Could not start a guest session.';
+
+  @override
+  String get errPaymentNotCompletedDot => 'The payment could not be completed.';
+
+  @override
+  String get errCardDeclinedTryAnotherOrAdd =>
+      'Your card was declined. Try another card or add a new one.';
+
+  @override
+  String get errCardDeclinedTryAnother =>
+      'Your card was declined. Try another card.';
+
+  @override
+  String get errCardNotSaved => 'The card could not be saved.';
+
+  @override
+  String get errBookingNotFound => 'That booking could not be found.';
+
+  @override
+  String get errCouldNotStartAddingCard =>
+      'We could not start adding a card. Please try again.';
+
+  @override
+  String get errPickDateTimeToPrice =>
+      'Pick a date and a time before we can price this booking.';
+
+  @override
+  String get errCouldNotPriceTrySlot =>
+      'We could not price this booking. Please try another slot.';
+
+  @override
+  String get errPickDateTimeToSend =>
+      'Pick a date and a time before sending this request.';
+
+  @override
+  String get errBookingNotCreated =>
+      'The booking was not created. Please try again.';
+
+  @override
+  String get errCouldNotCreateAccount =>
+      'We could not create your account. Please try again.';
+
+  @override
+  String get errCouldNotLoadAccount => 'We could not load your account.';
+
+  @override
+  String get errNothingToSave => 'Nothing to save.';
+
+  @override
+  String get errCouldNotSaveProfileDot => 'We could not save your profile.';
+
+  @override
+  String get errCouldNotSignIn => 'We could not sign you in. Please try again.';
+
+  @override
+  String get errAddressNeedsStreet => 'An address needs a street line.';
+
+  @override
+  String get errWriteSomething => 'Write something to send.';
+
+  @override
+  String get errFileEmpty => 'That file is empty.';
+
+  @override
+  String get errPhotoTooLarge => 'That photo is too large. Try a smaller one.';
+
+  @override
+  String get errFileTypeUnsupported =>
+      'That kind of file is not supported. Try a JPG or PNG.';
+
+  @override
+  String get errPhotoNotUploadedDot => 'The photo could not be uploaded.';
+
+  @override
+  String get errSomethingWentWrong => 'Something went wrong';
+
+  @override
+  String get errSomethingWentWrongTryAgain =>
+      'Something went wrong. Please try again.';
+
+  @override
+  String get errServerTookTooLong =>
+      'The server took too long to respond. Please try again.';
+
+  @override
+  String get errNoInternet =>
+      'No internet connection. Please check your network and try again.';
+
+  @override
+  String get errNoDataFetched => 'No Data Fetched from Server.';
+
+  @override
+  String get errSocketConnecting =>
+      'Error connecting with the server. Please check your connection.';
+
+  @override
+  String get errServerTimeout => 'The server took too much time to respond';
+
+  @override
+  String uiSignInTo(String reason) {
+    return 'Sign in to $reason';
+  }
+
+  @override
+  String get uiRingChannelDescription => 'Rings when your tasker calls you';
+
+  @override
+  String get uiProfilePhoto => 'Profile photo';
+
+  @override
+  String get uiTaskersSeeItOnBookings =>
+      'Taskers see it on your bookings and messages.';
+
+  @override
+  String get uiChooseFromLibrary => 'Choose from library';
+
+  @override
+  String get txStatusCompleted => 'Completed';
+
+  @override
+  String get txStatusPending => 'Pending';
+
+  @override
+  String get txStatusFailed => 'Failed';
+
+  @override
+  String get txKindTopUp => 'Wallet top-up';
+
+  @override
+  String get txKindBookingPayment => 'Booking payment';
+
+  @override
+  String get txKindRefund => 'Refund';
+
+  @override
+  String get txKindWithdrawal => 'Withdrawal';
+
+  @override
+  String get txKindTip => 'Tip';
+
+  @override
+  String get txKindMoneyIn => 'Money in';
+
+  @override
+  String get txKindMoneyOut => 'Money out';
+
+  @override
+  String get txKindOther => 'Transaction';
+
+  @override
+  String get disputeResFullRefund => 'Full refund';
+
+  @override
+  String get disputeResPartialRefund => 'Partial refund';
+
+  @override
+  String get disputeResNoRefund => 'No refund';
+
+  @override
+  String get disputeResWarning => 'Warning issued';
+
+  @override
+  String get disputeStatusOpen => 'Open';
+
+  @override
+  String get disputeStatusUnderReview => 'Under review';
+
+  @override
+  String get disputeStatusEscalated => 'Escalated';
+
+  @override
+  String get disputeStatusResolved => 'Resolved';
+
+  @override
+  String get disputeStatusClosed => 'Closed';
+
+  @override
+  String get disputeStatusWithdrawn => 'Withdrawn';
+
+  @override
+  String get supportCatBooking => 'A booking';
+
+  @override
+  String get supportCatPayment => 'Payments & wallet';
+
+  @override
+  String get supportCatAccount => 'My account';
+
+  @override
+  String get supportCatProfile => 'My profile';
+
+  @override
+  String get supportCatTechnical => 'App not working';
+
+  @override
+  String get supportCatOther => 'Something else';
+
+  @override
+  String get supportStatusOpen => 'Open';
+
+  @override
+  String get supportStatusWaiting => 'Needs your reply';
+
+  @override
+  String get supportStatusInProgress => 'In progress';
+
+  @override
+  String get supportStatusEscalated => 'Escalated';
+
+  @override
+  String get supportStatusResolved => 'Resolved';
+
+  @override
+  String get supportStatusClosed => 'Closed';
+
+  @override
+  String get sortNearest => 'Nearest';
+
+  @override
+  String get sortLowestPrice => 'Lowest Price';
+
+  @override
+  String get sortHighestPrice => 'Highest Price';
+
+  @override
+  String get sortTopRated => 'Top Rated';
+
+  @override
+  String get sortMostBooked => 'Most Booked';
+
+  @override
+  String get filterEliteOnly => 'Elite Only';
+
+  @override
+  String get uiSavedMethod => 'Saved method';
+
+  @override
+  String get uiDefaultMethod => 'Default method';
+
+  @override
+  String uiMemberSince(String date) {
+    return 'Member since $date';
+  }
+
+  @override
+  String get reminderBadgeAwaiting => 'Awaiting Confirmation';
+
+  @override
+  String get reminderBadgeNext => 'Next Task Reminder';
+
+  @override
+  String get reminderBadgeOnTheWay => 'On the Way';
+
+  @override
+  String get reminderBadgeArrived => 'Tasker Arrived';
+
+  @override
+  String get reminderBadgeReadyForReview => 'Ready for Review';
+
+  @override
+  String get reminderBadgeInProgress => 'Task in Progress';
+
+  @override
+  String reminderOnTheJob(String name) {
+    return '$name is on the job';
+  }
+
+  @override
+  String reminderArrivingSoon(String name) {
+    return '$name is arriving soon!';
+  }
+
+  @override
+  String reminderComingTomorrow(String name) {
+    return '$name is coming tomorrow';
+  }
+
+  @override
+  String reminderConfirmed(String name) {
+    return '$name is confirmed';
+  }
+
+  @override
+  String reminderBodyAwaiting(
+    String service,
+    String when,
+    String time,
+    String name,
+  ) {
+    return 'Your ${service}request for $when at $time has been sent. We\'ll let you know as soon as $name accepts.';
+  }
+
+  @override
+  String reminderBodyEnRoute(String service, String time) {
+    return 'Follow them live on the map for your ${service}task at $time.';
+  }
+
+  @override
+  String get reminderBodyArrived =>
+      'Open the task to check their arrival and share the start code.';
+
+  @override
+  String reminderBodyAwaitingApproval(String service) {
+    return 'Check the finished ${service}task and approve it to complete.';
+  }
+
+  @override
+  String reminderBodyInProgress(String service, String time) {
+    return 'Your ${service}task started at $time.';
+  }
+
+  @override
+  String reminderBodyConfirmed(String service, String when, String time) {
+    return 'Your ${service}task is scheduled for $when at $time.';
+  }
+
+  @override
+  String get uiToday => 'today';
+
+  @override
+  String get uiTomorrow => 'tomorrow';
+
+  @override
+  String get callIncomingVideo => 'Incoming video call';
+
+  @override
+  String get callIncomingVoice => 'Incoming voice call';
+
+  @override
+  String get callRinging => 'Ringing…';
+
+  @override
+  String get callConnected => 'Connected';
+
+  @override
+  String get callConnecting => 'Connecting…';
+
+  @override
+  String get callNoAnswer => 'No answer';
+
+  @override
+  String get okCallDeclined => 'Call declined';
+
+  @override
+  String get okMissedCall => 'Missed call';
+
+  @override
+  String get okCallCancelled => 'Call cancelled';
+
+  @override
+  String get okCallEnded => 'Call ended';
+
+  @override
+  String get errCallFailed => 'Call failed';
+
+  @override
+  String errCallNeedsBooking(String name) {
+    return 'You can call $name once you have a booking with them.';
+  }
+
+  @override
+  String get errCallsUnavailableNow => 'Calls are not available right now.';
+
+  @override
+  String errCallNeedsAcceptance(String name) {
+    return 'You can call $name once they accept the booking.';
+  }
+
+  @override
+  String get errCallsOnlyWhileBooked =>
+      'Calls are only available while the job is booked or under way.';
+
+  @override
+  String get errCallsUnavailableForBooking =>
+      'Calls are not available for this booking right now.';
+
+  @override
+  String get uiCurrentLocation => 'Current location';
+
+  @override
+  String get okDisputeWithdrawn => 'Dispute withdrawn';
+
+  @override
+  String get okResolutionAccepted => 'Resolution accepted';
+
+  @override
+  String get okResolutionDeclined => 'Resolution declined';
+
+  @override
+  String get okAppealSent => 'Appeal sent';
+
+  @override
+  String get okEvidenceAdded => 'Evidence added';
+
+  @override
+  String get okProfileUpdated => 'Profile updated';
+
+  @override
+  String get okAllCaughtUp => 'All caught up';
+
+  @override
+  String get okRequestClosed => 'Request closed';
+
+  @override
+  String get okRequestReopened => 'Request reopened';
+
+  @override
+  String get uiNoCardAdded => 'No card added';
+
+  @override
+  String get okCardSaved => 'Card saved';
+
+  @override
+  String get okPaymentComplete => 'Payment complete';
+
+  @override
+  String get okTipRemoved => 'Tip removed';
+
+  @override
+  String get okBookingCancelled => 'Booking cancelled';
+
+  @override
+  String get okProposalDeclined => 'Proposal declined';
+
+  @override
+  String get okReviewUpdated => 'Review updated';
+
+  @override
+  String get uiSignInToBookTasker => 'book a tasker';
+
+  @override
+  String get uiSignInToSaveTaskers => 'save taskers';
+
+  @override
+  String get uiAndTryAgain => 'and try again.';
+
+  @override
+  String get uiCouldNotLoadSavedTaskers =>
+      'We couldn\'t load your saved taskers.\nCheck your connection and try again.';
+
+  @override
+  String get uiAnyPrice => 'Any';
+
+  @override
+  String uiWillNoLongerSeeIt(String name) {
+    return '$name will no longer see it, and the slot goes back to their calendar.';
+  }
+
+  @override
+  String get uiPricePerHour => 'Price per hour';
+
+  @override
+  String get uiPickADate => 'Pick a date';
+
+  @override
+  String get uiChooseADay => 'Choose a day';
+
+  @override
+  String get uiYourInbox => 'your inbox';
+
+  @override
+  String get uiTheirCalendar => 'their calendar.';
+
+  @override
+  String get uiAddToWallet => 'Add to wallet';
+
+  @override
+  String get uiIncomingCalls => 'Incoming calls';
+
+  @override
+  String get uiIncomingCall => 'Incoming call';
+
+  @override
+  String uiSavedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count saved',
+      one: '1 saved',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get uiAvailableWord => 'Available';
+
+  @override
+  String uiFiltersCount(int count) {
+    return 'Filters ($count)';
+  }
 }

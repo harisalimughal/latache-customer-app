@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:latache/l10n/app_localizations.dart';
 import 'package:flutter_stripe/flutter_stripe.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:latache/Authentications/base/contract.dart';
@@ -53,7 +54,7 @@ class _AddPaymentMethodScreenState extends State<AddPaymentMethodScreen>
       backgroundColor: AppColor.cream,
       body: Column(
         children: [
-          const BrandTopBar(title: 'Add Payment Method'),
+          BrandTopBar(title: AppLocalizations.of(context).walletAddPaymentMethod),
           Expanded(
             child: ListView(
               padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
@@ -72,7 +73,7 @@ class _AddPaymentMethodScreenState extends State<AddPaymentMethodScreen>
                           const SizedBox(width: 9),
                           Flexible(
                             child: Text(
-                              'Credit or Debit Card',
+                              AppLocalizations.of(context).uiCreditDebitCard,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: GoogleFonts.manrope(
@@ -86,7 +87,9 @@ class _AddPaymentMethodScreenState extends State<AddPaymentMethodScreen>
                         ],
                       ),
                       const SizedBox(height: 16),
-                      const FieldLabel('Cardholder Name'),
+                      FieldLabel(
+                        AppLocalizations.of(context).uiCardholderName,
+                      ),
                       AppTextField(
                         controller: model.holderController,
                         hintText: 'John Doe',
@@ -95,7 +98,7 @@ class _AddPaymentMethodScreenState extends State<AddPaymentMethodScreen>
                         onChanged: (_) => model.onFormChanged(),
                       ),
                       const SizedBox(height: 18),
-                      const FieldLabel('Card Details'),
+                      FieldLabel(AppLocalizations.of(context).uiCardDetails),
                       // Stripe's own field, not ours: the number, expiry and
                       // CVC are typed into a native view the app cannot read,
                       // so the card goes straight to Stripe. It is dressed in
@@ -140,12 +143,10 @@ class _AddPaymentMethodScreenState extends State<AddPaymentMethodScreen>
                         ),
                       ),
                       const SizedBox(height: 20),
-                      const InfoNote(
+                      InfoNote(
                         icon: Icons.shield_outlined,
                         message:
-                            'Your payment information is processed securely. '
-                            'We do not store full card details on our servers '
-                            'to ensure your privacy and safety.',
+                            AppLocalizations.of(context).uiPaymentSecurityNote,
                       ),
                       const SizedBox(height: 24),
                       AnimatedOpacity(
@@ -155,7 +156,7 @@ class _AddPaymentMethodScreenState extends State<AddPaymentMethodScreen>
                         // missing.
                         opacity: model.canSaveCard ? 1 : 0.65,
                         child: PrimaryButton(
-                          label: 'Save Payment Method',
+                          label: AppLocalizations.of(context).uiSavePaymentMethod,
                           height: 54,
                           loading: model.savingCard,
                           onPressed: _save,

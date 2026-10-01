@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:latache/Home/model/tasker.dart';
 import 'package:latache/Utils/app_surfaces.dart';
 import 'package:latache/Utils/colors.dart';
+import 'package:latache/l10n/app_localizations.dart';
 
 /// The pieces every tasker-facing surface repeats: the avatar, the Elite
 /// badge, the star row, the skill tags and the summary card that heads the
@@ -265,7 +266,7 @@ class HourlyRate extends StatelessWidget {
         ),
       ),
       Text(
-        '/hour',
+        AppLocalizations.of(context).uiPerHourShort,
         maxLines: 1,
         style: GoogleFonts.manrope(
           fontSize: size * 0.5,

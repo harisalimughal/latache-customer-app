@@ -2,6 +2,10 @@ import 'dart:convert';
 import 'dart:developer';
 
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:latache/core/locale/app_text.dart';
+import 'package:latache/core/locale/app_locale.dart';
+import 'package:latache/core/shared_prefs.dart';
+import 'package:latache/l10n/app_localizations.dart';
 import 'package:latache/sdk/network/flutter_dio.dart';
 import 'package:latache/services/conversations_service.dart';
 
@@ -31,11 +35,13 @@ class CallNotifications {
 
   /// Its own channel so it can ring like a call — and so the customer can
   /// silence calls without silencing everything else.
-  static const AndroidNotificationChannel callChannel =
+  /// Built on read rather than held as a constant, so the description the
+  /// customer sees in Android's notification settings is in their language.
+  static AndroidNotificationChannel get callChannel =>
       AndroidNotificationChannel(
         'latache_calls',
-        'Incoming calls',
-        description: 'Rings when your tasker calls you',
+        appText.uiIncomingCalls,
+        description: appText.uiRingChannelDescription,
         importance: Importance.max,
         audioAttributesUsage: AudioAttributesUsage.notificationRingtone,
       );
@@ -125,15 +131,34 @@ class CallNotifications {
     }
   }
 
+  /// The app's own words, in the customer's language, with no widget tree to
+  /// read them from: this runs in the background isolate, where the only
+  /// record of the choice is the one on the device.
+  static Future<AppLocalizations> _text() async {
+    try {
+      final String? stored = (await SharedPrefs().getLangCode())?.toString();
+      final AppLocale chosen = AppLocale.parse(stored);
+      // The background isolate starts with no [LocaleController], so nothing
+      // has pointed [appText] at the chosen language yet — and [callChannel]
+      // reads its description from there.
+      useAppTextLocale(chosen);
+      return await AppLocalizations.delegate.load(chosen.locale);
+    } catch (e) {
+      log(e.toString(), name: 'text | CallNotifications');
+      return AppLocalizations.delegate.load(AppLocale.fallback.locale);
+    }
+  }
+
   static Future<void> _ring(
     Map<String, dynamic> data, {
     required String title,
     required String body,
   }) async {
+    final AppLocalizations text = await _text();
     final String heading = title.isNotEmpty ? title : '${data['title'] ?? ''}';
     await _plugin.show(
       id: ringingId,
-      title: heading.isEmpty ? 'Incoming call' : heading,
+      title: heading.isEmpty ? text.uiIncomingCall : heading,
       body: body.isNotEmpty ? body : '${data['body'] ?? ''}',
       notificationDetails: NotificationDetails(
         android: AndroidNotificationDetails(
@@ -156,16 +181,16 @@ class CallNotifications {
           // the phone does too if that push never lands.
           timeoutAfter: const Duration(seconds: 60).inMilliseconds,
           actions: <AndroidNotificationAction>[
-            const AndroidNotificationAction(
+            AndroidNotificationAction(
               declineAction,
-              'Decline',
+              text.callDecline,
               // Answered without opening the app.
               showsUserInterface: false,
               cancelNotification: true,
             ),
-            const AndroidNotificationAction(
+            AndroidNotificationAction(
               acceptAction,
-              'Accept',
+              text.callAccept,
               // Brings the app up on the call.
               showsUserInterface: true,
               cancelNotification: true,

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:latache/core/locale/status_labels.dart';
+import 'package:latache/l10n/app_localizations.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:latache/Home/widgets/brand_top_bar.dart';
@@ -91,16 +93,16 @@ class _NewSupportRequestScreenState extends State<NewSupportRequestScreen> {
     if (room <= 0) return;
     final ImageSource? source = await PhotoSourceSheet.show(
       context,
-      title: 'Add screenshots or photos',
-      subtitle: 'Up to $room more.',
-      libraryLabel: 'Choose photos',
+      title: AppLocalizations.of(context).uiAddScreenshots,
+      subtitle: AppLocalizations.of(context).uiUpToMore(room),
+      libraryLabel: AppLocalizations.of(context).uiChoosePhotos,
     );
     if (source == null || !mounted) return;
     try {
       final List<PickedPhoto> picked = await widget.pickPhotos(source, room);
       if (mounted) setState(() => _photos = [..._photos, ...picked.take(room)]);
     } catch (_) {
-      _toast('Latache could not open your photos. Check its access in Settings.');
+      _toast(AppLocalizations.of(context).uiCouldNotOpenPhotos);
     }
   }
 
@@ -141,7 +143,7 @@ class _NewSupportRequestScreenState extends State<NewSupportRequestScreen> {
       final ApiError error = ApiError.from(e);
       _toast(
         error.displayMessage.isEmpty
-            ? 'Your request could not be sent. Please try again.'
+            ? AppLocalizations.of(context).uiRequestNotSent
             : error.displayMessage,
       );
     } finally {
@@ -182,7 +184,7 @@ class _NewSupportRequestScreenState extends State<NewSupportRequestScreen> {
       backgroundColor: AppColor.cream,
       body: Column(
         children: [
-          const BrandTopBar(title: 'Contact support'),
+          BrandTopBar(title: AppLocalizations.of(context).supportContact),
           Expanded(
             child: ListView(
               padding: const EdgeInsets.fromLTRB(20, 18, 20, 28),
@@ -191,11 +193,10 @@ class _NewSupportRequestScreenState extends State<NewSupportRequestScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const PageHeading(
-                        title: 'How can we help?',
+                      PageHeading(
+                        title: AppLocalizations.of(context).supportHowCanWeHelp,
                         subtitle:
-                            'Tell us what is wrong and a Latache support agent '
-                            'will reply here. You will get a notification.',
+                            AppLocalizations.of(context).uiSupportFormIntro,
                       ),
                       if (widget.bookingLabel.isNotEmpty) ...[
                         const SizedBox(height: 14),
@@ -212,7 +213,9 @@ class _NewSupportRequestScreenState extends State<NewSupportRequestScreen> {
                               const SizedBox(width: 8),
                               Expanded(
                                 child: Text(
-                                  'About your booking: ${widget.bookingLabel}',
+                                  AppLocalizations.of(
+                                    context,
+                                  ).uiAboutYourBooking(widget.bookingLabel),
                                   style: GoogleFonts.manrope(
                                     fontSize: 13,
                                     fontWeight: FontWeight.w700,
@@ -225,7 +228,7 @@ class _NewSupportRequestScreenState extends State<NewSupportRequestScreen> {
                         ),
                       ],
                       const SizedBox(height: 20),
-                      const SectionHeading(title: 'What is it about?'),
+                      SectionHeading(title: AppLocalizations.of(context).supportWhatIsItAbout),
                       const SizedBox(height: 10),
                       Wrap(
                         spacing: 8,
@@ -234,14 +237,14 @@ class _NewSupportRequestScreenState extends State<NewSupportRequestScreen> {
                           for (final SupportCategory category
                               in SupportCategory.values)
                             ChoiceTile(
-                              label: category.label,
+                              label: category.localizedLabel(context),
                               selected: _category == category,
                               onTap: () => setState(() => _category = category),
                             ),
                         ],
                       ),
                       const SizedBox(height: 22),
-                      const SectionHeading(title: 'Subject'),
+                      SectionHeading(title: AppLocalizations.of(context).supportSubject),
                       const SizedBox(height: 10),
                       TextField(
                         controller: _subject,
@@ -251,7 +254,7 @@ class _NewSupportRequestScreenState extends State<NewSupportRequestScreen> {
                         decoration: _field('e.g. I was charged twice'),
                       ),
                       const SizedBox(height: 10),
-                      const SectionHeading(title: 'Tell us more'),
+                      SectionHeading(title: AppLocalizations.of(context).supportTellUsMore),
                       const SizedBox(height: 10),
                       TextField(
                         controller: _description,
@@ -260,15 +263,17 @@ class _NewSupportRequestScreenState extends State<NewSupportRequestScreen> {
                         textCapitalization: TextCapitalization.sentences,
                         style: GoogleFonts.manrope(fontSize: 14),
                         decoration: _field(
-                          'What happened, and what you expected.',
+                          AppLocalizations.of(context).uiWhatHappenedHint,
                           helper: length < NewSupportRequestScreen.minDescription
-                              ? 'At least ${NewSupportRequestScreen.minDescription} characters'
+                              ? AppLocalizations.of(context).uiAtLeastChars(
+                                  NewSupportRequestScreen.minDescription,
+                                )
                               : null,
                         ),
                       ),
                       const SizedBox(height: 16),
-                      const SectionHeading(
-                        title: 'Screenshots',
+                      SectionHeading(
+                        title: AppLocalizations.of(context).supportScreenshots,
                         subtitle:
                             'Optional — up to ${NewSupportRequestScreen.maxPhotos}',
                       ),
@@ -330,7 +335,7 @@ class _NewSupportRequestScreenState extends State<NewSupportRequestScreen> {
                       ),
                       const SizedBox(height: 26),
                       PrimaryButton(
-                        label: 'Send to support',
+                        label: AppLocalizations.of(context).supportSendToSupport,
                         icon: Icons.send_rounded,
                         loading: _sending,
                         onPressed: _valid ? _submit : null,

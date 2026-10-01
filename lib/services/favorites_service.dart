@@ -1,3 +1,4 @@
+import 'package:latache/core/locale/app_text.dart';
 import 'dart:developer';
 
 import 'package:latache/Home/model/tasker.dart';
@@ -52,7 +53,7 @@ class FavoritesService {
     }
 
     if (result is! Map) {
-      throw ApiError(message: 'Unexpected response from the server.');
+      throw ApiError(message: appText.errUnexpectedResponse);
     }
 
     final PagedResponse<Tasker?> paged = PagedResponse.fromJson(

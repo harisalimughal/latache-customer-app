@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:latache/l10n/app_localizations.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:latache/Home/model/booking_confirmation.dart';
 import 'package:latache/Home/view_model/home_view_model.dart';
@@ -130,10 +131,11 @@ class _BookingConfirmedScreenState extends State<BookingConfirmedScreen> {
       // Accepted since the Tasks tab last looked: its card changes from
       // "waiting" to the booking, and tracking opens up.
       _refreshTasks();
+      final AppLocalizations text = AppLocalizations.of(context);
       if (_booking.isAwaitingPayment) {
-        _toast('$_firstName accepted — pay to confirm', AppColor.toastSuccess);
+        _toast(text.uiAcceptedPayToConfirm(_firstName), AppColor.toastSuccess);
       } else if (_booking.isConfirmed) {
-        _toast('$_firstName accepted your request', AppColor.toastSuccess);
+        _toast(text.uiAcceptedYourRequest(_firstName), AppColor.toastSuccess);
       }
     } catch (_) {
       // Left as it was.
@@ -165,17 +167,17 @@ class _BookingConfirmedScreenState extends State<BookingConfirmedScreen> {
   /// `POST /api/bookings/:id/cancel`. Asks first — the slot is really held, and
   /// withdrawing gives it back.
   Future<void> _withdraw() async {
+    final AppLocalizations text = AppLocalizations.of(context);
     final bool confirmed = await showDialog<bool>(
           context: context,
           builder: (context) => AlertDialog(
             backgroundColor: Colors.white,
             title: Text(
-              'Withdraw this request?',
+              AppLocalizations.of(context).uiWithdrawRequestQ,
               style: GoogleFonts.manrope(fontWeight: FontWeight.w800),
             ),
             content: Text(
-              '$_firstName will no longer see it, and the slot goes back to '
-              'their calendar.',
+              text.uiWillNoLongerSeeIt(_firstName),
               style: GoogleFonts.manrope(
                 fontSize: 13.5,
                 color: AppColor.textSecondary,
@@ -185,14 +187,14 @@ class _BookingConfirmedScreenState extends State<BookingConfirmedScreen> {
               TextButton(
                 onPressed: () => Navigator.of(context).pop(false),
                 child: Text(
-                  'Keep it',
+                  AppLocalizations.of(context).uiKeepIt,
                   style: GoogleFonts.manrope(color: AppColor.textSecondary),
                 ),
               ),
               TextButton(
                 onPressed: () => Navigator.of(context).pop(true),
                 child: Text(
-                  'Withdraw',
+                  AppLocalizations.of(context).uiWithdraw,
                   style: GoogleFonts.manrope(
                     color: AppColor.danger,
                     fontWeight: FontWeight.w700,
@@ -214,13 +216,13 @@ class _BookingConfirmedScreenState extends State<BookingConfirmedScreen> {
           ));
       // Gone from Booked Tasks, and off the reminder card.
       _refreshTasks();
-      _toast('Request withdrawn', AppColor.textPrimary);
+      _toast(text.uiRequestWithdrawnToast, AppColor.textPrimary);
     } catch (e) {
       if (!mounted) return;
       final ApiError error = ApiError.from(e);
       _toast(
         error.displayMessage.isEmpty
-            ? 'Could not withdraw the request'
+            ? text.uiCouldNotWithdrawRequest
             : error.displayMessage,
         AppColor.danger,
       );
@@ -238,6 +240,7 @@ class _BookingConfirmedScreenState extends State<BookingConfirmedScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final AppLocalizations text = AppLocalizations.of(context);
     final bool pending = _booking.isPending;
     final bool cancelled = _booking.isCancelled;
     final bool awaitingPayment = _booking.isAwaitingPayment;
@@ -249,12 +252,12 @@ class _BookingConfirmedScreenState extends State<BookingConfirmedScreen> {
           // No count passed: the bell reads the live unread total itself.
           BrandTopBar(
             title: cancelled
-                ? 'Request Withdrawn'
+                ? text.uiRequestWithdrawn
                 : pending
-                ? 'Request Sent'
+                ? text.uiRequestSent
                 : awaitingPayment
-                ? 'Payment Due'
-                : 'Booking Confirmed',
+                ? text.uiPaymentDue
+                : text.uiBookingConfirmedTitle,
           ),
           Expanded(
             child: RefreshIndicator(
@@ -270,12 +273,12 @@ class _BookingConfirmedScreenState extends State<BookingConfirmedScreen> {
                         const SizedBox(height: 22),
                         Text(
                           cancelled
-                              ? 'Request Withdrawn'
+                              ? text.uiRequestWithdrawn
                               : pending
-                              ? 'Request Sent!'
+                              ? text.uiRequestSentBang
                               : awaitingPayment
-                              ? 'Accepted — Payment Due'
-                              : 'Booking Confirmed!',
+                              ? text.uiAcceptedPaymentDue
+                              : text.uiBookingConfirmedBang,
                           textAlign: TextAlign.center,
                           style: GoogleFonts.manrope(
                             fontSize: 27,
@@ -289,16 +292,12 @@ class _BookingConfirmedScreenState extends State<BookingConfirmedScreen> {
                         const SizedBox(height: 8),
                         Text(
                           cancelled
-                              ? 'The slot has gone back to $_firstName’s '
-                                    'calendar'
+                              ? text.uiSlotBackToCalendar(_firstName)
                               : pending
-                              ? '$_firstName has your request. Nothing is '
-                                    'charged until they accept it.'
+                              ? text.uiHasYourRequest(_firstName)
                               : awaitingPayment
-                              ? '$_firstName accepted. Choose how to pay — '
-                                    'card, wallet or cash — to confirm the '
-                                    'booking.'
-                              : '$_firstName accepted — your task is booked',
+                              ? text.uiAcceptedChoosePay(_firstName)
+                              : text.uiAcceptedTaskBooked(_firstName),
                           textAlign: TextAlign.center,
                           style: GoogleFonts.manrope(
                             fontSize: 13.5,
@@ -322,13 +321,13 @@ class _BookingConfirmedScreenState extends State<BookingConfirmedScreen> {
                         // is something to follow.
                         if (pending) ...[
                           _ConfirmButton(
-                            label: 'Message $_firstName',
+                            label: text.uiMessageName(_firstName),
                             filled: true,
                             onTap: _messageTasker,
                           ),
                           const SizedBox(height: 12),
                           _ConfirmButton(
-                            label: 'View in Tasks',
+                            label: AppLocalizations.of(context).homeViewInTasks,
                             filled: false,
                             onTap: _trackTask,
                           ),
@@ -336,7 +335,7 @@ class _BookingConfirmedScreenState extends State<BookingConfirmedScreen> {
                           TextButton(
                             onPressed: _busy ? null : _withdraw,
                             child: Text(
-                              'Withdraw request',
+                              AppLocalizations.of(context).uiWithdrawRequest,
                               style: GoogleFonts.manrope(
                                 fontSize: 13.5,
                                 fontWeight: FontWeight.w700,
@@ -349,31 +348,31 @@ class _BookingConfirmedScreenState extends State<BookingConfirmedScreen> {
                           // runs the bank's approval step and shows the
                           // booking turn confirmed.
                           _ConfirmButton(
-                            label: 'Choose payment',
+                            label: AppLocalizations.of(context).homeChoosePayment,
                             filled: true,
                             onTap: _openTask,
                           ),
                           const SizedBox(height: 12),
                           _ConfirmButton(
-                            label: 'Message $_firstName',
+                            label: text.uiMessageName(_firstName),
                             filled: false,
                             onTap: _messageTasker,
                           ),
                         ] else if (cancelled) ...[
                           _ConfirmButton(
-                            label: 'Back to Tasks',
+                            label: AppLocalizations.of(context).homeBackToTasks,
                             filled: true,
                             onTap: _trackTask,
                           ),
                         ] else ...[
                           _ConfirmButton(
-                            label: 'Track Task',
+                            label: AppLocalizations.of(context).homeTrackTask,
                             filled: true,
                             onTap: _openTask,
                           ),
                           const SizedBox(height: 12),
                           _ConfirmButton(
-                            label: 'Message Tasker',
+                            label: AppLocalizations.of(context).homeMessageTasker,
                             filled: false,
                             onTap: _messageTasker,
                           ),
@@ -453,7 +452,7 @@ class _ReceiptCard extends StatelessWidget {
     child: Column(
       children: [
         Text(
-          'Task ID',
+          AppLocalizations.of(context).uiTaskId,
           style: GoogleFonts.manrope(
             fontSize: 12.5,
             fontWeight: FontWeight.w600,
@@ -521,22 +520,22 @@ class _ReceiptCard extends StatelessWidget {
         const Divider(height: 26, color: kCardBorder),
         _ReceiptRow(
           icon: Icons.calendar_today_rounded,
-          label: 'Date & Time',
+          label: AppLocalizations.of(context).homeDateTime,
           value: confirmation.draft.formattedDateTime,
         ),
         _ReceiptRow(
           icon: Icons.place_outlined,
-          label: 'Location',
+          label: AppLocalizations.of(context).homeLocation,
           value: confirmation.draft.address,
         ),
         _ReceiptRow(
           icon: Icons.person_outline_rounded,
-          label: 'Service',
+          label: AppLocalizations.of(context).homeService,
           value: confirmation.draft.serviceName,
         ),
         _ReceiptRow(
           icon: Icons.attach_money_rounded,
-          label: 'Total Cost',
+          label: AppLocalizations.of(context).homeTotalCost,
           value: '\$${confirmation.totalPaid.toStringAsFixed(2)}',
           last: true,
         ),
@@ -667,7 +666,7 @@ class _SentToChatNote extends StatelessWidget {
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-              'Your booking details were sent to $name in chat.',
+              AppLocalizations.of(context).uiBookingDetailsSentToChat(name),
               style: GoogleFonts.manrope(
                 fontSize: 13,
                 height: 1.35,

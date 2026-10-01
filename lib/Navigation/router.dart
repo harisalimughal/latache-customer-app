@@ -61,12 +61,17 @@ Route<dynamic> generateRoute(RouteSettings settings) {
 
     case routes.VerifyAccount:
       final args = settings.arguments;
-      final email = args is String ? args : '';
+      final VerifyAccountArgs verifyArgs = args is VerifyAccountArgs
+          ? args
+          : VerifyAccountArgs(email: args is String ? args : '');
       return PageTransition(
         settings: settings,
         duration: const Duration(milliseconds: 500),
         type: PageTransitionType.rightToLeft,
-        child: VerifyAccountScreen(email: email),
+        child: VerifyAccountScreen(
+          email: verifyArgs.email,
+          sendCodeOnOpen: verifyArgs.sendCode,
+        ),
       );
 
 

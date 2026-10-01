@@ -2,12 +2,29 @@ import 'package:dio/dio.dart';
 import 'package:latache/sdk/network/api_logger.dart';
 import 'package:latache/sdk/network/utils/config.dart';
 
+/// The language every request asks for, as the API's `Accept-Language`.
+///
+/// Set whenever the customer picks a language, and read on each request. The
+/// backend prefers the account's saved `preferredLanguage` over this header,
+/// so it matters most before anyone has signed in — a guest browsing the
+/// catalogue, and the sign-up and password-reset emails, which would
+/// otherwise all arrive in English.
+String _acceptLanguage = '';
+
+void setRequestLanguage(String code) => _acceptLanguage = code;
+
 /// Every request the app makes goes through one of the instances below, and
 /// each of them carries [ApiLogger] — so a call is logged wherever it was made
 /// from, including the auth paths that use their own instance.
 Dio _instance({Map<String, dynamic>? headers}) {
   final Dio dio = Dio(
-    BaseOptions(baseUrl: BASE_URL, headers: headers ?? const {}),
+    BaseOptions(
+      baseUrl: BASE_URL,
+      headers: {
+        ...?headers,
+        if (_acceptLanguage.isNotEmpty) 'Accept-Language': _acceptLanguage,
+      },
+    ),
   );
   dio.interceptors.add(const ApiLogger());
   return dio;

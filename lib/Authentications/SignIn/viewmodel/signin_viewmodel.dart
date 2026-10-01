@@ -1,3 +1,4 @@
+import 'package:latache/core/locale/app_text.dart';
 import 'dart:async';
 import 'dart:developer';
 
@@ -42,6 +43,11 @@ class SignInViewModel extends ChangeNotifier implements BaseLoginViewModel {
   LoginResponse? _loginResponse;
 
   LoginResponse? get loginResponse => _loginResponse;
+
+  /// The address a login was refused for because it is unverified, so the
+  /// view can hand it to the verification screen.
+  String _emailToVerify = '';
+  String get emailToVerify => _emailToVerify;
 
   @override
   appleSignIn() async {
@@ -117,7 +123,7 @@ class SignInViewModel extends ChangeNotifier implements BaseLoginViewModel {
       _loginResponse = response;
 
       if (!response.hasSession) {
-        throw ApiError(message: 'The server did not return a session. Please try again.');
+        throw ApiError(message: appText.errNoSession);
       }
 
       await _cacheSession(response, password: userPass);
@@ -141,10 +147,19 @@ class SignInViewModel extends ChangeNotifier implements BaseLoginViewModel {
       log("login failed....${error.statusCode} ${error.code}",
           name: "doLogin | SignInViewModel");
 
-      /// The stored session is what the splash screen replays on next launch.
-      /// Rejected credentials mean there is nothing worth replaying.
       await _sharedPrefs.isLogoutOk(isOK: true);
 
+      // The password was right but the email was never confirmed, and the
+      // server refuses a session until it is. That is not a failed login: the
+      // verification screen asks for a fresh code and finishes the job.
+      if (error.code == 'EMAIL_NOT_VERIFIED') {
+        _emailToVerify = userEmail.trim();
+        _loginView.gotoScreen(router.VerifyAccount, type);
+        return;
+      }
+
+      /// The stored session is what the splash screen replays on next launch.
+      /// Rejected credentials mean there is nothing worth replaying.
       _loginView.showError(error.displayMessage);
     }
   }

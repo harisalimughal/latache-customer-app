@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:latache/l10n/app_localizations.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:latache/Authentications/base/contract.dart';
 import 'package:latache/Home/widgets/brand_top_bar.dart';
@@ -88,10 +89,11 @@ class _PersonalInformationScreenState extends State<PersonalInformationScreen>
     } catch (e) {
       // Refused camera or library access is the usual reason; the system has
       // already asked, so this just says why nothing happened.
-      final String what = source == ImageSource.camera ? 'camera' : 'photos';
-      showError(
-        'Latache could not open your $what. Check its access in Settings.',
-      );
+      final AppLocalizations text = AppLocalizations.of(context);
+      final String what = source == ImageSource.camera
+          ? text.uiWordCamera
+          : text.uiWordPhotos;
+      showError(text.uiCouldNotOpenWhat(what));
       return;
     }
     if (photo == null) return;
@@ -115,7 +117,7 @@ class _PersonalInformationScreenState extends State<PersonalInformationScreen>
       backgroundColor: AppColor.cream,
       body: Column(
         children: [
-          const BrandTopBar(title: 'Personal Information'),
+          BrandTopBar(title: AppLocalizations.of(context).profilePersonalInformation),
           Expanded(
             child: ListView(
               padding: const EdgeInsets.fromLTRB(20, 22, 20, 28),
@@ -139,8 +141,12 @@ class _PersonalInformationScreenState extends State<PersonalInformationScreen>
                               behavior: HitTestBehavior.opaque,
                               child: Text(
                                 model.uploadingPhoto
-                                    ? 'Uploading photo…'
-                                    : 'Change Profile Photo',
+                                    ? AppLocalizations.of(
+                                        context,
+                                      ).uiUploadingPhoto
+                                    : AppLocalizations.of(
+                                        context,
+                                      ).uiChangeProfilePhoto,
                                 style: GoogleFonts.manrope(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w700,
@@ -158,16 +164,18 @@ class _PersonalInformationScreenState extends State<PersonalInformationScreen>
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const FieldLabel('Full Name'),
+                            FieldLabel(AppLocalizations.of(context).uiFullName),
                             AppTextField(
                               controller: model.nameController,
-                              hintText: 'Your name',
+                              hintText: AppLocalizations.of(context).profileYourName,
                               icon: Icons.person_outline_rounded,
                               textCapitalization: TextCapitalization.words,
                               autofillHints: const [AutofillHints.name],
                             ),
                             const SizedBox(height: 18),
-                            const FieldLabel('Email Address'),
+                            FieldLabel(
+                              AppLocalizations.of(context).uiEmailAddress,
+                            ),
                             AppTextField(
                               controller: model.emailController,
                               hintText: 'you@example.com',
@@ -176,7 +184,9 @@ class _PersonalInformationScreenState extends State<PersonalInformationScreen>
                               autofillHints: const [AutofillHints.email],
                             ),
                             const SizedBox(height: 18),
-                            const FieldLabel('Phone Number'),
+                            FieldLabel(
+                              AppLocalizations.of(context).uiPhoneNumber,
+                            ),
                             AppTextField(
                               controller: model.phoneController,
                               hintText: '+966 55 123 4567',
@@ -187,7 +197,9 @@ class _PersonalInformationScreenState extends State<PersonalInformationScreen>
                               ],
                             ),
                             const SizedBox(height: 18),
-                            const FieldLabel('Date of Birth'),
+                            FieldLabel(
+                              AppLocalizations.of(context).profileDateOfBirth,
+                            ),
                             _DateField(
                               label: model.profile.dateOfBirth == null &&
                                       model.dateOfBirth == null
@@ -200,7 +212,7 @@ class _PersonalInformationScreenState extends State<PersonalInformationScreen>
                       ),
                       const SizedBox(height: 24),
                       PrimaryButton(
-                        label: 'Save Changes',
+                        label: AppLocalizations.of(context).profileSaveChanges,
                         height: 52,
                         loading: model.saving,
                         onPressed: _save,
@@ -210,7 +222,7 @@ class _PersonalInformationScreenState extends State<PersonalInformationScreen>
                         child: TextButton(
                           onPressed: () => Navigator.of(context).maybePop(),
                           child: Text(
-                            'Cancel',
+                            AppLocalizations.of(context).actionCancel,
                             style: GoogleFonts.manrope(
                               fontSize: 14,
                               fontWeight: FontWeight.w700,
@@ -311,7 +323,9 @@ class _DateField extends StatelessWidget {
           const SizedBox(width: 12),
           Expanded(
             child: Text(
-              label.isEmpty ? 'Select your date of birth' : label,
+              label.isEmpty
+                  ? AppLocalizations.of(context).uiSelectDateOfBirth
+                  : label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: GoogleFonts.manrope(

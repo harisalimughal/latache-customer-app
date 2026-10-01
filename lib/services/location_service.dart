@@ -1,3 +1,4 @@
+import 'package:latache/core/locale/app_text.dart';
 import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:latache/Home/model/user_location.dart';
@@ -61,9 +62,7 @@ class LocationService {
 
   Future<Position> _devicePosition() async {
     if (!await Geolocator.isLocationServiceEnabled()) {
-      throw const LocationUnavailable(
-        'Turn on location services to use your current location',
-      );
+      throw LocationUnavailable(appText.errTurnOnLocation);
     }
 
     LocationPermission permission = await Geolocator.checkPermission();
@@ -71,12 +70,10 @@ class LocationService {
       permission = await Geolocator.requestPermission();
     }
     if (permission == LocationPermission.denied) {
-      throw const LocationUnavailable('Location permission was denied');
+      throw LocationUnavailable(appText.errLocationDenied);
     }
     if (permission == LocationPermission.deniedForever) {
-      throw const LocationUnavailable(
-        'Location is blocked for Latache. Enable it in Settings to continue.',
-      );
+      throw LocationUnavailable(appText.errLocationBlocked);
     }
 
     // Bounded so a device that never gets a fix cannot hold the picker in its
@@ -100,7 +97,7 @@ class LocationService {
   @visibleForTesting
   static String labelFor(String address) {
     final String first = address.split(',').first.trim();
-    return RegExp(r'[A-Za-z]').hasMatch(first) ? first : 'Current location';
+    return RegExp(r'[A-Za-z]').hasMatch(first) ? first : appText.uiCurrentLocation;
   }
 
   /// Coordinates to a street address. Falls back to the raw coordinates rather

@@ -1,3 +1,4 @@
+import 'package:latache/core/locale/app_text.dart';
 import 'dart:async';
 import 'dart:developer';
 
@@ -426,7 +427,7 @@ class TaskerViewModel extends ChangeNotifier with AccountBoot {
       state.totalItems = 0;
       state.totalPages = 1;
       state.loaded = true;
-      _showApiError(e, 'Could not load your ${bucket.value} tasks');
+      _showApiError(e, appText.errCouldNotLoadTasks);
     } finally {
       state.loading = false;
       notifyListeners();
@@ -457,7 +458,7 @@ class TaskerViewModel extends ChangeNotifier with AccountBoot {
       );
       state.apply(page, append: true);
     } catch (e) {
-      _showApiError(e, 'Could not load more tasks');
+      _showApiError(e, appText.errCouldNotLoadMoreTasks);
     } finally {
       state.loadingMore = false;
       notifyListeners();
@@ -489,7 +490,7 @@ class TaskerViewModel extends ChangeNotifier with AccountBoot {
   Future<void> sendReminder([TaskReminder? reminder]) async {
     final TaskReminder? current = reminder ?? _reminder;
     if (current == null) return;
-    _showSuccess('Reminder sent to ${current.taskerName}');
+    _showSuccess(appText.okReminderSentTo(current.taskerName));
   }
 
   /// The most cards the carousel at the top of the tab pages through. It is a
@@ -559,10 +560,10 @@ class TaskerViewModel extends ChangeNotifier with AccountBoot {
     try {
       await _reviewsApi.update(review.id, rating: rating, comment: comment);
       await refreshReviews();
-      _showSuccess('Review updated');
+      _showSuccess(appText.okReviewUpdated);
       return true;
     } catch (e) {
-      _showApiError(e, 'Could not update your review');
+      _showApiError(e, appText.errCouldNotUpdateReview);
       return false;
     }
   }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:latache/l10n/app_localizations.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:latache/Authentications/base/contract.dart';
 import 'package:latache/Calls/call_launcher.dart';
@@ -29,6 +30,7 @@ import 'package:latache/services/reviews_service.dart';
 import 'package:latache/services/uploads_service.dart';
 import 'package:latache/Utils/app_surfaces.dart';
 import 'package:latache/Utils/colors.dart';
+import 'package:latache/core/locale/status_labels.dart';
 import 'package:latache/Utils/primary_button.dart';
 import 'package:latache/Utils/responsive.dart';
 import 'package:latache/Wallet/view/payment_methods_screen.dart';
@@ -249,7 +251,7 @@ class _TaskDetailsBodyState extends State<_TaskDetailsBody>
   /// Reviews and disputes, under whatever stage card the job is on.
   List<Widget> _afterCareCards(TaskDetailsViewModel model, Booking booking) {
     final String name = booking.counterparty.firstName.isEmpty
-        ? 'your tasker'
+        ? AppLocalizations.of(context).uiYourTaskerLower
         : booking.counterparty.firstName;
     final TaskReview? review = model.myReview;
     return [
@@ -257,16 +259,20 @@ class _TaskDetailsBodyState extends State<_TaskDetailsBody>
         StageCard(
           icon: Icons.star_outline_rounded,
           color: const Color(0xFF9A6B21),
-          title: review == null ? 'Rate $name' : 'Your review',
+          title: review == null
+              ? AppLocalizations.of(context).uiRateName(name)
+              : AppLocalizations.of(context).uiYourReview,
           message: review == null
-              ? 'How was the job? Your review helps others choose.'
+              ? AppLocalizations.of(context).uiHowWasTheJob
               : review.comment,
           trailing: review == null
               ? null
               : StarRatingInput(rating: review.rating.round(), size: 18),
           children: [
             OutlineAction(
-              label: review == null ? 'Write a review' : 'Edit review',
+              label: review == null
+                  ? AppLocalizations.of(context).uiWriteAReview
+                  : AppLocalizations.of(context).uiEditReview,
               icon: Icons.rate_review_outlined,
               loading: model.isBusy(TaskAction.review),
               onTap: review != null && !review.canEdit
@@ -282,15 +288,20 @@ class _TaskDetailsBodyState extends State<_TaskDetailsBody>
           child: StageCard(
             icon: Icons.flag_outlined,
             color: dispute.isActive ? AppColor.danger : AppColor.textSecondary,
-            title: 'Dispute: ${dispute.category.label}',
+            title: AppLocalizations.of(
+              context,
+            ).uiDisputeLabel(dispute.category.localizedLabel(context)),
             message: dispute.isActive
-                ? 'Support is looking into this. Tap to follow it.'
-                : 'Tap to see how it was resolved.',
+                ? AppLocalizations.of(context).uiSupportLookingInto
+                : AppLocalizations.of(context).uiTapToSeeResolved,
             trailing: Container(
               padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
               decoration: softTint(AppColor.danger, radius: 20, alpha: 0.1),
               child: Text(
-                dispute.statusLabel,
+                localizedDisputeStatus(
+                  AppLocalizations.of(context),
+                  dispute.status,
+                ),
                 style: GoogleFonts.manrope(
                   fontSize: 11,
                   fontWeight: FontWeight.w800,
@@ -308,7 +319,7 @@ class _TaskDetailsBodyState extends State<_TaskDetailsBody>
               onPressed: () => _reportProblem(booking),
               icon: const Icon(Icons.flag_outlined, size: 18),
               label: Text(
-                'Report a problem',
+                AppLocalizations.of(context).disputeReportProblem,
                 style: GoogleFonts.manrope(fontWeight: FontWeight.w800),
               ),
               style: TextButton.styleFrom(foregroundColor: AppColor.danger),
@@ -322,7 +333,7 @@ class _TaskDetailsBodyState extends State<_TaskDetailsBody>
             onPressed: () => _contactSupport(booking),
             icon: const Icon(Icons.support_agent_rounded, size: 18),
             label: Text(
-              'Contact support about this booking',
+              AppLocalizations.of(context).uiContactSupportBooking,
               style: GoogleFonts.manrope(fontWeight: FontWeight.w800),
             ),
             style: TextButton.styleFrom(foregroundColor: AppColor.primary),
@@ -410,7 +421,11 @@ class _TaskDetailsBodyState extends State<_TaskDetailsBody>
       backgroundColor: AppColor.cream,
       body: Column(
         children: [
-          BrandTopBar(title: booking?.serviceName ?? 'Task details'),
+          BrandTopBar(
+            title:
+                booking?.serviceName ??
+                AppLocalizations.of(context).uiTaskDetailsTitle,
+          ),
           Expanded(
             child: booking == null
                 ? _LoadingOrError(model: model)
@@ -449,7 +464,7 @@ class _TaskDetailsBodyState extends State<_TaskDetailsBody>
                                     if (model.canReschedule)
                                       Expanded(
                                         child: OutlineAction(
-                                          label: 'Reschedule',
+                                          label: AppLocalizations.of(context).taskReschedule,
                                           icon: Icons.event_repeat_rounded,
                                           loading: model.isBusy(TaskAction.reschedule),
                                           onTap: () => _reschedule(booking),
@@ -462,8 +477,12 @@ class _TaskDetailsBodyState extends State<_TaskDetailsBody>
                                         child: OutlineAction(
                                           label: booking.status ==
                                                   BookingStatus.pending
-                                              ? 'Withdraw'
-                                              : 'Cancel',
+                                              ? AppLocalizations.of(
+                                                  context,
+                                                ).uiWithdraw
+                                              : AppLocalizations.of(
+                                                  context,
+                                                ).actionCancel,
                                           icon: Icons.close_rounded,
                                           color: AppColor.danger,
                                           loading: model.isBusy(TaskAction.cancel),
@@ -488,7 +507,7 @@ class _TaskDetailsBodyState extends State<_TaskDetailsBody>
   /// What the customer needs to see, or do, at this stage of the job.
   List<Widget> _stageCards(TaskDetailsViewModel model, Booking booking) {
     final String name = booking.counterparty.firstName.isEmpty
-        ? 'Your tasker'
+        ? AppLocalizations.of(context).uiYourTasker
         : booking.counterparty.firstName;
     final RescheduleProposal? proposal = model.proposal;
 
@@ -497,7 +516,7 @@ class _TaskDetailsBodyState extends State<_TaskDetailsBody>
         StageCard(
           icon: Icons.event_repeat_rounded,
           color: const Color(0xFF9A6B21),
-          title: '$name suggested a new time',
+          title: AppLocalizations.of(context).uiSuggestedNewTime(name),
           message: [
             if (proposal.proposedAt != null)
               DateFormat("EEEE d MMM 'at' h:mm a").format(proposal.proposedAt!),
@@ -508,7 +527,7 @@ class _TaskDetailsBodyState extends State<_TaskDetailsBody>
               children: [
                 Expanded(
                   child: OutlineAction(
-                    label: 'Decline',
+                    label: AppLocalizations.of(context).callDecline,
                     icon: Icons.close_rounded,
                     color: AppColor.textSecondary,
                     loading: model.isBusy(TaskAction.declineProposal),
@@ -518,7 +537,7 @@ class _TaskDetailsBodyState extends State<_TaskDetailsBody>
                 const SizedBox(width: 10),
                 Expanded(
                   child: PrimaryButton(
-                    label: 'Accept',
+                    label: AppLocalizations.of(context).callAccept,
                     height: 46,
                     shadow: false,
                     loading: model.isBusy(TaskAction.acceptProposal),
@@ -540,24 +559,23 @@ class _TaskDetailsBodyState extends State<_TaskDetailsBody>
         BookingStatus.pending => [
           StageCard(
             icon: Icons.hourglass_top_rounded,
-            title: 'Waiting for $name to accept',
-            message:
-                'Nothing is charged now. Once $name accepts, you choose how '
-                'to pay — card, wallet or cash. You can message them while '
-                'you wait.',
+            title: AppLocalizations.of(context).uiWaitingToAccept(name),
+            message: AppLocalizations.of(context).uiNothingChargedNow(name),
           ),
         ],
         BookingStatus.awaitingPayment => [
           StageCard(
             icon: Icons.payments_outlined,
             color: const Color(0xFF9A6B21),
-            title: '$name accepted — choose how to pay',
+            title: AppLocalizations.of(context).uiAcceptedChooseHowToPay(name),
             message:
-                'Pay the estimate to confirm the booking, or choose cash to '
-                'pay $name in person when the job is done. $name can set off '
-                'once it is confirmed.'
-                '${booking.timing.estimatedDurationMinutes > 0 ? ' The estimate covers ${booking.timing.durationLabel}; any extra time is billed at the end.' : ''}'
-                '${booking.paymentDueAt == null ? '' : '\n\nChoose by ${_dueLabel(booking.paymentDueAt!)}, or the booking is cancelled and you are not charged.'}',
+                AppLocalizations.of(context).uiPayOrCash(name) +
+                (booking.timing.estimatedDurationMinutes > 0
+                    ? ' ${AppLocalizations.of(context).uiEstimateCoversExtra(booking.timing.durationLabel)}'
+                    : '') +
+                (booking.paymentDueAt == null
+                    ? ''
+                    : '\n\n${AppLocalizations.of(context).uiChooseByOrCancelled(_dueLabel(booking.paymentDueAt!))}'),
             children: [
               PayStep(
                 amountDueLabel: booking.payment.amountDueLabel,
@@ -576,10 +594,10 @@ class _TaskDetailsBodyState extends State<_TaskDetailsBody>
           StageCard(
             icon: Icons.event_available_rounded,
             color: AppColor.success,
-            title: '$name is booked',
-            message:
-                'You can follow them on the map once they set off on '
-                '${booking.weekday}.',
+            title: AppLocalizations.of(context).uiNameIsBooked(name),
+            message: AppLocalizations.of(
+              context,
+            ).uiFollowOnMap(booking.weekday),
           ),
         ],
         BookingStatus.enRoute || BookingStatus.arrived => _arrivalCards(
@@ -591,19 +609,20 @@ class _TaskDetailsBodyState extends State<_TaskDetailsBody>
         BookingStatus.awaitingApproval => [
           StageCard(
             icon: Icons.fact_check_outlined,
-            title: '$name finished the job',
+            title: AppLocalizations.of(context).uiNameFinishedJob(name),
             message: booking.timing.completionApprovalDueAt == null
-                ? 'Check the work and approve it to complete the task.'
-                : 'Check the work and approve it. It is approved automatically '
-                      'on ${DateFormat("d MMM 'at' h:mm a").format(booking.timing.completionApprovalDueAt!)} '
-                      'if you do nothing.',
+                ? AppLocalizations.of(context).uiCheckAndApprove
+                : AppLocalizations.of(context).uiCheckAndApproveBy(
+                    DateFormat("d MMM 'at' h:mm a")
+                        .format(booking.timing.completionApprovalDueAt!),
+                  ),
             children: [
               if (model.timer != null) ...[
                 TaskTimerPanel(timer: model.timer!),
                 const SizedBox(height: 14),
               ],
               PrimaryButton(
-                label: 'Approve & complete',
+                label: AppLocalizations.of(context).taskApproveComplete,
                 icon: Icons.verified_rounded,
                 height: 50,
                 loading: model.isBusy(TaskAction.approveCompletion),
@@ -618,23 +637,25 @@ class _TaskDetailsBodyState extends State<_TaskDetailsBody>
             icon: Icons.event_busy_rounded,
             color: AppColor.danger,
             title: switch (booking.cancelledByRole) {
-              'customer' => 'You cancelled this booking',
-              'tasker' => '$name cancelled this booking',
+              'customer' => AppLocalizations.of(context).uiYouCancelledBooking,
+              'tasker' => AppLocalizations.of(
+                context,
+              ).uiNameCancelledBooking(name),
               'system' when booking.cancellationReason.toLowerCase().contains(
                 'payment',
               ) =>
-                'Cancelled — payment was not completed in time',
-              'system' => 'This request expired',
-              _ => 'This booking was cancelled',
+                AppLocalizations.of(context).uiCancelledPaymentLate,
+              'system' => AppLocalizations.of(context).uiRequestExpired,
+              _ => AppLocalizations.of(context).uiBookingWasCancelled,
             },
             message: booking.cancellationReason,
           ),
         ],
         BookingStatus.disputed => [
-          const StageCard(
+          StageCard(
             icon: Icons.gavel_rounded,
             color: AppColor.danger,
-            title: 'This booking is under review',
+            title: AppLocalizations.of(context).taskUnderReview,
           ),
         ],
       },
@@ -658,11 +679,13 @@ class _TaskDetailsBodyState extends State<_TaskDetailsBody>
         icon: arrived
             ? Icons.door_front_door_outlined
             : Icons.directions_car_filled_outlined,
-        title: arrived ? '$name has arrived' : '$name is on the way',
+        title: arrived
+            ? AppLocalizations.of(context).uiNameHasArrived(name)
+            : AppLocalizations.of(context).uiNameIsOnTheWay(name),
         message: arrived
             ? null
             : navigation?.tasker?.capturedAt == null
-            ? 'Their live position shows here as soon as it comes in.'
+            ? AppLocalizations.of(context).uiLivePositionSoon
             : null,
         trailing: navigation?.tasker?.capturedAt == null
             ? null
@@ -687,18 +710,18 @@ class _TaskDetailsBodyState extends State<_TaskDetailsBody>
         StageCard(
           icon: Icons.pin_rounded,
           title: verification.frontDoor == null
-              ? 'Waiting for $name\'s arrival photo'
-              : 'Share the start code',
+              ? AppLocalizations.of(context).uiWaitingArrivalPhoto(name)
+              : AppLocalizations.of(context).uiShareStartCode,
           message: verification.frontDoor == null
-              ? '$name photographs your front door first. Then you can create '
-                    'the code that starts their timer.'
-              : 'Check the photo is your door, then give $name the code. '
-                    'The timer starts only when they enter it.',
+              ? AppLocalizations.of(context).uiPhotographsFrontDoor(name)
+              : AppLocalizations.of(context).uiCheckPhotoGiveCode(name),
           children: [
             if (verification.frontDoor != null) ...[
               ProofPhoto(
                 proof: verification.frontDoor!,
-                caption: 'Front door · ${_time(verification.frontDoor!.capturedAt)}',
+                caption: AppLocalizations.of(context).uiFrontDoorAt(
+                  _time(verification.frontDoor!.capturedAt),
+                ),
               ),
               const SizedBox(height: 12),
             ],
@@ -712,8 +735,8 @@ class _TaskDetailsBodyState extends State<_TaskDetailsBody>
             else if (verification.canIssueStartCode)
               PrimaryButton(
                 label: verification.startCodePending
-                    ? 'Show a new start code'
-                    : 'Get start code',
+                    ? AppLocalizations.of(context).uiShowNewStartCode
+                    : AppLocalizations.of(context).uiGetStartCode,
                 icon: Icons.password_rounded,
                 height: 50,
                 loading: model.isBusy(TaskAction.startCode),
@@ -724,8 +747,8 @@ class _TaskDetailsBodyState extends State<_TaskDetailsBody>
       else if (arrived)
         StageCard(
           icon: Icons.timer_outlined,
-          title: 'About to start',
-          message: '$name starts the timer when work begins.',
+          title: AppLocalizations.of(context).uiAboutToStart,
+          message: AppLocalizations.of(context).uiStartsTimerWhenWork(name),
         ),
     ];
   }
@@ -747,7 +770,7 @@ class _TaskDetailsBodyState extends State<_TaskDetailsBody>
         title: proofIn ? '$name has finished' : '$name is working',
         trailing: model.canExtend && !(model.timer?.isStopped ?? false)
             ? _SmallAction(
-                label: 'Add time',
+                label: AppLocalizations.of(context).taskAddTime,
                 icon: Icons.more_time_rounded,
                 loading: model.isBusy(TaskAction.extend),
                 onTap: () => _extend(booking),
@@ -758,7 +781,7 @@ class _TaskDetailsBodyState extends State<_TaskDetailsBody>
             TaskTimerPanel(timer: model.timer!)
           else
             Text(
-              'The timer shows here once it has loaded.',
+              AppLocalizations.of(context).uiTimerLoading,
               style: GoogleFonts.manrope(color: AppColor.textSecondary),
             ),
         ],
@@ -766,14 +789,14 @@ class _TaskDetailsBodyState extends State<_TaskDetailsBody>
       if (verification.required && proofIn)
         StageCard(
           icon: Icons.fact_check_outlined,
-          title: 'Check the work, then share the completion code',
-          message:
-              'The timer has stopped. When you are happy, give $name the code '
-              'to complete the job — that is when the final charge is made.',
+          title: AppLocalizations.of(context).uiCheckWorkCode,
+          message: AppLocalizations.of(context).uiTimerStoppedGiveCode(name),
           children: [
             ProofPhoto(
               proof: verification.completionProof!,
-              caption: 'Finished work · ${_time(verification.completionProof!.capturedAt)}',
+              caption: AppLocalizations.of(context).uiFinishedWorkAt(
+                _time(verification.completionProof!.capturedAt),
+              ),
             ),
             const SizedBox(height: 12),
             if (code != null)
@@ -785,7 +808,7 @@ class _TaskDetailsBodyState extends State<_TaskDetailsBody>
               )
             else if (verification.canIssueCompletionCode)
               PrimaryButton(
-                label: 'Get completion code',
+                label: AppLocalizations.of(context).taskGetCompletionCode,
                 icon: Icons.password_rounded,
                 height: 50,
                 loading: model.isBusy(TaskAction.completionCode),
@@ -796,11 +819,11 @@ class _TaskDetailsBodyState extends State<_TaskDetailsBody>
       else if (model.canApproveCompletion)
         StageCard(
           icon: Icons.fact_check_outlined,
-          title: 'Approve the finished job',
-          message: 'The timer has stopped. Approve when you are happy with it.',
+          title: AppLocalizations.of(context).uiApproveFinished,
+          message: AppLocalizations.of(context).uiTimerStopped,
           children: [
             PrimaryButton(
-              label: 'Approve & complete',
+              label: AppLocalizations.of(context).taskApproveComplete,
               icon: Icons.verified_rounded,
               height: 50,
               loading: model.isBusy(TaskAction.approveCompletion),
@@ -821,7 +844,7 @@ class _TaskDetailsBodyState extends State<_TaskDetailsBody>
       StageCard(
         icon: Icons.task_alt_rounded,
         color: AppColor.success,
-        title: 'Job complete',
+        title: AppLocalizations.of(context).taskJobComplete,
         message: payment == null
             ? null
             : _paymentMessage(payment, booking),
@@ -837,8 +860,10 @@ class _TaskDetailsBodyState extends State<_TaskDetailsBody>
               // Naming the amount on the button itself: this is the tap that
               // spends it.
               label: payment.durationReview == null
-                  ? 'Approve extra time'
-                  : 'Approve & pay ${payment.durationReview!.remainingLabel}',
+                  ? AppLocalizations.of(context).uiApproveExtraTime
+                  : AppLocalizations.of(context).uiApproveAndPay(
+                      payment.durationReview!.remainingLabel,
+                    ),
               icon: Icons.more_time_rounded,
               height: 50,
               loading: model.isBusy(TaskAction.approveDuration),
@@ -849,8 +874,8 @@ class _TaskDetailsBodyState extends State<_TaskDetailsBody>
             // adding a card — and the charge is then retried.
             PrimaryButton(
               label: payment.source == 'wallet'
-                  ? 'Top up wallet'
-                  : 'Add a card',
+                  ? AppLocalizations.of(context).uiTopUpWallet
+                  : AppLocalizations.of(context).uiAddACard,
               icon: payment.source == 'wallet'
                   ? Icons.account_balance_wallet_rounded
                   : Icons.add_card_rounded,
@@ -859,7 +884,7 @@ class _TaskDetailsBodyState extends State<_TaskDetailsBody>
             ),
             const SizedBox(height: 10),
             OutlineAction(
-              label: 'Try the payment again',
+              label: AppLocalizations.of(context).taskTryPaymentAgain,
               icon: Icons.refresh_rounded,
               loading: model.isBusy(TaskAction.retryPayment),
               onTap: model.retryPayment,
@@ -867,8 +892,8 @@ class _TaskDetailsBodyState extends State<_TaskDetailsBody>
           ] else if (payment != null && payment.canRetry) ...[
             PrimaryButton(
               label: payment.status == 'requires_action'
-                  ? 'Confirm payment'
-                  : 'Retry payment',
+                  ? AppLocalizations.of(context).uiConfirmPayment
+                  : AppLocalizations.of(context).uiRetryPayment,
               icon: Icons.refresh_rounded,
               height: 50,
               loading: model.isBusy(TaskAction.retryPayment),
@@ -879,8 +904,12 @@ class _TaskDetailsBodyState extends State<_TaskDetailsBody>
             if (payment.needsCustomer) const SizedBox(height: 10),
             OutlineAction(
               label: booking.payment.tipAmount > 0
-                  ? 'Tip: ${booking.payment.currency.format(booking.payment.tipAmount)}'
-                  : 'Tip $name',
+                  ? AppLocalizations.of(context).uiTipAmount(
+                      booking.payment.currency.format(
+                        booking.payment.tipAmount,
+                      ),
+                    )
+                  : AppLocalizations.of(context).uiTipName(name),
               icon: Icons.volunteer_activism_outlined,
               loading: model.isBusy(TaskAction.tip),
               onTap: () => _tip(booking),
@@ -892,38 +921,38 @@ class _TaskDetailsBodyState extends State<_TaskDetailsBody>
   }
 
   String _paymentMessage(BookingPaymentState payment, Booking booking) {
+    final AppLocalizations text = AppLocalizations.of(context);
     final String total = payment.totalChargedAmount == null
         ? booking.payment.totalLabel
         : payment.currency.formatExact(payment.totalChargedAmount!);
     return switch (payment.status) {
-      'paid' => 'Paid $total. Thanks for booking with Latache.',
-      'cash_confirmation_required' =>
-        'Pay ${booking.counterparty.firstName} $total in cash.',
-      'cash_confirmed' => 'Paid $total in cash.',
-      'processing' => 'Your payment of $total is processing.',
-      'requires_action' => 'Your bank needs you to confirm the payment.',
+      'paid' => text.uiPaidThanks(total),
+      'cash_confirmation_required' => text.uiPayInCash(
+        booking.counterparty.firstName,
+        total,
+      ),
+      'cash_confirmed' => text.uiPaidInCash(total),
+      'processing' => text.uiPaymentProcessing(total),
+      'requires_action' => text.uiBankNeedsConfirm,
       'failed' =>
         payment.failureReason.isEmpty
-            ? 'The payment did not go through.'
+            ? text.uiPaymentDidNotGoThrough
             : payment.failureReason,
-      'on_hold_dispute' => 'Payment is on hold while the dispute is reviewed.',
+      'on_hold_dispute' => text.uiPaymentOnHoldDispute,
       // Owed, with nothing to take it with. The buttons below say what to do;
       // this says what happened, in the server's words when it has them.
       'payment_method_required' =>
         payment.failureReason.isNotEmpty
-            ? '${payment.failureReason}. $total is still to pay.'
+            ? text.uiReasonStillToPay(payment.failureReason, total)
             : payment.source == 'wallet'
-            ? 'Your wallet does not cover $total. Top it up to finish paying.'
-            : 'There is no card saved to charge $total to. Add one to finish '
-                  'paying.',
+            ? text.uiWalletDoesNotCover(total)
+            : text.uiNoCardSaved(total),
       // The figures are said properly by the card under this, so this line
       // only has to explain why nothing has been charged.
-      'review_required_duration_exceeded' =>
-        'The job ran past the time you authorised. Nothing is charged until '
-            'you approve the extra time.',
-      'refunded' => 'Refunded.',
-      'partially_refunded' => 'Partly refunded.',
-      _ => 'The final charge is being prepared.',
+      'review_required_duration_exceeded' => text.uiDurationReviewNote,
+      'refunded' => text.uiRefunded,
+      'partially_refunded' => text.uiPartlyRefunded,
+      _ => text.uiFinalChargePreparing,
     };
   }
 
@@ -989,7 +1018,7 @@ class _LoadingOrError extends StatelessWidget {
               message: model.loadError,
             ),
             const SizedBox(height: 14),
-            PrimaryButton(label: 'Try again', height: 48, onPressed: model.load),
+            PrimaryButton(label: AppLocalizations.of(context).actionRetry, height: 48, onPressed: model.load),
           ],
         ),
       ),
@@ -1004,21 +1033,23 @@ class _StatusHero extends StatelessWidget {
 
   final Booking booking;
 
-  String get _headline {
+  String _headline(AppLocalizations text) {
     final String name = booking.counterparty.firstName.isEmpty
-        ? 'Your tasker'
+        ? text.uiYourTasker
         : booking.counterparty.firstName;
     return switch (booking.status) {
-      BookingStatus.pending => 'Request sent to $name',
-      BookingStatus.awaitingPayment => '$name accepted — payment due',
-      BookingStatus.confirmed || BookingStatus.unknown => '$name is booked',
-      BookingStatus.enRoute => '$name is on the way',
-      BookingStatus.arrived => '$name has arrived',
-      BookingStatus.inProgress => '$name is working',
-      BookingStatus.awaitingApproval => 'Ready for your approval',
-      BookingStatus.completed => 'Job complete',
-      BookingStatus.cancelled => 'Cancelled',
-      BookingStatus.disputed => 'Under review',
+      BookingStatus.pending => text.uiRequestSentTo(name),
+      BookingStatus.awaitingPayment => text.uiAcceptedPaymentDueName(name),
+      BookingStatus.confirmed || BookingStatus.unknown => text.uiNameIsBooked(
+        name,
+      ),
+      BookingStatus.enRoute => text.uiNameIsOnTheWay(name),
+      BookingStatus.arrived => text.uiNameHasArrived(name),
+      BookingStatus.inProgress => text.uiNameIsWorking(name),
+      BookingStatus.awaitingApproval => text.uiReadyForApproval,
+      BookingStatus.completed => text.uiJobCompleteShort,
+      BookingStatus.cancelled => text.bookingStatusCancelled,
+      BookingStatus.disputed => text.uiUnderReviewShort,
     };
   }
 
@@ -1040,7 +1071,7 @@ class _StatusHero extends StatelessWidget {
             borderRadius: BorderRadius.circular(20),
           ),
           child: Text(
-            booking.status.label.toUpperCase(),
+            booking.status.localizedLabel(context).toUpperCase(),
             style: GoogleFonts.manrope(
               fontSize: 10.5,
               fontWeight: FontWeight.w800,
@@ -1051,7 +1082,7 @@ class _StatusHero extends StatelessWidget {
         ),
         const SizedBox(height: 10),
         Text(
-          _headline,
+          _headline(AppLocalizations.of(context)),
           style: GoogleFonts.manrope(
             fontSize: 21,
             fontWeight: FontWeight.w800,
@@ -1142,7 +1173,7 @@ class _TaskerCard extends StatelessWidget {
           if (onCall != null) ...[
             _RoundAction(
               icon: Icons.call_outlined,
-              label: 'Call ${tasker.firstName}',
+              label: AppLocalizations.of(context).uiCallName(tasker.firstName),
               onTap: () => onCall!(CallType.voice),
             ),
             //we dont need video call in out app.
@@ -1155,7 +1186,9 @@ class _TaskerCard extends StatelessWidget {
           if (onMessage != null)
             _RoundAction(
               icon: Icons.chat_bubble_outline_rounded,
-              label: 'Message ${tasker.firstName}',
+              label: AppLocalizations.of(
+                context,
+              ).uiMessageName(tasker.firstName),
               onTap: onMessage!,
             ),
         ],
@@ -1177,7 +1210,7 @@ class _RoundAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(left: 8),
+    padding: const EdgeInsetsDirectional.only(start: 8),
     child: Semantics(
       button: true,
       label: label,
@@ -1289,11 +1322,12 @@ class _PaymentChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final AppLocalizations text = AppLocalizations.of(context);
     final (String label, Color color) = payment.isPaid
-        ? ('Paid', AppColor.success)
+        ? (text.uiPaidWord, AppColor.success)
         : payment.needsCustomer
-        ? ('Action needed', AppColor.danger)
-        : ('Pending', const Color(0xFF9A6B21));
+        ? (text.uiActionNeeded, AppColor.danger)
+        : (text.uiPendingWord, const Color(0xFF9A6B21));
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
       decoration: softTint(color, radius: 20, alpha: 0.12),
@@ -1330,7 +1364,7 @@ class _JobDetailsCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const SectionHeading(title: 'Job details'),
+          SectionHeading(title: AppLocalizations.of(context).taskJobDetails),
           const SizedBox(height: 12),
           if (booking.serviceOptionName.isNotEmpty)
             _DetailRow(icon: Icons.tune_rounded, text: booking.serviceOptionName),
@@ -1339,8 +1373,13 @@ class _JobDetailsCard extends StatelessWidget {
           if (booking.timing.durationLabel.isNotEmpty)
             _DetailRow(
               icon: Icons.schedule_rounded,
-              text: '${booking.timing.durationLabel} booked'
-                  '${booking.timing.extensionMinutes > 0 ? ' (+${booking.timing.extensionMinutes} min added)' : ''}',
+              text:
+                  AppLocalizations.of(
+                    context,
+                  ).uiDurationBooked(booking.timing.durationLabel) +
+                  (booking.timing.extensionMinutes > 0
+                      ? ' ${AppLocalizations.of(context).uiMinAdded(booking.timing.extensionMinutes)}'
+                      : ''),
             ),
           if (details.description.isNotEmpty)
             _DetailRow(icon: Icons.notes_rounded, text: details.description),
@@ -1419,51 +1458,51 @@ class _PriceCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const SectionHeading(title: 'Payment'),
+          SectionHeading(title: AppLocalizations.of(context).taskPayment),
           const SizedBox(height: 12),
           if (booking.hourlyRate > 0)
-            _PriceRow(label: 'Rate', value: '${booking.rateLabel}/hr'),
+            _PriceRow(label: AppLocalizations.of(context).taskRate, value: '${booking.rateLabel}/hr'),
           if (payment.lineServiceAmount > 0)
-            _PriceRow(label: 'Service', value: money(payment.lineServiceAmount)),
+            _PriceRow(label: AppLocalizations.of(context).homeService, value: money(payment.lineServiceAmount)),
           if (payment.linePlatformFeeAmount > 0)
             _PriceRow(
-              label: 'Platform fee',
+              label: AppLocalizations.of(context).taskPlatformFee,
               value: money(payment.linePlatformFeeAmount),
             ),
           if (payment.lineSurchargeAmount > 0)
             _PriceRow(
-              label: 'Service charge',
+              label: AppLocalizations.of(context).taskServiceCharge,
               value: money(payment.lineSurchargeAmount),
             ),
           if (payment.lineTaxAmount > 0)
             _PriceRow(
-              label: payment.lineTaxInclusive ? 'Tax (included)' : 'Tax',
+              label: payment.lineTaxInclusive
+                  ? AppLocalizations.of(context).uiTaxIncluded
+                  : AppLocalizations.of(context).uiTax,
               value: money(payment.lineTaxAmount),
             ),
           if (payment.tipAmount > 0)
-            _PriceRow(label: 'Tip', value: money(payment.tipAmount)),
+            _PriceRow(label: AppLocalizations.of(context).homeTip, value: money(payment.tipAmount)),
           if (payment.referralDiscountAmount > 0)
             _PriceRow(
-              label: 'Discount',
+              label: AppLocalizations.of(context).taskDiscount,
               value: '−${money(payment.referralDiscountAmount)}',
             ),
           const Divider(height: 18, color: kCardBorder),
           _PriceRow(
-            label: payment.hasTotal ? 'Total charged' : 'Estimated total',
+            label: payment.hasTotal
+                ? AppLocalizations.of(context).uiTotalCharged
+                : AppLocalizations.of(context).uiEstimatedTotal,
             value: payment.totalLabel,
             bold: true,
           ),
           const SizedBox(height: 4),
           Text(
             switch (payment.source) {
-              'cash' => 'Paid in cash to your tasker',
-              'wallet' =>
-                'Paid from your Latache wallet when the tasker accepts; '
-                    'any extra time at the end',
-              'stripe' =>
-                'Charged to your card when the tasker accepts; any extra '
-                    'time at the end',
-              _ => 'You choose how to pay once the tasker accepts',
+              'cash' => AppLocalizations.of(context).uiPaidInCashToTasker,
+              'wallet' => AppLocalizations.of(context).uiPaidFromWalletNote,
+              'stripe' => AppLocalizations.of(context).uiChargedToCardNote,
+              _ => AppLocalizations.of(context).uiChoosePayOnAccept,
             },
             style: GoogleFonts.manrope(
               fontSize: 12,
@@ -1534,19 +1573,20 @@ class _OvertimeSummary extends StatelessWidget {
 
   /// "25 minutes" / "1 hour" — this is read as a sentence, where the "25m" the
   /// timer chip uses would not be.
-  String get _overLabel {
+  String _overLabel(AppLocalizations text) {
     final int minutes = _overMinutes;
-    if (minutes % 60 != 0) return '$minutes minutes';
-    final int hours = minutes ~/ 60;
-    return '$hours hour${hours == 1 ? '' : 's'}';
+    if (minutes % 60 != 0) return text.uiMinutesWord(minutes);
+    return text.uiHoursWord(minutes ~/ 60);
   }
 
-  String get _message {
+  String _message(AppLocalizations text) {
     final DurationReview? priced = review;
     if (priced != null && priced.additionalMinutes > 0) {
-      return '${priced.additionalMinutesLabel} over the '
-          '${minutesLabel(priced.authorizedMinutes)} you authorised. '
-          'Approving charges ${priced.remainingLabel}.';
+      return text.uiOverAuthorisedApproving(
+        priced.additionalMinutesLabel,
+        minutesLabel(priced.authorizedMinutes),
+        priced.remainingLabel,
+      );
     }
     if (_overMinutes <= 0) return '';
     // No server figure yet: say roughly, and say that it is roughly.
@@ -1556,14 +1596,13 @@ class _OvertimeSummary extends StatelessWidget {
           )
         : '';
     return cost.isEmpty
-        ? '$_overLabel over the time you authorised.'
-        : '$_overLabel over the time you authorised — about $cost more, '
-              'plus fees and tax.';
+        ? text.uiOverAuthorised(_overLabel(text))
+        : text.uiOverAuthorisedAbout(_overLabel(text), cost);
   }
 
   @override
   Widget build(BuildContext context) {
-    final String message = _message;
+    final String message = _message(AppLocalizations.of(context));
     if (message.isEmpty) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
@@ -1614,21 +1653,22 @@ class _ExtensionRequestCard extends StatelessWidget {
   Widget build(BuildContext context) => StageCard(
     icon: Icons.more_time_rounded,
     color: const Color(0xFF9A6B21),
-    title: '$taskerName needs ${request.minutesLabel} more',
+    title: AppLocalizations.of(
+      context,
+    ).uiNeedsMoreTime(taskerName, request.minutesLabel),
     message: [
       if (request.note.isNotEmpty) '“${request.note}”',
       if (_cost.isEmpty)
-        'Approving adds the time to what you are billed for at the end.'
+        AppLocalizations.of(context).uiApprovingAddsTime
       else
-        'That is about $_cost more, added to your final bill. You are billed '
-            'for the time actually worked.',
+        AppLocalizations.of(context).uiApprovingAboutCost(_cost),
     ].join('\n\n'),
     children: [
       Row(
         children: [
           Expanded(
             child: OutlineAction(
-              label: 'Decline',
+              label: AppLocalizations.of(context).callDecline,
               icon: Icons.close_rounded,
               color: AppColor.textSecondary,
               loading: model.isBusy(TaskAction.declineExtension),
@@ -1638,7 +1678,7 @@ class _ExtensionRequestCard extends StatelessWidget {
           const SizedBox(width: 10),
           Expanded(
             child: PrimaryButton(
-              label: 'Approve',
+              label: AppLocalizations.of(context).actionApprove,
               height: 46,
               shadow: false,
               loading: model.isBusy(TaskAction.approveExtension),

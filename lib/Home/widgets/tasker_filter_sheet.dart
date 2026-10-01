@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:latache/l10n/app_localizations.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:latache/Home/model/service_category.dart';
 import 'package:latache/Home/model/tasker_availability.dart';
@@ -164,14 +165,14 @@ class _TaskerFilterSheetState extends State<TaskerFilterSheet> {
       context: context,
       initialTime: _parseTime(_query.startTime) ??
           const TimeOfDay(hour: 9, minute: 0),
-      helpText: 'Earliest start',
+      helpText: AppLocalizations.of(context).uiEarliestStart,
     );
     if (start == null || !mounted) return;
     final TimeOfDay? end = await showTimePicker(
       context: context,
       initialTime: _parseTime(_query.endTime) ??
           TimeOfDay(hour: (start.hour + 2) % 24, minute: start.minute),
-      helpText: 'Latest finish',
+      helpText: AppLocalizations.of(context).uiLatestFinish,
     );
     if (!mounted) return;
     setState(
@@ -233,7 +234,7 @@ class _TaskerFilterSheetState extends State<TaskerFilterSheet> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const _BlockTitle('Task Category'),
+                    _BlockTitle(AppLocalizations.of(context).uiTaskCategory),
                     const SizedBox(height: 12),
                     if (widget.categories.isEmpty)
                       const ChipRowSkeleton()
@@ -253,8 +254,10 @@ class _TaskerFilterSheetState extends State<TaskerFilterSheet> {
                       ),
                     const SizedBox(height: 26),
                     _BlockTitle(
-                      'Price per hour',
-                      trailing: _isFullPriceRange ? 'Any' : _priceLabel,
+                      AppLocalizations.of(context).uiPricePerHour,
+                      trailing: _isFullPriceRange
+                          ? AppLocalizations.of(context).uiAnyPrice
+                          : _priceLabel,
                     ),
                     const SizedBox(height: 6),
                     RangeSlider(
@@ -277,7 +280,7 @@ class _TaskerFilterSheetState extends State<TaskerFilterSheet> {
                       ),
                     ),
                     const SizedBox(height: 24),
-                    const _BlockTitle('Availability'),
+                    _BlockTitle(AppLocalizations.of(context).uiAvailability),
                     const SizedBox(height: 12),
                     _AvailabilityPicker(
                       selected: _query.availability,
@@ -294,7 +297,7 @@ class _TaskerFilterSheetState extends State<TaskerFilterSheet> {
                       ),
                     ],
                     const SizedBox(height: 26),
-                    const _BlockTitle('Ratings'),
+                    _BlockTitle(AppLocalizations.of(context).uiRatings),
                     const SizedBox(height: 12),
                     Wrap(
                       spacing: 10,
@@ -313,15 +316,16 @@ class _TaskerFilterSheetState extends State<TaskerFilterSheet> {
                     ),
                     if (_query.hasRatingFilter) ...[
                       const SizedBox(height: 10),
-                      const _Note(
-                        'Ratings are filtered on the results this app already '
-                        'has, so the count can be lower than the total.',
+                      _Note(
+                        AppLocalizations.of(context).uiRatingsNote,
                       ),
                     ],
                     const SizedBox(height: 26),
                     _BlockTitle(
-                      'Distance Radius',
-                      trailing: '${_query.radiusKm} km',
+                      AppLocalizations.of(context).uiDistanceRadius,
+                      trailing: AppLocalizations.of(
+                        context,
+                      ).uiKmAway('${_query.radiusKm}'),
                     ),
                     const SizedBox(height: 6),
                     Slider(
@@ -352,7 +356,7 @@ class _TaskerFilterSheetState extends State<TaskerFilterSheet> {
           ),
           StickyActionBar(
             child: PrimaryButton(
-              label: 'Apply Filters',
+              label: AppLocalizations.of(context).homeApplyFilters,
               height: 52,
               onPressed: _apply,
             ),
@@ -380,7 +384,7 @@ class _Header extends StatelessWidget {
         ),
         Expanded(
           child: Text(
-            'Filters',
+            AppLocalizations.of(context).uiFilters,
             style: GoogleFonts.manrope(
               fontSize: 19,
               fontWeight: FontWeight.w800,
@@ -441,7 +445,7 @@ class _BlockTitle extends StatelessWidget {
             trailing!,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.right,
+            textAlign: TextAlign.end,
             style: GoogleFonts.manrope(
               fontSize: 15,
               fontWeight: FontWeight.w800,
@@ -510,7 +514,7 @@ class _AvailabilityPicker extends StatelessWidget {
       Expanded(
         child: _AvailabilityTile(
           icon: Icons.all_inclusive_rounded,
-          label: 'Flexible',
+          label: AppLocalizations.of(context).homeFlexible,
           selected: selected == AvailabilityChoice.flexible,
           onTap: () => onSelect(AvailabilityChoice.flexible),
         ),
@@ -519,7 +523,7 @@ class _AvailabilityPicker extends StatelessWidget {
       Expanded(
         child: _AvailabilityTile(
           icon: Icons.today_rounded,
-          label: 'Today',
+          label: AppLocalizations.of(context).homeToday,
           selected: selected == AvailabilityChoice.today,
           onTap: () => onSelect(AvailabilityChoice.today),
         ),
@@ -532,7 +536,7 @@ class _AvailabilityPicker extends StatelessWidget {
           // without reopening the calendar.
           label: selected == AvailabilityChoice.pickDate && date != null
               ? TaskerAvailability.dayLabel(date!)
-              : 'Pick a date',
+              : AppLocalizations.of(context).uiPickADate,
           selected: selected == AvailabilityChoice.pickDate,
           onTap: () => onSelect(AvailabilityChoice.pickDate),
         ),
@@ -612,9 +616,9 @@ class _TimeWindowRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final bool set = startTime.isNotEmpty;
     final String label = !set
-        ? 'Any time that day'
+        ? AppLocalizations.of(context).uiAnyTimeThatDay
         : endTime.isEmpty
-        ? 'From $startTime'
+        ? AppLocalizations.of(context).uiFromTime(startTime)
         : '$startTime – $endTime';
 
     return GestureDetector(

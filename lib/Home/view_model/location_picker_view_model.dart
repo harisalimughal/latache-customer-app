@@ -1,3 +1,4 @@
+import 'package:latache/core/locale/app_text.dart';
 import 'dart:async';
 import 'dart:developer';
 
@@ -60,7 +61,7 @@ class LocationPickerViewModel extends ChangeNotifier {
   Future<void> _search() async {
     if (!isConfigured) {
       _locationPickerView.showError(
-        'Address search is not configured in this build',
+        appText.errAddressSearchNotConfigured,
       );
       return;
     }
@@ -73,7 +74,7 @@ class LocationPickerViewModel extends ChangeNotifier {
       _suggestions = results;
     } catch (e) {
       log(e.toString(), name: '_search | catch | LocationPickerViewModel');
-      _locationPickerView.showError('Could not search for that address');
+      _locationPickerView.showError(appText.errCouldNotSearchAddress);
     } finally {
       _searching = false;
       notifyListeners();
@@ -94,7 +95,7 @@ class LocationPickerViewModel extends ChangeNotifier {
       return await _service.resolvePlace(suggestion);
     } catch (e) {
       log(e.toString(), name: 'select | catch | LocationPickerViewModel');
-      _locationPickerView.showError('Could not open that address');
+      _locationPickerView.showError(appText.errCouldNotOpenAddress);
       return null;
     } finally {
       _resolving = false;
@@ -118,7 +119,7 @@ class LocationPickerViewModel extends ChangeNotifier {
         e.toString(),
         name: 'useCurrentLocation | catch | LocationPickerViewModel',
       );
-      _locationPickerView.showError('Could not read your current location');
+      _locationPickerView.showError(appText.errCouldNotReadLocation);
       return null;
     } finally {
       _resolving = false;

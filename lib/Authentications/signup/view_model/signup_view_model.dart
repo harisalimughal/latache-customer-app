@@ -1,3 +1,4 @@
+import 'package:latache/core/locale/app_text.dart';
 import 'dart:developer';
 
 import 'package:flutter/material.dart';
@@ -66,7 +67,7 @@ class SignUpViewModel extends ChangeNotifier {
 
       setSignupLoading(false);
       onSuccess(
-        response.message.isEmpty ? 'Account created successfully' : response.message,
+        response.message.isEmpty ? appText.okAccountCreated : response.message,
         'verifyaccount',
       );
     } catch (e) {

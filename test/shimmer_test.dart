@@ -1,9 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:latache/core/locale/app_locale.dart';
+import 'package:latache/l10n/app_localizations.dart';
 import 'package:latache/Home/widgets/home_skeletons.dart';
 import 'package:latache/Utils/shimmer.dart';
 
 Widget _host(Widget child) => MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocale.supportedLocales,
+      
   home: Scaffold(
     body: SingleChildScrollView(child: Padding(
       padding: const EdgeInsets.all(20),
@@ -111,6 +116,9 @@ void main() {
           for (final skeleton in skeletons.entries) {
             await tester.pumpWidget(
               MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocale.supportedLocales,
+      
                 home: MediaQuery(
                   data: MediaQueryData(textScaler: TextScaler.linear(scale)),
                   child: Scaffold(

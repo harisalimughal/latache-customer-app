@@ -185,7 +185,7 @@ class SectionHeading extends StatelessWidget {
       Container(
         width: 4,
         height: subtitle == null ? 20 : 34,
-        margin: const EdgeInsets.only(top: 2, right: 10),
+        margin: const EdgeInsetsDirectional.only(top: 2, end: 10),
         decoration: BoxDecoration(
           gradient: const LinearGradient(
             begin: Alignment.topCenter,

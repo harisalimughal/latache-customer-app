@@ -1,3 +1,4 @@
+import 'package:latache/core/locale/app_text.dart';
 import 'dart:async';
 import 'dart:developer';
 import 'dart:typed_data';
@@ -187,11 +188,11 @@ class ProfileViewModel extends ChangeNotifier with AccountBoot {
     final String email = emailController.text.trim();
 
     if (name.isEmpty) {
-      _showError('Your name cannot be empty');
+      _showError(appText.errNameEmpty);
       return false;
     }
     if (!_looksLikeEmail(email)) {
-      _showError('That email address does not look right');
+      _showError(appText.errEmailLooksWrong);
       return false;
     }
 
@@ -206,10 +207,10 @@ class ProfileViewModel extends ChangeNotifier with AccountBoot {
       // account now actually holds.
       _profile = UserProfile.fromAuthUser(saved);
       await _cacheAccount(saved);
-      _showSuccess('Profile updated');
+      _showSuccess(appText.okProfileUpdated);
       return true;
     } catch (e) {
-      _showApiError(e, 'Could not save your profile');
+      _showApiError(e, appText.errCouldNotSaveProfile);
       return false;
     } finally {
       _saving = false;
@@ -299,10 +300,10 @@ class ProfileViewModel extends ChangeNotifier with AccountBoot {
       // header, the Profile tab and this form all read it from here.
       _profile = UserProfile.fromAuthUser(saved);
       await _cacheAccount(saved);
-      _showSuccess('Profile photo updated');
+      _showSuccess(appText.okProfilePhotoUpdated);
       return true;
     } catch (e) {
-      _showApiError(e, 'Could not update your photo');
+      _showApiError(e, appText.errCouldNotUpdatePhoto);
       return false;
     } finally {
       _pendingPhoto = null;
@@ -350,7 +351,7 @@ class ProfileViewModel extends ChangeNotifier with AccountBoot {
       // re-read would otherwise replace a correct list with "No saved
       // addresses yet." — which is not a blank state, it is a false one. The
       // toast says what actually happened.
-      _showApiError(e, 'Could not load your saved addresses');
+      _showApiError(e, appText.errCouldNotLoadAddresses);
     } finally {
       _addressesLoading = false;
       notifyListeners();
@@ -392,7 +393,7 @@ class ProfileViewModel extends ChangeNotifier with AccountBoot {
     } catch (e) {
       _addresses = before;
       notifyListeners();
-      _showApiError(e, 'Could not set that as your default address');
+      _showApiError(e, appText.errCouldNotSetDefaultAddress);
       return null;
     }
   }
@@ -424,7 +425,7 @@ class ProfileViewModel extends ChangeNotifier with AccountBoot {
   }) async {
     final String line = location.displayAddress.trim();
     if (line.isEmpty) {
-      _showError('That place has no address to save');
+      _showError(appText.errNoAddressToSave);
       return null;
     }
 
@@ -453,7 +454,7 @@ class ProfileViewModel extends ChangeNotifier with AccountBoot {
       _showSuccess('${saved.label} saved');
       return saved;
     } catch (e) {
-      _showApiError(e, 'Could not save that address');
+      _showApiError(e, appText.errCouldNotSaveAddress);
       return null;
     }
   }
@@ -482,7 +483,7 @@ class ProfileViewModel extends ChangeNotifier with AccountBoot {
     } catch (e) {
       _addresses = before;
       notifyListeners();
-      _showApiError(e, 'Could not rename that address');
+      _showApiError(e, appText.errCouldNotRenameAddress);
     }
   }
 
@@ -512,7 +513,7 @@ class ProfileViewModel extends ChangeNotifier with AccountBoot {
     } catch (e) {
       _addresses = before;
       notifyListeners();
-      _showApiError(e, 'Could not remove that address');
+      _showApiError(e, appText.errCouldNotRemoveAddress);
       return false;
     }
   }
@@ -632,7 +633,7 @@ class ProfileViewModel extends ChangeNotifier with AccountBoot {
     } catch (e) {
       _notifications = const [];
       _reportedUnread = null;
-      _showApiError(e, 'Could not load your notifications');
+      _showApiError(e, appText.errCouldNotLoadNotifications);
     } finally {
       _notificationsLoading = false;
       notifyListeners();
@@ -665,7 +666,7 @@ class ProfileViewModel extends ChangeNotifier with AccountBoot {
       _hasMore = page.canLoadMore;
       _reportedUnread = page.unreadCount;
     } catch (e) {
-      _showApiError(e, 'Could not load more notifications');
+      _showApiError(e, appText.errCouldNotLoadMoreNotifications);
     } finally {
       _loadingMore = false;
       notifyListeners();
@@ -710,7 +711,7 @@ class ProfileViewModel extends ChangeNotifier with AccountBoot {
       notifyListeners();
     } catch (e) {
       _applyRead(notification.id, false);
-      _showApiError(e, 'Could not mark that as read');
+      _showApiError(e, appText.errCouldNotMarkRead);
     }
   }
 
@@ -732,12 +733,12 @@ class ProfileViewModel extends ChangeNotifier with AccountBoot {
 
     try {
       await _notificationsApi.markAllRead();
-      _showSuccess('All caught up');
+      _showSuccess(appText.okAllCaughtUp);
     } catch (e) {
       _notifications = before;
       _reportedUnread = previousUnread;
       notifyListeners();
-      _showApiError(e, 'Could not mark them all as read');
+      _showApiError(e, appText.errCouldNotMarkAllRead);
     }
   }
 
@@ -757,7 +758,7 @@ class ProfileViewModel extends ChangeNotifier with AccountBoot {
       notifyListeners();
     } catch (e) {
       log(e.toString(), name: 'logOut | catch | ProfileViewModel');
-      _showError('Could not sign you out');
+      _showError(appText.errCouldNotSignOut);
     }
   }
 

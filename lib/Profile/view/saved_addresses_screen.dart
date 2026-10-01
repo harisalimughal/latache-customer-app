@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:latache/l10n/app_localizations.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:latache/Authentications/base/contract.dart';
 import 'package:latache/Home/model/user_location.dart';
@@ -105,7 +106,7 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen>
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
             child: Text(
-              'Keep',
+              AppLocalizations.of(context).uiKeep,
               style: GoogleFonts.manrope(
                 fontWeight: FontWeight.w700,
                 color: AppColor.textSecondary,
@@ -115,7 +116,7 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen>
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
             child: Text(
-              'Remove',
+              AppLocalizations.of(context).uiRemove,
               style: GoogleFonts.manrope(
                 fontWeight: FontWeight.w800,
                 color: AppColor.danger,
@@ -181,7 +182,7 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen>
       body: Column(
         children: [
           BrandTopBar(
-            title: 'Saved Addresses',
+            title: AppLocalizations.of(context).profileSavedAddresses,
             trailing: _AddButton(onTap: _addAddress),
           ),
           Expanded(
@@ -200,21 +201,19 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen>
                           onDelete: () => _confirmDelete(address),
                         ),
                       if (model.addresses.isEmpty && !model.addressesLoading)
-                        const EmptyStateBox(
+                        EmptyStateBox(
                           icon: Icons.place_outlined,
-                          message: 'No saved addresses yet.',
+                          message: AppLocalizations.of(context).profileNoAddresses,
                         ),
                       const SizedBox(height: 4),
                       DashedAddTile(
-                        label: 'Add New Address',
+                        label: AppLocalizations.of(context).profileAddAddress,
                         onTap: _addAddress,
                       ),
                       const SizedBox(height: 20),
-                      const InfoNote(
+                      InfoNote(
                         message:
-                            'We use your saved addresses to help taskers find '
-                            'your location quickly. You can set a default '
-                            'address for a faster booking experience.',
+                            AppLocalizations.of(context).uiAddressesHint,
                       ),
                     ],
                   ),
@@ -487,7 +486,7 @@ class _RenameAddressDialogState extends State<_RenameAddressDialog> {
         const SizedBox(width: 12),
         Expanded(
           child: Text(
-            'Rename address',
+            AppLocalizations.of(context).uiRenameAddress,
             style: GoogleFonts.manrope(
               fontSize: 17.5,
               fontWeight: FontWeight.w800,
@@ -534,7 +533,7 @@ class _RenameAddressDialogState extends State<_RenameAddressDialog> {
               vertical: 14,
               horizontal: 16,
             ),
-            hintText: 'Home, Office, Mum’s place…',
+            hintText: AppLocalizations.of(context).uiAddressLabelHint,
             hintStyle: GoogleFonts.manrope(
               fontSize: 14.5,
               fontWeight: FontWeight.w500,
@@ -551,7 +550,7 @@ class _RenameAddressDialogState extends State<_RenameAddressDialog> {
       TextButton(
         onPressed: () => Navigator.of(context).pop(),
         child: Text(
-          'Cancel',
+          AppLocalizations.of(context).actionCancel,
           style: GoogleFonts.manrope(
             fontSize: 14,
             fontWeight: FontWeight.w700,
@@ -570,7 +569,7 @@ class _RenameAddressDialogState extends State<_RenameAddressDialog> {
           ),
         ),
         child: Text(
-          'Save',
+          AppLocalizations.of(context).actionSave,
           style: GoogleFonts.manrope(
             fontSize: 14,
             fontWeight: FontWeight.w800,

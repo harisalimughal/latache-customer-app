@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:latache/core/locale/status_labels.dart';
+import 'package:latache/l10n/app_localizations.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
@@ -118,9 +120,9 @@ class _TicketBodyState extends State<_TicketBody> {
   Future<void> _sendPhotos(SupportTicketViewModel model) async {
     final ImageSource? source = await PhotoSourceSheet.show(
       context,
-      title: 'Send screenshots or photos',
-      subtitle: 'Up to 5 at a time.',
-      libraryLabel: 'Choose photos',
+      title: AppLocalizations.of(context).uiSendScreenshots,
+      subtitle: AppLocalizations.of(context).uiUpToFive,
+      libraryLabel: AppLocalizations.of(context).uiChoosePhotos,
     );
     if (source == null || !mounted) return;
     try {
@@ -131,7 +133,7 @@ class _TicketBodyState extends State<_TicketBody> {
       await model.send(text, photos: photos);
     } catch (_) {
       model.onMessage?.call(
-        'Latache could not open your photos. Check its access in Settings.',
+        AppLocalizations.of(context).uiCouldNotOpenPhotos,
         error: true,
       );
     }
@@ -140,9 +142,9 @@ class _TicketBodyState extends State<_TicketBody> {
   Future<void> _close(SupportTicketViewModel model) async {
     final bool sure = await showConfirmDialog(
       context,
-      title: 'Close this request?',
-      message: 'Do this once your problem is sorted. You can reopen it later.',
-      confirmLabel: 'Close request',
+      title: AppLocalizations.of(context).supportCloseRequest,
+      message: AppLocalizations.of(context).uiCloseRequestHint,
+      confirmLabel: AppLocalizations.of(context).uiCloseRequest,
       icon: Icons.check_circle_outline_rounded,
     );
     if (sure) await model.close();
@@ -188,7 +190,7 @@ class _TicketBodyState extends State<_TicketBody> {
                               const SizedBox(height: 16),
                               if (model.messages.isEmpty)
                                 Text(
-                                  'No messages yet.',
+                                  AppLocalizations.of(context).uiNoMessages,
                                   textAlign: TextAlign.center,
                                   style: GoogleFonts.manrope(
                                     color: AppColor.textSecondary,
@@ -216,7 +218,7 @@ class _TicketBodyState extends State<_TicketBody> {
                                       size: 18,
                                     ),
                                     label: Text(
-                                      'My problem is solved — close request',
+                                      AppLocalizations.of(context).uiProblemSolved,
                                       style: GoogleFonts.manrope(
                                         fontWeight: FontWeight.w700,
                                       ),
@@ -267,7 +269,7 @@ class SupportStatusChip extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: softTint(color, radius: 20, alpha: 0.12),
       child: Text(
-        status.label,
+        status.localizedLabel(context),
         style: GoogleFonts.manrope(
           fontSize: 11.5,
           fontWeight: FontWeight.w800,
@@ -310,7 +312,7 @@ class _Header extends StatelessWidget {
         const SizedBox(height: 6),
         Text(
           [
-            ticket.category.label,
+            ticket.category.localizedLabel(context),
             if (ticket.bookingServiceName.isNotEmpty)
               'Booking: ${ticket.bookingServiceName}',
             if (ticket.createdAt != null)
@@ -326,14 +328,15 @@ class _Header extends StatelessWidget {
         Text(
           switch (ticket.status) {
             SupportStatus.waiting =>
-              'Support is waiting for your reply.',
+              AppLocalizations.of(context).uiSupportWaitingReply,
             SupportStatus.resolved || SupportStatus.closed =>
               ticket.resolutionSummary.isNotEmpty
                   ? ticket.resolutionSummary
-                  : 'This request is finished.',
-            _ when ticket.agentName.isNotEmpty =>
-              '${ticket.agentName} from Latache support is on it.',
-            _ => 'An agent will reply soon. You will get a notification.',
+                  : AppLocalizations.of(context).uiRequestFinished,
+            _ when ticket.agentName.isNotEmpty => AppLocalizations.of(
+              context,
+            ).uiAgentIsOnIt(ticket.agentName),
+            _ => AppLocalizations.of(context).uiAgentWillReplySoon,
           },
           style: GoogleFonts.manrope(
             fontSize: 13,
@@ -375,8 +378,10 @@ class _Bubble extends StatelessWidget {
             if (!mine)
               Text(
                 message.senderName.isEmpty
-                    ? 'Latache support'
-                    : '${message.senderName} · Support',
+                    ? AppLocalizations.of(context).uiLatacheSupport
+                    : AppLocalizations.of(
+                        context,
+                      ).uiNameSupport(message.senderName),
                 style: GoogleFonts.manrope(
                   fontSize: 11,
                   fontWeight: FontWeight.w800,
@@ -460,8 +465,8 @@ class _FinishedCard extends StatelessWidget {
       children: [
         Text(
           ticket.feedbackScore > 0
-              ? 'Your rating of this help'
-              : 'How did support do?',
+              ? AppLocalizations.of(context).uiYourRatingOfHelp
+              : AppLocalizations.of(context).uiHowDidSupportDo,
           textAlign: TextAlign.center,
           style: GoogleFonts.manrope(
             fontSize: 15,
@@ -479,7 +484,7 @@ class _FinishedCard extends StatelessWidget {
         if (ticket.canRate && rating > 0) ...[
           const SizedBox(height: 12),
           PrimaryButton(
-            label: 'Send rating',
+            label: AppLocalizations.of(context).supportSendRating,
             height: 46,
             loading: model.isBusy(SupportAction.rate),
             onPressed: () => model.rate(rating),
@@ -487,7 +492,7 @@ class _FinishedCard extends StatelessWidget {
         ],
         const SizedBox(height: 12),
         OutlineAction(
-          label: 'Still need help? Reopen',
+          label: AppLocalizations.of(context).supportReopen,
           icon: Icons.replay_rounded,
           loading: model.isBusy(SupportAction.reopen),
           onTap: model.reopen,
@@ -522,7 +527,7 @@ class _Composer extends StatelessWidget {
     child: Row(
       children: [
         IconButton(
-          tooltip: 'Send photos',
+          tooltip: AppLocalizations.of(context).msgSendPhotos,
           onPressed: sending ? null : onAttach,
           icon: const Icon(Icons.add_photo_alternate_outlined, color: AppColor.primary),
         ),
@@ -534,7 +539,7 @@ class _Composer extends StatelessWidget {
             textCapitalization: TextCapitalization.sentences,
             style: GoogleFonts.manrope(fontSize: 14),
             decoration: InputDecoration(
-              hintText: 'Write to support',
+              hintText: AppLocalizations.of(context).supportWriteToSupport,
               isDense: true,
               filled: true,
               fillColor: AppColor.fieldFill,
@@ -547,7 +552,7 @@ class _Composer extends StatelessWidget {
         ),
         const SizedBox(width: 6),
         IconButton.filled(
-          tooltip: 'Send',
+          tooltip: AppLocalizations.of(context).msgSend,
           onPressed: sending || controller.text.trim().isEmpty ? null : onSend,
           style: IconButton.styleFrom(backgroundColor: AppColor.primary),
           icon: sending

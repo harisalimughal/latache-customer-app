@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:latache/core/locale/status_labels.dart';
+import 'package:latache/l10n/app_localizations.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
@@ -61,7 +63,7 @@ class BalancePanel extends StatelessWidget {
                   children: [
                     Expanded(
                       child: Text(
-                        'Available Balance',
+                        AppLocalizations.of(context).uiAvailableBalance,
                         style: GoogleFonts.manrope(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w700,
@@ -106,7 +108,7 @@ class BalancePanel extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Pay for your bookings straight from your wallet',
+                  AppLocalizations.of(context).uiWalletPayHint,
                   style: GoogleFonts.manrope(
                     fontSize: 12.5,
                     height: 1.35,
@@ -135,7 +137,7 @@ class _AddFundsButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
     button: true,
-    label: 'Add funds',
+    label: AppLocalizations.of(context).walletAddFunds,
     child: GestureDetector(
       onTap: onTap,
       behavior: HitTestBehavior.opaque,
@@ -174,7 +176,7 @@ class _AddFundsButton extends StatelessWidget {
             const SizedBox(width: 9),
             Flexible(
               child: Text(
-                'Add Funds',
+                AppLocalizations.of(context).uiAddFunds,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: GoogleFonts.manrope(
@@ -262,7 +264,7 @@ class MoneyTile extends StatelessWidget {
           ),
           const SizedBox(height: 2),
           Text(
-            'This month',
+            AppLocalizations.of(context).uiThisMonth,
             maxLines: 1,
             style: GoogleFonts.manrope(
               fontSize: 11,
@@ -324,7 +326,7 @@ class CreditCardTile extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'CARD HOLDER',
+                      AppLocalizations.of(context).uiCardHolder,
                       style: GoogleFonts.manrope(
                         fontSize: 9.5,
                         fontWeight: FontWeight.w700,
@@ -575,7 +577,12 @@ class TransactionRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  transaction.title,
+                  transaction.title.isEmpty
+                      ? localizedTransactionKind(
+                          AppLocalizations.of(context),
+                          transaction,
+                        )
+                      : transaction.title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: GoogleFonts.manrope(
@@ -615,7 +622,7 @@ class TransactionRow extends StatelessWidget {
               ),
               const SizedBox(height: 2),
               Text(
-                transaction.status.label,
+                transaction.status.localizedLabel(context),
                 maxLines: 1,
                 style: GoogleFonts.manrope(
                   fontSize: 11,
@@ -951,7 +958,7 @@ class _TopUpMethodSheetState extends State<TopUpMethodSheet> {
                 ),
                 const SizedBox(height: 18),
                 Text(
-                  'Pay with',
+                  AppLocalizations.of(context).uiPayWith,
                   style: GoogleFonts.manrope(
                     fontSize: 19,
                     fontWeight: FontWeight.w800,
@@ -974,7 +981,7 @@ class _TopUpMethodSheetState extends State<TopUpMethodSheet> {
                     shrinkWrap: true,
                     padding: EdgeInsets.zero,
                     children: [
-                      _SheetLabel('Saved cards'),
+                      _SheetLabel(AppLocalizations.of(context).uiSavedCards),
                       const SizedBox(height: 10),
                       for (final SavedPaymentMethod card in widget.cards)
                         PaymentCardRow(
@@ -1003,10 +1010,7 @@ class _TopUpMethodSheetState extends State<TopUpMethodSheet> {
                     Expanded(
                       child: Text(
                         _selected == _newCard
-                            ? 'You will enter the card on Stripe’s secure form. '
-                                  'Latache never sees the number.'
-                            : 'Charged to this card through Stripe. Your bank '
-                                  'may ask you to approve it.',
+                            ? AppLocalizations.of(context).uiStripeFormNote: AppLocalizations.of(context).uiChargedViaStripe,
                         style: GoogleFonts.manrope(
                           fontSize: 11.5,
                           height: 1.35,
@@ -1020,8 +1024,10 @@ class _TopUpMethodSheetState extends State<TopUpMethodSheet> {
                 const SizedBox(height: 16),
                 PrimaryButton(
                   label: _selected == _newCard
-                      ? 'Continue to card details'
-                      : 'Pay ${_money(widget.amount)}',
+                      ? AppLocalizations.of(context).uiContinueToCardDetails
+                      : AppLocalizations.of(
+                          context,
+                        ).uiPayAmount(_money(widget.amount)),
                   icon: _selected == _newCard
                       ? Icons.arrow_forward_rounded
                       : Icons.lock_rounded,
@@ -1099,7 +1105,7 @@ class _NewCardRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'New card',
+                  AppLocalizations.of(context).uiNewCard,
                   style: GoogleFonts.manrope(
                     fontSize: 14.5,
                     fontWeight: FontWeight.w800,
@@ -1108,7 +1114,7 @@ class _NewCardRow extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  'Pay with a card that is not saved',
+                  AppLocalizations.of(context).uiPayUnsavedCard,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: GoogleFonts.manrope(
@@ -1162,7 +1168,9 @@ class TopUpProgress extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 40),
           child: Semantics(
             liveRegion: true,
-            label: 'Adding $amount to your wallet. $status',
+            label: AppLocalizations.of(
+              context,
+            ).uiAddingToWallet(amount, status),
             child: Container(
               constraints: const BoxConstraints(maxWidth: 320),
               padding: const EdgeInsets.fromLTRB(24, 26, 24, 24),
@@ -1210,7 +1218,7 @@ class TopUpProgress extends StatelessWidget {
                   ),
                   const SizedBox(height: 14),
                   Text(
-                    'Please keep the app open.',
+                    AppLocalizations.of(context).uiKeepAppOpen,
                     textAlign: TextAlign.center,
                     style: GoogleFonts.manrope(
                       fontSize: 11.5,

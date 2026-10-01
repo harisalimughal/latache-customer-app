@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:latache/core/locale/status_labels.dart';
+import 'package:latache/l10n/app_localizations.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:latache/Disputes/model/dispute.dart';
@@ -83,16 +85,16 @@ class _ReportProblemScreenState extends State<ReportProblemScreen> {
     if (room <= 0) return;
     final ImageSource? source = await PhotoSourceSheet.show(
       context,
-      title: 'Add photos',
-      subtitle: 'Show what went wrong — up to $room more.',
-      libraryLabel: 'Choose photos',
+      title: AppLocalizations.of(context).disputeAddPhotos,
+      subtitle: AppLocalizations.of(context).uiShowWhatWentWrong(room),
+      libraryLabel: AppLocalizations.of(context).uiChoosePhotos,
     );
     if (source == null || !mounted) return;
     try {
       final List<PickedPhoto> picked = await widget.pickPhotos(source, room);
       if (mounted) setState(() => _photos = [..._photos, ...picked.take(room)]);
     } catch (_) {
-      _toast('Latache could not open your photos. Check its access in Settings.');
+      _toast(AppLocalizations.of(context).uiCouldNotOpenPhotos);
     }
   }
 
@@ -131,7 +133,7 @@ class _ReportProblemScreenState extends State<ReportProblemScreen> {
       final ApiError error = ApiError.from(e);
       _toast(
         error.displayMessage.isEmpty
-            ? 'The problem could not be reported. Please try again.'
+            ? AppLocalizations.of(context).uiProblemNotReported
             : error.displayMessage,
       );
     } finally {
@@ -156,7 +158,7 @@ class _ReportProblemScreenState extends State<ReportProblemScreen> {
       backgroundColor: AppColor.cream,
       body: Column(
         children: [
-          const BrandTopBar(title: 'Report a problem'),
+          BrandTopBar(title: AppLocalizations.of(context).disputeReportProblem),
           Expanded(
             child: ListView(
               padding: const EdgeInsets.fromLTRB(20, 18, 20, 28),
@@ -166,11 +168,10 @@ class _ReportProblemScreenState extends State<ReportProblemScreen> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       PageHeading(
-                        title: 'What went wrong?',
-                        subtitle:
-                            'Latache support reviews every report. '
-                            '${widget.taskerName}\'s payment for this job is '
-                            'held until it is resolved.',
+                        title: AppLocalizations.of(context).disputeWhatWentWrong,
+                        subtitle: AppLocalizations.of(
+                          context,
+                        ).uiReportHoldsPayment(widget.taskerName),
                       ),
                       const SizedBox(height: 20),
                       Wrap(
@@ -180,14 +181,14 @@ class _ReportProblemScreenState extends State<ReportProblemScreen> {
                           for (final DisputeCategory category
                               in DisputeCategory.values)
                             ChoiceTile(
-                              label: category.label,
+                              label: category.localizedLabel(context),
                               selected: _category == category,
                               onTap: () => setState(() => _category = category),
                             ),
                         ],
                       ),
                       const SizedBox(height: 22),
-                      const SectionHeading(title: 'Tell us what happened'),
+                      SectionHeading(title: AppLocalizations.of(context).disputeTellUs),
                       const SizedBox(height: 10),
                       TextField(
                         controller: _description,
@@ -197,13 +198,14 @@ class _ReportProblemScreenState extends State<ReportProblemScreen> {
                         style: GoogleFonts.manrope(fontSize: 14),
                         decoration: InputDecoration(
                           hintText:
-                              'Describe the problem — what was agreed, and what '
-                              'actually happened.',
+                              AppLocalizations.of(context).uiDescribeProblem,
                           hintStyle: GoogleFonts.manrope(
                             color: AppColor.textSecondary,
                           ),
                           helperText: length < ReportProblemScreen.minDescription
-                              ? 'At least ${ReportProblemScreen.minDescription} characters'
+                              ? AppLocalizations.of(context).uiAtLeastChars(
+                                  ReportProblemScreen.minDescription,
+                                )
                               : null,
                           filled: true,
                           fillColor: Colors.white,
@@ -219,7 +221,7 @@ class _ReportProblemScreenState extends State<ReportProblemScreen> {
                       ),
                       const SizedBox(height: 16),
                       SectionHeading(
-                        title: 'Photos',
+                        title: AppLocalizations.of(context).disputePhotos,
                         subtitle:
                             'Optional — up to ${ReportProblemScreen.maxPhotos}',
                       ),
@@ -281,7 +283,7 @@ class _ReportProblemScreenState extends State<ReportProblemScreen> {
                       ),
                       const SizedBox(height: 26),
                       PrimaryButton(
-                        label: 'Submit report',
+                        label: AppLocalizations.of(context).disputeSubmitReport,
                         icon: Icons.flag_outlined,
                         loading: _sending,
                         onPressed: _valid ? _submit : null,

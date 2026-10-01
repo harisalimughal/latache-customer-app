@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:latache/l10n/app_localizations.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:latache/Authentications/base/contract.dart';
 import 'package:latache/Home/model/tasker.dart';
@@ -64,7 +65,7 @@ class _SavedTaskersScreenState extends State<SavedTaskersScreen>
   /// Straight to the schedule, for the trade the tasker is known for — the
   /// profile is one tap further for anyone who wants to pick another.
   Future<void> _book(Tasker tasker) async {
-    if (!await SignInGate.require(context, reason: 'book a tasker')) return;
+    if (!await SignInGate.require(context, reason: AppLocalizations.of(context).uiSignInToBookTasker)) return;
     if (!mounted) return;
     pushScreen(
       context,
@@ -77,7 +78,7 @@ class _SavedTaskersScreenState extends State<SavedTaskersScreen>
   }
 
   Future<void> _toggle(Tasker tasker) async {
-    if (!await SignInGate.require(context, reason: 'save taskers')) return;
+    if (!await SignInGate.require(context, reason: AppLocalizations.of(context).uiSignInToSaveTaskers)) return;
     await _provider.toggleFavorite(tasker);
   }
 
@@ -104,7 +105,7 @@ class _SavedTaskersScreenState extends State<SavedTaskersScreen>
       backgroundColor: AppColor.cream,
       body: Column(
         children: [
-          const BrandTopBar(title: 'Saved Taskers'),
+          BrandTopBar(title: AppLocalizations.of(context).homeSavedTaskers),
           Expanded(
             child: RefreshIndicator(
               color: AppColor.primary,
@@ -227,7 +228,7 @@ class _Summary extends StatelessWidget {
             ),
             const SizedBox(height: 2),
             Text(
-              'The people you trust, ready to book again',
+              AppLocalizations.of(context).uiTrustedPeople,
               style: GoogleFonts.manrope(
                 fontSize: 12.5,
                 fontWeight: FontWeight.w600,
@@ -277,7 +278,7 @@ class _NoneSaved extends StatelessWidget {
           ),
           const SizedBox(height: 20),
           Text(
-            'No saved taskers yet',
+            AppLocalizations.of(context).uiNoSavedTaskers,
             textAlign: TextAlign.center,
             style: GoogleFonts.manrope(
               fontSize: 19,
@@ -290,8 +291,7 @@ class _NoneSaved extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12),
             child: Text(
-              'Tap the heart on a tasker you like and they will wait here, '
-              'ready to book again without searching.',
+              AppLocalizations.of(context).uiSavedTaskersHint,
               textAlign: TextAlign.center,
               style: GoogleFonts.manrope(
                 fontSize: 13.5,
@@ -303,7 +303,7 @@ class _NoneSaved extends StatelessWidget {
           ),
           const SizedBox(height: 24),
           PrimaryButton(
-            label: 'Find a Tasker',
+            label: AppLocalizations.of(context).homeFindTasker,
             icon: Icons.search_rounded,
             onPressed: onFindTaskers,
           ),
@@ -323,16 +323,15 @@ class _LoadFailed extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Column(
     children: [
-      const EmptyStateBox(
+      EmptyStateBox(
         icon: Icons.cloud_off_rounded,
-        message: "We couldn't load your saved taskers.\nCheck your connection "
-            'and try again.',
+        message: AppLocalizations.of(context).uiCouldNotLoadSavedTaskers,
       ),
       OutlinedButton.icon(
         onPressed: onRetry,
         icon: const Icon(Icons.refresh_rounded, size: 18),
         label: Text(
-          'Try Again',
+          AppLocalizations.of(context).uiTryAgain,
           style: GoogleFonts.manrope(fontWeight: FontWeight.w800),
         ),
         style: OutlinedButton.styleFrom(

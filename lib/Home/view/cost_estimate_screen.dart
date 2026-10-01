@@ -1,5 +1,6 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:latache/l10n/app_localizations.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:latache/Authentications/base/contract.dart';
 import 'package:latache/Home/model/booking_confirmation.dart';
@@ -92,7 +93,7 @@ class _CostEstimateViewState extends State<_CostEstimateView>
       backgroundColor: AppColor.cream,
       body: Column(
         children: [
-          const BrandTopBar(title: 'Cost Estimate'),
+          BrandTopBar(title: AppLocalizations.of(context).homeCostEstimate),
           Expanded(
             child: ListView(
               padding: const EdgeInsets.fromLTRB(20, 18, 20, 26),
@@ -115,8 +116,7 @@ class _CostEstimateViewState extends State<_CostEstimateView>
                         _NoticeBox(
                           icon: Icons.info_outline_rounded,
                           message:
-                              'This is an estimate — we could not reach our '
-                              'pricing service. Tap to try again.',
+                              AppLocalizations.of(context).uiEstimateFallback,
                           onTap: model.refreshQuote,
                         ),
                       ],
@@ -182,7 +182,7 @@ class _SummaryCard extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Booking Summary',
+          AppLocalizations.of(context).uiBookingSummary,
           style: GoogleFonts.manrope(
             fontSize: 16,
             fontWeight: FontWeight.w800,
@@ -191,15 +191,15 @@ class _SummaryCard extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 14),
-        _SummaryRow(label: 'Service', value: draft.serviceName),
-        _SummaryRow(label: 'Tasker', value: draft.tasker.name),
-        _SummaryRow(label: 'Date', value: draft.formattedDate),
-        _SummaryRow(label: 'Time', value: draft.timeSlot),
-        _SummaryRow(label: 'Location', value: draft.address),
+        _SummaryRow(label: AppLocalizations.of(context).homeService, value: draft.serviceName),
+        _SummaryRow(label: AppLocalizations.of(context).homeTasker, value: draft.tasker.name),
+        _SummaryRow(label: AppLocalizations.of(context).homeDate, value: draft.formattedDate),
+        _SummaryRow(label: AppLocalizations.of(context).homeTime, value: draft.timeSlot),
+        _SummaryRow(label: AppLocalizations.of(context).homeLocation, value: draft.address),
         if (draft.urgency != ServiceUrgency.normal)
-          _SummaryRow(label: 'Urgency', value: draft.urgency.label),
+          _SummaryRow(label: AppLocalizations.of(context).homeUrgency, value: draft.urgency.label),
         if (draft.notes.isNotEmpty)
-          _SummaryRow(label: 'Task details', value: draft.notes),
+          _SummaryRow(label: AppLocalizations.of(context).homeTaskDetails, value: draft.notes),
         if (draft.photos.isNotEmpty) _SummaryPhotos(photos: draft.photos),
       ],
     ),
@@ -222,7 +222,7 @@ class _SummaryPhotos extends StatelessWidget {
         Expanded(
           flex: 5,
           child: Text(
-            'Photos',
+            AppLocalizations.of(context).disputePhotos,
             style: GoogleFonts.manrope(
               fontSize: 13.5,
               height: 1.4,
@@ -301,7 +301,7 @@ class _SummaryRow extends StatelessWidget {
           flex: 6,
           child: Text(
             value,
-            textAlign: TextAlign.right,
+            textAlign: TextAlign.end,
             style: GoogleFonts.manrope(
               fontSize: 13.5,
               height: 1.4,
@@ -334,7 +334,7 @@ class _BreakdownCard extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Cost Breakdown',
+          AppLocalizations.of(context).uiCostBreakdown,
           style: GoogleFonts.manrope(
             fontSize: 16,
             fontWeight: FontWeight.w800,
@@ -343,15 +343,15 @@ class _BreakdownCard extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 14),
-        _SummaryRow(label: 'Hourly Rate', value: _money(estimate.hourlyRate)),
-        _SummaryRow(label: 'Estimated Time', value: estimate.timeLabel),
-        _SummaryRow(label: 'Service Total', value: _money(estimate.serviceTotal)),
+        _SummaryRow(label: AppLocalizations.of(context).homeHourlyRate, value: _money(estimate.hourlyRate)),
+        _SummaryRow(label: AppLocalizations.of(context).homeEstimatedTime, value: estimate.timeLabel),
+        _SummaryRow(label: AppLocalizations.of(context).homeServiceTotal, value: _money(estimate.serviceTotal)),
         if (estimate.hasSurcharge)
           _SummaryRow(
-            label: 'Service Surcharge',
+            label: AppLocalizations.of(context).homeServiceSurcharge,
             value: _money(estimate.surcharge),
           ),
-        _SummaryRow(label: 'Platform Fee', value: _money(estimate.platformFee)),
+        _SummaryRow(label: AppLocalizations.of(context).homePlatformFee, value: _money(estimate.platformFee)),
         if (estimate.hasTax)
           _SummaryRow(
             label: estimate.taxInclusive
@@ -360,16 +360,16 @@ class _BreakdownCard extends StatelessWidget {
             value: _money(estimate.tax),
           ),
         if (estimate.hasTip)
-          _SummaryRow(label: 'Tip', value: _money(estimate.tip)),
+          _SummaryRow(label: AppLocalizations.of(context).homeTip, value: _money(estimate.tip)),
         if (estimate.hasDonation)
-          _SummaryRow(label: 'Donation', value: _money(estimate.donation)),
+          _SummaryRow(label: AppLocalizations.of(context).homeDonation, value: _money(estimate.donation)),
         const Divider(height: 22, color: kCardBorder),
         Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             Flexible(
               child: Text(
-                'Total Amount',
+                AppLocalizations.of(context).uiTotalAmount,
                 style: GoogleFonts.manrope(
                   fontSize: 15.5,
                   fontWeight: FontWeight.w800,
@@ -401,8 +401,7 @@ class _BreakdownCard extends StatelessWidget {
         if (estimate.minimumBillingApplied) ...[
           const SizedBox(height: 10),
           Text(
-            'This tasker bills a minimum call-out, so the estimate covers '
-            '${estimate.timeLabel}.',
+            AppLocalizations.of(context).uiMinimumCallout(estimate.timeLabel),
             style: GoogleFonts.manrope(
               fontSize: 11.5,
               height: 1.4,
@@ -495,7 +494,7 @@ class _PayBar extends StatelessWidget {
             // Not "Confirm & Pay": this sends a request the tasker has yet
             // to accept, and takes no money. The total is still on the button
             // because it is what the customer is agreeing to.
-            label: 'Send Request · $label',
+            label: AppLocalizations.of(context).uiSendRequestWith(label),
             height: 52,
             color: AppColor.primary,
             loading: loading,
@@ -537,15 +536,16 @@ class _HowYouPayNote extends StatelessWidget {
                 color: AppColor.textPrimary,
               ),
               children: [
-                const TextSpan(
-                  text: 'No payment now. ',
-                  style: TextStyle(fontWeight: FontWeight.w800),
+                TextSpan(
+                  text: AppLocalizations.of(context).uiNoPaymentNow,
+                  style: const TextStyle(fontWeight: FontWeight.w800),
                 ),
                 TextSpan(
-                  text:
-                      'Once ${taskerName.isEmpty ? 'your tasker' : taskerName} '
-                      'accepts, you choose card, wallet or cash and pay to '
-                      'confirm the booking.',
+                  text: AppLocalizations.of(context).uiOnceAcceptsChoosePay(
+                    taskerName.isEmpty
+                        ? AppLocalizations.of(context).uiYourTaskerLower
+                        : taskerName,
+                  ),
                 ),
               ],
             ),

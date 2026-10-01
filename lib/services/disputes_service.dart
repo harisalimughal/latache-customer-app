@@ -1,3 +1,4 @@
+import 'package:latache/core/locale/app_text.dart';
 import 'dart:developer';
 import 'dart:math' as math;
 
@@ -39,7 +40,7 @@ class DisputesService {
       throw _failed(e, tag);
     }
     if (result is! Map) {
-      throw ApiError(message: 'Unexpected response from the server.');
+      throw ApiError(message: appText.errUnexpectedResponse);
     }
     return PagedResponse<Dispute>.fromJson(
       Map<String, dynamic>.from(result),
@@ -95,7 +96,7 @@ class DisputesService {
     }
     final String id = result is Map ? asText(result['id']) : '';
     if (id.isEmpty) {
-      throw ApiError(message: 'The problem could not be reported. Please try again.');
+      throw ApiError(message: appText.uiProblemNotReported);
     }
     return id;
   }
@@ -177,7 +178,7 @@ class DisputesService {
 
   Dispute _read(Object? result) {
     if (result is! Map || asText(result['id']).isEmpty) {
-      throw ApiError(message: 'Unexpected response from the server.');
+      throw ApiError(message: appText.errUnexpectedResponse);
     }
     return Dispute.fromJson(Map<String, dynamic>.from(result));
   }

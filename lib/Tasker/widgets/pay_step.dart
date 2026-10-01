@@ -6,6 +6,7 @@ import 'package:latache/Utils/colors.dart';
 import 'package:latache/Utils/primary_button.dart';
 import 'package:latache/Wallet/model/saved_payment_method.dart';
 import 'package:latache/Wallet/view_model/wallet_view_model.dart';
+import 'package:latache/l10n/app_localizations.dart';
 import 'package:provider/provider.dart';
 
 /// How an accepted booking is paid, chosen once the tasker has said yes: the
@@ -90,7 +91,7 @@ class _PayStepState extends State<PayStep> {
               onPressed: widget.paying ? null : widget.onAddCard,
               icon: const Icon(Icons.add_card_outlined, size: 18),
               label: Text(
-                'Add a card',
+                AppLocalizations.of(context).uiAddACard,
                 style: GoogleFonts.manrope(fontWeight: FontWeight.w800),
               ),
               style: TextButton.styleFrom(foregroundColor: AppColor.primary),
@@ -99,10 +100,10 @@ class _PayStepState extends State<PayStep> {
         const SizedBox(height: 4),
         PrimaryButton(
           label: cash
-              ? 'Confirm — pay in cash'
+              ? AppLocalizations.of(context).uiConfirmPayInCash
               : amount.isEmpty
-              ? 'Pay now'
-              : 'Pay $amount',
+              ? AppLocalizations.of(context).uiPayNow
+              : AppLocalizations.of(context).uiPayAmount(amount),
           icon: switch (selected) {
             'cash' => Icons.payments_rounded,
             'wallet' => Icons.account_balance_wallet_rounded,
@@ -115,7 +116,7 @@ class _PayStepState extends State<PayStep> {
         if (selected == 'wallet' && widget.onTopUp != null) ...[
           const SizedBox(height: 10),
           OutlineAction(
-            label: 'Top up wallet',
+            label: AppLocalizations.of(context).uiTopUpWallet,
             icon: Icons.add_rounded,
             onTap: widget.onTopUp,
           ),
@@ -131,6 +132,20 @@ class _Option extends StatelessWidget {
   final PaymentMethod method;
   final bool selected;
   final VoidCallback? onTap;
+
+  /// The wallet and cash are Latache's own rows and are translated here: both
+  /// are built by view models with no `BuildContext`, so the words cannot be
+  /// chosen where the row is made. A saved card's label is its brand and last
+  /// four digits, which is not language at all.
+  String _label(BuildContext context) => switch (method.id) {
+    'wallet' => AppLocalizations.of(context).uiLatacheWallet,
+    'cash' => AppLocalizations.of(context).uiCashWord,
+    _ => method.label,
+  };
+
+  String _subtitle(BuildContext context) => method.id == 'cash'
+      ? AppLocalizations.of(context).uiPayTaskerInPerson
+      : method.subtitle;
 
   @override
   Widget build(BuildContext context) => GestureDetector(
@@ -160,7 +175,7 @@ class _Option extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  method.label,
+                  _label(context),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: GoogleFonts.manrope(
@@ -172,7 +187,7 @@ class _Option extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  method.subtitle,
+                  _subtitle(context),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: GoogleFonts.manrope(

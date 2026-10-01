@@ -62,7 +62,7 @@ class PasswordStrengthMeter extends StatelessWidget {
                     width: 48,
                     child: Text(
                       labels[score],
-                      textAlign: TextAlign.right,
+                      textAlign: TextAlign.end,
                       style: GoogleFonts.manrope(
                         fontSize: 11.5,
                         fontWeight: FontWeight.w700,

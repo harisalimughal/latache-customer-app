@@ -2,6 +2,8 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:latache/core/locale/app_locale.dart';
+import 'package:latache/l10n/app_localizations.dart';
 import 'package:latache/Disputes/model/dispute.dart';
 import 'package:latache/Disputes/view/dispute_screen.dart';
 import 'package:latache/Disputes/view/report_problem_screen.dart';
@@ -41,7 +43,10 @@ Widget _host(Widget child, FakeDio dio) => MultiProvider(
     ChangeNotifierProvider(create: (_) => chatModel(dio)),
     ChangeNotifierProvider<SessionViewModel>.value(value: memberSession(dio)),
   ],
-  child: MaterialApp(home: child),
+  child: MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocale.supportedLocales,
+      home: child),
 );
 
 FakeDio _completedDio({List<Map<String, dynamic>> disputes = const []}) {

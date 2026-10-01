@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:latache/l10n/app_localizations.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:latache/Home/model/currency.dart';
 import 'package:latache/Home/model/tasker_availability.dart';
@@ -183,10 +184,10 @@ class _ExtendTimeSheetState extends State<ExtendTimeSheet> {
 
   @override
   Widget build(BuildContext context) => _SheetFrame(
-    title: 'Add more time',
-    subtitle:
-        'Lets ${widget.taskerName} keep working past the time you booked. '
-        'Nothing is charged now — you pay only for the time actually worked.',
+    title: AppLocalizations.of(context).taskAddMoreTime,
+    subtitle: AppLocalizations.of(
+      context,
+    ).uiLetsKeepWorking(widget.taskerName),
     children: [
       Wrap(
         spacing: 10,
@@ -205,7 +206,7 @@ class _ExtendTimeSheetState extends State<ExtendTimeSheet> {
       if (widget.hourlyRate != null) ...[
         const SizedBox(height: 12),
         Text(
-          'Rate: ${widget.hourlyRate}/hr',
+          AppLocalizations.of(context).uiRatePerHour('${widget.hourlyRate}'),
           style: GoogleFonts.manrope(
             fontSize: 12.5,
             fontWeight: FontWeight.w700,
@@ -215,7 +216,7 @@ class _ExtendTimeSheetState extends State<ExtendTimeSheet> {
       ],
       const SizedBox(height: 18),
       PrimaryButton(
-        label: 'Add $_minutes minutes',
+        label: AppLocalizations.of(context).uiAddMinutes(_minutes),
         icon: Icons.more_time_rounded,
         height: 50,
         onPressed: () => Navigator.of(context).pop(_minutes),
@@ -263,8 +264,8 @@ class _TipSheetState extends State<TipSheet> {
 
   @override
   Widget build(BuildContext context) => _SheetFrame(
-    title: 'Tip ${widget.taskerName}',
-    subtitle: 'Added to the final charge. Every bit of it goes to them.',
+    title: AppLocalizations.of(context).uiTipName(widget.taskerName),
+    subtitle: AppLocalizations.of(context).uiTipNote,
     children: [
       Wrap(
         spacing: 10,
@@ -272,7 +273,9 @@ class _TipSheetState extends State<TipSheet> {
         children: [
           for (final double amount in TipSheet.options)
             ChoiceTile(
-              label: amount == 0 ? 'No tip' : widget.currency.format(amount),
+              label: amount == 0
+                  ? AppLocalizations.of(context).uiNoTip
+                  : widget.currency.format(amount),
               selected: _amount == amount,
               onTap: () => setState(() => _amount = amount),
             ),
@@ -281,8 +284,10 @@ class _TipSheetState extends State<TipSheet> {
       const SizedBox(height: 18),
       PrimaryButton(
         label: _amount == 0
-            ? 'Save'
-            : 'Tip ${widget.currency.format(_amount)}',
+            ? AppLocalizations.of(context).actionSave
+            : AppLocalizations.of(
+                context,
+              ).uiTipAmountAction(widget.currency.format(_amount)),
         icon: Icons.volunteer_activism_outlined,
         height: 50,
         onPressed: () => Navigator.of(context).pop(_amount),
@@ -307,12 +312,25 @@ class CancelBookingSheet extends StatefulWidget {
   /// A request nobody has accepted is "withdrawn", not "cancelled".
   final bool pending;
 
+  /// The reason sent to the endpoint, which the tasker reads on their side —
+  /// so it stays in English and is only translated for display, below.
   static const List<String> reasons = [
     'My plans changed',
     'I booked the wrong time',
     'I found someone else',
     'The job is no longer needed',
   ];
+
+  /// [reason] as the customer reads it.
+  static String reasonLabel(BuildContext context, String reason) {
+    final AppLocalizations text = AppLocalizations.of(context);
+    return switch (reason) {
+      'My plans changed' => text.uiReasonPlansChanged,
+      'I booked the wrong time' => text.uiReasonWrongTime,
+      'I found someone else' => text.uiReasonFoundSomeoneElse,
+      _ => text.uiReasonNoLongerNeeded,
+    };
+  }
 
   static Future<String?> show(
     BuildContext context, {
@@ -332,10 +350,12 @@ class _CancelBookingSheetState extends State<CancelBookingSheet> {
 
   @override
   Widget build(BuildContext context) => _SheetFrame(
-    title: widget.pending ? 'Withdraw this request?' : 'Cancel this booking?',
-    subtitle:
-        '${widget.taskerName} is told straight away, and the slot goes back '
-        'to their calendar.',
+    title: widget.pending
+        ? AppLocalizations.of(context).uiWithdrawThisRequestQ
+        : AppLocalizations.of(context).uiCancelThisBookingQ,
+    subtitle: AppLocalizations.of(
+      context,
+    ).uiToldStraightAway(widget.taskerName),
     children: [
       for (final String reason in CancelBookingSheet.reasons)
         GestureDetector(
@@ -357,7 +377,7 @@ class _CancelBookingSheetState extends State<CancelBookingSheet> {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    reason,
+                    CancelBookingSheet.reasonLabel(context, reason),
                     style: GoogleFonts.manrope(
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
@@ -371,7 +391,9 @@ class _CancelBookingSheetState extends State<CancelBookingSheet> {
         ),
       const SizedBox(height: 16),
       PrimaryButton(
-        label: widget.pending ? 'Withdraw request' : 'Cancel booking',
+        label: widget.pending
+            ? AppLocalizations.of(context).uiWithdrawRequest
+            : AppLocalizations.of(context).uiCancelBooking,
         color: AppColor.danger,
         shadow: false,
         height: 50,
@@ -381,7 +403,9 @@ class _CancelBookingSheetState extends State<CancelBookingSheet> {
       TextButton(
         onPressed: () => Navigator.of(context).pop(),
         child: Text(
-          widget.pending ? 'Keep request' : 'Keep booking',
+          widget.pending
+              ? AppLocalizations.of(context).uiKeepRequest
+              : AppLocalizations.of(context).uiKeepBooking,
           style: GoogleFonts.manrope(
             fontWeight: FontWeight.w700,
             color: AppColor.textSecondary,
@@ -467,7 +491,9 @@ class _RescheduleSheetState extends State<RescheduleSheet> {
       final ApiError error = ApiError.from(e);
       setState(
         () => _error = error.displayMessage.isEmpty
-            ? 'Could not load ${widget.taskerName}\'s calendar'
+            ? AppLocalizations.of(
+                context,
+              ).uiCouldNotLoadCalendar(widget.taskerName)
             : error.displayMessage,
       );
     } finally {
@@ -494,10 +520,10 @@ class _RescheduleSheetState extends State<RescheduleSheet> {
   Widget build(BuildContext context) {
     final List<AvailabilityDay> days = _availability.bookableDays;
     return _SheetFrame(
-      title: 'Reschedule',
-      subtitle:
-          'Pick another open slot. ${widget.taskerName} confirms the new time '
-          'before it is booked.',
+      title: AppLocalizations.of(context).taskReschedule,
+      subtitle: AppLocalizations.of(
+        context,
+      ).uiPickAnotherSlot(widget.taskerName),
       children: [
         if (_loading)
           const Padding(
@@ -512,7 +538,7 @@ class _RescheduleSheetState extends State<RescheduleSheet> {
             style: GoogleFonts.manrope(fontSize: 13.5, color: AppColor.danger),
           ),
           const SizedBox(height: 12),
-          PrimaryButton(label: 'Try again', height: 48, onPressed: _load),
+          PrimaryButton(label: AppLocalizations.of(context).actionRetry, height: 48, onPressed: _load),
         ] else if (days.isEmpty)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 18),
@@ -551,7 +577,7 @@ class _RescheduleSheetState extends State<RescheduleSheet> {
           const SizedBox(height: 14),
           if (_slots.isEmpty)
             Text(
-              'No other times that day.',
+              AppLocalizations.of(context).uiNoOtherTimes,
               style: GoogleFonts.manrope(
                 fontSize: 13,
                 color: AppColor.textSecondary,
@@ -572,7 +598,7 @@ class _RescheduleSheetState extends State<RescheduleSheet> {
             ),
           const SizedBox(height: 18),
           PrimaryButton(
-            label: 'Request new time',
+            label: AppLocalizations.of(context).taskRequestNewTime,
             icon: Icons.event_repeat_rounded,
             height: 50,
             onPressed: _slot == null

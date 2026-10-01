@@ -30,6 +30,11 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  # Material, Cupertino and widget strings in every language the app offers,
+  # and what gives Arabic its right-to-left direction. Declared here rather
+  # than leaned on through another package that happens to depend on it.
+  flutter_localizations:
+    sdk: flutter
 
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.

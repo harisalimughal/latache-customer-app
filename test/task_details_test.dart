@@ -2,6 +2,8 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:latache/core/locale/app_locale.dart';
+import 'package:latache/l10n/app_localizations.dart';
 import 'package:latache/Authentications/base/contract.dart';
 import 'package:latache/Tasker/model/booking.dart';
 import 'package:latache/Tasker/view/task_details_screen.dart';
@@ -50,7 +52,10 @@ Widget _host(Widget child, {FakeDio? tabs}) {
       ChangeNotifierProvider(create: (_) => chatModel(dio)),
       ChangeNotifierProvider<SessionViewModel>.value(value: memberSession(dio)),
     ],
-    child: MaterialApp(home: child),
+    child: MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocale.supportedLocales,
+      home: child),
   );
 }
 

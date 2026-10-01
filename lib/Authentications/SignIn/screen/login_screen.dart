@@ -1,6 +1,8 @@
+import 'package:latache/Authentications/VerifyAccount/screen/verify_account_screen.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:latache/l10n/app_localizations.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:latache/Authentications/SignIn/viewmodel/signin_viewmodel.dart';
@@ -161,7 +163,7 @@ class _LoginState extends State<Login> implements LoginView {
                             FadeSlideIn.staggered(
                               index: 1,
                               child: Text(
-                                'Welcome!',
+                                AppLocalizations.of(context).uiWelcome,
                                 style: GoogleFonts.playfairDisplay(
                                   fontSize: titleSize,
                                   fontWeight: FontWeight.w700,
@@ -174,7 +176,7 @@ class _LoginState extends State<Login> implements LoginView {
                               index: 2,
                               child: AppTextField(
                                 controller: _emailController,
-                                hintText: 'Email Address',
+                                hintText: AppLocalizations.of(context).authEmail,
                                 borderRadius: fieldRadius,
                                 fillColor: Colors.white,
                                 fontSize: 16,
@@ -185,11 +187,11 @@ class _LoginState extends State<Login> implements LoginView {
                                     _passwordFocus.requestFocus(),
                                 validator: (value) {
                                   if (value == null || value.trim().isEmpty) {
-                                    return 'Please enter your email';
+                                    return AppLocalizations.of(context).valEnterEmail;
                                   }
                                   if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
                                       .hasMatch(value.trim())) {
-                                    return 'Please enter a valid email address';
+                                    return AppLocalizations.of(context).valValidEmail;
                                   }
                                   return null;
                                 },
@@ -201,7 +203,7 @@ class _LoginState extends State<Login> implements LoginView {
                               child: AppTextField(
                                 controller: _passwordController,
                                 focusNode: _passwordFocus,
-                                hintText: 'Password',
+                                hintText: AppLocalizations.of(context).authPassword,
                                 borderRadius: fieldRadius,
                                 fillColor: Colors.white,
                                 fontSize: 16,
@@ -212,10 +214,10 @@ class _LoginState extends State<Login> implements LoginView {
                                 onFieldSubmitted: (_) => _onLoginPressed(),
                                 validator: (value) {
                                   if (value == null || value.isEmpty) {
-                                    return 'Please enter your password';
+                                    return AppLocalizations.of(context).valEnterPassword;
                                   }
                                   if (value.length < 8) {
-                                    return 'Password must be at least 8 characters';
+                                    return AppLocalizations.of(context).valPasswordMin8;
                                   }
                                   return null;
                                 },
@@ -230,7 +232,9 @@ class _LoginState extends State<Login> implements LoginView {
                                   behavior: HitTestBehavior.opaque,
                                   onTap: _forgotPassword,
                                   child: Text(
-                                    'Forgot password?',
+                                    AppLocalizations.of(
+                                      context,
+                                    ).uiForgotPasswordLower,
                                     style: GoogleFonts.manrope(
                                       fontSize: 13.5,
                                       fontWeight: FontWeight.w500,
@@ -245,7 +249,7 @@ class _LoginState extends State<Login> implements LoginView {
                               index: 5,
                               child: Consumer<SignInViewModel>(
                                 builder: (context, provider, _) => PrimaryButton(
-                                  label: 'Login',
+                                  label: AppLocalizations.of(context).authLogin,
                                   height: buttonHeight,
                                   borderRadius: fieldRadius,
                                   color: AppColor.primary,
@@ -264,7 +268,7 @@ class _LoginState extends State<Login> implements LoginView {
                                     mainAxisAlignment: MainAxisAlignment.center,
                                     children: [
                                       Text(
-                                        'Not a member? ',
+                                        AppLocalizations.of(context).uiNotAMember,
                                         style: GoogleFonts.manrope(
                                           fontSize: 13.5,
                                           color: AppColor.textSecondary,
@@ -273,7 +277,7 @@ class _LoginState extends State<Login> implements LoginView {
                                       GestureDetector(
                                         onTap: _goToRegister,
                                         child: Text(
-                                          'Register now',
+                                          AppLocalizations.of(context).uiRegisterNow,
                                           style: GoogleFonts.manrope(
                                             fontSize: 13.5,
                                             fontWeight: FontWeight.w700,
@@ -291,7 +295,7 @@ class _LoginState extends State<Login> implements LoginView {
                                   TextButton(
                                     onPressed: _browseAsGuest,
                                     child: Text(
-                                      'Continue as guest',
+                                      AppLocalizations.of(context).uiContinueAsGuest,
                                       style: GoogleFonts.manrope(
                                         fontSize: 13.5,
                                         fontWeight: FontWeight.w700,
@@ -319,7 +323,7 @@ class _LoginState extends State<Login> implements LoginView {
                                       horizontal: 12,
                                     ),
                                     child: Text(
-                                      'Or continue with',
+                                      AppLocalizations.of(context).uiOrContinueWith,
                                       textAlign: TextAlign.center,
                                       style: GoogleFonts.manrope(
                                         fontSize: 13,
@@ -342,7 +346,7 @@ class _LoginState extends State<Login> implements LoginView {
                               index: 8,
                               child: SocialButton(
                                 onTap: () => _provider.googleSignIn(),
-                                label: 'Continue with Google',
+                                label: AppLocalizations.of(context).authContinueGoogle,
                                 height: buttonHeight,
                                 borderRadius: fieldRadius,
                                 labelSize: 16,
@@ -359,7 +363,7 @@ class _LoginState extends State<Login> implements LoginView {
                                 backgroundColor: Colors.black,
                                 textColor: Colors.white,
                                 borderColor: Colors.black,
-                                label: 'Continue with Apple',
+                                label: AppLocalizations.of(context).authContinueApple,
                                 height: buttonHeight,
                                 borderRadius: fieldRadius,
                                 labelSize: 16,
@@ -392,7 +396,7 @@ class _LoginState extends State<Login> implements LoginView {
       if (mounted) _goHome();
       return;
     }
-    showError('Could not start browsing. Please check your connection.');
+    showError(AppLocalizations.of(context).uiCouldNotStartBrowsing);
   }
 
   @override
@@ -400,10 +404,15 @@ class _LoginState extends State<Login> implements LoginView {
     // Auth is done, so the destination replaces login instead of stacking on
     // it — an account that still owes an OTP goes to verification first.
     if (goto == router.VerifyAccount) {
-      final email =
-          _provider.loginResponse?.user?.email ?? _emailController.text.trim();
-      _navigationService.navigatePushReplace(router.VerifyAccount,
-          arguments: email);
+      final String email = _provider.emailToVerify.isNotEmpty
+          ? _provider.emailToVerify
+          : (_provider.loginResponse?.user?.email ??
+              _emailController.text.trim());
+      // Login never sent a code, so the screen asks for one on arrival.
+      _navigationService.navigatePushReplace(
+        router.VerifyAccount,
+        arguments: VerifyAccountArgs(email: email, sendCode: true),
+      );
       return;
     }
     // A real account now owns the session, so the guest record goes and the

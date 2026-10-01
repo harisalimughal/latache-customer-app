@@ -1,3 +1,4 @@
+import 'package:latache/core/locale/app_text.dart';
 import 'dart:developer';
 
 import 'package:latache/Profile/model/app_notification.dart';
@@ -68,7 +69,7 @@ class NotificationsService {
     }
 
     if (result is! Map) {
-      throw ApiError(message: 'Unexpected response from the server.');
+      throw ApiError(message: appText.errUnexpectedResponse);
     }
     return AppNotification.fromJson(Map<String, dynamic>.from(result));
   }
@@ -141,7 +142,7 @@ class NotificationsService {
     }
 
     if (result is! Map) {
-      throw ApiError(message: 'Unexpected response from the server.');
+      throw ApiError(message: appText.errUnexpectedResponse);
     }
     return Map<String, dynamic>.from(result);
   }

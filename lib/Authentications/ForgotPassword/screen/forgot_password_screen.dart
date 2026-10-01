@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:latache/l10n/app_localizations.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:latache/Authentications/ForgotPassword/view_model/forgot_password_view_model.dart';
@@ -81,12 +82,12 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
                   Align(
                     alignment: Alignment.centerLeft,
                     child: Padding(
-                      padding: const EdgeInsets.only(left: 8),
+                      padding: const EdgeInsetsDirectional.only(start: 8),
                       child: IconButton(
                         onPressed: () => _navigationService.goBack(),
                         icon: const Icon(Icons.arrow_back_rounded,
                             color: Colors.white),
-                        tooltip: 'Back',
+                        tooltip: AppLocalizations.of(context).uiBack,
                       ),
                     ),
                   ),
@@ -129,7 +130,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
                                 ),
                                 const SizedBox(height: 18),
                                 Text(
-                                  'Forgot Password?',
+                                  AppLocalizations.of(context).uiForgotPassword,
                                   style: GoogleFonts.playfairDisplay(
                                     fontSize: 25,
                                     fontWeight: FontWeight.w700,
@@ -138,8 +139,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
                                 ),
                                 const SizedBox(height: 10),
                                 Text(
-                                  'Enter the email on your account and we will '
-                                  'send you a 6-digit code to reset it.',
+                                  AppLocalizations.of(context).uiResetEmailHint,
                                   textAlign: TextAlign.center,
                                   style: GoogleFonts.manrope(
                                     fontSize: 13.5,
@@ -150,7 +150,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
                                 const SizedBox(height: 26),
                                 AppTextField(
                                   controller: _emailController,
-                                  hintText: 'Email Address',
+                                  hintText: AppLocalizations.of(context).authEmail,
                                   icon: Icons.mail_outline_rounded,
                                   keyboardType: TextInputType.emailAddress,
                                   textInputAction: TextInputAction.done,
@@ -159,11 +159,11 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
                                   validator: (value) {
                                     final email = value?.trim() ?? '';
                                     if (email.isEmpty) {
-                                      return 'Please enter your email';
+                                      return AppLocalizations.of(context).valEnterEmail;
                                     }
                                     if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
                                         .hasMatch(email)) {
-                                      return 'Please enter a valid email address';
+                                      return AppLocalizations.of(context).valValidEmail;
                                     }
                                     return null;
                                   },
@@ -172,7 +172,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
                                 Consumer<ForgotPasswordViewModel>(
                                   builder: (context, provider, _) =>
                                       PrimaryButton(
-                                    label: 'Send Reset Code',
+                                    label: AppLocalizations.of(context).authSendResetCode,
                                     loading: provider.sendingOtp,
                                     onPressed: _sendCode,
                                   ),
@@ -181,7 +181,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
                                 TextButton(
                                   onPressed: () => _navigationService.goBack(),
                                   child: Text(
-                                    'Back to Login',
+                                    AppLocalizations.of(context).uiBackToLogin,
                                     style: GoogleFonts.manrope(
                                       fontSize: 13,
                                       fontWeight: FontWeight.w700,

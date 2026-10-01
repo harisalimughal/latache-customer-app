@@ -1,3 +1,4 @@
+import 'package:latache/core/locale/app_text.dart';
 import 'package:dio/dio.dart';
 
 /// The error envelope the Latache backend returns for a failed call, e.g.
@@ -58,7 +59,7 @@ class ApiError {
           ? json['statusCode']
           : int.tryParse('${json['statusCode']}'),
       code: json['code']?.toString(),
-      message: json['message']?.toString() ?? 'Something went wrong',
+      message: json['message']?.toString() ?? appText.errSomethingWentWrong,
       fieldErrors: fields,
     );
   }
@@ -80,16 +81,16 @@ class ApiError {
         case DioExceptionType.receiveTimeout:
           return ApiError(
             statusCode: error.response?.statusCode,
-            message: 'The server took too long to respond. Please try again.',
+            message: appText.errServerTookTooLong,
           );
         case DioExceptionType.connectionError:
           return ApiError(
-            message: 'No internet connection. Please check your network and try again.',
+            message: appText.errNoInternet,
           );
         default:
           return ApiError(
             statusCode: error.response?.statusCode,
-            message: error.message ?? 'Something went wrong. Please try again.',
+            message: error.message ?? appText.errSomethingWentWrongTryAgain,
           );
       }
     }
@@ -97,9 +98,9 @@ class ApiError {
     final text = error.toString();
     if (text.contains('SocketException')) {
       return ApiError(
-        message: 'No internet connection. Please check your network and try again.',
+        message: appText.errNoInternet,
       );
     }
-    return ApiError(message: text.isEmpty ? 'Something went wrong' : text);
+    return ApiError(message: text.isEmpty ? appText.errSomethingWentWrong : text);
   }
 }

@@ -1,3 +1,4 @@
+import 'package:latache/core/locale/app_text.dart';
 import 'dart:developer';
 
 import 'dart:math' as math;
@@ -39,7 +40,7 @@ class BookingApiService {
   Future<BookingQuote> quote(BookingQuoteRequest request) async {
     if (!request.isValid) {
       throw ApiError(
-        message: 'Pick a date and a time before we can price this booking.',
+        message: appText.errPickDateTimeToPrice,
       );
     }
     log('body....${request.toJson()}', name: 'quote | BookingApiService');
@@ -55,7 +56,7 @@ class BookingApiService {
     }
 
     if (result is! Map) {
-      throw ApiError(message: 'Unexpected response from the server.');
+      throw ApiError(message: appText.errUnexpectedResponse);
     }
 
     final BookingQuote quote = BookingQuote.fromJson(
@@ -65,7 +66,7 @@ class BookingApiService {
     // button under, so it is treated as a failure rather than shown as zero.
     if (quote.isEmpty) {
       throw ApiError(
-        message: 'We could not price this booking. Please try another slot.',
+        message: appText.errCouldNotPriceTrySlot,
       );
     }
     return quote;
@@ -88,7 +89,7 @@ class BookingApiService {
   }) async {
     if (!request.isValid) {
       throw ApiError(
-        message: 'Pick a date and a time before sending this request.',
+        message: appText.errPickDateTimeToSend,
       );
     }
 
@@ -107,7 +108,7 @@ class BookingApiService {
     }
 
     if (result is! Map) {
-      throw ApiError(message: 'Unexpected response from the server.');
+      throw ApiError(message: appText.errUnexpectedResponse);
     }
     final BookingConfirmation booking = BookingConfirmation.fromJson(
       Map<String, dynamic>.from(result),
@@ -118,7 +119,7 @@ class BookingApiService {
     // so a body that carries none is a failure however healthy its status code.
     if (booking.bookingId.isEmpty) {
       throw ApiError(
-        message: 'The booking was not created. Please try again.',
+        message: appText.errBookingNotCreated,
       );
     }
     return booking;
@@ -138,7 +139,7 @@ class BookingApiService {
     }
 
     if (result is! Map) {
-      throw ApiError(message: 'Unexpected response from the server.');
+      throw ApiError(message: appText.errUnexpectedResponse);
     }
     final Object? nested = result['booking'] ?? result['data'];
     final Map<String, dynamic> body = nested is Map
@@ -161,7 +162,7 @@ class BookingApiService {
     }
 
     if (result is! Map) {
-      throw ApiError(message: 'Unexpected response from the server.');
+      throw ApiError(message: appText.errUnexpectedResponse);
     }
     // The same envelope tolerance as [status]: bare, or under `booking` or
     // `data`.
@@ -170,7 +171,7 @@ class BookingApiService {
         ? Map<String, dynamic>.from(nested)
         : Map<String, dynamic>.from(result);
     if ('${body['id'] ?? ''}'.isEmpty) {
-      throw ApiError(message: 'That booking could not be found.');
+      throw ApiError(message: appText.errBookingNotFound);
     }
     return Booking.fromJson(body);
   }

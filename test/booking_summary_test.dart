@@ -4,6 +4,8 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:latache/core/locale/app_locale.dart';
+import 'package:latache/l10n/app_localizations.dart';
 import 'package:latache/Home/model/booking_confirmation.dart';
 import 'package:latache/Home/model/booking_draft.dart';
 import 'package:latache/Home/model/booking_summary_message.dart';
@@ -133,7 +135,10 @@ Widget _host(Widget child, {required FakeDio dio}) => MultiProvider(
     ChangeNotifierProvider<ChatViewModel>(create: (_) => chatModel(dio)),
     ChangeNotifierProvider<SessionViewModel>.value(value: memberSession(dio)),
   ],
-  child: MaterialApp(home: child),
+  child: MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocale.supportedLocales,
+      home: child),
 );
 
 void main() {

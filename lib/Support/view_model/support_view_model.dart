@@ -1,3 +1,4 @@
+import 'package:latache/core/locale/app_text.dart';
 import 'dart:async';
 import 'dart:developer';
 
@@ -63,7 +64,7 @@ class SupportViewModel extends ChangeNotifier {
     } catch (e) {
       final ApiError error = ApiError.from(e);
       _loadError = error.displayMessage.isEmpty
-          ? 'Your support requests could not be loaded.'
+          ? appText.errSupportRequestsNotLoaded
           : error.displayMessage;
     } finally {
       _loading = false;

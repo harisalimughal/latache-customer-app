@@ -3,6 +3,8 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:latache/core/locale/app_locale.dart';
+import 'package:latache/l10n/app_localizations.dart';
 import 'package:latache/Profile/model/app_notification.dart';
 import 'package:latache/Profile/view/notifications_screen.dart';
 import 'package:latache/Profile/view_model/profile_view_model.dart';
@@ -552,7 +554,10 @@ void main() {
           ChangeNotifierProvider(create: (_) => profileModel(dio)),
           ChangeNotifierProvider(create: (_) => homeModel(dio)),
         ],
-        child: MaterialApp(home: NotificationsScreen(router: router)),
+        child: MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocale.supportedLocales,
+      home: NotificationsScreen(router: router)),
       ),
     );
     await tester.pump();

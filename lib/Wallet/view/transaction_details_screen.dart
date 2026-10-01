@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:latache/core/locale/status_labels.dart';
+import 'package:latache/l10n/app_localizations.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:latache/Home/widgets/brand_top_bar.dart';
@@ -79,7 +81,7 @@ class _TransactionDetailsScreenState extends State<TransactionDetailsScreen> {
       context: context,
       bgColor: AppColor.toastSuccess,
       icon: const Icon(Icons.check_circle_outline, color: Colors.white),
-      text: '$what copied',
+      text: AppLocalizations.of(context).uiWhatCopied(what),
     );
   }
 
@@ -88,7 +90,7 @@ class _TransactionDetailsScreenState extends State<TransactionDetailsScreen> {
     backgroundColor: AppColor.cream,
     body: Column(
       children: [
-        const BrandTopBar(title: 'Transaction Details'),
+        BrandTopBar(title: AppLocalizations.of(context).uiTransactionDetails),
         Expanded(
           child: ListView(
             padding: const EdgeInsets.fromLTRB(20, 18, 20, 28),
@@ -104,33 +106,38 @@ class _TransactionDetailsScreenState extends State<TransactionDetailsScreen> {
                       radius: 18,
                       child: Column(
                         children: [
-                          _DetailRow(label: 'Type', value: _t.kindLabel),
-                          _DetailRow(label: 'Date', value: _t.formattedDateTime),
-                          _DetailRow(label: 'Status', value: _t.status.label),
+                          _DetailRow(label: AppLocalizations.of(context).uiType, value: localizedTransactionKind(AppLocalizations.of(context), _t)),
+                          _DetailRow(label: AppLocalizations.of(context).homeDate, value: _t.formattedDateTime),
+                          _DetailRow(label: AppLocalizations.of(context).uiStatus, value: _t.status.localizedLabel(context)),
                           _DetailRow(
-                            label: 'Amount',
+                            label: AppLocalizations.of(context).walletAmount,
                             value:
                                 '${_t.formattedMagnitude} ${_t.currency.code}'
                                     .trim(),
                           ),
                           _DetailRow(
-                            label: 'Direction',
+                            label: AppLocalizations.of(context).walletDirection,
                             value: _t.isCredit
-                                ? 'Into your wallet'
-                                : 'Out of your wallet',
+                                ? AppLocalizations.of(context).uiIntoYourWallet
+                                : AppLocalizations.of(context).uiOutOfYourWallet,
                           ),
                           if (_t.id.isNotEmpty)
                             _DetailRow(
-                              label: 'Transaction ID',
+                              label: AppLocalizations.of(context).uiTransactionId,
                               value: _t.id,
-                              onCopy: () => _copy('Transaction ID', _t.id),
+                              onCopy: () => _copy(
+                                AppLocalizations.of(context).uiTransactionId,
+                                _t.id,
+                              ),
                             ),
                           if (_t.providerReference.isNotEmpty)
                             _DetailRow(
-                              label: 'Payment reference',
+                              label: AppLocalizations.of(context).walletPaymentReference,
                               value: _t.providerReference,
                               onCopy: () => _copy(
-                                'Payment reference',
+                                AppLocalizations.of(
+                                  context,
+                                ).walletPaymentReference,
                                 _t.providerReference,
                               ),
                             ),
@@ -148,16 +155,14 @@ class _TransactionDetailsScreenState extends State<TransactionDetailsScreen> {
                     ],
                     if (_t.status == TransactionStatus.pending) ...[
                       const SizedBox(height: 16),
-                      const _Note(
-                        'Pending means the payment is still being confirmed. '
-                        'Your balance updates as soon as it is.',
+                      _Note(
+                        AppLocalizations.of(context).uiPendingNote,
                       ),
                     ],
                     if (_t.status == TransactionStatus.failed) ...[
                       const SizedBox(height: 16),
-                      const _Note(
-                        'This did not go through, and no money moved. Keep the '
-                        'payment reference above if you contact support.',
+                      _Note(
+                        AppLocalizations.of(context).uiFailedPaymentNote,
                       ),
                     ],
                   ],
@@ -213,7 +218,10 @@ class _AmountCard extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             transaction.title.isEmpty
-                ? transaction.kindLabel
+                ? localizedTransactionKind(
+                    AppLocalizations.of(context),
+                    transaction,
+                  )
                 : transaction.title,
             textAlign: TextAlign.center,
             style: GoogleFonts.manrope(
@@ -259,7 +267,7 @@ class _StatusPill extends StatelessWidget {
           ),
           const SizedBox(width: 5),
           Text(
-            status.label,
+            status.localizedLabel(context),
             style: GoogleFonts.manrope(
               fontSize: 12,
               fontWeight: FontWeight.w800,
@@ -304,7 +312,7 @@ class _DetailRow extends StatelessWidget {
           flex: 6,
           child: Text(
             value,
-            textAlign: TextAlign.right,
+            textAlign: TextAlign.end,
             style: GoogleFonts.manrope(
               fontSize: 13,
               height: 1.4,
@@ -316,12 +324,12 @@ class _DetailRow extends StatelessWidget {
         if (onCopy != null)
           Semantics(
             button: true,
-            label: 'Copy $label',
+            label: AppLocalizations.of(context).uiCopyWhat(label),
             child: GestureDetector(
               onTap: onCopy,
               behavior: HitTestBehavior.opaque,
               child: const Padding(
-                padding: EdgeInsets.only(left: 8, top: 1),
+                padding: EdgeInsetsDirectional.only(start: 8, top: 1),
                 child: Icon(
                   Icons.copy_rounded,
                   size: 16,
@@ -360,7 +368,7 @@ class _LinkedBooking extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Paid for',
+            AppLocalizations.of(context).uiPaidFor,
             style: GoogleFonts.manrope(
               fontSize: 15,
               fontWeight: FontWeight.w800,
@@ -387,7 +395,7 @@ class _LinkedBooking extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    'Could not load the booking this paid for.',
+                    AppLocalizations.of(context).uiCouldNotLoadBooking,
                     style: GoogleFonts.manrope(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
@@ -398,7 +406,7 @@ class _LinkedBooking extends StatelessWidget {
                 TextButton(
                   onPressed: onRetry,
                   child: Text(
-                    'Retry',
+                    AppLocalizations.of(context).uiRetry,
                     style: GoogleFonts.manrope(
                       fontWeight: FontWeight.w800,
                       color: AppColor.primary,
@@ -450,11 +458,11 @@ class _LinkedBooking extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 14),
-            _DetailRow(label: 'Date', value: b.formattedDate),
-            _DetailRow(label: 'Time', value: b.timeRangeLabel),
-            _DetailRow(label: 'Booking status', value: b.status.label),
+            _DetailRow(label: AppLocalizations.of(context).homeDate, value: b.formattedDate),
+            _DetailRow(label: AppLocalizations.of(context).homeTime, value: b.timeRangeLabel),
+            _DetailRow(label: AppLocalizations.of(context).walletBookingStatus, value: b.status.localizedLabel(context)),
             if (b.payment.hasTotal)
-              _DetailRow(label: 'Booking total', value: b.payment.totalLabel),
+              _DetailRow(label: AppLocalizations.of(context).walletBookingTotal, value: b.payment.totalLabel),
             const SizedBox(height: 4),
             Align(
               alignment: Alignment.centerLeft,
@@ -466,7 +474,7 @@ class _LinkedBooking extends StatelessWidget {
                 ),
                 icon: const Icon(Icons.open_in_new_rounded, size: 16),
                 label: Text(
-                  'View task',
+                  AppLocalizations.of(context).uiViewTask,
                   style: GoogleFonts.manrope(fontWeight: FontWeight.w800),
                 ),
                 style: TextButton.styleFrom(foregroundColor: AppColor.primary),

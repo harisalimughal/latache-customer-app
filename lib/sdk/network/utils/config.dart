@@ -13,6 +13,10 @@ const String Login ='api/auth/login';
 const String FORGOT_PASSWORD ='api/auth/forgot-password';
 const String RESET_PASSWORD  ='api/auth/reset-password';
 
+// email verification — the six-digit code sent after signup
+const String VERIFY_EMAIL ='api/auth/verify-email';
+const String RESEND_VERIFICATION ='api/auth/resend-verification-email';
+
 
 // the customer's dashboard: greeting, wallet, headline metrics and next task
 const String DASHBOARD_OVERVIEW = 'api/dashboard/overview';

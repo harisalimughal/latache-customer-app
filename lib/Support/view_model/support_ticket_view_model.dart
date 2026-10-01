@@ -1,3 +1,4 @@
+import 'package:latache/core/locale/app_text.dart';
 import 'dart:async';
 import 'dart:developer';
 
@@ -89,7 +90,7 @@ class SupportTicketViewModel extends ChangeNotifier {
       final ApiError error = ApiError.from(e);
       if (_ticket == null) {
         _loadError = error.displayMessage.isEmpty
-            ? 'This request could not be loaded.'
+            ? appText.errRequestNotLoaded
             : error.displayMessage;
       }
     } finally {
@@ -196,7 +197,7 @@ class SupportTicketViewModel extends ChangeNotifier {
           .toList();
       final ApiError error = ApiError.from(e);
       onMessage?.call(
-        error.displayMessage.isEmpty ? 'Your message was not sent' : error.displayMessage,
+        error.displayMessage.isEmpty ? appText.errMessageNotSent : error.displayMessage,
         error: true,
       );
       return false;
@@ -209,15 +210,15 @@ class SupportTicketViewModel extends ChangeNotifier {
   Future<bool> close() => _run(
     SupportAction.close,
     () async => _ticket = await _support.close(ticketId),
-    fallback: 'Could not close this request',
-    success: 'Request closed',
+    fallback: appText.errCouldNotCloseRequest,
+    success: appText.okRequestClosed,
   );
 
   Future<bool> reopen() => _run(
     SupportAction.reopen,
     () async => _ticket = await _support.reopen(ticketId),
-    fallback: 'Could not reopen this request',
-    success: 'Request reopened',
+    fallback: appText.errCouldNotReopenRequest,
+    success: appText.okRequestReopened,
   );
 
   Future<bool> rate(int score, {String comment = ''}) => _run(
@@ -226,8 +227,8 @@ class SupportTicketViewModel extends ChangeNotifier {
       await _support.rate(ticketId, score: score, comment: comment);
       _ticket = await _support.ticket(ticketId);
     },
-    fallback: 'Could not save your rating',
-    success: 'Thanks for your feedback',
+    fallback: appText.errCouldNotSaveRating,
+    success: appText.okThanksForFeedback,
   );
 
   Future<bool> _run(

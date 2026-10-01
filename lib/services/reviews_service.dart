@@ -1,3 +1,4 @@
+import 'package:latache/core/locale/app_text.dart';
 import 'dart:developer';
 
 import 'package:latache/Tasker/model/task_review.dart';
@@ -27,7 +28,7 @@ class ReviewsService {
       throw _failed(e, 'given');
     }
     if (result is! Map) {
-      throw ApiError(message: 'Unexpected response from the server.');
+      throw ApiError(message: appText.errUnexpectedResponse);
     }
     return PagedResponse<TaskReview>.fromJson(
       Map<String, dynamic>.from(result),
@@ -107,7 +108,7 @@ class ReviewsService {
 
   TaskReview _read(Object? result) {
     if (result is! Map) {
-      throw ApiError(message: 'Unexpected response from the server.');
+      throw ApiError(message: appText.errUnexpectedResponse);
     }
     return TaskReview.fromApi(Map<String, dynamic>.from(result));
   }

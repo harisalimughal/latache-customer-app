@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:latache/core/locale/app_locale.dart';
+import 'package:latache/l10n/app_localizations.dart';
 import 'package:latache/Tasker/model/booking.dart';
 import 'package:latache/Tasker/model/previous_tasker.dart';
 import 'package:latache/Tasker/model/task_reminder.dart';
@@ -32,7 +34,10 @@ Widget _host(Widget child, {TaskerViewModel? tasker, ChatViewModel? chat}) =>
           create: (_) => chat ?? chatModel(homeDio()),
         ),
       ],
-      child: MaterialApp(home: child),
+      child: MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocale.supportedLocales,
+      home: child),
     );
 
 Future<void> _settle(WidgetTester tester) async {
@@ -45,6 +50,10 @@ Future<void> _settle(WidgetTester tester) async {
 /// to size itself — so a finder on the whole tree sees each card twice.
 Finder _onCards(Finder finder) =>
     find.descendant(of: find.byType(PageView), matching: finder);
+
+/// The reminder card's words are chosen by language now; the tests read them in
+/// English, which is what they were written against.
+final AppLocalizations _en = lookupAppLocalizations(const Locale('en'));
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
@@ -310,7 +319,7 @@ void main() {
       // day, and has its own tests in reminder_card_test.dart.
       expect(reminder.stage, ReminderStage.confirmed);
       expect(reminder.canTrack, isTrue);
-      expect(reminder.headline, startsWith('Marcus is'));
+      expect(reminder.headline(_en), startsWith('Marcus is'));
       expect(model.nextBooking!.counterparty.hasPhone, isTrue);
     });
 
@@ -427,7 +436,7 @@ void main() {
       await tester.pumpWidget(_host(const TaskerScreen(), tasker: model));
       await _settle(tester);
 
-      expect(_onCards(find.text(model.reminder!.headline)), findsOneWidget);
+      expect(_onCards(find.text(model.reminder!.headline(_en))), findsOneWidget);
       expect(_onCards(find.text('Next Task Reminder')), findsWidgets);
       // The tiles state the dashboard's reported metrics, which the fake also
       // stubs. The derived fallback has its own coverage in

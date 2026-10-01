@@ -1,3 +1,4 @@
+import 'package:latache/core/locale/app_text.dart';
 import 'dart:developer';
 
 import 'package:latache/Authentications/ForgotPassword/model/auth_message_response.dart';
@@ -23,7 +24,7 @@ class PasswordResetService {
     log("body....${request.toJson()}", name: "forgotPassword | PasswordResetService");
     return _post(
       () => _dio.iForgetPassword(FORGOT_PASSWORD, data: request.toJson()),
-      fallback: 'We could not send the reset code. Please try again.',
+      fallback: appText.errResetCodeNotSent,
       tag: 'forgotPassword',
     );
   }
@@ -35,7 +36,7 @@ class PasswordResetService {
     log("body....${request.toRedactedJson()}", name: "resetPassword | PasswordResetService");
     return _post(
       () => _dio.iResetPassword(RESET_PASSWORD, data: request.toJson()),
-      fallback: 'We could not reset your password. Please try again.',
+      fallback: appText.errPasswordNotReset,
       tag: 'resetPassword',
     );
   }
@@ -58,7 +59,7 @@ class PasswordResetService {
     }
 
     if (result is! Map) {
-      throw ApiError(message: 'Unexpected response from the server.');
+      throw ApiError(message: appText.errUnexpectedResponse);
     }
 
     final response =

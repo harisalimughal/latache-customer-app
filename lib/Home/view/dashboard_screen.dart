@@ -15,6 +15,7 @@ import 'package:latache/Tasker/view_model/tasker_view_model.dart';
 import 'package:latache/Wallet/view/wallet_screen.dart';
 import 'package:latache/Wallet/view_model/wallet_view_model.dart';
 import 'package:latache/Utils/colors.dart';
+import 'package:latache/l10n/app_localizations.dart';
 import 'package:latache/core/toast_message.dart';
 import 'package:persistent_bottom_nav_bar_v2/persistent_bottom_nav_bar_v2.dart';
 import 'package:latache/Navigation/router.dart' as routes;
@@ -132,7 +133,11 @@ class _DashboardScreenState extends State<DashboardScreen>
       // First run: this is the customer's only location, so it is kept on the
       // account as their default address rather than only on this device.
       await _provider.setLocation(picked, save: true);
-      if (mounted) showSuccess('Showing taskers near ${picked.label}');
+      if (mounted) {
+        showSuccess(
+          AppLocalizations.of(context).uiShowingTaskersNear(picked.label),
+        );
+      }
     }
   }
 
@@ -143,12 +148,12 @@ class _DashboardScreenState extends State<DashboardScreen>
   /// own bookings, messages, money and account — a guest has none of them, so
   /// the tab would open on an empty screen and a 401 rather than on anything
   /// worth showing.
-  static const List<String> _tabNeeds = [
+  static List<String> _tabNeeds(AppLocalizations text) => <String>[
     '',
-    'see your tasks',
-    'message your taskers',
-    'use your wallet',
-    'see your profile',
+    text.uiSeeYourTasks,
+    text.uiMessageYourTaskers,
+    text.uiUseYourWallet,
+    text.uiSeeYourProfile,
   ];
 
   /// Whether [index] may be opened — asked *before* the tab switches.
@@ -164,7 +169,8 @@ class _DashboardScreenState extends State<DashboardScreen>
   /// visibly flashed in on the way. Deciding first means the screen is never
   /// built for someone who cannot use it.
   bool _mayOpen(int index) {
-    final String needs = index < _tabNeeds.length ? _tabNeeds[index] : '';
+    final List<String> needs_ = _tabNeeds(AppLocalizations.of(context));
+    final String needs = index < needs_.length ? needs_[index] : '';
     if (needs.isEmpty || _session.isMember) return true;
     SignInGate.require(context, reason: needs);
     return false;
@@ -200,15 +206,15 @@ class _DashboardScreenState extends State<DashboardScreen>
         ),
       );
 
-  List<PersistentTabConfig> _tabs() => [
+  List<PersistentTabConfig> _tabs(AppLocalizations text) => [
     PersistentTabConfig(
       screen: const HomeScreen(),
-      item: _item(Icons.home_rounded, Icons.home_outlined, 'Home'),
+      item: _item(Icons.home_rounded, Icons.home_outlined, text.navHome),
       navigatorConfig: _navigatorConfig,
     ),
     PersistentTabConfig(
       screen: const TaskerScreen(),
-      item: _item(Icons.assignment_rounded, Icons.assignment_outlined, 'Tasks'),
+      item: _item(Icons.assignment_rounded, Icons.assignment_outlined, text.navTasks),
       navigatorConfig: _navigatorConfig,
     ),
     PersistentTabConfig(
@@ -216,7 +222,7 @@ class _DashboardScreenState extends State<DashboardScreen>
       item: _item(
         Icons.chat_bubble_rounded,
         Icons.chat_bubble_outline,
-        'Messages',
+        text.navMessages,
       ),
       navigatorConfig: _navigatorConfig,
     ),
@@ -225,13 +231,13 @@ class _DashboardScreenState extends State<DashboardScreen>
       item: _item(
         Icons.account_balance_wallet_rounded,
         Icons.account_balance_wallet_outlined,
-        'Wallet',
+        text.navWallet,
       ),
       navigatorConfig: _navigatorConfig,
     ),
     PersistentTabConfig(
       screen: const ProfileScreen(),
-      item: _item(Icons.person_rounded, Icons.person_outline, 'Profile'),
+      item: _item(Icons.person_rounded, Icons.person_outline, text.navProfile),
       navigatorConfig: _navigatorConfig,
     ),
   ];
@@ -239,7 +245,7 @@ class _DashboardScreenState extends State<DashboardScreen>
   @override
   Widget build(BuildContext context) => PersistentTabView(
     controller: _provider.tabController,
-    tabs: _tabs(),
+    tabs: _tabs(AppLocalizations.of(context)),
     backgroundColor: AppColor.cream,
     handleAndroidBackButtonPress: true,
     stateManagement: true,

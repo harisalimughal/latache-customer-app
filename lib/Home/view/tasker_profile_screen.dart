@@ -1,5 +1,6 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:latache/l10n/app_localizations.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:latache/Authentications/base/contract.dart';
 import 'package:latache/Home/model/tasker.dart';
@@ -61,7 +62,7 @@ class _TaskerProfileScreenState extends State<TaskerProfileScreen>
   /// Booking is where a guest has to become a member: everything up to here —
   /// the profile, the reviews, the rates — is theirs to read.
   Future<void> _openBooking(Tasker tasker) async {
-    if (!await SignInGate.require(context, reason: 'book a tasker')) return;
+    if (!await SignInGate.require(context, reason: AppLocalizations.of(context).uiSignInToBookTasker)) return;
     if (!mounted) return;
     pushScreen(
       context,
@@ -75,7 +76,7 @@ class _TaskerProfileScreenState extends State<TaskerProfileScreen>
 
   /// A heart is stored against the account, so it needs one.
   Future<void> _toggleFavorite(HomeViewModel model, Tasker tasker) async {
-    if (!await SignInGate.require(context, reason: 'save taskers')) return;
+    if (!await SignInGate.require(context, reason: AppLocalizations.of(context).uiSignInToSaveTaskers)) return;
     await model.toggleFavorite(tasker);
   }
 
@@ -88,7 +89,7 @@ class _TaskerProfileScreenState extends State<TaskerProfileScreen>
       backgroundColor: AppColor.cream,
       body: Column(
         children: [
-          const BrandTopBar(title: 'Tasker Profile'),
+          BrandTopBar(title: AppLocalizations.of(context).homeTaskerProfile),
           Expanded(
             child: RefreshIndicator(
               color: AppColor.primary,
@@ -114,7 +115,9 @@ class _TaskerProfileScreenState extends State<TaskerProfileScreen>
                           ),
                         if (tasker.workImages.isNotEmpty) ...[
                           const SizedBox(height: 24),
-                          const _SectionTitle('Recent Work'),
+                          _SectionTitle(
+                            AppLocalizations.of(context).uiRecentWork,
+                          ),
                           const SizedBox(height: 14),
                           _WorkGallery(images: tasker.workImages),
                         ],
@@ -134,9 +137,9 @@ class _TaskerProfileScreenState extends State<TaskerProfileScreen>
                           for (final review in model.reviews)
                             _ReviewCard(review: review),
                           if (model.reviews.isEmpty)
-                            const EmptyStateBox(
+                            EmptyStateBox(
                               icon: Icons.rate_review_outlined,
-                              message: 'No reviews yet — be the first to hire.',
+                              message: AppLocalizations.of(context).homeNoReviews,
                             ),
                         ],
                       ],
@@ -224,7 +227,7 @@ class _ProfileCard extends StatelessWidget {
         const Divider(height: 1, color: kCardBorder),
         if (tasker.about.isNotEmpty) ...[
           const SizedBox(height: 18),
-          const _BlockTitle('About'),
+          _BlockTitle(AppLocalizations.of(context).uiAbout),
           const SizedBox(height: 8),
           Text(
             tasker.about,
@@ -237,7 +240,7 @@ class _ProfileCard extends StatelessWidget {
         ],
         if (tasker.skills.isNotEmpty) ...[
           const SizedBox(height: 20),
-          const _BlockTitle('Skills'),
+          _BlockTitle(AppLocalizations.of(context).uiSkills),
           const SizedBox(height: 10),
           Wrap(
             spacing: 8,
@@ -259,7 +262,7 @@ class _ProfileCard extends StatelessWidget {
               const SizedBox(width: 8),
               Flexible(
                 child: Text(
-                  'Certifications',
+                  AppLocalizations.of(context).uiCertifications,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: GoogleFonts.manrope(
@@ -280,7 +283,7 @@ class _ProfileCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Padding(
-                    padding: const EdgeInsets.only(top: 6, right: 8),
+                    padding: const EdgeInsetsDirectional.only(top: 6, end: 8),
                     child: Container(
                       height: 5,
                       width: 5,
@@ -392,21 +395,21 @@ class _StatsRow extends StatelessWidget {
         child: _Stat(
           icon: Icons.work_outline_rounded,
           value: '${tasker.jobsDone}',
-          label: 'Jobs Done',
+          label: AppLocalizations.of(context).homeJobsDone,
         ),
       ),
       Expanded(
         child: _Stat(
           icon: Icons.schedule_rounded,
           value: '${tasker.experienceYears} Years',
-          label: 'Experience',
+          label: AppLocalizations.of(context).homeExperience,
         ),
       ),
       Expanded(
         child: _Stat(
           icon: Icons.place_outlined,
           value: '${tasker.distanceKm.toStringAsFixed(1)} km',
-          label: 'Distance',
+          label: AppLocalizations.of(context).homeDistance,
         ),
       ),
     ],
@@ -609,7 +612,7 @@ class _BookingBar extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    'Hourly Rate',
+                    AppLocalizations.of(context).homeHourlyRate,
                     style: GoogleFonts.manrope(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w600,
@@ -641,7 +644,7 @@ class _BookingBar extends StatelessWidget {
                       boxShadow: AppShadows.primary,
                     ),
                     child: Text(
-                      'Book Now',
+                      AppLocalizations.of(context).homeBookNow,
                       style: GoogleFonts.manrope(
                         fontSize: 15.5,
                         fontWeight: FontWeight.w800,

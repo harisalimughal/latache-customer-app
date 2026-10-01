@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:latache/l10n/app_localizations.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:latache/Authentications/base/contract.dart';
 import 'package:latache/Home/model/tasker.dart';
@@ -128,7 +129,7 @@ class _TaskerChatSheetState extends State<TaskerChatSheet>
                   canSend: model.canSend,
                   onChanged: model.onInputChanged,
                   onSend: _send,
-                  hintText: 'Share a message',
+                  hintText: AppLocalizations.of(context).msgHint,
                 ),
               ],
             ),
@@ -215,7 +216,7 @@ class _SheetHeader extends StatelessWidget {
                     const SizedBox(width: 6),
                     Text(
                       conversation.profession.isEmpty
-                          ? 'Booking chat'
+                          ? AppLocalizations.of(context).uiBookingChat
                           : conversation.profession,
                       style: GoogleFonts.manrope(
                         fontSize: 12.5,
@@ -297,7 +298,7 @@ class ChatPromptBubble extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  'Available to discuss any details',
+                  AppLocalizations.of(context).uiAvailableToDiscuss,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: GoogleFonts.manrope(

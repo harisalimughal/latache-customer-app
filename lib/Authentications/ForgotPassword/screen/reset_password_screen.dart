@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:latache/l10n/app_localizations.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:latache/Authentications/ForgotPassword/view_model/forgot_password_view_model.dart';
@@ -106,7 +107,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen>
   Future<void> _submit() async {
     if (_code.length < 6) {
       _otpKey.currentState?.shake();
-      showError('Please enter the full 6-digit code');
+      showError(AppLocalizations.of(context).valFullCode);
       return;
     }
     if (!_formKey.currentState!.validate()) return;
@@ -143,7 +144,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen>
     if (!mounted || !sent) return;
 
     _startTimer();
-    showSuccess('A new code is on its way');
+    showSuccess(AppLocalizations.of(context).uiNewCodeOnWay);
   }
 
   @override
@@ -161,12 +162,12 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen>
                   Align(
                     alignment: Alignment.centerLeft,
                     child: Padding(
-                      padding: const EdgeInsets.only(left: 8),
+                      padding: const EdgeInsetsDirectional.only(start: 8),
                       child: IconButton(
                         onPressed: () => _navigationService.goBack(),
                         icon: const Icon(Icons.arrow_back_rounded,
                             color: Colors.white),
-                        tooltip: 'Back',
+                        tooltip: AppLocalizations.of(context).uiBack,
                       ),
                     ),
                   ),
@@ -207,7 +208,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen>
                               ),
                               const SizedBox(height: 18),
                               Text(
-                                'Reset Password',
+                                AppLocalizations.of(context).authResetPassword,
                                 style: GoogleFonts.playfairDisplay(
                                   fontSize: 25,
                                   fontWeight: FontWeight.w700,
@@ -216,7 +217,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen>
                               ),
                               const SizedBox(height: 10),
                               Text(
-                                'Enter the 6-digit code we sent to',
+                                AppLocalizations.of(context).uiCodeSentTo,
                                 textAlign: TextAlign.center,
                                 style: GoogleFonts.manrope(
                                     fontSize: 13.5,
@@ -225,7 +226,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen>
                               const SizedBox(height: 4),
                               Text(
                                 widget.email.isEmpty
-                                    ? 'your inbox'
+                                    ? AppLocalizations.of(context).uiYourInbox
                                     : widget.email,
                                 textAlign: TextAlign.center,
                                 style: GoogleFonts.manrope(
@@ -235,7 +236,9 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen>
                                 ),
                               ),
                               const SizedBox(height: 24),
-                              _FieldLabel('ENTER 6-DIGIT CODE'),
+                              _FieldLabel(
+                                AppLocalizations.of(context).uiEnterSixDigitCode,
+                              ),
                               const SizedBox(height: 12),
                               Consumer<ForgotPasswordViewModel>(
                                 builder: (context, provider, _) => OtpInput(
@@ -254,12 +257,16 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen>
                                 key: _formKey,
                                 child: Column(
                                   children: [
-                                    _FieldLabel('NEW PASSWORD'),
+                                    _FieldLabel(
+                                      AppLocalizations.of(
+                                        context,
+                                      ).uiNewPasswordLabel,
+                                    ),
                                     const SizedBox(height: 12),
                                     AppTextField(
                                       controller: _passwordController,
                                       focusNode: _passwordFocus,
-                                      hintText: 'New Password',
+                                      hintText: AppLocalizations.of(context).authNewPassword,
                                       icon: Icons.lock_outline_rounded,
                                       isPassword: true,
                                       autofillHints: const [
@@ -278,17 +285,17 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen>
                                     AppTextField(
                                       controller: _confirmController,
                                       focusNode: _confirmFocus,
-                                      hintText: 'Confirm New Password',
+                                      hintText: AppLocalizations.of(context).authConfirmNewPassword,
                                       icon: Icons.lock_outline_rounded,
                                       isPassword: true,
                                       textInputAction: TextInputAction.done,
                                       onFieldSubmitted: (_) => _submit(),
                                       validator: (value) {
                                         if (value == null || value.isEmpty) {
-                                          return 'Please confirm your password';
+                                          return AppLocalizations.of(context).valConfirmPassword;
                                         }
                                         if (value != _passwordController.text) {
-                                          return 'Passwords do not match';
+                                          return AppLocalizations.of(context).valPasswordsMismatch;
                                         }
                                         return null;
                                       },
@@ -300,7 +307,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen>
                               Consumer<ForgotPasswordViewModel>(
                                 builder: (context, provider, _) =>
                                     PrimaryButton(
-                                  label: 'Reset Password',
+                                  label: AppLocalizations.of(context).authResetPassword,
                                   loading: provider.resetting,
                                   onPressed: _code.length == 6 ? _submit : null,
                                 ),
@@ -316,7 +323,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen>
                                 onPressed: () => _navigationService
                                     .navigatePushReplace(router.Login),
                                 child: Text(
-                                  'Back to Login',
+                                  AppLocalizations.of(context).uiBackToLogin,
                                   style: GoogleFonts.manrope(
                                     fontSize: 13,
                                     fontWeight: FontWeight.w700,
@@ -343,13 +350,13 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen>
   /// rather than after a round trip.
   String? _validatePassword(String? value) {
     final password = value ?? '';
-    if (password.isEmpty) return 'Please enter a new password';
-    if (password.length < 8) return 'Use at least 8 characters';
+    if (password.isEmpty) return AppLocalizations.of(context).valEnterNewPassword;
+    if (password.length < 8) return AppLocalizations.of(context).valUseAtLeast8;
     final hasLetter = RegExp(r'[A-Za-z]').hasMatch(password);
     final hasNumber = RegExp(r'\d').hasMatch(password);
     final hasSpecial = RegExp(r'[^A-Za-z0-9]').hasMatch(password);
     if (!hasLetter || !hasNumber || !hasSpecial) {
-      return 'Include a letter, a number and a special character';
+      return AppLocalizations.of(context).valIncludeLetterNumberSpecial;
     }
     return null;
   }
@@ -438,7 +445,7 @@ class _ResendRow extends StatelessWidget {
               size: 15, color: AppColor.textSecondary),
           const SizedBox(width: 6),
           Text(
-            'Resend code in $timerLabel',
+            AppLocalizations.of(context).uiResendCodeIn(timerLabel),
             style: GoogleFonts.manrope(
                 fontSize: 12.5, color: AppColor.textSecondary),
           ),
@@ -456,7 +463,7 @@ class _ResendRow extends StatelessWidget {
         GestureDetector(
           onTap: onResend,
           child: Text(
-            'Resend Code',
+            AppLocalizations.of(context).uiResendCode,
             style: GoogleFonts.manrope(
               fontSize: 12.5,
               fontWeight: FontWeight.w800,

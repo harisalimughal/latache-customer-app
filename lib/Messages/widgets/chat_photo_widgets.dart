@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:latache/l10n/app_localizations.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:latache/Messages/model/chat_message.dart';
 import 'package:latache/Tasker/model/booking.dart';
@@ -186,7 +187,7 @@ class _ChatPhotoViewerState extends State<ChatPhotoViewer> {
             child: Row(
               children: [
                 IconButton(
-                  tooltip: 'Close',
+                  tooltip: AppLocalizations.of(context).actionClose,
                   onPressed: () => Navigator.of(context).maybePop(),
                   icon: const Icon(Icons.close_rounded, color: Colors.white),
                 ),
@@ -319,7 +320,7 @@ class ChatPhotoTray extends StatelessWidget {
               if (index == photos.length) {
                 return Semantics(
                   button: true,
-                  label: 'Add more photos',
+                  label: AppLocalizations.of(context).msgAddMorePhotos,
                   child: GestureDetector(
                     onTap: onAddMore,
                     child: Container(
@@ -360,7 +361,9 @@ class ChatPhotoTray extends StatelessWidget {
                     right: -6,
                     child: Semantics(
                       button: true,
-                      label: 'Remove photo ${index + 1}',
+                      label: AppLocalizations.of(
+                        context,
+                      ).uiRemovePhotoNumber(index + 1),
                       child: GestureDetector(
                         onTap: () => onRemove(index),
                         child: Container(

@@ -1,3 +1,4 @@
+import 'package:latache/core/locale/app_text.dart';
 import 'dart:developer';
 
 import 'package:latache/Authentications/signup/model/Signup_model.dart';
@@ -65,14 +66,14 @@ class AccountService {
           name: 'me | catch | AccountService');
       throw error;
     }
-    return _readUser(result, fallback: 'We could not load your account.');
+    return _readUser(result, fallback: appText.errCouldNotLoadAccount);
   }
 
   /// Updates the account and hands back what the server now holds — which is
   /// the version the app caches, not the one it sent.
   Future<AuthUser> updateMe(UpdateProfileRequest request) async {
     if (request.isEmpty) {
-      throw ApiError(message: 'Nothing to save.');
+      throw ApiError(message: appText.errNothingToSave);
     }
     log('body....${request.toJson()}', name: 'updateMe | AccountService');
 
@@ -85,14 +86,14 @@ class AccountService {
           name: 'updateMe | catch | AccountService');
       throw error;
     }
-    return _readUser(result, fallback: 'We could not save your profile.');
+    return _readUser(result, fallback: appText.errCouldNotSaveProfileDot);
   }
 
   /// Unwraps the shared envelope. A 200 that says `success: false`, or one with
   /// no user in it, is a failure — not an empty account to render.
   AuthUser _readUser(dynamic result, {required String fallback}) {
     if (result is! Map) {
-      throw ApiError(message: 'Unexpected response from the server.');
+      throw ApiError(message: appText.errUnexpectedResponse);
     }
     final Map<String, dynamic> body = Map<String, dynamic>.from(result);
 

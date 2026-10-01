@@ -1,3 +1,4 @@
+import 'package:latache/core/locale/app_text.dart';
 import 'dart:developer';
 
 import 'package:latache/Home/model/service_category.dart';
@@ -42,7 +43,7 @@ class ServiceCatalogService {
     }
 
     if (result is! Map) {
-      throw ApiError(message: 'Unexpected response from the server.');
+      throw ApiError(message: appText.errUnexpectedResponse);
     }
 
     final PagedResponse<ServiceCategory> page_ = PagedResponse.fromJson(

@@ -1,3 +1,4 @@
+import 'package:latache/core/locale/app_text.dart';
 import 'dart:developer';
 
 import 'package:latache/Home/model/dashboard_overview.dart';
@@ -28,7 +29,7 @@ class DashboardService {
     }
 
     if (result is! Map) {
-      throw ApiError(message: 'Unexpected response from the server.');
+      throw ApiError(message: appText.errUnexpectedResponse);
     }
     return DashboardOverview.fromJson(Map<String, dynamic>.from(result));
   }

@@ -1,3 +1,4 @@
+import 'package:latache/core/locale/app_text.dart';
 import 'dart:developer';
 import 'dart:math' as math;
 
@@ -127,7 +128,7 @@ class SupportService {
 
   SupportTicket _ticket(Map<String, dynamic> body) {
     if (asText(body['id']).isEmpty) {
-      throw ApiError(message: 'Unexpected response from the server.');
+      throw ApiError(message: appText.errUnexpectedResponse);
     }
     return SupportTicket.fromJson(body);
   }
@@ -144,7 +145,7 @@ class SupportService {
       throw _failed(e, tag);
     }
     if (result is! Map) {
-      throw ApiError(message: 'Unexpected response from the server.');
+      throw ApiError(message: appText.errUnexpectedResponse);
     }
     return Map<String, dynamic>.from(result);
   }

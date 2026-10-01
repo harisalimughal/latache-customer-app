@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:latache/l10n/app_localizations.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:latache/Authentications/base/contract.dart';
 import 'package:image_picker/image_picker.dart';
@@ -75,18 +76,20 @@ class _ChatScreenState extends State<ChatScreen> implements HomeScreenView {
     final int room = _provider.photoSlotsLeft;
     if (room <= 0) {
       showError(
-        'Up to ${ChatViewModel.maxPhotosPerMessage} photos per message',
+        AppLocalizations.of(
+          context,
+        ).uiUpToPhotosPerMessage(ChatViewModel.maxPhotosPerMessage),
       );
       return;
     }
     final String name = _provider.active?.name.split(' ').first ?? '';
     final ImageSource? source = await PhotoSourceSheet.show(
       context,
-      title: 'Send photos',
+      title: AppLocalizations.of(context).msgSendPhotos,
       subtitle: name.isEmpty
-          ? 'Show the job — up to $room more.'
-          : 'Show $name the job — up to $room more.',
-      libraryLabel: 'Choose photos',
+          ? AppLocalizations.of(context).uiShowTheJob(room)
+          : AppLocalizations.of(context).uiShowNameTheJob(name, room),
+      libraryLabel: AppLocalizations.of(context).uiChoosePhotos,
     );
     if (source == null || !mounted) return;
     try {
@@ -94,10 +97,11 @@ class _ChatScreenState extends State<ChatScreen> implements HomeScreenView {
     } catch (e) {
       // Refused camera or library access is the usual reason; the system has
       // already asked, so this just says why nothing happened.
-      final String what = source == ImageSource.camera ? 'camera' : 'photos';
-      showError(
-        'Latache could not open your $what. Check its access in Settings.',
-      );
+      final AppLocalizations text = AppLocalizations.of(context);
+      final String what = source == ImageSource.camera
+          ? text.uiWordCamera
+          : text.uiWordPhotos;
+      showError(text.uiCouldNotOpenWhat(what));
     }
   }
 
@@ -191,9 +195,11 @@ class _ChatHeader extends StatelessWidget {
 
   /// "Online", "Last seen 5m ago", or — when nothing has been said about
   /// them — the trade they are booked for.
-  String get _status {
-    if (online) return 'Online';
-    if (lastSeen != null) return 'Last seen ${shortRelativeTime(lastSeen!)}';
+  String _status(AppLocalizations text) {
+    if (online) return text.uiOnlineStatus;
+    if (lastSeen != null) {
+      return text.uiLastSeen(shortRelativeTime(lastSeen!));
+    }
     return conversation.profession;
   }
 
@@ -244,7 +250,7 @@ class _ChatHeader extends StatelessWidget {
                     ),
                     const SizedBox(height: 1),
                     Text(
-                      _status,
+                      _status(AppLocalizations.of(context)),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: GoogleFonts.manrope(
@@ -261,13 +267,13 @@ class _ChatHeader extends StatelessWidget {
               const SizedBox(width: 6),
               _HeaderAction(
                 icon: Icons.call_outlined,
-                tooltip: 'Voice call',
+                tooltip: AppLocalizations.of(context).uiVoiceCall,
                 onTap: () => _call(context, CallType.voice),
               ),
               //we dont need video call in out app.
               // _HeaderAction(
               //   icon: Icons.videocam_outlined,
-              //   tooltip: 'Video call',
+              //   tooltip: AppLocalizations.of(context).uiVideoCall,
               //   onTap: () => _call(context, CallType.video),
               // ),
               // _HeaderAction(
@@ -302,7 +308,7 @@ class _ChatHeader extends StatelessWidget {
     context: context,
     bgColor: AppColor.danger,
     icon: const Icon(Icons.error_outline, color: Colors.white),
-    text: '$what is not available yet',
+    text: AppLocalizations.of(context).uiNotAvailableYet(what),
   );
 }
 

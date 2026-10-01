@@ -1,3 +1,4 @@
+import 'package:latache/core/locale/app_text.dart';
 import 'dart:developer';
 
 import 'package:latache/Authentications/signup/model/Signup_model.dart';
@@ -30,14 +31,14 @@ class SignupApiService {
     }
 
     if (result is! Map) {
-      throw ApiError(message: 'Unexpected response from the server.');
+      throw ApiError(message: appText.errUnexpectedResponse);
     }
 
     final response = SignupResponse.fromJson(Map<String, dynamic>.from(result));
     if (!response.success) {
       throw ApiError(
         message: response.message.isEmpty
-            ? 'We could not create your account. Please try again.'
+            ? appText.errCouldNotCreateAccount
             : response.message,
       );
     }

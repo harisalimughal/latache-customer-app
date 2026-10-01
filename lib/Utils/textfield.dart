@@ -101,7 +101,7 @@ class _AppTextFieldState extends State<AppTextField> {
         (widget.icon == null
             ? null
             : Padding(
-                padding: const EdgeInsets.only(left: 16, right: 12),
+                padding: const EdgeInsetsDirectional.only(start: 16, end: 12),
                 child: Icon(
                   widget.icon,
                   size: 20,

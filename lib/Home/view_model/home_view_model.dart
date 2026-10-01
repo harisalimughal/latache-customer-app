@@ -1,6 +1,8 @@
+import 'package:latache/core/locale/app_text.dart';
 import 'dart:developer';
 
 import 'package:flutter/material.dart';
+import 'package:latache/l10n/app_localizations.dart';
 import 'package:latache/Authentications/base/contract.dart';
 import 'package:latache/Home/model/dashboard_overview.dart';
 import 'package:latache/Home/model/service_category.dart';
@@ -28,10 +30,16 @@ import 'package:persistent_bottom_nav_bar_v2/persistent_bottom_nav_bar_v2.dart';
 enum TaskerFilter { nearest, topRated, eliteOnly }
 
 extension TaskerFilterX on TaskerFilter {
-  String get label => switch (this) {
-    TaskerFilter.nearest => 'Nearest',
-    TaskerFilter.topRated => 'Top Rated',
-    TaskerFilter.eliteOnly => 'Elite Only',
+  /// The words on the chip. The sibling labels live in `status_labels.dart`,
+  /// but this enum is declared here, so putting its own there would have the
+  /// locale layer importing a view model.
+  String localizedLabel(BuildContext context) =>
+      labelIn(AppLocalizations.of(context));
+
+  String labelIn(AppLocalizations text) => switch (this) {
+    TaskerFilter.nearest => text.sortNearest,
+    TaskerFilter.topRated => text.sortTopRated,
+    TaskerFilter.eliteOnly => text.filterEliteOnly,
   };
 
   /// Elite is a filter rather than an ordering, so it keeps the rating sort
@@ -169,7 +177,7 @@ class HomeViewModel extends ChangeNotifier {
   /// Whether first-launch selection is still owed.
   bool get needsSelection => _locationLoaded && _location == null;
 
-  String get locationLabel => _location?.label ?? 'Set your location';
+  String get locationLabel => _location?.label ?? appText.uiSetYourLocation;
   String get locationAddress => _location?.displayAddress ?? '';
 
   /// Where `lat`/`lng` are taken from. A place picked from search carries no
@@ -287,7 +295,7 @@ class HomeViewModel extends ChangeNotifier {
       await _addresses.create(
         AddressRequest(
           label: location.label.trim().isEmpty
-              ? 'Current location'
+              ? appText.uiCurrentLocation
               : location.label.trim(),
           address: line,
           latitude: location.latitude,
@@ -510,7 +518,7 @@ class HomeViewModel extends ChangeNotifier {
       );
       _allCategories = page.items;
     } catch (e) {
-      _showApiError(e, 'Could not load service categories');
+      _showApiError(e, appText.errCouldNotLoadCategories);
     }
 
     try {
@@ -525,7 +533,7 @@ class HomeViewModel extends ChangeNotifier {
       );
       _featuredTaskers = _withFavorites(page.taskers);
     } catch (e) {
-      _showApiError(e, 'Could not load taskers near you');
+      _showApiError(e, appText.errCouldNotLoadTaskersNearby);
     }
 
     _loading = false;
@@ -695,7 +703,7 @@ class HomeViewModel extends ChangeNotifier {
       _categoryResults = const [];
       _totalResults = 0;
       _totalPages = 1;
-      _showApiError(e, 'Could not load taskers near you');
+      _showApiError(e, appText.errCouldNotLoadTaskersNearby);
     } finally {
       _categoryLoading = false;
       notifyListeners();
@@ -726,7 +734,7 @@ class HomeViewModel extends ChangeNotifier {
       _totalResults = page.totalItems;
       _totalPages = page.totalPages;
     } catch (e) {
-      _showApiError(e, 'Could not load more taskers');
+      _showApiError(e, appText.errCouldNotLoadMoreTaskers);
     } finally {
       _loadingMore = false;
       notifyListeners();
@@ -863,7 +871,7 @@ class HomeViewModel extends ChangeNotifier {
     // An empty screen shows its own error state; a list the user is already
     // looking at stays put, and only then is a toast the way to say so.
     if (!ok && _savedTaskers.isNotEmpty) {
-      _showError('Could not refresh your saved taskers');
+      _showError(appText.errCouldNotRefreshSaved);
     }
   }
 
@@ -898,7 +906,7 @@ class HomeViewModel extends ChangeNotifier {
       // drawn with an empty heart until now.
       _restampFavorites();
     } catch (e) {
-      _showApiError(e, 'Could not load more saved taskers');
+      _showApiError(e, appText.errCouldNotLoadMoreSaved);
     } finally {
       _savedLoadingMore = false;
       notifyListeners();
@@ -1018,7 +1026,7 @@ class HomeViewModel extends ChangeNotifier {
       _applyFavorite(tasker, !saving);
       _showApiError(
         e,
-        saving ? 'Could not save this tasker' : 'Could not remove this tasker',
+        saving ? appText.errCouldNotSaveTasker : appText.errCouldNotRemoveTasker,
       );
     }
   }
@@ -1121,7 +1129,7 @@ class HomeViewModel extends ChangeNotifier {
       );
       _profileTasker = tasker.mergeDetail(detail);
     } catch (e) {
-      _showApiError(e, 'Could not load this tasker');
+      _showApiError(e, appText.errCouldNotLoadTasker);
     } finally {
       _profileLoading = false;
       notifyListeners();
@@ -1142,7 +1150,7 @@ class HomeViewModel extends ChangeNotifier {
       _reviewCount = page.totalItems;
     } catch (e) {
       _reviews = const [];
-      _showApiError(e, 'Could not load reviews');
+      _showApiError(e, appText.errCouldNotLoadReviews);
     } finally {
       _reviewsLoading = false;
       notifyListeners();

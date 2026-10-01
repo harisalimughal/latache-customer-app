@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:latache/Calls/model/call.dart';
+import 'package:latache/l10n/app_localizations.dart';
 import 'package:latache/Calls/view/call_screen.dart';
 import 'package:latache/Calls/view_model/call_view_model.dart';
 import 'package:latache/Tasker/model/booking.dart';
@@ -32,21 +33,24 @@ class CallLauncher {
     RealtimeService? realtime,
   }) async {
     final RealtimeService live = realtime ?? RealtimeService.shared;
-    final String name = party.firstName.isEmpty ? 'your tasker' : party.firstName;
+    final AppLocalizations text = AppLocalizations.of(context);
+    final String name = party.firstName.isEmpty
+        ? text.uiYourTaskerLower
+        : party.firstName;
     final String? blocked = !live.isConnected
-        ? 'Calls need a live connection. Check your internet and try again.'
+        ? text.errCallsNeedConnection
         : bookingId.isEmpty
         // Chat spans every job with a tasker, but a call is about one: with
         // nothing booked there is nothing to call about yet.
-        ? 'You can call $name once you have a booking with them.'
+        ? text.errCallNeedsBooking(name)
         : !live.callPolicy.enabled
-        ? 'Calls are not available right now.'
+        ? text.errCallsUnavailableNow
         : status == BookingStatus.pending
-        ? 'You can call $name once they accept the booking.'
+        ? text.errCallNeedsAcceptance(name)
         : status.isClosed || status == BookingStatus.awaitingApproval
-        ? 'Calls are only available while the job is booked or under way.'
+        ? text.errCallsOnlyWhileBooked
         : !live.callPolicy.allowsCallDuring(status.apiValue)
-        ? 'Calls are not available for this booking right now.'
+        ? text.errCallsUnavailableForBooking
         : null;
     if (blocked != null) {
       ToastMessages.showToast(

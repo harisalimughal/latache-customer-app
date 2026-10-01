@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:latache/core/locale/app_locale.dart';
+import 'package:latache/l10n/app_localizations.dart';
 import 'package:intl/intl.dart';
 import 'package:latache/Tasker/model/booking.dart';
 import 'package:latache/Tasker/model/task_reminder.dart';
@@ -67,7 +69,10 @@ Widget _host(Widget child, {required TaskerViewModel tasker}) => MultiProvider(
       create: (_) => memberSession(homeDio()),
     ),
   ],
-  child: MaterialApp(home: child),
+  child: MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocale.supportedLocales,
+      home: child),
 );
 
 Future<void> _settle(WidgetTester tester) async {
@@ -75,6 +80,10 @@ Future<void> _settle(WidgetTester tester) async {
   await tester.pump(const Duration(milliseconds: 400));
   await tester.pump(const Duration(milliseconds: 400));
 }
+
+/// The reminder card's words are chosen by language now; the tests read them in
+/// English, which is what they were written against.
+final AppLocalizations _en = lookupAppLocalizations(const Locale('en'));
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
@@ -84,10 +93,10 @@ void main() {
       final TaskReminder pending = _reminder(BookingStatus.pending);
 
       expect(pending.stage, ReminderStage.awaitingAcceptance);
-      expect(pending.badge, 'Awaiting Confirmation');
-      expect(pending.headline, 'Waiting for Ayesha to accept');
+      expect(pending.badge(_en), 'Awaiting Confirmation');
+      expect(pending.headline(_en), 'Waiting for Ayesha to accept');
       expect(
-        pending.body,
+        pending.body(_en),
         'Your cleaning request for tomorrow at 09:00 AM has been sent. '
         "We'll let you know as soon as Ayesha accepts.",
       );
@@ -97,25 +106,25 @@ void main() {
 
     test('"arriving soon" only on the day itself', () {
       expect(
-        _reminder(BookingStatus.confirmed, days: 0).headline,
+        _reminder(BookingStatus.confirmed, days: 0).headline(_en),
         'Ayesha is arriving soon!',
       );
       expect(
-        _reminder(BookingStatus.confirmed, days: 1).headline,
+        _reminder(BookingStatus.confirmed, days: 1).headline(_en),
         'Ayesha is coming tomorrow',
       );
       expect(
-        _reminder(BookingStatus.confirmed, days: 6).headline,
+        _reminder(BookingStatus.confirmed, days: 6).headline(_en),
         'Ayesha is confirmed',
       );
     });
 
     test('an accepted booking can be tracked', () {
       final TaskReminder confirmed = _reminder(BookingStatus.confirmed);
-      expect(confirmed.badge, 'Next Task Reminder');
+      expect(confirmed.badge(_en), 'Next Task Reminder');
       expect(confirmed.canTrack, isTrue);
       expect(
-        confirmed.body,
+        confirmed.body(_en),
         'Your cleaning task is scheduled for tomorrow at 09:00 AM.',
       );
     });
@@ -125,13 +134,13 @@ void main() {
         BookingStatus.inProgress,
         days: 0,
       );
-      expect(underway.headline, 'Ayesha is on the job');
+      expect(underway.headline(_en), 'Ayesha is on the job');
       expect(underway.canTrack, isTrue);
     });
 
     test('no service name reads cleanly', () {
       expect(
-        _reminder(BookingStatus.pending, service: '').body,
+        _reminder(BookingStatus.pending, service: '').body(_en),
         startsWith('Your request for tomorrow'),
       );
     });

@@ -4,6 +4,8 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:latache/core/locale/app_locale.dart';
+import 'package:latache/l10n/app_localizations.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:latache/Home/view/available_taskers_screen.dart';
 import 'package:latache/Home/view/home_screen.dart';
@@ -79,7 +81,10 @@ Widget _host(
     ChangeNotifierProvider(create: (_) => walletModel(homeDio())),
     ChangeNotifierProvider(create: (_) => chatModel(homeDio())),
   ],
-  child: MaterialApp(home: child),
+  child: MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocale.supportedLocales,
+      home: child),
 );
 
 Future<void> _settle(WidgetTester tester) async {

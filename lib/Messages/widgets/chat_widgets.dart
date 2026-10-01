@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:latache/l10n/app_localizations.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:latache/Messages/widgets/chat_photo_widgets.dart';
 import 'package:latache/Tasker/model/booking.dart';
@@ -117,9 +118,9 @@ class ChatThread extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (messages.isEmpty) {
-      return const EmptyStateBox(
+      return EmptyStateBox(
         icon: Icons.chat_bubble_outline_rounded,
-        message: 'No messages yet — say hello.',
+        message: AppLocalizations.of(context).msgEmpty,
       );
     }
 
@@ -358,7 +359,9 @@ class _BubbleStatus extends StatelessWidget {
               // of running past the edge of the screen.
               Flexible(
                 child: Text(
-                  onRetry == null ? 'Not sent' : 'Not sent · Tap to retry',
+                  onRetry == null
+                      ? AppLocalizations.of(context).uiNotSent
+                      : AppLocalizations.of(context).uiNotSentTapRetry,
                   style: GoogleFonts.manrope(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
@@ -484,7 +487,7 @@ class ChatComposer extends StatelessWidget {
     this.photos = const [],
     this.maxPhotos = 5,
     this.onRemovePhoto,
-    this.hintText = 'Type a message...',
+    this.hintText,
   });
 
   final TextEditingController controller;
@@ -500,7 +503,10 @@ class ChatComposer extends StatelessWidget {
   final List<Uint8List> photos;
   final int maxPhotos;
   final ValueChanged<int>? onRemovePhoto;
-  final String hintText;
+
+  /// Null falls back to the translated "Type a message…" at draw time, which
+  /// a constructor default could not do.
+  final String? hintText;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -529,7 +535,7 @@ class ChatComposer extends StatelessWidget {
                   if (onAddPhotos != null) ...[
                     _ComposerIcon(
                       icon: Icons.add_photo_alternate_outlined,
-                      tooltip: 'Send photos',
+                      tooltip: AppLocalizations.of(context).msgSendPhotos,
                       onTap: onAddPhotos!,
                     ),
                     const SizedBox(width: 4),
@@ -564,8 +570,11 @@ class ChatComposer extends StatelessWidget {
                             vertical: 13,
                           ),
                           hintText: photos.isEmpty
-                              ? hintText
-                              : 'Add a caption...',
+                              ? (hintText ??
+                                    AppLocalizations.of(
+                                      context,
+                                    ).uiTypeAMessage)
+                              : AppLocalizations.of(context).uiAddACaption,
                           hintStyle: GoogleFonts.manrope(
                             fontSize: 13.5,
                             fontWeight: FontWeight.w500,
@@ -578,7 +587,7 @@ class ChatComposer extends StatelessWidget {
                   const SizedBox(width: 8),
                   Semantics(
                     button: true,
-                    label: 'Send',
+                    label: AppLocalizations.of(context).msgSend,
                     child: GestureDetector(
                       onTap: canSend ? onSend : null,
                       child: AnimatedOpacity(

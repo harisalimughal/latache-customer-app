@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:latache/l10n/app_localizations.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:latache/Home/widgets/brand_top_bar.dart';
@@ -92,8 +93,10 @@ class DashboardHeader extends StatelessWidget {
                         // as a bug, so the name is dropped rather than the
                         // sentence being left half-finished.
                         userName.trim().isEmpty
-                            ? 'Welcome to Latache'
-                            : 'Welcome back, $userName',
+                            ? AppLocalizations.of(context).uiWelcomeToLatache
+                            : AppLocalizations.of(
+                                context,
+                              ).uiWelcomeBackName(userName),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: GoogleFonts.manrope(
@@ -109,7 +112,7 @@ class DashboardHeader extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Padding(
-                            padding: const EdgeInsets.only(top: 2, right: 6),
+                            padding: const EdgeInsetsDirectional.only(top: 2, end: 6),
                             child: Icon(
                               Icons.auto_awesome_rounded,
                               size: 14,
@@ -189,7 +192,7 @@ class BalanceCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Current Balance',
+                AppLocalizations.of(context).uiCurrentBalance,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: GoogleFonts.manrope(
@@ -266,7 +269,7 @@ class LocationChip extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Service location',
+                  AppLocalizations.of(context).uiServiceLocation,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: GoogleFonts.manrope(
@@ -293,7 +296,7 @@ class LocationChip extends StatelessWidget {
           ),
           const SizedBox(width: 6),
           Text(
-            'Change',
+            AppLocalizations.of(context).uiChange,
             style: GoogleFonts.manrope(
               fontSize: 12,
               fontWeight: FontWeight.w800,

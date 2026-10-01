@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:latache/core/locale/app_locale.dart';
+import 'package:latache/l10n/app_localizations.dart';
 import 'package:latache/Home/model/tasker.dart';
 import 'package:latache/Home/model/user_location.dart';
 import 'package:latache/Home/view/booking_schedule_screen.dart';
@@ -57,7 +59,10 @@ Widget _host(Widget child, {FakeDio? dio}) => MultiProvider(
     // behaviour, so it is resolved as a member.
     ChangeNotifierProvider(create: (_) => memberSession(homeDio())),
   ],
-  child: MaterialApp(home: child),
+  child: MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocale.supportedLocales,
+      home: child),
 );
 
 void main() {
@@ -244,6 +249,9 @@ void main() {
     ChangeNotifierProvider(create: (_) => memberSession(homeDio())),
         ],
         child: MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocale.supportedLocales,
+      
           home: BookingScheduleScreen(
             tasker: _tasker,
             serviceName: 'Electrician',

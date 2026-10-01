@@ -1,3 +1,4 @@
+import 'package:latache/core/locale/app_text.dart';
 import 'dart:developer';
 
 import 'package:latache/Profile/model/saved_address.dart';
@@ -83,7 +84,7 @@ class AddressesService {
       );
     }
     if (result is! Map) {
-      throw ApiError(message: 'Unexpected response from the server.');
+      throw ApiError(message: appText.errUnexpectedResponse);
     }
 
     final PagedResponse<SavedAddress> paged = PagedResponse.fromJson(
@@ -106,7 +107,7 @@ class AddressesService {
   Future<SavedAddress> create(AddressRequest request) async {
     final Map<String, dynamic> body = request.toJson();
     if ((request.address ?? '').trim().isEmpty) {
-      throw ApiError(message: 'An address needs a street line.');
+      throw ApiError(message: appText.errAddressNeedsStreet);
     }
     log('body....$body', name: 'create | AddressesService');
 
@@ -126,7 +127,7 @@ class AddressesService {
   /// has to send the one being promoted.
   Future<SavedAddress> update(String id, AddressRequest request) async {
     if (request.isEmpty) {
-      throw ApiError(message: 'Nothing to save.');
+      throw ApiError(message: appText.errNothingToSave);
     }
     log('body....${request.toJson()}', name: 'update | AddressesService');
 
@@ -158,7 +159,7 @@ class AddressesService {
         ? result['data']
         : result;
     if (row is! Map) {
-      throw ApiError(message: 'Unexpected response from the server.');
+      throw ApiError(message: appText.errUnexpectedResponse);
     }
     return SavedAddress.fromJson(Map<String, dynamic>.from(row));
   }
