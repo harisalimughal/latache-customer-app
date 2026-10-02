@@ -2813,6 +2813,13 @@ class AppLocalizationsEs extends AppLocalizations {
   String get errCouldNotLoadMoreTasks => 'No se pudieron cargar más tareas';
 
   @override
+  String get errReminderCooldown =>
+      'Ya enviaste un recordatorio hace poco. Inténtalo de nuevo en un rato.';
+
+  @override
+  String get errCouldNotSendReminder => 'No se pudo enviar el recordatorio';
+
+  @override
   String okReminderSentTo(String name) {
     return 'Recordatorio enviado a $name';
   }
@@ -2973,6 +2980,289 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get uiChooseFromLibrary => 'Elegir de la galería';
+
+  @override
+  String get privacyTitle => 'Mantén tu cuenta segura';
+
+  @override
+  String get privacySubtitle =>
+      'Cambia tu contraseña y mira dónde has iniciado sesión.';
+
+  @override
+  String get privacyPasswordGroup => 'Contraseña';
+
+  @override
+  String get privacyDevicesGroup => 'Dónde has iniciado sesión';
+
+  @override
+  String get privacyCurrentPassword => 'Contraseña actual';
+
+  @override
+  String get privacyChangePassword => 'Cambiar contraseña';
+
+  @override
+  String get privacySignedOutNote =>
+      'Por tu seguridad, se cerrará tu sesión en todos los dispositivos tras el cambio.';
+
+  @override
+  String get privacyUnknownDevice => 'Dispositivo desconocido';
+
+  @override
+  String privacyLastActive(String when) {
+    return 'Última actividad $when';
+  }
+
+  @override
+  String get privacySignOutDevice => 'Cerrar sesión';
+
+  @override
+  String get privacySignOutDeviceQ => '¿Cerrar la sesión de este dispositivo?';
+
+  @override
+  String get privacySignOutDeviceBody =>
+      'Necesitará la contraseña para volver a entrar. Si es el dispositivo que usas ahora, también se cerrará tu sesión aquí.';
+
+  @override
+  String get privacySignOutAll => 'Cerrar sesión en todos los dispositivos';
+
+  @override
+  String get privacySignOutAllQ => '¿Cerrar sesión en todas partes?';
+
+  @override
+  String get privacySignOutAllBody =>
+      'Se cerrará la sesión en todos los dispositivos, incluido este, y necesitarán tu contraseña para volver a entrar.';
+
+  @override
+  String get okPasswordChanged =>
+      'Contraseña cambiada. Inicia sesión de nuevo.';
+
+  @override
+  String get okDeviceSignedOut => 'Sesión del dispositivo cerrada';
+
+  @override
+  String get errCouldNotLoadSessions =>
+      'No se pudieron cargar tus dispositivos';
+
+  @override
+  String get errCouldNotSignOutDevice =>
+      'No se pudo cerrar la sesión de ese dispositivo';
+
+  @override
+  String get errCouldNotSignOutAll =>
+      'No se pudo cerrar la sesión en todos los dispositivos';
+
+  @override
+  String get errCurrentPasswordWrong => 'Tu contraseña actual no es correcta';
+
+  @override
+  String get errCouldNotChangePassword => 'No se pudo cambiar tu contraseña';
+
+  @override
+  String get errSamePassword => 'Elige una contraseña distinta de la actual';
+
+  @override
+  String get rateAppUnavailable =>
+      'Podrás valorar la app cuando Latache esté en la tienda. ¡Gracias por querer hacerlo!';
+
+  @override
+  String get rateAppCouldNotOpen => 'No se pudo abrir la tienda';
+
+  @override
+  String get paymentHistoryTitle => 'Historial de pagos';
+
+  @override
+  String get paymentHistoryEmpty => 'Aún no hay pagos.';
+
+  @override
+  String get paymentHistoryLoadMore => 'Ver más';
+
+  @override
+  String get paymentStatusProcessing => 'Procesando';
+
+  @override
+  String get errCouldNotLoadPaymentHistory =>
+      'No se pudo cargar tu historial de pagos';
+
+  @override
+  String get callHistoryTitle => 'Llamadas';
+
+  @override
+  String get callOutgoingVoice => 'Llamada de voz saliente';
+
+  @override
+  String get callOutgoingVideo => 'Videollamada saliente';
+
+  @override
+  String get referralTitle => 'Invita a tus amigos';
+
+  @override
+  String get referralRowSubtitle => 'Comparte tu código y gana recompensas';
+
+  @override
+  String get referralHeroTitle => 'Da un descuento, recibe una recompensa';
+
+  @override
+  String referralFriendGets(String percent) {
+    return 'Tus amigos tienen un $percent % de descuento en su primera reserva.';
+  }
+
+  @override
+  String referralYouGet(String bonus, String minimum) {
+    return 'Ganas $bonus cuando se complete su primera reserva pagada de al menos $minimum.';
+  }
+
+  @override
+  String get referralYourCode => 'Tu código';
+
+  @override
+  String get referralCopy => 'Copiar';
+
+  @override
+  String get referralCopied => 'Código copiado';
+
+  @override
+  String get referralShare => 'Compartir';
+
+  @override
+  String referralShareText(String code) {
+    return 'Únete a mí en Latache y consigue un descuento en tu primera reserva. Usa mi código $code al registrarte.';
+  }
+
+  @override
+  String get referralStatInvited => 'Invitados';
+
+  @override
+  String get referralStatJoined => 'Registrados';
+
+  @override
+  String get referralStatEarned => 'Ganado';
+
+  @override
+  String get referralHaveCode => '¿Tienes el código de un amigo?';
+
+  @override
+  String get referralHaveCodeBody =>
+      'Introdúcelo antes de tu primera reserva pagada para obtener tu descuento. Solo puedes usar uno.';
+
+  @override
+  String get referralCodeHint => 'Introduce el código';
+
+  @override
+  String get referralApply => 'Aplicar código';
+
+  @override
+  String referralInvitedBy(String name) {
+    return 'Te invitó $name.';
+  }
+
+  @override
+  String get referralInvitedByFriend => 'Te invitó un amigo.';
+
+  @override
+  String get referralInvitesGroup => 'Amigos que invitaste';
+
+  @override
+  String get referralRewardsGroup => 'Recompensas';
+
+  @override
+  String get referralLeaderboardGroup => 'Quienes más invitan';
+
+  @override
+  String get referralNoInvites =>
+      'Nadie ha usado tu código todavía. Compártelo para empezar.';
+
+  @override
+  String get referralDisabled =>
+      'El programa de referidos no está activo ahora mismo. Vuelve pronto.';
+
+  @override
+  String get referralFriend => 'Un amigo';
+
+  @override
+  String get referralYou => 'Tú';
+
+  @override
+  String referralReferralsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count invitaciones logradas',
+      one: '1 invitación lograda',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String referralClearsOn(String date) {
+    return 'Disponible el $date';
+  }
+
+  @override
+  String get referralStatusClaimed => 'Registrado';
+
+  @override
+  String get referralStatusQualified => 'Reservó';
+
+  @override
+  String get referralStatusRewarded => 'Recompensado';
+
+  @override
+  String get referralStatusExpired => 'Caducado';
+
+  @override
+  String get referralStatusRevoked => 'Cancelado';
+
+  @override
+  String get referralRewardPending => 'Pendiente';
+
+  @override
+  String get referralRewardSettled => 'Pagada';
+
+  @override
+  String get referralRewardReversed => 'Revertida';
+
+  @override
+  String get referralRewardCancelled => 'Cancelada';
+
+  @override
+  String get referralRewardCredit => 'Recompensa por referido';
+
+  @override
+  String get referralRewardDiscount => 'Descuento por referido';
+
+  @override
+  String get errCouldNotLoadReferrals => 'No se pudieron cargar tus referidos';
+
+  @override
+  String get errReferralCodeShort => 'Ese código es demasiado corto';
+
+  @override
+  String get errReferralCodeNotFound => 'No encontramos ese código';
+
+  @override
+  String get errCouldNotClaimReferral => 'No se pudo usar ese código';
+
+  @override
+  String get okReferralClaimed => 'Código aplicado';
+
+  @override
+  String get customTimeAsk => '¿Necesitas otra hora? Pídela';
+
+  @override
+  String customTimeRequested(String time) {
+    return '$time solicitada';
+  }
+
+  @override
+  String customTimeNeedsAccept(String name) {
+    return 'Esa hora no está en el calendario de $name, así que tendrá que aceptarla.';
+  }
+
+  @override
+  String get customTimeChange => 'Cambiar';
+
+  @override
+  String get errPickFutureTime => 'Elige una hora que no haya pasado ya';
 
   @override
   String get txStatusCompleted => 'Completada';

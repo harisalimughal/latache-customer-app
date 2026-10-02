@@ -9,6 +9,7 @@ import 'package:latache/Utils/responsive.dart';
 import 'package:latache/Wallet/model/wallet_card.dart';
 import 'package:latache/Wallet/model/wallet_transaction.dart';
 import 'package:latache/Wallet/view/add_payment_method_screen.dart';
+import 'package:latache/Wallet/view/payment_history_screen.dart';
 import 'package:latache/Wallet/view/payment_methods_screen.dart';
 import 'package:latache/Profile/view_model/profile_view_model.dart';
 import 'package:latache/Profile/widgets/profile_skeletons.dart';
@@ -190,6 +191,10 @@ class _WalletScreenState extends State<WalletScreen> implements HomeScreenView {
                                   icon: Icons.receipt_long_outlined,
                                   message: AppLocalizations.of(context).uiNoTransactions,
                                 ),
+                              const SizedBox(height: 8),
+                              _PaymentHistoryLink(
+                                onTap: () => _open(const PaymentHistoryScreen()),
+                              ),
                             ],
                           ],
                         ),
@@ -330,6 +335,41 @@ class _ManageCardsLink extends StatelessWidget {
           ),
         ),
       ],
+    ),
+  );
+}
+
+/// The way into every card and wallet payment, failed ones included — the list
+/// above is only the wallet's own movements.
+class _PaymentHistoryLink extends StatelessWidget {
+  const _PaymentHistoryLink({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+    onTap: onTap,
+    behavior: HitTestBehavior.opaque,
+    child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        children: [
+          const Icon(Icons.history_rounded, size: 16, color: AppColor.primary),
+          const SizedBox(width: 7),
+          Flexible(
+            child: Text(
+              AppLocalizations.of(context).paymentHistoryTitle,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: GoogleFonts.manrope(
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                color: AppColor.primary,
+              ),
+            ),
+          ),
+        ],
+      ),
     ),
   );
 }

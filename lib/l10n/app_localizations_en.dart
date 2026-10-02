@@ -2789,6 +2789,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get errCouldNotLoadMoreTasks => 'Could not load more tasks';
 
   @override
+  String get errReminderCooldown =>
+      'You already sent a reminder recently. Please try again in a little while.';
+
+  @override
+  String get errCouldNotSendReminder => 'Could not send the reminder';
+
+  @override
   String okReminderSentTo(String name) {
     return 'Reminder sent to $name';
   }
@@ -2946,6 +2953,286 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get uiChooseFromLibrary => 'Choose from library';
+
+  @override
+  String get privacyTitle => 'Keep your account safe';
+
+  @override
+  String get privacySubtitle =>
+      'Change your password and see where you are signed in.';
+
+  @override
+  String get privacyPasswordGroup => 'Password';
+
+  @override
+  String get privacyDevicesGroup => 'Where you’re signed in';
+
+  @override
+  String get privacyCurrentPassword => 'Current password';
+
+  @override
+  String get privacyChangePassword => 'Change password';
+
+  @override
+  String get privacySignedOutNote =>
+      'For your security you will be signed out of every device after changing it.';
+
+  @override
+  String get privacyUnknownDevice => 'Unknown device';
+
+  @override
+  String privacyLastActive(String when) {
+    return 'Last active $when';
+  }
+
+  @override
+  String get privacySignOutDevice => 'Sign out';
+
+  @override
+  String get privacySignOutDeviceQ => 'Sign this device out?';
+
+  @override
+  String get privacySignOutDeviceBody =>
+      'It will need the password to get back in. If this is the device you are using now, you will be signed out here too.';
+
+  @override
+  String get privacySignOutAll => 'Sign out of all devices';
+
+  @override
+  String get privacySignOutAllQ => 'Sign out everywhere?';
+
+  @override
+  String get privacySignOutAllBody =>
+      'Every device, including this one, will be signed out and will need your password to get back in.';
+
+  @override
+  String get okPasswordChanged => 'Password changed. Please sign in again.';
+
+  @override
+  String get okDeviceSignedOut => 'Device signed out';
+
+  @override
+  String get errCouldNotLoadSessions => 'Could not load your devices';
+
+  @override
+  String get errCouldNotSignOutDevice => 'Could not sign that device out';
+
+  @override
+  String get errCouldNotSignOutAll => 'Could not sign out of all devices';
+
+  @override
+  String get errCurrentPasswordWrong => 'Your current password is not right';
+
+  @override
+  String get errCouldNotChangePassword => 'Could not change your password';
+
+  @override
+  String get errSamePassword =>
+      'Choose a password different from your current one';
+
+  @override
+  String get rateAppUnavailable =>
+      'Rating opens once Latache is on the store. Thank you for wanting to!';
+
+  @override
+  String get rateAppCouldNotOpen => 'Could not open the store';
+
+  @override
+  String get paymentHistoryTitle => 'Payment history';
+
+  @override
+  String get paymentHistoryEmpty => 'No payments yet.';
+
+  @override
+  String get paymentHistoryLoadMore => 'Show more';
+
+  @override
+  String get paymentStatusProcessing => 'Processing';
+
+  @override
+  String get errCouldNotLoadPaymentHistory =>
+      'Could not load your payment history';
+
+  @override
+  String get callHistoryTitle => 'Calls';
+
+  @override
+  String get callOutgoingVoice => 'Outgoing voice call';
+
+  @override
+  String get callOutgoingVideo => 'Outgoing video call';
+
+  @override
+  String get referralTitle => 'Invite friends';
+
+  @override
+  String get referralRowSubtitle => 'Share your code and earn rewards';
+
+  @override
+  String get referralHeroTitle => 'Give a discount, get a reward';
+
+  @override
+  String referralFriendGets(String percent) {
+    return 'Friends get $percent% off their first booking.';
+  }
+
+  @override
+  String referralYouGet(String bonus, String minimum) {
+    return 'You earn $bonus once their first paid booking of at least $minimum is complete.';
+  }
+
+  @override
+  String get referralYourCode => 'Your code';
+
+  @override
+  String get referralCopy => 'Copy';
+
+  @override
+  String get referralCopied => 'Code copied';
+
+  @override
+  String get referralShare => 'Share';
+
+  @override
+  String referralShareText(String code) {
+    return 'Join me on Latache and get a discount on your first booking. Use my code $code when you sign up.';
+  }
+
+  @override
+  String get referralStatInvited => 'Invited';
+
+  @override
+  String get referralStatJoined => 'Joined';
+
+  @override
+  String get referralStatEarned => 'Earned';
+
+  @override
+  String get referralHaveCode => 'Have a friend’s code?';
+
+  @override
+  String get referralHaveCodeBody =>
+      'Enter it before your first paid booking to get your discount. You can only use one.';
+
+  @override
+  String get referralCodeHint => 'Enter code';
+
+  @override
+  String get referralApply => 'Apply code';
+
+  @override
+  String referralInvitedBy(String name) {
+    return 'You were invited by $name.';
+  }
+
+  @override
+  String get referralInvitedByFriend => 'You were invited by a friend.';
+
+  @override
+  String get referralInvitesGroup => 'Friends you invited';
+
+  @override
+  String get referralRewardsGroup => 'Rewards';
+
+  @override
+  String get referralLeaderboardGroup => 'Top inviters';
+
+  @override
+  String get referralNoInvites =>
+      'No one has used your code yet. Share it to get started.';
+
+  @override
+  String get referralDisabled =>
+      'The referral program is not running right now. Check back soon.';
+
+  @override
+  String get referralFriend => 'A friend';
+
+  @override
+  String get referralYou => 'You';
+
+  @override
+  String referralReferralsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count successful invites',
+      one: '1 successful invite',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String referralClearsOn(String date) {
+    return 'Available $date';
+  }
+
+  @override
+  String get referralStatusClaimed => 'Signed up';
+
+  @override
+  String get referralStatusQualified => 'Booked';
+
+  @override
+  String get referralStatusRewarded => 'Rewarded';
+
+  @override
+  String get referralStatusExpired => 'Expired';
+
+  @override
+  String get referralStatusRevoked => 'Cancelled';
+
+  @override
+  String get referralRewardPending => 'Pending';
+
+  @override
+  String get referralRewardSettled => 'Paid';
+
+  @override
+  String get referralRewardReversed => 'Reversed';
+
+  @override
+  String get referralRewardCancelled => 'Cancelled';
+
+  @override
+  String get referralRewardCredit => 'Referral reward';
+
+  @override
+  String get referralRewardDiscount => 'Referral discount';
+
+  @override
+  String get errCouldNotLoadReferrals => 'Could not load your referrals';
+
+  @override
+  String get errReferralCodeShort => 'That code is too short';
+
+  @override
+  String get errReferralCodeNotFound => 'We could not find that code';
+
+  @override
+  String get errCouldNotClaimReferral => 'Could not use that code';
+
+  @override
+  String get okReferralClaimed => 'Code applied';
+
+  @override
+  String get customTimeAsk => 'Need a different time? Ask for one';
+
+  @override
+  String customTimeRequested(String time) {
+    return '$time requested';
+  }
+
+  @override
+  String customTimeNeedsAccept(String name) {
+    return 'This is not on $name’s calendar, so $name will need to accept it.';
+  }
+
+  @override
+  String get customTimeChange => 'Change';
+
+  @override
+  String get errPickFutureTime => 'Pick a time that has not passed yet';
 
   @override
   String get txStatusCompleted => 'Completed';

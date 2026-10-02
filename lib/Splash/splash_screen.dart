@@ -1,3 +1,4 @@
+import 'package:latache/Authentications/VerifyAccount/screen/verify_account_screen.dart';
 import 'dart:developer';
 import 'dart:ui' as ui;
 
@@ -263,9 +264,16 @@ class _SplashscreenState extends State<Splashscreen> with TickerProviderStateMix
     // A replayed session can still belong to an account that never cleared its
     // OTP, so send that one to verification rather than the dashboard.
     if (goto == routes.VerifyAccount) {
+      // The silent re-login was refused for an unverified address, so no code
+      // has been sent yet: the screen asks for one on arrival.
       _navigationService.navigatePushReplace(
         routes.VerifyAccount,
-        arguments: signInViewModel.loginResponse?.user?.email ?? '',
+        arguments: VerifyAccountArgs(
+          email: signInViewModel.emailToVerify.isNotEmpty
+              ? signInViewModel.emailToVerify
+              : (signInViewModel.loginResponse?.user?.email ?? ''),
+          sendCode: true,
+        ),
       );
       return;
     }

@@ -30,6 +30,7 @@ import 'package:latache/services/reviews_service.dart';
 import 'package:latache/services/uploads_service.dart';
 import 'package:latache/Utils/app_surfaces.dart';
 import 'package:latache/Utils/colors.dart';
+import 'package:latache/Calls/widgets/call_history_card.dart';
 import 'package:latache/core/locale/status_labels.dart';
 import 'package:latache/Utils/primary_button.dart';
 import 'package:latache/Utils/responsive.dart';
@@ -457,6 +458,11 @@ class _TaskDetailsBodyState extends State<_TaskDetailsBody>
                               _JobDetailsCard(booking: booking),
                               const SizedBox(height: 14),
                               _PriceCard(booking: booking),
+                              CallHistoryCard(
+                                bookingId: booking.id,
+                                // A new status can mean a call just happened.
+                                refreshKey: booking.status,
+                              ),
                               if (model.canReschedule || model.canCancel) ...[
                                 const SizedBox(height: 18),
                                 Row(

@@ -6,6 +6,9 @@ import 'package:latache/Home/view/tab_placeholder_screen.dart';
 import 'package:latache/Home/view_model/home_view_model.dart';
 import 'package:latache/Profile/view/personal_information_screen.dart';
 import 'package:latache/Profile/view/language_screen.dart';
+import 'package:latache/Profile/view/privacy_security_screen.dart';
+import 'package:latache/Profile/view/referrals_screen.dart';
+import 'package:latache/core/rate_app.dart';
 import 'package:latache/Profile/view/saved_addresses_screen.dart';
 import 'package:latache/Profile/view_model/profile_view_model.dart';
 import 'package:latache/Profile/widgets/profile_widgets.dart';
@@ -64,7 +67,37 @@ class _ProfileScreenState extends State<ProfileScreen>
   Future<void> _confirmLogOut() async {
     final bool confirmed = await _askToLogOut();
     if (!confirmed || !mounted) return;
+    await _signOut();
+  }
 
+  /// "Rate the App": the store page, or a plain explanation while the app has
+  /// no listing to point at.
+  Future<void> _rateApp() async {
+    final AppLocalizations text = AppLocalizations.of(context);
+    if (!RateApp.isAvailable) {
+      _toast(text.rateAppUnavailable, error: false);
+      return;
+    }
+    if (!await RateApp.open() && mounted) {
+      _toast(text.rateAppCouldNotOpen, error: true);
+    }
+  }
+
+  void _toast(String message, {required bool error}) => ToastMessages.showToast(
+    context: context,
+    bgColor: error ? AppColor.danger : AppColor.primary,
+    icon: Icon(
+      error ? Icons.error_outline : Icons.star_rounded,
+      color: Colors.white,
+    ),
+    text: message,
+  );
+
+  /// Leaves the account: ends the session, clears what is stored and lands on
+  /// the login screen. Also what Privacy & Security calls once the server has
+  /// ended this device's session by itself (a password change, or signing out
+  /// everywhere), where no confirmation is wanted.
+  Future<void> _signOut() async {
     final NavigatorState navigator = Navigator.of(context, rootNavigator: true);
     final HomeViewModel home = context.read<HomeViewModel>();
     final SessionViewModel session = context.read<SessionViewModel>();
@@ -166,6 +199,12 @@ class _ProfileScreenState extends State<ProfileScreen>
                       subtitle: wallet.cardSummary,
                       onTap: () => _open(const PaymentMethodsScreen()),
                     ),
+                    SettingsRow(
+                      icon: Icons.card_giftcard_rounded,
+                      title: text.referralTitle,
+                      subtitle: text.referralRowSubtitle,
+                      onTap: () => _open(const ReferralsScreen()),
+                    ),
                     const SizedBox(height: 18),
                     GroupLabel(text.profilePreferences),
                     SettingsRow(
@@ -178,10 +217,8 @@ class _ProfileScreenState extends State<ProfileScreen>
                       icon: Icons.shield_outlined,
                       title: text.profilePrivacy,
                       subtitle: text.profilePrivacySubtitle,
-                      onTap: () => _openPlaceholder(
-                        'Privacy & Security',
-                        Icons.shield_outlined,
-                        AppLocalizations.of(context).uiPrivacyPlaceholder,
+                      onTap: () => _open(
+                        PrivacySecurityScreen(onSessionEnded: _signOut),
                       ),
                     ),
                     const SizedBox(height: 18),
@@ -190,11 +227,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                       icon: Icons.star_outline_rounded,
                       title: text.profileRateApp,
                       subtitle: text.profileRateAppSubtitle,
-                      onTap: () => _openPlaceholder(
-                        text.profileRateApp,
-                        Icons.star_outline_rounded,
-                        text.uiStoreReviewPrompt,
-                      ),
+                      onTap: _rateApp,
                     ),
                     SettingsRow(
                       icon: Icons.support_agent_rounded,

@@ -404,8 +404,39 @@ class BookingViewModel extends ChangeNotifier {
 
   void setTimeSlot(AvailabilitySlot slot) {
     _slot = slot;
+    _customStart = null;
     _timeSlot = slot.label;
     notifyListeners();
+  }
+
+  /// A time the customer asked for that is not on the tasker's calendar, as
+  /// 24-hour "HH:mm". The backend books any time, flags it as a custom-time
+  /// request, and the tasker accepts or declines it like any pending booking.
+  String? _customStart;
+
+  bool get isCustomTime => _customStart != null;
+
+  /// Asks for [time] on the chosen day instead of one of the listed slots.
+  /// Returns false, with a message, for a time that has already gone today.
+  bool setCustomTime(TimeOfDay time) {
+    final DateTime? day = _date;
+    if (day != null) {
+      final DateTime at = DateTime(day.year, day.month, day.day, time.hour, time.minute);
+      if (!at.isAfter(DateTime.now())) {
+        _showError(appText.errPickFutureTime);
+        return false;
+      }
+    }
+    _slot = null;
+    _customStart =
+        '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}';
+    // The caption the draft and the receipt print, in the same "10:00 AM" form
+    // a listed slot uses.
+    _timeSlot = DateFormat('h:mm a').format(
+      DateTime(2000, 1, 1, time.hour, time.minute),
+    );
+    notifyListeners();
+    return true;
   }
 
   /// True while the quote call behind "Continue to Payment" is in flight, so
@@ -460,7 +491,9 @@ class BookingViewModel extends ChangeNotifier {
           if (photo.uploaded != null) photo.uploaded!,
       ],
       slotId: slot?.id ?? '',
-      startTime: slot?.startTime ?? '',
+      // A requested time has no slot, so the quote is priced on its start
+      // alone and the backend works out how long the booking runs.
+      startTime: slot?.startTime ?? _customStart ?? '',
       endTime: slot?.endTime ?? '',
       serviceSlug: _serviceSlug,
     );

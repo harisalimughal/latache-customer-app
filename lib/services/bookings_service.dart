@@ -90,6 +90,20 @@ class BookingsService {
     );
   }
 
+  /// `POST /api/bookings/:id/reminder` — tells the tasker the customer is
+  /// waiting. Throws an [ApiError]; a repeat inside the cooldown arrives as 429
+  /// with code `BOOKING_REMINDER_COOLDOWN`.
+  Future<void> sendReminder(String bookingId) async {
+    try {
+      await _dio.iPost(bookingReminder(bookingId));
+    } catch (e) {
+      final ApiError error = ApiError.from(e);
+      log('failed.... ',
+          name: 'sendReminder | catch | BookingsService');
+      throw error;
+    }
+  }
+
   /// `GET /api/bookings/next` — the soonest upcoming booking, or null.
   ///
   /// A customer with nothing booked is the ordinary case, not an error: an

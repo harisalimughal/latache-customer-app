@@ -490,7 +490,19 @@ class TaskerViewModel extends ChangeNotifier with AccountBoot {
   Future<void> sendReminder([TaskReminder? reminder]) async {
     final TaskReminder? current = reminder ?? _reminder;
     if (current == null) return;
-    _showSuccess(appText.okReminderSentTo(current.taskerName));
+    try {
+      await _bookings.sendReminder(current.taskId);
+      _showSuccess(appText.okReminderSentTo(current.taskerName));
+    } catch (e) {
+      final ApiError error = ApiError.from(e);
+      // One reminder per booking every 15 minutes: say so, in the customer's
+      // language, rather than showing the server's English.
+      _showError(
+        error.code == 'BOOKING_REMINDER_COOLDOWN'
+            ? appText.errReminderCooldown
+            : appText.errCouldNotSendReminder,
+      );
+    }
   }
 
   /// The most cards the carousel at the top of the tab pages through. It is a

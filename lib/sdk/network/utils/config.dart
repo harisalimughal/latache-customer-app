@@ -41,6 +41,11 @@ const String NEXT_BOOKING = 'api/bookings/next';
 /// `confirmed`.
 String bookingById(String id) => '$BOOKINGS/$id';
 
+/// `POST` — nudges the tasker about an active booking. The backend allows one
+/// per booking every 15 minutes and answers 429 `BOOKING_REMINDER_COOLDOWN`
+/// in between.
+String bookingReminder(String id) => '$BOOKINGS/$id/reminder';
+
 /// `POST` — withdrawing a request, or calling off a booking already accepted.
 /// The endpoint requires a reason.
 String bookingCancel(String id) => '$BOOKINGS/$id/cancel';
@@ -80,9 +85,32 @@ const int BOOKINGS_PAGE_LIMIT = 20;
 /// what it answers with is the credential every other call then travels with.
 const String GUEST_TOKEN = 'api/guest/token';
 
+// referrals — the customer's code, claiming a friend's, and what it has earned
+const String REFERRALS_ME = 'api/referrals/me';
+const String REFERRALS_CLAIM = 'api/referrals/claim';
+const String REFERRALS_HISTORY = 'api/referrals/history';
+const String REFERRALS_LEADERBOARD = 'api/referrals/leaderboard';
+
 // the signed-in account
 const String AUTH_ME = 'api/auth/me';
 const String AUTH_REFRESH = 'api/auth/refresh';
+
+/// `POST` — ends this device's session on the server, so its refresh token
+/// stops working. Clearing local storage alone leaves it valid.
+const String AUTH_LOGOUT = 'api/auth/logout';
+
+/// `PATCH` — current and new password. The server revokes **every** session,
+/// this one included, so the app signs the customer out on success.
+const String AUTH_CHANGE_PASSWORD = 'api/auth/change-password';
+
+/// `GET` — the devices signed in to this account.
+const String AUTH_SESSIONS = 'api/auth/sessions';
+
+/// `DELETE` — one session, by the id the list gave it.
+String authSession(String id) => '$AUTH_SESSIONS/$id';
+
+/// `POST` — signs every device out, this one included.
+const String AUTH_LOGOUT_ALL = 'api/auth/sessions/logout-all';
 
 // one file up to Cloudinary through the API, answered with its `secureUrl` —
 // how a profile photo becomes the URL `PATCH /api/auth/me` takes
@@ -135,6 +163,9 @@ String conversationWithMessages(String userId) =>
 String conversationCallReject(String bookingId, String callId) =>
     '$CONVERSATIONS/$bookingId/calls/$callId/reject';
 
+/// `GET` — the calls made on one booking, newest first.
+String conversationCalls(String bookingId) => '$CONVERSATIONS/$bookingId/calls';
+
 String conversationCall(String bookingId, String callId) =>
     '$CONVERSATIONS/$bookingId/calls/$callId';
 
@@ -163,6 +194,10 @@ const String STRIPE_PUBLISHABLE_KEY =
 // the Wallet tab
 const String WALLET = 'api/payments/wallet';
 const String WALLET_TRANSACTIONS = 'api/payments/wallet/transactions';
+
+/// Every card and wallet payment, failed attempts included — not just the
+/// wallet's own ledger above.
+const String PAYMENT_TRANSACTIONS = 'api/payments/transactions';
 const String WALLET_TOPUPS = 'api/payments/wallet/topups';
 
 /// How many rows one page of a feed holds — notifications and wallet

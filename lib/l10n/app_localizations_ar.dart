@@ -2790,6 +2790,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get errCouldNotLoadMoreTasks => 'تعذّر تحميل المزيد من المهام';
 
   @override
+  String get errReminderCooldown =>
+      'لقد أرسلت تذكيرًا للتو. يرجى المحاولة بعد قليل.';
+
+  @override
+  String get errCouldNotSendReminder => 'تعذّر إرسال التذكير';
+
+  @override
   String okReminderSentTo(String name) {
     return 'تم إرسال تذكير إلى $name';
   }
@@ -2943,6 +2950,287 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get uiChooseFromLibrary => 'اختر من المعرض';
+
+  @override
+  String get privacyTitle => 'حافظ على أمان حسابك';
+
+  @override
+  String get privacySubtitle =>
+      'غيّر كلمة المرور واطّلع على الأجهزة المسجّل دخولك منها.';
+
+  @override
+  String get privacyPasswordGroup => 'كلمة المرور';
+
+  @override
+  String get privacyDevicesGroup => 'الأجهزة المسجّل دخولك منها';
+
+  @override
+  String get privacyCurrentPassword => 'كلمة المرور الحالية';
+
+  @override
+  String get privacyChangePassword => 'تغيير كلمة المرور';
+
+  @override
+  String get privacySignedOutNote =>
+      'حفاظًا على أمانك، سيتم تسجيل خروجك من جميع الأجهزة بعد التغيير.';
+
+  @override
+  String get privacyUnknownDevice => 'جهاز غير معروف';
+
+  @override
+  String privacyLastActive(String when) {
+    return 'آخر نشاط $when';
+  }
+
+  @override
+  String get privacySignOutDevice => 'تسجيل الخروج';
+
+  @override
+  String get privacySignOutDeviceQ => 'تسجيل خروج هذا الجهاز؟';
+
+  @override
+  String get privacySignOutDeviceBody =>
+      'سيحتاج إلى كلمة المرور للعودة. وإذا كان هذا هو الجهاز الذي تستخدمه الآن فسيتم تسجيل خروجك هنا أيضًا.';
+
+  @override
+  String get privacySignOutAll => 'تسجيل الخروج من جميع الأجهزة';
+
+  @override
+  String get privacySignOutAllQ => 'تسجيل الخروج من كل مكان؟';
+
+  @override
+  String get privacySignOutAllBody =>
+      'سيتم تسجيل خروج جميع الأجهزة، بما فيها هذا الجهاز، وستحتاج إلى كلمة المرور للعودة.';
+
+  @override
+  String get okPasswordChanged =>
+      'تم تغيير كلمة المرور. يرجى تسجيل الدخول مرة أخرى.';
+
+  @override
+  String get okDeviceSignedOut => 'تم تسجيل خروج الجهاز';
+
+  @override
+  String get errCouldNotLoadSessions => 'تعذّر تحميل أجهزتك';
+
+  @override
+  String get errCouldNotSignOutDevice => 'تعذّر تسجيل خروج ذلك الجهاز';
+
+  @override
+  String get errCouldNotSignOutAll => 'تعذّر تسجيل الخروج من جميع الأجهزة';
+
+  @override
+  String get errCurrentPasswordWrong => 'كلمة مرورك الحالية غير صحيحة';
+
+  @override
+  String get errCouldNotChangePassword => 'تعذّر تغيير كلمة المرور';
+
+  @override
+  String get errSamePassword => 'اختر كلمة مرور مختلفة عن الحالية';
+
+  @override
+  String get rateAppUnavailable =>
+      'سيُتاح التقييم بعد نشر لاتاش في المتجر. شكرًا لرغبتك في ذلك!';
+
+  @override
+  String get rateAppCouldNotOpen => 'تعذّر فتح المتجر';
+
+  @override
+  String get paymentHistoryTitle => 'سجل المدفوعات';
+
+  @override
+  String get paymentHistoryEmpty => 'لا مدفوعات حتى الآن.';
+
+  @override
+  String get paymentHistoryLoadMore => 'عرض المزيد';
+
+  @override
+  String get paymentStatusProcessing => 'قيد المعالجة';
+
+  @override
+  String get errCouldNotLoadPaymentHistory => 'تعذّر تحميل سجل مدفوعاتك';
+
+  @override
+  String get callHistoryTitle => 'المكالمات';
+
+  @override
+  String get callOutgoingVoice => 'مكالمة صوتية صادرة';
+
+  @override
+  String get callOutgoingVideo => 'مكالمة فيديو صادرة';
+
+  @override
+  String get referralTitle => 'ادعُ أصدقاءك';
+
+  @override
+  String get referralRowSubtitle => 'شارك رمزك واكسب مكافآت';
+
+  @override
+  String get referralHeroTitle => 'امنح خصمًا واكسب مكافأة';
+
+  @override
+  String referralFriendGets(String percent) {
+    return 'يحصل الأصدقاء على خصم $percent% على أول حجز لهم.';
+  }
+
+  @override
+  String referralYouGet(String bonus, String minimum) {
+    return 'تكسب $bonus عند اكتمال أول حجز مدفوع لهم بقيمة $minimum على الأقل.';
+  }
+
+  @override
+  String get referralYourCode => 'رمزك';
+
+  @override
+  String get referralCopy => 'نسخ';
+
+  @override
+  String get referralCopied => 'تم نسخ الرمز';
+
+  @override
+  String get referralShare => 'مشاركة';
+
+  @override
+  String referralShareText(String code) {
+    return 'انضم إليّ في لاتاش واحصل على خصم على أول حجز. استخدم رمزي $code عند التسجيل.';
+  }
+
+  @override
+  String get referralStatInvited => 'المدعوون';
+
+  @override
+  String get referralStatJoined => 'المنضمّون';
+
+  @override
+  String get referralStatEarned => 'المكتسب';
+
+  @override
+  String get referralHaveCode => 'هل لديك رمز صديق؟';
+
+  @override
+  String get referralHaveCodeBody =>
+      'أدخله قبل أول حجز مدفوع لتحصل على خصمك. يمكنك استخدام رمز واحد فقط.';
+
+  @override
+  String get referralCodeHint => 'أدخل الرمز';
+
+  @override
+  String get referralApply => 'تطبيق الرمز';
+
+  @override
+  String referralInvitedBy(String name) {
+    return 'دعاك $name.';
+  }
+
+  @override
+  String get referralInvitedByFriend => 'دعاك أحد الأصدقاء.';
+
+  @override
+  String get referralInvitesGroup => 'الأصدقاء الذين دعوتهم';
+
+  @override
+  String get referralRewardsGroup => 'المكافآت';
+
+  @override
+  String get referralLeaderboardGroup => 'الأكثر دعوة';
+
+  @override
+  String get referralNoInvites => 'لم يستخدم أحد رمزك بعد. شاركه للبدء.';
+
+  @override
+  String get referralDisabled => 'برنامج الإحالة غير متاح حاليًا. تحقق لاحقًا.';
+
+  @override
+  String get referralFriend => 'صديق';
+
+  @override
+  String get referralYou => 'أنت';
+
+  @override
+  String referralReferralsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count دعوة ناجحة',
+      many: '$count دعوة ناجحة',
+      few: '$count دعوات ناجحة',
+      two: 'دعوتان ناجحتان',
+      one: 'دعوة ناجحة واحدة',
+      zero: 'لا دعوات ناجحة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String referralClearsOn(String date) {
+    return 'متاحة $date';
+  }
+
+  @override
+  String get referralStatusClaimed => 'سجّل';
+
+  @override
+  String get referralStatusQualified => 'حجز';
+
+  @override
+  String get referralStatusRewarded => 'تمت المكافأة';
+
+  @override
+  String get referralStatusExpired => 'منتهية';
+
+  @override
+  String get referralStatusRevoked => 'ملغاة';
+
+  @override
+  String get referralRewardPending => 'قيد الانتظار';
+
+  @override
+  String get referralRewardSettled => 'مدفوعة';
+
+  @override
+  String get referralRewardReversed => 'مُستردّة';
+
+  @override
+  String get referralRewardCancelled => 'ملغاة';
+
+  @override
+  String get referralRewardCredit => 'مكافأة إحالة';
+
+  @override
+  String get referralRewardDiscount => 'خصم إحالة';
+
+  @override
+  String get errCouldNotLoadReferrals => 'تعذّر تحميل إحالاتك';
+
+  @override
+  String get errReferralCodeShort => 'هذا الرمز قصير جدًا';
+
+  @override
+  String get errReferralCodeNotFound => 'تعذّر العثور على هذا الرمز';
+
+  @override
+  String get errCouldNotClaimReferral => 'تعذّر استخدام هذا الرمز';
+
+  @override
+  String get okReferralClaimed => 'تم تطبيق الرمز';
+
+  @override
+  String get customTimeAsk => 'تحتاج وقتًا آخر؟ اطلب واحدًا';
+
+  @override
+  String customTimeRequested(String time) {
+    return 'تم طلب الساعة $time';
+  }
+
+  @override
+  String customTimeNeedsAccept(String name) {
+    return 'هذا الوقت غير موجود في تقويم $name، لذا يجب أن يوافق عليه.';
+  }
+
+  @override
+  String get customTimeChange => 'تغيير';
+
+  @override
+  String get errPickFutureTime => 'اختر وقتًا لم يمضِ بعد';
 
   @override
   String get txStatusCompleted => 'مكتملة';
@@ -6104,6 +6392,12 @@ class AppLocalizationsArMa extends AppLocalizationsAr {
   String get errCouldNotLoadMoreTasks => 'ماقدرناش نحملو خدمات أخرى';
 
   @override
+  String get errReminderCooldown => 'صيفطتي تذكير دابا. عاود حاول من بعد شوية.';
+
+  @override
+  String get errCouldNotSendReminder => 'ماقدرناش نصيفطو التذكير';
+
+  @override
   String okReminderSentTo(String name) {
     return 'تذكير تصيفط لـ $name';
   }
@@ -6251,6 +6545,287 @@ class AppLocalizationsArMa extends AppLocalizationsAr {
 
   @override
   String get uiChooseFromLibrary => 'اختار من الصور';
+
+  @override
+  String get privacyTitle => 'حافظ على الحساب ديالك';
+
+  @override
+  String get privacySubtitle => 'بدّل كلمة السر وشوف فين داخل بالحساب ديالك.';
+
+  @override
+  String get privacyPasswordGroup => 'كلمة السر';
+
+  @override
+  String get privacyDevicesGroup => 'فين داخل بالحساب ديالك';
+
+  @override
+  String get privacyCurrentPassword => 'كلمة السر الحالية';
+
+  @override
+  String get privacyChangePassword => 'بدّل كلمة السر';
+
+  @override
+  String get privacySignedOutNote =>
+      'من أجل الأمان ديالك، غاتخرج من جميع الأجهزة من بعد ما تبدل.';
+
+  @override
+  String get privacyUnknownDevice => 'جهاز ماعروفش';
+
+  @override
+  String privacyLastActive(String when) {
+    return 'آخر نشاط $when';
+  }
+
+  @override
+  String get privacySignOutDevice => 'خرّج';
+
+  @override
+  String get privacySignOutDeviceQ => 'تخرّج هاد الجهاز؟';
+
+  @override
+  String get privacySignOutDeviceBody =>
+      'غايحتاج كلمة السر باش يرجع. وإلا كان هادا هو الجهاز اللي كتستعمل دابا، غاتخرج منو حتى نتا.';
+
+  @override
+  String get privacySignOutAll => 'خرّج من جميع الأجهزة';
+
+  @override
+  String get privacySignOutAllQ => 'تخرج من كلشي؟';
+
+  @override
+  String get privacySignOutAllBody =>
+      'جميع الأجهزة، حتى هادا، غايخرجو وغايحتاجو كلمة السر باش يرجعو.';
+
+  @override
+  String get okPasswordChanged => 'كلمة السر تبدلات. عافاك دخل مرة أخرى.';
+
+  @override
+  String get okDeviceSignedOut => 'الجهاز خرج';
+
+  @override
+  String get errCouldNotLoadSessions => 'ماقدرناش نحملو الأجهزة ديالك';
+
+  @override
+  String get errCouldNotSignOutDevice => 'ماقدرناش نخرجو داك الجهاز';
+
+  @override
+  String get errCouldNotSignOutAll => 'ماقدرناش نخرجو من جميع الأجهزة';
+
+  @override
+  String get errCurrentPasswordWrong => 'كلمة السر الحالية ماشي هي هاديك';
+
+  @override
+  String get errCouldNotChangePassword => 'ماقدرناش نبدلو كلمة السر';
+
+  @override
+  String get errSamePassword => 'اختار كلمة سر مختلفة على الحالية';
+
+  @override
+  String get rateAppUnavailable =>
+      'التقييم غايتحل ملي يكون لاتاش فالستور. شكرا بزاف على النية!';
+
+  @override
+  String get rateAppCouldNotOpen => 'ماقدرناش نحلو الستور';
+
+  @override
+  String get paymentHistoryTitle => 'تاريخ الخلاصات';
+
+  @override
+  String get paymentHistoryEmpty => 'مازال ماكاين حتى خلاص.';
+
+  @override
+  String get paymentHistoryLoadMore => 'شوف أكثر';
+
+  @override
+  String get paymentStatusProcessing => 'كيتعالج';
+
+  @override
+  String get errCouldNotLoadPaymentHistory =>
+      'ماقدرناش نحملو تاريخ الخلاصات ديالك';
+
+  @override
+  String get callHistoryTitle => 'المكالمات';
+
+  @override
+  String get callOutgoingVoice => 'مكالمة صوتية خارجة';
+
+  @override
+  String get callOutgoingVideo => 'مكالمة فيديو خارجة';
+
+  @override
+  String get referralTitle => 'عرّض صحابك';
+
+  @override
+  String get referralRowSubtitle => 'شارك الكود ديالك وربح مكافآت';
+
+  @override
+  String get referralHeroTitle => 'عطي تخفيض وخد مكافأة';
+
+  @override
+  String referralFriendGets(String percent) {
+    return 'الصحاب كياخدو $percent% تخفيض على أول حجز.';
+  }
+
+  @override
+  String referralYouGet(String bonus, String minimum) {
+    return 'كتربح $bonus ملي يكمل أول حجز مخلص ديالهم بـ $minimum على الأقل.';
+  }
+
+  @override
+  String get referralYourCode => 'الكود ديالك';
+
+  @override
+  String get referralCopy => 'نسخ';
+
+  @override
+  String get referralCopied => 'الكود تنسخ';
+
+  @override
+  String get referralShare => 'شارك';
+
+  @override
+  String referralShareText(String code) {
+    return 'تعالى معايا فلاتاش وخد تخفيض على أول حجز. استعمل الكود ديالي $code ملي تسجل.';
+  }
+
+  @override
+  String get referralStatInvited => 'معرّضين';
+
+  @override
+  String get referralStatJoined => 'دخلو';
+
+  @override
+  String get referralStatEarned => 'مربوح';
+
+  @override
+  String get referralHaveCode => 'عندك كود ديال شي صاحب؟';
+
+  @override
+  String get referralHaveCodeBody =>
+      'دخّلو قبل أول حجز مخلص باش تاخد التخفيض. تقدر تستعمل واحد غير.';
+
+  @override
+  String get referralCodeHint => 'دخّل الكود';
+
+  @override
+  String get referralApply => 'طبّق الكود';
+
+  @override
+  String referralInvitedBy(String name) {
+    return '$name عرّضك.';
+  }
+
+  @override
+  String get referralInvitedByFriend => 'شي صاحب عرّضك.';
+
+  @override
+  String get referralInvitesGroup => 'الصحاب اللي عرّضتي';
+
+  @override
+  String get referralRewardsGroup => 'المكافآت';
+
+  @override
+  String get referralLeaderboardGroup => 'اللي كيعرّضو بزاف';
+
+  @override
+  String get referralNoInvites =>
+      'حتى واحد مازال استعمل الكود ديالك. شاركو باش تبدا.';
+
+  @override
+  String get referralDisabled => 'برنامج التعريض ماخدامش دابا. رجع من بعد.';
+
+  @override
+  String get referralFriend => 'صاحب';
+
+  @override
+  String get referralYou => 'نتا';
+
+  @override
+  String referralReferralsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count دعوة ناجحة',
+      many: '$count دعوة ناجحة',
+      few: '$count دعوات ناجحين',
+      two: 'جوج دعوات ناجحين',
+      one: 'دعوة وحدة ناجحة',
+      zero: 'ماكاين حتى دعوة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String referralClearsOn(String date) {
+    return 'متوفرة $date';
+  }
+
+  @override
+  String get referralStatusClaimed => 'تسجل';
+
+  @override
+  String get referralStatusQualified => 'حجز';
+
+  @override
+  String get referralStatusRewarded => 'تكافأ';
+
+  @override
+  String get referralStatusExpired => 'فات وقتو';
+
+  @override
+  String get referralStatusRevoked => 'تلغى';
+
+  @override
+  String get referralRewardPending => 'فالانتظار';
+
+  @override
+  String get referralRewardSettled => 'مخلصة';
+
+  @override
+  String get referralRewardReversed => 'مرجوعة';
+
+  @override
+  String get referralRewardCancelled => 'ملغية';
+
+  @override
+  String get referralRewardCredit => 'مكافأة التعريض';
+
+  @override
+  String get referralRewardDiscount => 'تخفيض التعريض';
+
+  @override
+  String get errCouldNotLoadReferrals => 'ماقدرناش نحملو التعريضات ديالك';
+
+  @override
+  String get errReferralCodeShort => 'هاد الكود قصير بزاف';
+
+  @override
+  String get errReferralCodeNotFound => 'ماقدرناش نلقاو هاد الكود';
+
+  @override
+  String get errCouldNotClaimReferral => 'ماقدرناش نستعملو هاد الكود';
+
+  @override
+  String get okReferralClaimed => 'الكود تطبق';
+
+  @override
+  String get customTimeAsk => 'خاصك وقت آخر؟ طلبو';
+
+  @override
+  String customTimeRequested(String time) {
+    return 'تطلب $time';
+  }
+
+  @override
+  String customTimeNeedsAccept(String name) {
+    return 'هاد الوقت ماشي فالأجندة ديال $name، خاصو يوافق عليه.';
+  }
+
+  @override
+  String get customTimeChange => 'بدّل';
+
+  @override
+  String get errPickFutureTime => 'اختار وقت مافاتش';
 
   @override
   String get txStatusCompleted => 'كملت';

@@ -2849,6 +2849,13 @@ class AppLocalizationsFr extends AppLocalizations {
       'Impossible de charger plus de missions';
 
   @override
+  String get errReminderCooldown =>
+      'Vous avez déjà envoyé un rappel récemment. Réessayez dans un moment.';
+
+  @override
+  String get errCouldNotSendReminder => 'Impossible d\'envoyer le rappel';
+
+  @override
   String okReminderSentTo(String name) {
     return 'Rappel envoyé à $name';
   }
@@ -3015,6 +3022,294 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get uiChooseFromLibrary => 'Choisir dans la galerie';
+
+  @override
+  String get privacyTitle => 'Gardez votre compte en sécurité';
+
+  @override
+  String get privacySubtitle =>
+      'Changez votre mot de passe et voyez où vous êtes connecté.';
+
+  @override
+  String get privacyPasswordGroup => 'Mot de passe';
+
+  @override
+  String get privacyDevicesGroup => 'Où vous êtes connecté';
+
+  @override
+  String get privacyCurrentPassword => 'Mot de passe actuel';
+
+  @override
+  String get privacyChangePassword => 'Changer le mot de passe';
+
+  @override
+  String get privacySignedOutNote =>
+      'Pour votre sécurité, vous serez déconnecté de tous vos appareils après le changement.';
+
+  @override
+  String get privacyUnknownDevice => 'Appareil inconnu';
+
+  @override
+  String privacyLastActive(String when) {
+    return 'Dernière activité $when';
+  }
+
+  @override
+  String get privacySignOutDevice => 'Déconnecter';
+
+  @override
+  String get privacySignOutDeviceQ => 'Déconnecter cet appareil ?';
+
+  @override
+  String get privacySignOutDeviceBody =>
+      'Il aura besoin du mot de passe pour revenir. Si c\'est l\'appareil que vous utilisez maintenant, vous serez aussi déconnecté ici.';
+
+  @override
+  String get privacySignOutAll => 'Se déconnecter de tous les appareils';
+
+  @override
+  String get privacySignOutAllQ => 'Se déconnecter partout ?';
+
+  @override
+  String get privacySignOutAllBody =>
+      'Tous les appareils, y compris celui-ci, seront déconnectés et auront besoin de votre mot de passe pour revenir.';
+
+  @override
+  String get okPasswordChanged =>
+      'Mot de passe modifié. Veuillez vous reconnecter.';
+
+  @override
+  String get okDeviceSignedOut => 'Appareil déconnecté';
+
+  @override
+  String get errCouldNotLoadSessions => 'Impossible de charger vos appareils';
+
+  @override
+  String get errCouldNotSignOutDevice =>
+      'Impossible de déconnecter cet appareil';
+
+  @override
+  String get errCouldNotSignOutAll =>
+      'Impossible de se déconnecter de tous les appareils';
+
+  @override
+  String get errCurrentPasswordWrong =>
+      'Votre mot de passe actuel n\'est pas correct';
+
+  @override
+  String get errCouldNotChangePassword =>
+      'Impossible de changer votre mot de passe';
+
+  @override
+  String get errSamePassword =>
+      'Choisissez un mot de passe différent de l\'actuel';
+
+  @override
+  String get rateAppUnavailable =>
+      'La notation sera possible dès que Latache sera sur le store. Merci d\'y penser !';
+
+  @override
+  String get rateAppCouldNotOpen => 'Impossible d\'ouvrir le store';
+
+  @override
+  String get paymentHistoryTitle => 'Historique des paiements';
+
+  @override
+  String get paymentHistoryEmpty => 'Aucun paiement pour le moment.';
+
+  @override
+  String get paymentHistoryLoadMore => 'Voir plus';
+
+  @override
+  String get paymentStatusProcessing => 'En cours';
+
+  @override
+  String get errCouldNotLoadPaymentHistory =>
+      'Impossible de charger votre historique de paiements';
+
+  @override
+  String get callHistoryTitle => 'Appels';
+
+  @override
+  String get callOutgoingVoice => 'Appel vocal sortant';
+
+  @override
+  String get callOutgoingVideo => 'Appel vidéo sortant';
+
+  @override
+  String get referralTitle => 'Inviter des amis';
+
+  @override
+  String get referralRowSubtitle =>
+      'Partagez votre code et gagnez des récompenses';
+
+  @override
+  String get referralHeroTitle => 'Offrez une remise, recevez une récompense';
+
+  @override
+  String referralFriendGets(String percent) {
+    return 'Vos amis ont $percent % de remise sur leur première réservation.';
+  }
+
+  @override
+  String referralYouGet(String bonus, String minimum) {
+    return 'Vous gagnez $bonus une fois leur première réservation payée d\'au moins $minimum terminée.';
+  }
+
+  @override
+  String get referralYourCode => 'Votre code';
+
+  @override
+  String get referralCopy => 'Copier';
+
+  @override
+  String get referralCopied => 'Code copié';
+
+  @override
+  String get referralShare => 'Partager';
+
+  @override
+  String referralShareText(String code) {
+    return 'Rejoins-moi sur Latache et profite d\'une remise sur ta première réservation. Utilise mon code $code à l\'inscription.';
+  }
+
+  @override
+  String get referralStatInvited => 'Invités';
+
+  @override
+  String get referralStatJoined => 'Inscrits';
+
+  @override
+  String get referralStatEarned => 'Gagné';
+
+  @override
+  String get referralHaveCode => 'Vous avez le code d\'un ami ?';
+
+  @override
+  String get referralHaveCodeBody =>
+      'Saisissez-le avant votre première réservation payée pour obtenir votre remise. Un seul code est possible.';
+
+  @override
+  String get referralCodeHint => 'Saisir le code';
+
+  @override
+  String get referralApply => 'Appliquer le code';
+
+  @override
+  String referralInvitedBy(String name) {
+    return 'Vous avez été invité par $name.';
+  }
+
+  @override
+  String get referralInvitedByFriend => 'Vous avez été invité par un ami.';
+
+  @override
+  String get referralInvitesGroup => 'Amis invités';
+
+  @override
+  String get referralRewardsGroup => 'Récompenses';
+
+  @override
+  String get referralLeaderboardGroup => 'Meilleurs parrains';
+
+  @override
+  String get referralNoInvites =>
+      'Personne n\'a encore utilisé votre code. Partagez-le pour commencer.';
+
+  @override
+  String get referralDisabled =>
+      'Le programme de parrainage n\'est pas actif pour le moment. Revenez bientôt.';
+
+  @override
+  String get referralFriend => 'Un ami';
+
+  @override
+  String get referralYou => 'Vous';
+
+  @override
+  String referralReferralsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count invitations réussies',
+      one: '1 invitation réussie',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String referralClearsOn(String date) {
+    return 'Disponible le $date';
+  }
+
+  @override
+  String get referralStatusClaimed => 'Inscrit';
+
+  @override
+  String get referralStatusQualified => 'A réservé';
+
+  @override
+  String get referralStatusRewarded => 'Récompensé';
+
+  @override
+  String get referralStatusExpired => 'Expiré';
+
+  @override
+  String get referralStatusRevoked => 'Annulé';
+
+  @override
+  String get referralRewardPending => 'En attente';
+
+  @override
+  String get referralRewardSettled => 'Versée';
+
+  @override
+  String get referralRewardReversed => 'Annulée';
+
+  @override
+  String get referralRewardCancelled => 'Annulée';
+
+  @override
+  String get referralRewardCredit => 'Récompense de parrainage';
+
+  @override
+  String get referralRewardDiscount => 'Remise de parrainage';
+
+  @override
+  String get errCouldNotLoadReferrals =>
+      'Impossible de charger vos parrainages';
+
+  @override
+  String get errReferralCodeShort => 'Ce code est trop court';
+
+  @override
+  String get errReferralCodeNotFound => 'Nous n\'avons pas trouvé ce code';
+
+  @override
+  String get errCouldNotClaimReferral => 'Impossible d\'utiliser ce code';
+
+  @override
+  String get okReferralClaimed => 'Code appliqué';
+
+  @override
+  String get customTimeAsk => 'Besoin d\'un autre horaire ? Demandez-en un';
+
+  @override
+  String customTimeRequested(String time) {
+    return '$time demandé';
+  }
+
+  @override
+  String customTimeNeedsAccept(String name) {
+    return 'Cet horaire n\'est pas dans l\'agenda de $name, qui devra donc l\'accepter.';
+  }
+
+  @override
+  String get customTimeChange => 'Modifier';
+
+  @override
+  String get errPickFutureTime =>
+      'Choisissez un horaire qui n\'est pas déjà passé';
 
   @override
   String get txStatusCompleted => 'Terminée';

@@ -7,6 +7,7 @@ import 'package:latache/core/shared_prefs.dart';
 import 'package:latache/sdk/network/flutter_dio.dart';
 import 'package:latache/sdk/network/utils/api_error.dart';
 import 'package:latache/services/guest_service.dart';
+import 'package:latache/services/logout_service.dart';
 
 /// Who the app is currently acting as.
 enum SessionKind {
@@ -37,10 +38,13 @@ class SessionViewModel extends ChangeNotifier {
     SharedPrefs? prefs,
     this._realtime,
     this._push,
+    LogoutService? logout,
   }) : _guests = guests ?? GuestService(FlutterDio()),
+       _logoutService = logout ?? LogoutService(FlutterDio()),
        _prefs = prefs ?? SharedPrefs();
 
   final GuestService _guests;
+  final LogoutService _logoutService;
   final SharedPrefs _prefs;
 
   /// The live connection belongs to an account: it opens when one signs in
@@ -166,7 +170,12 @@ class SessionViewModel extends ChangeNotifier {
   /// Returns whether a guest session could be started.
   /// Called before the stored session is wiped: unregistering this device for
   /// push needs the bearer token that is about to go.
-  Future<void> leavingAccount() => _pushes.stop();
+  /// Also ends the server-side session, for the same reason: it needs the
+  /// token that is about to go.
+  Future<void> leavingAccount() async {
+    await _pushes.stop();
+    await _logoutService.logout();
+  }
 
   Future<bool> signedOut() async {
     _live.stop();

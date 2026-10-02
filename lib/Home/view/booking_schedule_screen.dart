@@ -158,27 +158,14 @@ class _BookingScheduleViewState extends State<_BookingScheduleView>
     if (initial.isBefore(first)) initial = first;
     if (initial.isAfter(last)) initial = last;
 
-    // A day the tasker has published nothing on cannot be booked, so it is
-    // greyed out rather than accepted and answered with an empty time strip.
-    // Guarded on the calendar having loaded at all: while it is empty every
-    // day would be disabled, and `showDatePicker` asserts on an initial date
-    // its own predicate rejects.
-    final bool restrictToPublished = _provider.availability.bookableDays.isNotEmpty;
-    if (restrictToPublished && !_provider.isBookableDay(initial)) {
-      final DateTime? firstFree = _provider.availability.firstBookableDate;
-      if (firstFree != null && !firstFree.isBefore(first) && !firstFree.isAfter(last)) {
-        initial = firstFree;
-      }
-    }
-
+    // Any day can be picked, including ones the tasker has published nothing
+    // on: the customer can ask for a time of their own there (see
+    // [_pickCustomTime]), which the tasker then accepts or declines.
     final DateTime? picked = await showDatePicker(
       context: context,
       initialDate: initial,
       firstDate: first,
       lastDate: last,
-      selectableDayPredicate: restrictToPublished
-          ? _provider.isBookableDay
-          : null,
       builder: (context, child) => Theme(
         data: Theme.of(context).copyWith(
           colorScheme: const ColorScheme.light(
@@ -191,6 +178,25 @@ class _BookingScheduleViewState extends State<_BookingScheduleView>
       ),
     );
     if (picked != null) _provider.setDate(picked);
+  }
+
+  /// Asks for a time that is not one of the tasker's listed slots.
+  Future<void> _pickCustomTime() async {
+    final TimeOfDay? picked = await showTimePicker(
+      context: context,
+      initialTime: const TimeOfDay(hour: 9, minute: 0),
+      builder: (BuildContext context, Widget? child) => Theme(
+        data: Theme.of(context).copyWith(
+          colorScheme: const ColorScheme.light(
+            primary: AppColor.primary,
+            onPrimary: Colors.white,
+            onSurface: AppColor.textPrimary,
+          ),
+        ),
+        child: child!,
+      ),
+    );
+    if (picked != null) _provider.setCustomTime(picked);
   }
 
   void _openChat() => TaskerChatSheet.show(context, tasker: _provider.tasker);
@@ -296,6 +302,14 @@ class _BookingScheduleViewState extends State<_BookingScheduleView>
                                   ? AppLocalizations.of(context).uiPickDateToSeeTimes
                                   : AppLocalizations.of(context).uiNoSlotsThatDay,
                             ),
+                          if (!model.loading && model.date != null) ...[
+                            const SizedBox(height: 10),
+                            _CustomTimeRow(
+                              requested: model.isCustomTime ? model.timeSlot : null,
+                              taskerName: model.tasker.name.split(' ').first,
+                              onPick: _pickCustomTime,
+                            ),
+                          ],
                           if (model.timezone.isNotEmpty && !model.loading) ...[
                             const SizedBox(height: 8),
                             Text(
@@ -657,6 +671,107 @@ class _DateField extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// "Need a different time?" — the way to ask for one that is not listed.
+///
+/// With nothing asked for it is a quiet link. Once a time has been asked for it
+/// becomes a card that says so, and says the tasker has to agree to it, which
+/// is the one thing that differs from booking a listed slot.
+class _CustomTimeRow extends StatelessWidget {
+  const _CustomTimeRow({
+    required this.requested,
+    required this.taskerName,
+    required this.onPick,
+  });
+
+  /// The time asked for ("7:30 PM"), or null when a listed slot is in use.
+  final String? requested;
+  final String taskerName;
+  final VoidCallback onPick;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLocalizations text = AppLocalizations.of(context);
+    final String? time = requested;
+    if (time == null) {
+      return GestureDetector(
+        onTap: onPick,
+        behavior: HitTestBehavior.opaque,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Row(
+            children: [
+              const Icon(Icons.more_time_rounded, size: 17, color: AppColor.primary),
+              const SizedBox(width: 7),
+              Flexible(
+                child: Text(
+                  text.customTimeAsk,
+                  style: GoogleFonts.manrope(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w800,
+                    color: AppColor.primary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+    return GestureDetector(
+      onTap: onPick,
+      behavior: HitTestBehavior.opaque,
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: AppColor.primary.withValues(alpha: 0.07),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: AppColor.primary, width: 1.4),
+        ),
+        child: Row(
+          children: [
+            const Icon(Icons.schedule_send_rounded, size: 22, color: AppColor.primary),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    text.customTimeRequested(time),
+                    style: GoogleFonts.manrope(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w800,
+                      color: AppColor.primaryDark,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    text.customTimeNeedsAccept(taskerName),
+                    style: GoogleFonts.manrope(
+                      fontSize: 12,
+                      height: 1.35,
+                      fontWeight: FontWeight.w600,
+                      color: AppColor.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Text(
+              text.customTimeChange,
+              style: GoogleFonts.manrope(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w800,
+                color: AppColor.primary,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 /// Horizontally scrolling slots — the list is long and a wrapping grid would

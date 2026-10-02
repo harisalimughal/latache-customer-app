@@ -3,6 +3,7 @@ import 'dart:developer';
 import 'dart:math' as math;
 
 import 'package:latache/Calls/model/call.dart';
+import 'package:latache/Calls/model/call_record.dart';
 import 'package:latache/Messages/model/chat_message.dart';
 import 'package:latache/Messages/model/conversation.dart';
 import 'package:latache/sdk/network/utils/api_error.dart';
@@ -207,6 +208,18 @@ class ConversationsService {
   Future<Call> call(String bookingId, String callId) async => Call.fromJson(
     await _get(conversationCall(bookingId, callId), const {}, tag: 'call'),
   );
+
+  /// `GET /api/conversations/:bookingId/calls` — the calls made on this
+  /// booking, newest first. One page: a single job rarely has more than a
+  /// handful.
+  Future<List<CallRecord>> callHistory(String bookingId) async {
+    final Map<String, dynamic> body = await _get(
+      conversationCalls(bookingId),
+      const {'limit': 30},
+      tag: 'callHistory',
+    );
+    return PagedResponse.fromJson(body, CallRecord.fromJson).items;
+  }
 
   /// Declines a ringing call. The REST twin of the socket's `call:reject`,
   /// for a Decline tapped while the app is closed: no socket to open, and no

@@ -4913,6 +4913,18 @@ abstract class AppLocalizations {
   /// **'Could not load more tasks'**
   String get errCouldNotLoadMoreTasks;
 
+  /// No description provided for @errReminderCooldown.
+  ///
+  /// In en, this message translates to:
+  /// **'You already sent a reminder recently. Please try again in a little while.'**
+  String get errReminderCooldown;
+
+  /// No description provided for @errCouldNotSendReminder.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not send the reminder'**
+  String get errCouldNotSendReminder;
+
   /// No description provided for @okReminderSentTo.
   ///
   /// In en, this message translates to:
@@ -5182,6 +5194,498 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Choose from library'**
   String get uiChooseFromLibrary;
+
+  /// No description provided for @privacyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep your account safe'**
+  String get privacyTitle;
+
+  /// No description provided for @privacySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Change your password and see where you are signed in.'**
+  String get privacySubtitle;
+
+  /// No description provided for @privacyPasswordGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get privacyPasswordGroup;
+
+  /// No description provided for @privacyDevicesGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Where you’re signed in'**
+  String get privacyDevicesGroup;
+
+  /// No description provided for @privacyCurrentPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Current password'**
+  String get privacyCurrentPassword;
+
+  /// No description provided for @privacyChangePassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Change password'**
+  String get privacyChangePassword;
+
+  /// No description provided for @privacySignedOutNote.
+  ///
+  /// In en, this message translates to:
+  /// **'For your security you will be signed out of every device after changing it.'**
+  String get privacySignedOutNote;
+
+  /// No description provided for @privacyUnknownDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown device'**
+  String get privacyUnknownDevice;
+
+  /// No description provided for @privacyLastActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Last active {when}'**
+  String privacyLastActive(String when);
+
+  /// No description provided for @privacySignOutDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out'**
+  String get privacySignOutDevice;
+
+  /// No description provided for @privacySignOutDeviceQ.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign this device out?'**
+  String get privacySignOutDeviceQ;
+
+  /// No description provided for @privacySignOutDeviceBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It will need the password to get back in. If this is the device you are using now, you will be signed out here too.'**
+  String get privacySignOutDeviceBody;
+
+  /// No description provided for @privacySignOutAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out of all devices'**
+  String get privacySignOutAll;
+
+  /// No description provided for @privacySignOutAllQ.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out everywhere?'**
+  String get privacySignOutAllQ;
+
+  /// No description provided for @privacySignOutAllBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Every device, including this one, will be signed out and will need your password to get back in.'**
+  String get privacySignOutAllBody;
+
+  /// No description provided for @okPasswordChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Password changed. Please sign in again.'**
+  String get okPasswordChanged;
+
+  /// No description provided for @okDeviceSignedOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Device signed out'**
+  String get okDeviceSignedOut;
+
+  /// No description provided for @errCouldNotLoadSessions.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load your devices'**
+  String get errCouldNotLoadSessions;
+
+  /// No description provided for @errCouldNotSignOutDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not sign that device out'**
+  String get errCouldNotSignOutDevice;
+
+  /// No description provided for @errCouldNotSignOutAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not sign out of all devices'**
+  String get errCouldNotSignOutAll;
+
+  /// No description provided for @errCurrentPasswordWrong.
+  ///
+  /// In en, this message translates to:
+  /// **'Your current password is not right'**
+  String get errCurrentPasswordWrong;
+
+  /// No description provided for @errCouldNotChangePassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not change your password'**
+  String get errCouldNotChangePassword;
+
+  /// No description provided for @errSamePassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a password different from your current one'**
+  String get errSamePassword;
+
+  /// No description provided for @rateAppUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Rating opens once Latache is on the store. Thank you for wanting to!'**
+  String get rateAppUnavailable;
+
+  /// No description provided for @rateAppCouldNotOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the store'**
+  String get rateAppCouldNotOpen;
+
+  /// No description provided for @paymentHistoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment history'**
+  String get paymentHistoryTitle;
+
+  /// No description provided for @paymentHistoryEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No payments yet.'**
+  String get paymentHistoryEmpty;
+
+  /// No description provided for @paymentHistoryLoadMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Show more'**
+  String get paymentHistoryLoadMore;
+
+  /// No description provided for @paymentStatusProcessing.
+  ///
+  /// In en, this message translates to:
+  /// **'Processing'**
+  String get paymentStatusProcessing;
+
+  /// No description provided for @errCouldNotLoadPaymentHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load your payment history'**
+  String get errCouldNotLoadPaymentHistory;
+
+  /// No description provided for @callHistoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Calls'**
+  String get callHistoryTitle;
+
+  /// No description provided for @callOutgoingVoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Outgoing voice call'**
+  String get callOutgoingVoice;
+
+  /// No description provided for @callOutgoingVideo.
+  ///
+  /// In en, this message translates to:
+  /// **'Outgoing video call'**
+  String get callOutgoingVideo;
+
+  /// No description provided for @referralTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite friends'**
+  String get referralTitle;
+
+  /// No description provided for @referralRowSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Share your code and earn rewards'**
+  String get referralRowSubtitle;
+
+  /// No description provided for @referralHeroTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Give a discount, get a reward'**
+  String get referralHeroTitle;
+
+  /// No description provided for @referralFriendGets.
+  ///
+  /// In en, this message translates to:
+  /// **'Friends get {percent}% off their first booking.'**
+  String referralFriendGets(String percent);
+
+  /// No description provided for @referralYouGet.
+  ///
+  /// In en, this message translates to:
+  /// **'You earn {bonus} once their first paid booking of at least {minimum} is complete.'**
+  String referralYouGet(String bonus, String minimum);
+
+  /// No description provided for @referralYourCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Your code'**
+  String get referralYourCode;
+
+  /// No description provided for @referralCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get referralCopy;
+
+  /// No description provided for @referralCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Code copied'**
+  String get referralCopied;
+
+  /// No description provided for @referralShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get referralShare;
+
+  /// No description provided for @referralShareText.
+  ///
+  /// In en, this message translates to:
+  /// **'Join me on Latache and get a discount on your first booking. Use my code {code} when you sign up.'**
+  String referralShareText(String code);
+
+  /// No description provided for @referralStatInvited.
+  ///
+  /// In en, this message translates to:
+  /// **'Invited'**
+  String get referralStatInvited;
+
+  /// No description provided for @referralStatJoined.
+  ///
+  /// In en, this message translates to:
+  /// **'Joined'**
+  String get referralStatJoined;
+
+  /// No description provided for @referralStatEarned.
+  ///
+  /// In en, this message translates to:
+  /// **'Earned'**
+  String get referralStatEarned;
+
+  /// No description provided for @referralHaveCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Have a friend’s code?'**
+  String get referralHaveCode;
+
+  /// No description provided for @referralHaveCodeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter it before your first paid booking to get your discount. You can only use one.'**
+  String get referralHaveCodeBody;
+
+  /// No description provided for @referralCodeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter code'**
+  String get referralCodeHint;
+
+  /// No description provided for @referralApply.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply code'**
+  String get referralApply;
+
+  /// No description provided for @referralInvitedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'You were invited by {name}.'**
+  String referralInvitedBy(String name);
+
+  /// No description provided for @referralInvitedByFriend.
+  ///
+  /// In en, this message translates to:
+  /// **'You were invited by a friend.'**
+  String get referralInvitedByFriend;
+
+  /// No description provided for @referralInvitesGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Friends you invited'**
+  String get referralInvitesGroup;
+
+  /// No description provided for @referralRewardsGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Rewards'**
+  String get referralRewardsGroup;
+
+  /// No description provided for @referralLeaderboardGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Top inviters'**
+  String get referralLeaderboardGroup;
+
+  /// No description provided for @referralNoInvites.
+  ///
+  /// In en, this message translates to:
+  /// **'No one has used your code yet. Share it to get started.'**
+  String get referralNoInvites;
+
+  /// No description provided for @referralDisabled.
+  ///
+  /// In en, this message translates to:
+  /// **'The referral program is not running right now. Check back soon.'**
+  String get referralDisabled;
+
+  /// No description provided for @referralFriend.
+  ///
+  /// In en, this message translates to:
+  /// **'A friend'**
+  String get referralFriend;
+
+  /// No description provided for @referralYou.
+  ///
+  /// In en, this message translates to:
+  /// **'You'**
+  String get referralYou;
+
+  /// No description provided for @referralReferralsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 successful invite} other{{count} successful invites}}'**
+  String referralReferralsCount(int count);
+
+  /// No description provided for @referralClearsOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Available {date}'**
+  String referralClearsOn(String date);
+
+  /// No description provided for @referralStatusClaimed.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed up'**
+  String get referralStatusClaimed;
+
+  /// No description provided for @referralStatusQualified.
+  ///
+  /// In en, this message translates to:
+  /// **'Booked'**
+  String get referralStatusQualified;
+
+  /// No description provided for @referralStatusRewarded.
+  ///
+  /// In en, this message translates to:
+  /// **'Rewarded'**
+  String get referralStatusRewarded;
+
+  /// No description provided for @referralStatusExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Expired'**
+  String get referralStatusExpired;
+
+  /// No description provided for @referralStatusRevoked.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get referralStatusRevoked;
+
+  /// No description provided for @referralRewardPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending'**
+  String get referralRewardPending;
+
+  /// No description provided for @referralRewardSettled.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid'**
+  String get referralRewardSettled;
+
+  /// No description provided for @referralRewardReversed.
+  ///
+  /// In en, this message translates to:
+  /// **'Reversed'**
+  String get referralRewardReversed;
+
+  /// No description provided for @referralRewardCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get referralRewardCancelled;
+
+  /// No description provided for @referralRewardCredit.
+  ///
+  /// In en, this message translates to:
+  /// **'Referral reward'**
+  String get referralRewardCredit;
+
+  /// No description provided for @referralRewardDiscount.
+  ///
+  /// In en, this message translates to:
+  /// **'Referral discount'**
+  String get referralRewardDiscount;
+
+  /// No description provided for @errCouldNotLoadReferrals.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load your referrals'**
+  String get errCouldNotLoadReferrals;
+
+  /// No description provided for @errReferralCodeShort.
+  ///
+  /// In en, this message translates to:
+  /// **'That code is too short'**
+  String get errReferralCodeShort;
+
+  /// No description provided for @errReferralCodeNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'We could not find that code'**
+  String get errReferralCodeNotFound;
+
+  /// No description provided for @errCouldNotClaimReferral.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not use that code'**
+  String get errCouldNotClaimReferral;
+
+  /// No description provided for @okReferralClaimed.
+  ///
+  /// In en, this message translates to:
+  /// **'Code applied'**
+  String get okReferralClaimed;
+
+  /// No description provided for @customTimeAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Need a different time? Ask for one'**
+  String get customTimeAsk;
+
+  /// No description provided for @customTimeRequested.
+  ///
+  /// In en, this message translates to:
+  /// **'{time} requested'**
+  String customTimeRequested(String time);
+
+  /// No description provided for @customTimeNeedsAccept.
+  ///
+  /// In en, this message translates to:
+  /// **'This is not on {name}’s calendar, so {name} will need to accept it.'**
+  String customTimeNeedsAccept(String name);
+
+  /// No description provided for @customTimeChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get customTimeChange;
+
+  /// No description provided for @errPickFutureTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a time that has not passed yet'**
+  String get errPickFutureTime;
 
   /// No description provided for @txStatusCompleted.
   ///
