@@ -66,9 +66,8 @@ class BookingViewModel extends ChangeNotifier {
     _timeSlot = draft.timeSlot;
     notesController.text = draft.notes;
     _draft = draft;
-    // The local fallback, so entering here directly still shows a breakdown.
-    // The estimate screen re-prices it against the quote endpoint on open.
-    _estimate = _estimateFor(draft);
+    // No price yet, and none is invented: the estimate screen asks the quote
+    // endpoint on open and shows the backend's figures when they arrive.
   }
 
   final Tasker tasker;
@@ -567,8 +566,9 @@ class BookingViewModel extends ChangeNotifier {
       final ApiError error = ApiError.from(e);
       log('${error.statusCode} ${error.displayMessage}',
           name: 'refreshQuote | catch | BookingViewModel');
-      // The screen keeps whatever estimate it already had — a stale price the
-      // user can see beats an empty breakdown — and says the retry failed.
+      // The screen keeps the last price the backend quoted, if there was one,
+      // and says the retry failed. With none, it says so and offers a retry —
+      // it does not stand a made-up figure in its place.
       _showError(
         error.displayMessage.isEmpty
             ? appText.errCouldNotRefreshPrice
@@ -593,31 +593,25 @@ class BookingViewModel extends ChangeNotifier {
   CostEstimate? _estimate;
 
   /// Every money figure comes off this one object, so the lines and the total
-  /// can never drift apart.
-  CostEstimate get estimate => _estimate!;
+  /// can never drift apart. Null until the backend has quoted a price — the
+  /// app never works one out for itself.
+  CostEstimate? get estimate => _estimate;
+
+  /// Whether there is a price to show and to ask the customer to agree to.
+  bool get hasEstimate => _estimate != null;
 
   BookingQuote? _quote;
 
-  /// The backend's pricing, once it has answered. Null only where the quote
-  /// call failed and the local fallback is standing in — which
-  /// [CostEstimate.fromQuote] flags as `fromQuote`, and the screen says.
+  /// The backend's pricing, once it has answered.
   BookingQuote? get quote => _quote;
-
-  /// The offline fallback: the arithmetic this app used before the quote
-  /// endpoint existed. Only reached by [BookingViewModel.forDraft], which is
-  /// entered with a finished draft and no quote yet.
-  static CostEstimate _estimateFor(BookingDraft draft) => CostEstimate.derived(
-    hourlyRate: draft.effectiveHourlyRate,
-    hours: draft.estimatedHours,
-    currency: draft.tasker.currency,
-  );
 
   /// Only the CTA shows a spinner while the request is in flight; the page
   /// stays as it was.
   bool _sending = false;
   bool get sending => _sending;
 
-  bool get canSend => !_sending;
+  /// A request is only sent with a price the backend quoted.
+  bool get canSend => !_sending && _estimate != null;
 
   /// Entered straight on this step with a draft but no quote — price it now,
   /// so even a deep link shows the backend's figures rather than the local
@@ -656,7 +650,7 @@ class BookingViewModel extends ChangeNotifier {
           donationAmount: _donationAmount,
         ),
         draft: draft,
-        fallbackTotal: estimate.total,
+        fallbackTotal: _estimate?.total ?? 0,
       );
 
       // The tasker gets the details in the chat too — the first thing in the

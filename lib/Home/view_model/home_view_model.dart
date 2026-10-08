@@ -2,6 +2,7 @@ import 'package:latache/core/locale/app_text.dart';
 import 'dart:developer';
 
 import 'package:flutter/material.dart';
+import 'package:latache/Home/model/currency.dart';
 import 'package:latache/l10n/app_localizations.dart';
 import 'package:latache/Authentications/base/contract.dart';
 import 'package:latache/Home/model/dashboard_overview.dart';
@@ -613,8 +614,18 @@ class HomeViewModel extends ChangeNotifier {
 
   /// The currency the current results are priced in, so the filter sheet's
   /// slider is labelled in the same money as the cards.
-  String get currencySymbol =>
-      _categoryResults.isEmpty ? '\$' : _categoryResults.first.currency.symbol;
+  ///
+  /// From the category's own `rateLimits` when it has them — the same source
+  /// the slider's bounds come from — and otherwise from the results. Never an
+  /// assumed dollar sign: with neither, there is no price range to show anyway.
+  String get currencySymbol {
+    final String own = _category?.currencySymbol ?? '';
+    if (own.isNotEmpty) return Currency.spaced(own);
+    if (_categoryResults.isNotEmpty) {
+      return _categoryResults.first.currency.symbol;
+    }
+    return '';
+  }
 
   /// The bounds of the price slider.
   ///

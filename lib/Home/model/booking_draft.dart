@@ -13,13 +13,6 @@ extension ServiceUrgencyX on ServiceUrgency {
     ServiceUrgency.sameDay => 'Same Day',
     ServiceUrgency.emergency => 'Emergency',
   };
-
-  /// Applied to the hourly rate on the cost estimate.
-  double get rateMultiplier => switch (this) {
-    ServiceUrgency.normal => 1.0,
-    ServiceUrgency.sameDay => 1.15,
-    ServiceUrgency.emergency => 1.4,
-  };
 }
 
 /// Everything collected on "Select Date & Time", carried forward to the cost
@@ -37,7 +30,6 @@ class BookingDraft {
     required this.address,
     this.notes = '',
     this.photos = const [],
-    this.estimatedHours = 2,
     this.slotId = '',
     this.startTime = '',
     this.endTime = '',
@@ -60,11 +52,6 @@ class BookingDraft {
   /// yes to it.
   final List<UploadedFile> photos;
 
-  /// The client's own guess at how long the job runs, used only by the local
-  /// fallback estimate. The real figure comes back from the quote as
-  /// `estimatedBillableMinutes`.
-  final int estimatedHours;
-
   /// The backend's identity for the chosen slot, and its 24-hour bounds.
   ///
   /// `POST /api/bookings/quote` is priced on `time: "10:00"`, not on the
@@ -81,11 +68,6 @@ class BookingDraft {
   String get formattedDate => DateFormat('MMMM dd, yyyy').format(date);
 
   String get formattedDateTime => '$formattedDate at $timeSlot';
-
-  /// The urgency surcharge is folded in here so every screen that prints a
-  /// rate prints the same one.
-  double get effectiveHourlyRate =>
-      tasker.hourlyRate * urgency.rateMultiplier;
 
   /// "YYYY-MM-DD" — the only date format the booking endpoints speak.
   String get apiDate => DateFormat('yyyy-MM-dd').format(date);
@@ -129,6 +111,5 @@ class BookingDraft {
     'address': address,
     'notes': notes,
     'photos': photos.length,
-    'estimated_hours': estimatedHours,
   };
 }

@@ -107,4 +107,47 @@ void main() {
 
     expect(tester.takeException(), isNotNull);
   });
+
+  testWidgets('finishing a password reset leaves login as the only route', (
+    tester,
+  ) async {
+    final NavigationService nav = NavigationService();
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocale.supportedLocales,
+        navigatorKey: nav.navigatorKey,
+        initialRoute: 'login',
+        onGenerateRoute: (settings) => MaterialPageRoute(
+          settings: settings,
+          builder: (_) => Scaffold(body: Text(settings.name ?? '')),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Login, then Forgot Password, then the code-and-new-password screen.
+    nav.navigateTo('forgot');
+    await tester.pumpAndSettle();
+    nav.navigateTo('reset');
+    await tester.pumpAndSettle();
+
+    // What the screen used to do: only the top route is swapped, so Forgot
+    // Password is still underneath — which is where a successful login then
+    // popped back to.
+    nav.navigatePushReplace('login');
+    await tester.pumpAndSettle();
+    expect(nav.canGoBack(), isTrue);
+    nav.goBack();
+    await tester.pumpAndSettle();
+    expect(find.text('forgot'), findsOneWidget);
+
+    // What it does now.
+    nav.navigateTo('reset');
+    await tester.pumpAndSettle();
+    nav.navigateAndClearStack('login');
+    await tester.pumpAndSettle();
+    expect(find.text('login'), findsOneWidget);
+    expect(nav.canGoBack(), isFalse);
+  });
 }

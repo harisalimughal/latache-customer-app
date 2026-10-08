@@ -20,6 +20,12 @@ Dio _instance({Map<String, dynamic>? headers}) {
   final Dio dio = Dio(
     BaseOptions(
       baseUrl: BASE_URL,
+      // Without these a dead connection hangs the spinner indefinitely, and the
+      // customer retries into the login rate limit. Generous on receive, since
+      // some calls (a quote, a photo upload) are genuinely slow.
+      connectTimeout: const Duration(seconds: 20),
+      sendTimeout: const Duration(seconds: 60),
+      receiveTimeout: const Duration(seconds: 60),
       headers: {
         ...?headers,
         if (_acceptLanguage.isNotEmpty) 'Accept-Language': _acceptLanguage,

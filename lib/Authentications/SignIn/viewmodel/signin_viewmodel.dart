@@ -23,10 +23,15 @@ class SignInViewModel extends ChangeNotifier implements BaseLoginViewModel {
   late BaseLoginViewModel baseLoginViewModel;
   late final SharedPrefs _sharedPrefs = SharedPrefs();
 
-  init({required LoginView loginView}) {
+  /// How long a silent re-login waits before its one retry. A field so tests
+  /// need not wait it out.
+  Duration retryDelay = const Duration(seconds: 2);
+
+  /// [service] is for tests; the app builds one on the shared network layer.
+  init({required LoginView loginView, SignInApiService? service}) {
     loginView.setViewModel(this);
     _loginView = loginView;
-    _signInApiService = SignInApiService(FlutterDio());
+    _signInApiService = service ?? SignInApiService(FlutterDio());
   }
 
   bool _loadingLogin = false;
@@ -106,6 +111,7 @@ class SignInViewModel extends ChangeNotifier implements BaseLoginViewModel {
     required String userEmail,
     required String userPass,
     required String type,
+    bool retried = false,
   }) async {
     if (_loadingLogin) return;
 
@@ -118,8 +124,9 @@ class SignInViewModel extends ChangeNotifier implements BaseLoginViewModel {
       device: deviceLabel(),
     );
 
+    final LoginResponse response;
     try {
-      final response = await _signInApiService.login(request: request);
+      response = await _signInApiService.login(request: request);
       _loginResponse = response;
 
       if (!response.hasSession) {
@@ -127,25 +134,31 @@ class SignInViewModel extends ChangeNotifier implements BaseLoginViewModel {
       }
 
       await _cacheSession(response, password: userPass);
-
-      setSignupLoading(false);
-
-      _loginView.showSuccess(
-        response.message.isEmpty ? 'Login successful' : response.message,
-      );
-
-      /// An account that has not cleared its emailed OTP finishes verifying
-      /// first; everyone else lands on the dashboard.
-      _loginView.gotoScreen(
-        response.verificationRequired ? router.VerifyAccount : router.Homescreen,
-        type,
-      );
     } catch (e) {
       setSignupLoading(false);
 
       final error = ApiError.from(e);
       log("login failed....${error.statusCode} ${error.code}",
           name: "doLogin | SignInViewModel");
+
+      // A bad connection is not a rejected login. Treating it as one wiped the
+      // stored session, so the next launch opened as a guest — which is why the
+      // app seemed to sign in only some of the time. A silent replay therefore
+      // gets one more try, and the session is only dropped when the server
+      // actually refused it.
+      if (_isTransient(error)) {
+        if (type == 's' && !retried) {
+          await Future<void>.delayed(retryDelay);
+          return doLogin(
+            userEmail: userEmail,
+            userPass: userPass,
+            type: type,
+            retried: true,
+          );
+        }
+        _tellView(() => _loginView.showError(error.displayMessage));
+        return;
+      }
 
       await _sharedPrefs.isLogoutOk(isOK: true);
 
@@ -154,14 +167,52 @@ class SignInViewModel extends ChangeNotifier implements BaseLoginViewModel {
       // verification screen asks for a fresh code and finishes the job.
       if (error.code == 'EMAIL_NOT_VERIFIED') {
         _emailToVerify = userEmail.trim();
-        _loginView.gotoScreen(router.VerifyAccount, type);
+        _tellView(() => _loginView.gotoScreen(router.VerifyAccount, type));
         return;
       }
 
       /// The stored session is what the splash screen replays on next launch.
       /// Rejected credentials mean there is nothing worth replaying.
-      _loginView.showError(error.displayMessage);
+      _tellView(() => _loginView.showError(error.displayMessage));
+      return;
     }
+
+    // Signed in. What follows is only telling the screen, and none of it can
+    // undo that: a screen the customer has already left refuses to be told
+    // anything, which used to be read as a failed login — and then the error
+    // report to that same closed screen threw again, uncaught.
+    setSignupLoading(false);
+
+    _tellView(
+      () => _loginView.showSuccess(
+        response.message.isEmpty ? 'Login successful' : response.message,
+      ),
+    );
+
+    /// An account that has not cleared its emailed OTP finishes verifying
+    /// first; everyone else lands on the dashboard.
+    _tellView(
+      () => _loginView.gotoScreen(
+        response.verificationRequired ? router.VerifyAccount : router.Homescreen,
+        type,
+      ),
+    );
+  }
+
+  /// Runs a call into the attached screen, tolerating one that is gone.
+  void _tellView(void Function() call) {
+    try {
+      call();
+    } catch (e) {
+      log('screen not available: $e', name: '_tellView | SignInViewModel');
+    }
+  }
+
+  /// Whether [error] says nothing about the credentials: no answer at all, a
+  /// timeout, or a server fault.
+  static bool _isTransient(ApiError error) {
+    final int? status = error.statusCode;
+    return status == null || status >= 500;
   }
 
   /// Caches the session so the app starts signed in: the tokens authenticate

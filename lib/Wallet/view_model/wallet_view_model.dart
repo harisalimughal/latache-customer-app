@@ -2,6 +2,7 @@ import 'package:latache/core/locale/app_text.dart';
 import 'dart:developer';
 
 import 'package:flutter/material.dart';
+import 'package:latache/Home/model/currency.dart';
 import 'package:latache/Authentications/base/contract.dart';
 import 'package:latache/Wallet/model/saved_payment_method.dart';
 import 'package:latache/Wallet/model/wallet_summary.dart';
@@ -118,6 +119,10 @@ class WalletViewModel extends ChangeNotifier with AccountBoot {
 
   /// The balance in the currency the backend quoted it in.
   String get balanceLabel => _summary.availableBalance.label;
+
+  /// The wallet's currency, as the backend states it on every amount. What the
+  /// balance, the tiles and the Add Funds sheets are all printed in.
+  Currency get currency => _summary.availableBalance.currency;
 
   List<WalletTransaction> _transactions = const [];
   List<WalletTransaction> get transactions => _transactions;

@@ -87,7 +87,10 @@ class _CostEstimateViewState extends State<_CostEstimateView>
   Widget build(BuildContext context) {
     final BookingViewModel model = context.watch<BookingViewModel>();
     final BookingDraft draft = model.draft;
-    final CostEstimate estimate = model.estimate;
+    // Null until the backend has quoted a price. The app never works one out
+    // for itself, so until then there is a loading state or a retry — not a
+    // number.
+    final CostEstimate? estimate = model.estimate;
 
     return Scaffold(
       backgroundColor: AppColor.cream,
@@ -109,17 +112,14 @@ class _CostEstimateViewState extends State<_CostEstimateView>
                       // spinner the user might read as current.
                       if (model.quoting)
                         const CostBreakdownSkeleton()
+                      else if (estimate != null)
+                        _BreakdownCard(estimate: estimate)
                       else
-                        _BreakdownCard(estimate: estimate),
-                      if (!model.quoting && !estimate.fromQuote) ...[
-                        const SizedBox(height: 12),
                         _NoticeBox(
                           icon: Icons.info_outline_rounded,
-                          message:
-                              AppLocalizations.of(context).uiEstimateFallback,
+                          message: AppLocalizations.of(context).errCouldNotPrice,
                           onTap: model.refreshQuote,
                         ),
-                      ],
                       const SizedBox(height: 22),
                       _HowYouPayNote(
                         taskerName: draft.tasker.name.split(' ').first,
@@ -131,9 +131,9 @@ class _CostEstimateViewState extends State<_CostEstimateView>
             ),
           ),
           _PayBar(
-            label: estimate.money(estimate.total),
+            label: estimate == null ? '' : estimate.money(estimate.total),
             loading: model.sending || model.quoting,
-            onPay: _sendRequest,
+            onPay: estimate == null ? null : _sendRequest,
           ),
         ],
       ),
@@ -467,10 +467,11 @@ class _PayBar extends StatelessWidget {
     required this.onPay,
   });
 
-  /// The total, already formatted in the booking's own currency.
+  /// The total, already formatted in the booking's own currency. Empty while
+  /// there is no quoted price, in which case the button is disabled.
   final String label;
   final bool loading;
-  final VoidCallback onPay;
+  final VoidCallback? onPay;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -494,7 +495,9 @@ class _PayBar extends StatelessWidget {
             // Not "Confirm & Pay": this sends a request the tasker has yet
             // to accept, and takes no money. The total is still on the button
             // because it is what the customer is agreeing to.
-            label: AppLocalizations.of(context).uiSendRequestWith(label),
+            label: label.isEmpty
+                ? AppLocalizations.of(context).uiSendRequest
+                : AppLocalizations.of(context).uiSendRequestWith(label),
             height: 52,
             color: AppColor.primary,
             loading: loading,

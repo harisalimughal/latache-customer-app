@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latache/core/locale/app_locale.dart';
@@ -930,6 +931,51 @@ void main() {
     expect(find.text('Booking Confirmed!'), findsOneWidget);
     expect(find.text('Choose payment'), findsNothing);
     expect(find.text('Track Task'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 4));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('with no quote from the backend there is no price at all', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 932);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final FakeDio dio = homeDio();
+    final Object quote = dio.routes['api/bookings/quote']!;
+    // The pricing service cannot be reached.
+    dio.routes['api/bookings/quote'] = DioException(
+      requestOptions: RequestOptions(path: '/'),
+      type: DioExceptionType.connectionError,
+    );
+    final BookingViewModel model = _draftModel(dio);
+    await tester.pumpWidget(_host(CostEstimateScreen(model: model)));
+    await _settleFetch(tester);
+
+    // Nothing is worked out locally to stand in for it.
+    expect(model.hasEstimate, isFalse);
+    expect(model.canSend, isFalse);
+    expect(
+      find.text('We could not price this booking. Please try again.'),
+      findsOneWidget,
+    );
+    // 45/hr for 2 hours plus 10% fee and 10% tax is what the old local
+    // fallback would have invented.
+    expect(find.text('\$108.90'), findsNothing);
+    expect(find.textContaining('Send Request ·'), findsNothing);
+    expect(find.text('Send Request'), findsOneWidget);
+
+    // Trying again, with the service back, shows the backend's figures.
+    dio.routes['api/bookings/quote'] = quote;
+    await tester.tap(
+      find.text('We could not price this booking. Please try again.'),
+    );
+    await _settleFetch(tester);
+
+    expect(model.hasEstimate, isTrue);
+    expect(find.text('\$115.80'), findsOneWidget);
+    expect(find.text('Send Request · \$115.80'), findsOneWidget);
     await tester.pump(const Duration(seconds: 4));
     expect(tester.takeException(), isNull);
   });

@@ -4,6 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:latache/Calls/model/call.dart';
 import 'package:latache/Calls/model/call_record.dart';
 import 'package:latache/Calls/widgets/call_history_card.dart';
+import 'package:latache/Home/model/currency.dart';
+import 'package:latache/Home/model/service_category.dart';
 import 'package:latache/Home/model/tasker.dart';
 import 'package:latache/Home/view_model/booking_view_model.dart';
 import 'package:latache/Profile/model/referral.dart';
@@ -19,6 +21,7 @@ import 'package:latache/services/conversations_service.dart';
 import 'package:latache/services/payment_history_service.dart';
 import 'package:latache/services/referrals_service.dart';
 
+import 'support/api_fixtures.dart';
 import 'support/fake_dio.dart';
 
 DioException _http(int status) {
@@ -62,6 +65,9 @@ Map<String, dynamic> _page(List<Map<String, dynamic>> items, {int page = 1, int 
 };
 
 void main() {
+  currencySpacingTests();
+  filterSliderCurrencyTests();
+
   group('payment history', () {
     test('tells credits, charges and failures apart', () {
       final PaymentRecord topUp = PaymentRecord.fromJson(_payment('1', 'wallet_topup', 'succeeded', 50));
@@ -419,6 +425,61 @@ void main() {
       vm.setDate(DateTime.now().add(const Duration(days: 3)));
       vm.setCustomTime(const TimeOfDay(hour: 8, minute: 15));
       expect(vm.timeSlot, '8:15 AM');
+    });
+  });
+}
+
+void currencySpacingTests() {
+  group('currency symbols', () {
+    test('a lettered symbol gets a space before the amount', () {
+      final Currency mad = Currency.fromJson({'code': 'MAD', 'symbol': 'MAD'});
+      expect(mad.format(9), 'MAD 9');
+      expect(mad.formatExact(117), 'MAD 117.00');
+    });
+
+    test('symbols that sit against the number are left alone', () {
+      expect(Currency.fromJson({'code': 'USD', 'symbol': r'$'}).format(9), r'$9');
+      expect(Currency.fromJson({'code': 'EUR', 'symbol': '€'}).format(9), '€9');
+      expect(Currency.fromJson({'code': 'CAD', 'symbol': r'CA$'}).format(9), r'CA$9');
+    });
+
+    test('a symbol that already has its space does not get two', () {
+      expect(
+        Currency.fromJson({'code': 'AED', 'symbol': 'AED '}).format(9),
+        'AED 9',
+      );
+    });
+
+    test('a code looked up without a symbol still reads well', () {
+      expect(Currency.fromCode('MAD').format(9), 'MAD 9');
+    });
+  });
+}
+
+void filterSliderCurrencyTests() {
+  group('the price filter\'s currency', () {
+    test('comes from the category\'s own rate limits, with no results at all', () {
+      final home = homeModel(homeDio());
+      home.openCategory(
+        const ServiceCategory(
+          id: '2',
+          label: 'Cleaning',
+          icon: Icons.cleaning_services_rounded,
+          slug: 'cleaning',
+          minimumHourlyRate: 5,
+          maximumHourlyRate: 40,
+          currencyCode: 'MAD',
+          currencySymbol: 'MAD',
+        ),
+      );
+      // Nothing has loaded, and the symbol is still the backend's, spaced.
+      expect(home.currencySymbol, 'MAD ');
+    });
+
+    test('is never an assumed dollar sign when nothing is known', () {
+      final home = homeModel(homeDio());
+      expect(home.currencySymbol, isNot(r'$'));
+      expect(home.currencySymbol, isEmpty);
     });
   });
 }

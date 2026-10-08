@@ -289,7 +289,11 @@ class SharedPrefs {
 
 
 
-    sharedPreferences.clear();
+    // The language is a preference of the phone, not of the account: wiping it
+    // on sign-out put the next launch back on the device language.
+    final String? language = sharedPreferences.getString(langCode);
+    await sharedPreferences.clear();
+    if (language != null) await sharedPreferences.setString(langCode, language);
 
     SharedPrefs _sharedPrefsB = SharedPrefs();
 

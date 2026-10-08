@@ -1006,10 +1006,6 @@ class AppLocalizationsAr extends AppLocalizations {
       'اضغط على القلب لدى محترف يعجبك وسينتظرك هنا، جاهزاً للحجز مجدداً دون بحث.';
 
   @override
-  String get uiEstimateFallback =>
-      'هذا تقدير — تعذّر الوصول إلى خدمة التسعير. اضغط للمحاولة مرة أخرى.';
-
-  @override
   String get uiNothingHereYet =>
       'لا يوجد شيء لعرضه بعد. اسحب للأسفل للمحاولة مرة أخرى.';
 
@@ -1490,6 +1486,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String uiSeeAllCount(int total) {
     return 'عرض الكل ($total)';
   }
+
+  @override
+  String get uiSendRequest => 'إرسال الطلب';
 
   @override
   String uiSendRequestWith(String label) {
@@ -2811,6 +2810,10 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get errCouldNotResendCode =>
       'تعذّر إرسال رمز جديد. يرجى المحاولة مرة أخرى.';
+
+  @override
+  String get errTooManyAttempts =>
+      'محاولات كثيرة جدًا. يرجى الانتظار دقيقة ثم المحاولة مرة أخرى.';
 
   @override
   String get errUnexpectedResponse => 'استجابة غير متوقعة من الخادم.';
@@ -4613,10 +4616,6 @@ class AppLocalizationsArMa extends AppLocalizationsAr {
       'دوس على القلب عند خدّام عجبك وغادي يبقى هنا، جاهز باش تعاود تحجز بلا ما تقلّب.';
 
   @override
-  String get uiEstimateFallback =>
-      'هادشي تقدير — ماوصلناش لخدمة الأثمنة. دوس باش تعاود.';
-
-  @override
   String get uiNothingHereYet => 'ماكاين مانوريو دابا. جبد لتحت باش تعاود.';
 
   @override
@@ -5096,6 +5095,9 @@ class AppLocalizationsArMa extends AppLocalizationsAr {
   String uiSeeAllCount(int total) {
     return 'شوف الكل ($total)';
   }
+
+  @override
+  String get uiSendRequest => 'صيفط الطلب';
 
   @override
   String uiSendRequestWith(String label) {
@@ -6411,6 +6413,9 @@ class AppLocalizationsArMa extends AppLocalizationsAr {
 
   @override
   String get errCouldNotResendCode => 'ماقدرناش نصيفطو كود جديد. عاود حاول.';
+
+  @override
+  String get errTooManyAttempts => 'محاولات بزاف. تسنّى شوية وعاود حاول.';
 
   @override
   String get errUnexpectedResponse => 'جواب ماشي متوقع من السيرفور.';

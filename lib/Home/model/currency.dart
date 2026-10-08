@@ -58,9 +58,21 @@ class Currency {
     final String symbol = asText(json['symbol']);
     return Currency(
       code: asText(json['code']).isEmpty ? 'USD' : asText(json['code']),
-      symbol: symbol.isEmpty ? '\$' : symbol,
+      symbol: symbol.isEmpty ? '\$' : spaced(symbol),
       market: asText(json['market']),
     );
+  }
+
+  /// A symbol made of letters — "MAD", "AED" — needs a space before the
+  /// amount: "MAD 9", not "MAD9", which reads as one word. A symbol like "$"
+  /// or "€" sits against the number, so those are left alone.
+  static String spaced(String symbol) {
+    final String trimmed = symbol.trimRight();
+    if (trimmed.isEmpty) return symbol;
+    final int last = trimmed.codeUnitAt(trimmed.length - 1);
+    final bool endsInLetter =
+        (last >= 0x41 && last <= 0x5A) || (last >= 0x61 && last <= 0x7A);
+    return endsInLetter ? '$trimmed ' : symbol;
   }
 
   /// Reads the `currency` block out of any envelope that carries one, falling

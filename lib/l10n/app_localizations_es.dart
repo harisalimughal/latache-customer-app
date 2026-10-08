@@ -1013,10 +1013,6 @@ class AppLocalizationsEs extends AppLocalizations {
       'Toca el corazón de un profesional que te guste y se quedará aquí, listo para reservar sin buscar.';
 
   @override
-  String get uiEstimateFallback =>
-      'Esto es una estimación: no pudimos contactar con nuestro servicio de precios. Toca para reintentar.';
-
-  @override
   String get uiNothingHereYet =>
       'Aún no hay nada que mostrar. Desliza hacia abajo para reintentar.';
 
@@ -1502,6 +1498,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String uiSeeAllCount(int total) {
     return 'Ver todo ($total)';
   }
+
+  @override
+  String get uiSendRequest => 'Enviar solicitud';
 
   @override
   String uiSendRequestWith(String label) {
@@ -2834,6 +2833,10 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get errCouldNotResendCode =>
       'No pudimos enviar un código nuevo. Inténtalo de nuevo.';
+
+  @override
+  String get errTooManyAttempts =>
+      'Demasiados intentos. Espera un minuto e inténtalo de nuevo.';
 
   @override
   String get errUnexpectedResponse => 'Respuesta inesperada del servidor.';

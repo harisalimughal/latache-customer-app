@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:latache/Home/model/currency.dart';
 import 'package:latache/core/locale/status_labels.dart';
 import 'package:latache/l10n/app_localizations.dart';
 import 'package:flutter/services.dart';
@@ -15,8 +16,11 @@ import 'package:latache/Wallet/model/wallet_transaction.dart';
 /// The pieces the money screens repeat: the balance panel, the card artwork,
 /// the transaction rows and the amount sheet behind Add Funds.
 
-String _money(double value) =>
-    NumberFormat.currency(symbol: '\$', decimalDigits: 2).format(value);
+/// [value] in the currency the backend quoted it in — never an assumed one. The
+/// wallet endpoints state a currency on every amount, and each widget below is
+/// handed that currency rather than guessing a symbol.
+String _money(double value, Currency currency) =>
+    Money(amount: value, currency: currency).label;
 
 /// The terracotta panel at the top of the Wallet tab: what the user has to
 /// spend on bookings, and the one thing to do about it — add to it.
@@ -28,10 +32,12 @@ class BalancePanel extends StatelessWidget {
   const BalancePanel({
     super.key,
     required this.balance,
+    required this.currency,
     required this.onAddFunds,
   });
 
   final double balance;
+  final Currency currency;
   final VoidCallback onAddFunds;
 
   @override
@@ -95,7 +101,7 @@ class BalancePanel extends StatelessWidget {
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerLeft,
                   child: Text(
-                    _money(balance),
+                    _money(balance, currency),
                     maxLines: 1,
                     style: GoogleFonts.manrope(
                       fontSize: 38,
@@ -199,11 +205,13 @@ class MoneyTile extends StatelessWidget {
     super.key,
     required this.label,
     required this.amount,
+    required this.currency,
     required this.credit,
   });
 
   final String label;
   final double amount;
+  final Currency currency;
 
   /// Green arrow in for credits, red arrow out for debits — the same colour
   /// language the transaction rows use.
@@ -251,7 +259,7 @@ class MoneyTile extends StatelessWidget {
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
             child: Text(
-              _money(amount),
+              _money(amount, currency),
               maxLines: 1,
               style: GoogleFonts.manrope(
                 fontSize: 20,
@@ -654,10 +662,14 @@ class AmountSheet extends StatefulWidget {
     super.key,
     required this.title,
     required this.actionLabel,
+    required this.currency,
   });
 
   final String title;
   final String actionLabel;
+
+  /// What the amount is in: the wallet's own currency.
+  final Currency currency;
 
 
   /// Returns the chosen amount, or null if the user backed out.
@@ -665,12 +677,13 @@ class AmountSheet extends StatefulWidget {
     BuildContext context, {
     required String title,
     required String actionLabel,
+    required Currency currency,
   }) => showModalBottomSheet<double>(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
     builder: (_) =>
-        AmountSheet(title: title, actionLabel: actionLabel),
+        AmountSheet(title: title, actionLabel: actionLabel, currency: currency),
   );
 
   @override
@@ -742,7 +755,7 @@ class _AmountSheetState extends State<AmountSheet> {
                   children: [
                     for (final double preset in _presets)
                       _PresetChip(
-                        label: _money(preset),
+                        label: _money(preset, widget.currency),
                         selected: _amount == preset,
                         onTap: () => _choose(preset),
                       ),
@@ -765,7 +778,7 @@ class _AmountSheetState extends State<AmountSheet> {
                     color: AppColor.textPrimary,
                   ),
                   decoration: InputDecoration(
-                    prefixText: '\$ ',
+                    prefixText: '${widget.currency.symbol.trimRight()} ',
                     prefixStyle: GoogleFonts.manrope(
                       fontSize: 20,
                       fontWeight: FontWeight.w800,
@@ -880,22 +893,26 @@ class TopUpMethodSheet extends StatefulWidget {
   const TopUpMethodSheet({
     super.key,
     required this.amount,
+    required this.currency,
     required this.cards,
   });
 
   final double amount;
+  final Currency currency;
   final List<SavedPaymentMethod> cards;
 
   /// Resolves to the choice, or null if the customer backed out.
   static Future<TopUpPayment?> show(
     BuildContext context, {
     required double amount,
+    required Currency currency,
     required List<SavedPaymentMethod> cards,
   }) => showModalBottomSheet<TopUpPayment>(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
-    builder: (_) => TopUpMethodSheet(amount: amount, cards: cards),
+    builder: (_) =>
+        TopUpMethodSheet(amount: amount, currency: currency, cards: cards),
   );
 
   @override
@@ -968,7 +985,7 @@ class _TopUpMethodSheetState extends State<TopUpMethodSheet> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Adding ${_money(widget.amount)} to your wallet',
+                  'Adding ${_money(widget.amount, widget.currency)} to your wallet',
                   style: GoogleFonts.manrope(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w600,
@@ -1027,7 +1044,7 @@ class _TopUpMethodSheetState extends State<TopUpMethodSheet> {
                       ? AppLocalizations.of(context).uiContinueToCardDetails
                       : AppLocalizations.of(
                           context,
-                        ).uiPayAmount(_money(widget.amount)),
+                        ).uiPayAmount(_money(widget.amount, widget.currency)),
                   icon: _selected == _newCard
                       ? Icons.arrow_forward_rounded
                       : Icons.lock_rounded,

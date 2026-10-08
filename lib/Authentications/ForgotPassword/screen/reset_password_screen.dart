@@ -132,8 +132,11 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen>
 
     _provider.reset();
     // The password is changed, so the old route stack is meaningless — drop
-    // the whole reset flow and land on a clean login.
-    _navigationService.navigatePushReplace(router.Login);
+    // the whole reset flow and land on a clean login. It has to clear the
+    // stack: a plain replace only swaps this screen, leaving Forgot Password
+    // underneath, and a successful login then pops back onto that instead of
+    // opening the dashboard.
+    _navigationService.navigateAndClearStack(router.Login);
   }
 
   Future<void> _resend() async {
@@ -321,7 +324,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen>
                               const SizedBox(height: 12),
                               TextButton(
                                 onPressed: () => _navigationService
-                                    .navigatePushReplace(router.Login),
+                                    .navigateAndClearStack(router.Login),
                                 child: Text(
                                   AppLocalizations.of(context).uiBackToLogin,
                                   style: GoogleFonts.manrope(

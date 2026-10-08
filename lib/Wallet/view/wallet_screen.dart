@@ -62,6 +62,7 @@ class _WalletScreenState extends State<WalletScreen> implements HomeScreenView {
     ];
     final double? amount = await AmountSheet.show(
       context,
+      currency: _provider.currency,
       title: AppLocalizations.of(context).walletAddFunds,
       actionLabel: cards.isEmpty
           ? AppLocalizations.of(context).uiAddToWallet
@@ -74,6 +75,7 @@ class _WalletScreenState extends State<WalletScreen> implements HomeScreenView {
       final TopUpPayment? chosen = await TopUpMethodSheet.show(
         context,
         amount: amount,
+        currency: _provider.currency,
         cards: cards,
       );
       // Backing out of "Pay with" cancels the top-up, not just the choice.
@@ -117,6 +119,7 @@ class _WalletScreenState extends State<WalletScreen> implements HomeScreenView {
                             else ...[
                               BalancePanel(
                                 balance: model.balance,
+                                currency: model.currency,
                                 onAddFunds: _addFunds,
                               ),
                               const SizedBox(height: 14),
@@ -126,6 +129,7 @@ class _WalletScreenState extends State<WalletScreen> implements HomeScreenView {
                                     child: MoneyTile(
                                       label: AppLocalizations.of(context).walletMoneyIn,
                                       amount: model.moneyIn,
+                                      currency: model.currency,
                                       credit: true,
                                     ),
                                   ),
@@ -134,6 +138,7 @@ class _WalletScreenState extends State<WalletScreen> implements HomeScreenView {
                                     child: MoneyTile(
                                       label: AppLocalizations.of(context).walletMoneyOut,
                                       amount: model.moneyOut,
+                                      currency: model.currency,
                                       credit: false,
                                     ),
                                   ),

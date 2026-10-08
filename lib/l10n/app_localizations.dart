@@ -2035,12 +2035,6 @@ abstract class AppLocalizations {
   /// **'Tap the heart on a tasker you like and they will wait here, ready to book again without searching.'**
   String get uiSavedTaskersHint;
 
-  /// No description provided for @uiEstimateFallback.
-  ///
-  /// In en, this message translates to:
-  /// **'This is an estimate — we could not reach our pricing service. Tap to try again.'**
-  String get uiEstimateFallback;
-
   /// No description provided for @uiNothingHereYet.
   ///
   /// In en, this message translates to:
@@ -2820,6 +2814,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'See All ({total})'**
   String uiSeeAllCount(int total);
+
+  /// No description provided for @uiSendRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'Send Request'**
+  String get uiSendRequest;
 
   /// No description provided for @uiSendRequestWith.
   ///
@@ -4948,6 +4948,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'We could not send a new code. Please try again.'**
   String get errCouldNotResendCode;
+
+  /// No description provided for @errTooManyAttempts.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many attempts. Please wait a minute and try again.'**
+  String get errTooManyAttempts;
 
   /// No description provided for @errUnexpectedResponse.
   ///

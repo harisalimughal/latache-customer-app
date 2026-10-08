@@ -447,6 +447,7 @@ class _LoginState extends State<Login> implements LoginView {
 
   @override
   showError(String msg) {
+    if (!mounted) return;
     ToastMessages.showToast(
       context: context,
       bgColor: AppColor.danger,
@@ -457,6 +458,7 @@ class _LoginState extends State<Login> implements LoginView {
 
   @override
   showSuccess(String msg) {
+    if (!mounted) return;
     ToastMessages.showToast(
       context: context,
       bgColor: AppColor.toastSuccess,

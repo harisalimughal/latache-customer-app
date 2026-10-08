@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:latache/Home/model/currency.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latache/core/locale/app_locale.dart';
 import 'package:latache/l10n/app_localizations.dart';
@@ -623,6 +624,55 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('a wallet quoted in dirhams is shown in dirhams, not dollars', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 932);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    // The same wallet the other tests use, quoted in MAD.
+    final FakeDio dio = homeDio();
+    dio.stub('api/payments/wallet', {
+      ...walletBody,
+      'availableBalance': {'amount': 1245.5, 'currency': 'MAD'},
+      'refunds': {'amount': 50, 'currency': 'MAD'},
+      'totalSpent': {'amount': 550, 'currency': 'MAD'},
+    });
+    final WalletViewModel wallet = walletModel(dio);
+    await tester.pumpWidget(_host(const WalletScreen(), wallet: wallet));
+    await _settle(tester);
+
+    expect(find.text('MAD 1,245.50'), findsOneWidget);
+    expect(find.text(r'$1,245.50'), findsNothing);
+    expect(wallet.currency.code, 'MAD');
+    // The balance and both month tiles.
+    expect(find.textContaining('MAD '), findsAtLeastNWidgets(3));
+
+    await tester.tap(find.text('Add Funds'));
+    await tester.pumpAndSettle();
+
+    // The preset amounts and the field's own prefix follow the wallet too.
+    expect(
+      find.descendant(
+        of: find.byType(AmountSheet),
+        matching: find.text('MAD 100.00'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: find.byType(AmountSheet), matching: find.text('MAD ')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byType(AmountSheet),
+        matching: find.textContaining(r'$'),
+      ),
+      findsNothing,
+    );
+  });
+
   testWidgets('the wallet shows the top-up working until it lands', (
     tester,
   ) async {
@@ -781,6 +831,7 @@ void main() {
                   onPressed: () async => result = await TopUpMethodSheet.show(
                     context,
                     amount: 100,
+                    currency: const Currency(),
                     cards: cards,
                   ),
                   child: const Text('open'),

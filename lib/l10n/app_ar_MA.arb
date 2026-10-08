@@ -322,7 +322,6 @@
   "uiLatacheMember": "عضو لاتاش",
   "uiNoSlotsThatDay": "ماكاين حتى وقت خاوي هاد النهار — جرّب نهار آخر.",
   "uiSavedTaskersHint": "دوس على القلب عند خدّام عجبك وغادي يبقى هنا، جاهز باش تعاود تحجز بلا ما تقلّب.",
-  "uiEstimateFallback": "هادشي تقدير — ماوصلناش لخدمة الأثمنة. دوس باش تعاود.",
   "uiNothingHereYet": "ماكاين مانوريو دابا. جبد لتحت باش تعاود.",
   "uiNoTaskersMatch": "ماكاين حتى خدّام كيوافق هاد الفلاتر. جرّب توسّع المسافة ولا الثمن.",
   "uiRatingsNote": "التقييمات كتتفلطر على النتائج لي عند التطبيق، لهذا العدد يقدر يكون أقل من المجموع.",
@@ -452,6 +451,7 @@
   "uiBookPeopleYouTrust": "عاود احجز مع اللي كتيق فيهم",
   "uiSeeAll": "شوف الكل",
   "uiSeeAllCount": "شوف الكل ({total})",
+  "uiSendRequest": "صيفط الطلب",
   "uiSendRequestWith": "صيفط الطلب · {label}",
   "uiNoPaymentNow": "ماكاين حتى خلاص دابا. ",
   "uiOnceAcceptsChoosePay": "ملي يقبل {name}، تختار كارط ولا بورتفاي ولا كاش وتخلص باش تأكد الحجز.",
@@ -810,6 +810,7 @@
 
   "errCouldNotVerifyAccount": "ماقدرناش نأكدو الحساب ديالك. عاود حاول.",
   "errCouldNotResendCode": "ماقدرناش نصيفطو كود جديد. عاود حاول.",
+  "errTooManyAttempts": "محاولات بزاف. تسنّى شوية وعاود حاول.",
   "errUnexpectedResponse": "جواب ماشي متوقع من السيرفور.",
   "errResetCodeNotSent": "ماقدرناش نصيفطو كود إعادة التعيين. عاود حاول.",
   "errPasswordNotReset": "ماقدرناش نبدلو كلمة السر ديالك. عاود حاول.",

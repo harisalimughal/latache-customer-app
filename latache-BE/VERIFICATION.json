@@ -1,0 +1,40 @@
+{
+  "release": "3.30.0",
+  "focus": "customer tasker discovery date/time filtering, extensible public/admin content management, and dynamic service/service-option catalogue",
+  "validationStatus": "not_run_per_user_request",
+  "migration": {
+    "name": "20260825120000_content_management_and_tasker_discovery_filters",
+    "kind": "additive",
+    "destructiveStatementsAdded": false
+  },
+  "apiChanges": {
+    "newRoutes": [
+      "GET /api/content/:slug",
+      "GET /api/admin/content",
+      "GET /api/admin/content/:id",
+      "POST /api/admin/content",
+      "PATCH /api/admin/content/:id",
+      "DELETE /api/admin/content/:id",
+      "POST /api/admin/content/:id/publish",
+      "POST /api/admin/content/:id/unpublish",
+      "POST /api/admin/content/:id/blocks",
+      "PATCH /api/admin/content/:id/blocks/:blockId",
+      "DELETE /api/admin/content/:id/blocks/:blockId"
+    ],
+    "changedRoutes": [
+      "GET /api/taskers"
+    ]
+  },
+  "environmentChanges": {},
+  "validation": {
+    "prismaGenerate": "not_run_at_request",
+    "prismaValidate": "not_run_at_request",
+    "strictTypeScriptBuild": "not_run_at_request",
+    "eslint": "not_run_at_request",
+    "jest": "not_run_at_request",
+    "routeVerification": "not_run_at_request",
+    "healthE2E": "not_run_at_request"
+  },
+  "version": "3.30.0",
+  "validationNote": "Build, tests, lint, Prisma validation/generation and E2E were not run for v3.30.0 at the user instruction."
+}

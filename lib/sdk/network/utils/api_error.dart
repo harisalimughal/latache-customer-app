@@ -54,12 +54,19 @@ class ApiError {
       }
     }
 
+    final int? status = json['statusCode'] is int
+        ? json['statusCode']
+        : int.tryParse('${json['statusCode']}');
+    final String? code = json['code']?.toString();
+    // The limiter answers in English and in the server's own words; the
+    // customer gets one in their language that says what to do.
+    final bool limited = status == 429 || code == 'RATE_LIMITED';
     return ApiError(
-      statusCode: json['statusCode'] is int
-          ? json['statusCode']
-          : int.tryParse('${json['statusCode']}'),
-      code: json['code']?.toString(),
-      message: json['message']?.toString() ?? appText.errSomethingWentWrong,
+      statusCode: status,
+      code: code,
+      message: limited
+          ? appText.errTooManyAttempts
+          : (json['message']?.toString() ?? appText.errSomethingWentWrong),
       fieldErrors: fields,
     );
   }

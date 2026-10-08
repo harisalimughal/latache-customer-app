@@ -785,7 +785,6 @@ void main() {
         BookingQuote.fromJson(quoteBody),
       );
 
-      expect(estimate.fromQuote, isTrue);
       expect(estimate.hourlyRate, 45);
       expect(estimate.serviceTotal, 90);
       expect(estimate.platformFee, 10.8);
@@ -815,19 +814,6 @@ void main() {
         BookingQuote.fromJson(body),
       );
       expect(estimate.minimumBillingApplied, isTrue);
-    });
-
-    test('the local fallback is marked as an estimate, not a price', () {
-      final CostEstimate estimate = CostEstimate.derived(
-        hourlyRate: 45,
-        hours: 2,
-      );
-      expect(estimate.fromQuote, isFalse);
-      expect(estimate.serviceTotal, 90);
-      expect(estimate.platformFee, 9);
-      expect(estimate.tax, 9.9);
-      expect(estimate.total, 108.9);
-      expect(estimate.taxPercentLabel, '10');
     });
   });
 

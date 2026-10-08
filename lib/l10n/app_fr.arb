@@ -322,7 +322,6 @@
   "uiLatacheMember": "Membre Latache",
   "uiNoSlotsThatDay": "Aucune disponibilité ce jour-là — essayez une autre date.",
   "uiSavedTaskersHint": "Appuyez sur le cœur d'un prestataire qui vous plaît : il vous attendra ici, prêt à être réservé sans recherche.",
-  "uiEstimateFallback": "Ceci est une estimation — notre service de tarification est injoignable. Appuyez pour réessayer.",
   "uiNothingHereYet": "Rien à afficher pour le moment. Tirez vers le bas pour réessayer.",
   "uiNoTaskersMatch": "Aucun prestataire ne correspond à ces filtres. Élargissez la distance ou le prix.",
   "uiRatingsNote": "Les notes sont filtrées sur les résultats déjà chargés, le nombre peut donc être inférieur au total.",
@@ -452,6 +451,7 @@
   "uiBookPeopleYouTrust": "Réservez à nouveau ceux en qui vous avez confiance",
   "uiSeeAll": "Tout voir",
   "uiSeeAllCount": "Tout voir ({total})",
+  "uiSendRequest": "Envoyer la demande",
   "uiSendRequestWith": "Envoyer la demande · {label}",
   "uiNoPaymentNow": "Aucun paiement maintenant. ",
   "uiOnceAcceptsChoosePay": "Dès que {name} accepte, vous choisissez carte, portefeuille ou espèces et payez pour confirmer la réservation.",
@@ -810,6 +810,7 @@
 
   "errCouldNotVerifyAccount": "Nous n'avons pas pu vérifier votre compte. Veuillez réessayer.",
   "errCouldNotResendCode": "Nous n'avons pas pu envoyer un nouveau code. Veuillez réessayer.",
+  "errTooManyAttempts": "Trop de tentatives. Patientez une minute puis réessayez.",
   "errUnexpectedResponse": "Réponse inattendue du serveur.",
   "errResetCodeNotSent": "Nous n'avons pas pu envoyer le code de réinitialisation. Veuillez réessayer.",
   "errPasswordNotReset": "Nous n'avons pas pu réinitialiser votre mot de passe. Veuillez réessayer.",

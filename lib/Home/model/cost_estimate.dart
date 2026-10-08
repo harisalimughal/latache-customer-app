@@ -8,15 +8,12 @@ import 'package:latache/Home/model/currency.dart';
 /// Every figure on the Cost Estimate screen comes off this one object, so the
 /// total and the lines above it can never disagree.
 ///
-/// It is built two ways:
-///
-/// * [CostEstimate.fromQuote] — the real one, from `POST /api/bookings/quote`.
-///   Only the backend knows the tasker's commission tier, the market's tax
-///   rate and the minimum billable time, so its numbers are taken as sent and
-///   never recomputed here.
-/// * [CostEstimate.derived] — the offline fallback, the same arithmetic this
-///   app used before the endpoint existed. It keeps the screen usable when the
-///   quote call fails, and the screen says so when it is in force.
+/// It is built one way only: [CostEstimate.fromQuote], from
+/// `POST /api/bookings/quote`. Only the backend knows the tasker's commission
+/// tier, the market's tax rate and the minimum billable time, so its numbers
+/// are taken as sent and never recomputed here. There is deliberately no local
+/// estimate to fall back on: when the quote cannot be had, the app says so
+/// rather than showing a price it made up.
 @immutable
 class CostEstimate {
   const CostEstimate({
@@ -31,7 +28,6 @@ class CostEstimate {
     this.taxPercent = 0,
     this.timeLabel = '',
     this.currency = Currency.fallback,
-    this.fromQuote = false,
     this.minimumBillingApplied = false,
     this.taxInclusive = false,
   });
@@ -59,10 +55,6 @@ class CostEstimate {
   final String timeLabel;
 
   final Currency currency;
-
-  /// True when these figures came from the backend. The screen shows a notice
-  /// when they did not, so an estimate is never passed off as a quote.
-  final bool fromQuote;
 
   /// The slot was shorter than the tasker's minimum, so the bill covers time
   /// that was not booked. Worth saying out loud.
@@ -103,36 +95,8 @@ class CostEstimate {
       taxPercent: quote.pricingPolicy.taxRatePercent,
       timeLabel: quote.billableTimeLabel,
       currency: quote.currency,
-      fromQuote: true,
       minimumBillingApplied: quote.minimumBillingApplied,
       taxInclusive: quote.pricingPolicy.taxInclusive,
-    );
-  }
-
-  /// The local fallback: a flat platform fee on the service, and tax on the
-  /// two together. This is an estimate, not a price — [fromQuote] is false so
-  /// the screen can say as much.
-  factory CostEstimate.derived({
-    required double hourlyRate,
-    required int hours,
-    double platformFeeRate = 0.10,
-    double taxRate = 0.10,
-    Currency currency = Currency.fallback,
-  }) {
-    final double serviceTotal = hourlyRate * hours;
-    final double platformFee = serviceTotal * platformFeeRate;
-    // Tax is charged on the whole invoice — the service and the platform's cut
-    // alike — so it is taken after the fee, not alongside it.
-    final double tax = (serviceTotal + platformFee) * taxRate;
-    return CostEstimate(
-      hourlyRate: hourlyRate,
-      serviceTotal: serviceTotal,
-      platformFee: platformFee,
-      tax: tax,
-      total: serviceTotal + platformFee + tax,
-      taxPercent: taxRate * 100,
-      timeLabel: '$hours hour${hours == 1 ? '' : 's'}',
-      currency: currency,
     );
   }
 }

@@ -339,7 +339,6 @@
   "uiLatacheMember": "Latache Member",
   "uiNoSlotsThatDay": "Nothing free on this day — try another date.",
   "uiSavedTaskersHint": "Tap the heart on a tasker you like and they will wait here, ready to book again without searching.",
-  "uiEstimateFallback": "This is an estimate — we could not reach our pricing service. Tap to try again.",
   "uiNothingHereYet": "Nothing to show here yet. Pull down to try again.",
   "uiNoTaskersMatch": "No taskers match these filters. Try widening the distance or the price.",
   "uiRatingsNote": "Ratings are filtered on the results this app already has, so the count can be lower than the total.",
@@ -504,6 +503,7 @@
   "uiSeeAll": "See All",
   "uiSeeAllCount": "See All ({total})",
   "@uiSeeAllCount": { "placeholders": { "total": { "type": "int" } } },
+  "uiSendRequest": "Send Request",
   "uiSendRequestWith": "Send Request · {label}",
   "@uiSendRequestWith": { "placeholders": { "label": { "type": "String" } } },
   "uiNoPaymentNow": "No payment now. ",
@@ -956,6 +956,7 @@
 
   "errCouldNotVerifyAccount": "We could not verify your account. Please try again.",
   "errCouldNotResendCode": "We could not send a new code. Please try again.",
+  "errTooManyAttempts": "Too many attempts. Please wait a minute and try again.",
   "errUnexpectedResponse": "Unexpected response from the server.",
   "errResetCodeNotSent": "We could not send the reset code. Please try again.",
   "errPasswordNotReset": "We could not reset your password. Please try again.",
