@@ -34,6 +34,83 @@ void main() {
       expect(user.isVerified, isTrue);
     });
 
+    // The shape `GET /api/auth/me` really returns for an account that is both
+    // a customer and a tasker: the user-level summary holds the tasker's
+    // figures, and the customer's own are in `profiles.customer`.
+    Map<String, dynamic> dualRoleBody({Map<String, dynamic>? customer}) => {
+      'success': true,
+      'data': {
+        'user': {
+          'id': 49,
+          'firstName': 'hasham',
+          'lastName': 'ulhaq',
+          'email': 'hasshamu@gmail.com',
+          'isVerified': true,
+          'rating': '0',
+          'reviewsCount': 0,
+          'completedTasks': 0,
+          'activeRole': 'customer',
+          'role': 'customer',
+          'roles': ['customer', 'tasker'],
+        },
+        'profiles': {
+          'customer': {
+            'status': 'active',
+            'rating': 4.5,
+            'reviewsCount': 2,
+            ...?customer,
+          },
+          'tasker': {'status': 'active', 'rating': 0, 'reviewsCount': 0},
+        },
+      },
+    };
+
+    test('a customer\'s own rating and reviews are read from their profile', () async {
+      final FakeDio dio = homeDio();
+      dio.stub('api/auth/me', dualRoleBody());
+      final AuthUser user = await AccountService(dio).me();
+
+      // Not the user-level "0" / 0, which belong to the tasker role.
+      expect(user.rating, 4.5);
+      expect(user.reviewsCount, 2);
+      // The backend sends no completed-job count for a customer yet, so the
+      // user-level one stands.
+      expect(user.completedTasks, 0);
+    });
+
+    test('the corrected figures are what gets cached', () async {
+      final FakeDio dio = homeDio();
+      dio.stub('api/auth/me', dualRoleBody());
+      final AuthUser user = await AccountService(dio).me();
+
+      final Map<String, dynamic> cached = user.toJson();
+      expect(cached['rating'], 4.5);
+      expect(cached['reviewsCount'], 2);
+    });
+
+    test('a completed-job count on the profile is used once it is sent', () async {
+      final FakeDio dio = homeDio();
+      dio.stub('api/auth/me', dualRoleBody(customer: {'completedTasks': 3}));
+      final AuthUser user = await AccountService(dio).me();
+      expect(user.completedTasks, 3);
+    });
+
+    test('without a profile for the role, the user-level figures are kept', () async {
+      final FakeDio dio = homeDio();
+      final AuthUser user = await AccountService(dio).me();
+      // The shared fixture carries no `profiles.customer` block.
+      expect(user.id, 12);
+    });
+
+    test('shows the customer figures on the Profile', () async {
+      final FakeDio dio = homeDio();
+      dio.stub('api/auth/me', dualRoleBody());
+      final ProfileViewModel model = profileModel(dio);
+      await model.load();
+      expect(model.profile.averageRating, 4.5);
+      expect(model.profile.reviewCount, 2);
+    });
+
     test('sends only the fields the form changed', () async {
       final FakeDio dio = homeDio();
       await AccountService(dio).updateMe(

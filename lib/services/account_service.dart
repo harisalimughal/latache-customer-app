@@ -106,6 +106,42 @@ class AccountService {
     final Object? user = data is Map ? data['user'] : null;
     if (user is! Map) throw ApiError(message: fallback);
 
-    return AuthUser.fromJson(Map<String, dynamic>.from(user));
+    return AuthUser.fromJson(
+      withRoleFigures(
+        Map<String, dynamic>.from(user),
+        data is Map ? data['profiles'] : null,
+      ),
+    );
+  }
+
+  /// Puts the active role's own rating and review count on [user].
+  ///
+  /// `user.rating` and `user.reviewsCount` are a summary kept for older
+  /// clients, and for an account that is also a tasker they hold the *tasker's*
+  /// figures — so a customer with a 4.5 rating read 0.0. The numbers for the
+  /// role actually in use are in `profiles.<role>`, which is where they are
+  /// taken from here. `completedTasks` follows only if that block carries one:
+  /// the user-level count is the tasker's, and a customer's is not sent yet.
+  ///
+  /// Done on the response itself, before it is parsed, so the cached copy of
+  /// the account holds the same corrected figures.
+  static Map<String, dynamic> withRoleFigures(
+    Map<String, dynamic> user,
+    Object? profiles,
+  ) {
+    if (profiles is! Map) return user;
+    final String role = (user['activeRole'] ?? user['role'] ?? '').toString();
+    final Object? own = profiles[role];
+    if (own is! Map) return user;
+
+    final Map<String, dynamic> merged = Map<String, dynamic>.from(user);
+    if (own.containsKey('rating')) merged['rating'] = own['rating'];
+    if (own.containsKey('reviewsCount')) {
+      merged['reviewsCount'] = own['reviewsCount'];
+    }
+    if (own.containsKey('completedTasks')) {
+      merged['completedTasks'] = own['completedTasks'];
+    }
+    return merged;
   }
 }
