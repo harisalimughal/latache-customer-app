@@ -1,9 +1,10 @@
 import 'package:latache/Utils/app_fonts.dart';
 import 'package:flutter/material.dart';
+import 'package:fluttertoast/fluttertoast.dart' show ToastGravity;
 import 'package:latache/l10n/app_localizations.dart';
 import 'package:latache/Home/model/booking_confirmation.dart';
 import 'package:latache/Home/view_model/home_view_model.dart';
-import 'package:latache/Home/widgets/brand_top_bar.dart';
+import 'package:latache/Home/widgets/booking_widgets.dart';
 import 'package:latache/Home/widgets/tasker_widgets.dart';
 import 'package:latache/Messages/view_model/chat_view_model.dart';
 import 'package:latache/Messages/widgets/tasker_chat_sheet.dart';
@@ -11,7 +12,9 @@ import 'package:latache/Tasker/model/booking.dart';
 import 'package:latache/Tasker/view/task_details_screen.dart';
 import 'package:latache/core/realtime/realtime_service.dart';
 import 'package:persistent_bottom_nav_bar_v2/persistent_bottom_nav_bar_v2.dart';
+
 import 'dart:async';
+
 import 'package:latache/Tasker/view_model/tasker_view_model.dart';
 import 'package:latache/Utils/app_surfaces.dart';
 import 'package:latache/Utils/colors.dart';
@@ -168,7 +171,8 @@ class _BookingConfirmedScreenState extends State<BookingConfirmedScreen> {
   /// withdrawing gives it back.
   Future<void> _withdraw() async {
     final AppLocalizations text = AppLocalizations.of(context);
-    final bool confirmed = await showDialog<bool>(
+    final bool confirmed =
+        await showDialog<bool>(
           context: context,
           builder: (context) => AlertDialog(
             backgroundColor: Colors.white,
@@ -211,9 +215,9 @@ class _BookingConfirmedScreenState extends State<BookingConfirmedScreen> {
     try {
       await _api.cancel(_booking.bookingId, reason: 'Changed my mind.');
       if (!mounted) return;
-      setState(() => _booking = _booking.copyWith(
-            status: BookingStatus.cancelled,
-          ));
+      setState(
+        () => _booking = _booking.copyWith(status: BookingStatus.cancelled),
+      );
       // Gone from Booked Tasks, and off the reminder card.
       _refreshTasks();
       _toast(text.uiRequestWithdrawnToast, AppColor.textPrimary);
@@ -236,6 +240,9 @@ class _BookingConfirmedScreenState extends State<BookingConfirmedScreen> {
     bgColor: colour,
     icon: const Icon(Icons.info_outline, color: Colors.white),
     text: message,
+    // In the middle of the screen: at the bottom it sat under the pinned
+    // buttons and was easy to miss.
+    gravity: ToastGravity.CENTER,
   );
 
   @override
@@ -245,143 +252,145 @@ class _BookingConfirmedScreenState extends State<BookingConfirmedScreen> {
     final bool cancelled = _booking.isCancelled;
     final bool awaitingPayment = _booking.isAwaitingPayment;
 
+    final String headline = cancelled
+        ? text.uiRequestWithdrawn
+        : pending
+        ? text.uiRequestSentBang
+        : awaitingPayment
+        ? text.uiAcceptedPaymentDue
+        : text.uiBookingConfirmedBang;
+    final String sentence = cancelled
+        ? text.uiSlotBackToCalendar(_firstName)
+        : pending
+        ? text.uiHasYourRequest(_firstName)
+        : awaitingPayment
+        ? text.uiAcceptedChoosePay(_firstName)
+        : text.uiAcceptedTaskBooked(_firstName);
+
     return Scaffold(
       backgroundColor: AppColor.cream,
       body: Column(
         children: [
-          // No count passed: the bell reads the live unread total itself.
-          BrandTopBar(
-            title: cancelled
-                ? text.uiRequestWithdrawn
-                : pending
-                ? text.uiRequestSent
-                : awaitingPayment
-                ? text.uiPaymentDue
-                : text.uiBookingConfirmedTitle,
-          ),
+          // The state is said once, in the banner — mark, headline and the one
+          // sentence under it — so the page below is only the receipt, and
+          // the buttons never have to be scrolled to.
+          BookingHero(step: 4, title: headline),
           Expanded(
             child: RefreshIndicator(
               color: AppColor.primary,
               onRefresh: _refresh,
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(20, 24, 20, 28),
+                padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
+                physics: const AlwaysScrollableScrollPhysics(),
                 children: [
                   MaxWidthBox(
                     child: Column(
                       children: [
-                        _StatusMark(status: _booking.status),
-                        const SizedBox(height: 22),
-                        Text(
-                          cancelled
-                              ? text.uiRequestWithdrawn
-                              : pending
-                              ? text.uiRequestSentBang
-                              : awaitingPayment
-                              ? text.uiAcceptedPaymentDue
-                              : text.uiBookingConfirmedBang,
-                          textAlign: TextAlign.center,
-                          style: AppFonts.body(
-                            fontSize: 27,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: -0.6,
-                            color: cancelled
-                                ? AppColor.textSecondary
-                                : AppColor.primary,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          cancelled
-                              ? text.uiSlotBackToCalendar(_firstName)
-                              : pending
-                              ? text.uiHasYourRequest(_firstName)
-                              : awaitingPayment
-                              ? text.uiAcceptedChoosePay(_firstName)
-                              : text.uiAcceptedTaskBooked(_firstName),
-                          textAlign: TextAlign.center,
-                          style: AppFonts.body(
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w600,
-                            color: AppColor.textSecondary,
-                          ),
-                        ),
+                        _StatusCard(status: _booking.status, message: sentence),
+                        const SizedBox(height: 14),
                         if (_booking.detailsSentToChat && !cancelled) ...[
-                          const SizedBox(height: 16),
                           _SentToChatNote(
                             name: _firstName,
                             onTap: _messageTasker,
                           ),
+                          const SizedBox(height: 14),
                         ],
-                        const SizedBox(height: 24),
                         _ReceiptCard(confirmation: _booking),
-                        const SizedBox(height: 24),
-                        // Messaging leads while the request is pending: talking
-                        // to the tasker is the only thing that moves it along.
-                        // Tracking leads once it is booked, because then there
-                        // is something to follow.
-                        if (pending) ...[
-                          _ConfirmButton(
-                            label: text.uiMessageName(_firstName),
-                            filled: true,
-                            onTap: _messageTasker,
-                          ),
-                          const SizedBox(height: 12),
-                          _ConfirmButton(
-                            label: AppLocalizations.of(context).homeViewInTasks,
-                            filled: false,
-                            onTap: _trackTask,
-                          ),
-                          const SizedBox(height: 12),
-                          TextButton(
-                            onPressed: _busy ? null : _withdraw,
-                            child: Text(
-                              AppLocalizations.of(context).uiWithdrawRequest,
-                              style: AppFonts.body(
-                                fontSize: 13.5,
-                                fontWeight: FontWeight.w700,
-                                color: AppColor.danger,
-                              ),
-                            ),
-                          ),
-                        ] else if (awaitingPayment) ...[
-                          // Paying lives on the task's own screen, which also
-                          // runs the bank's approval step and shows the
-                          // booking turn confirmed.
-                          _ConfirmButton(
-                            label: AppLocalizations.of(context).homeChoosePayment,
-                            filled: true,
-                            onTap: _openTask,
-                          ),
-                          const SizedBox(height: 12),
-                          _ConfirmButton(
-                            label: text.uiMessageName(_firstName),
-                            filled: false,
-                            onTap: _messageTasker,
-                          ),
-                        ] else if (cancelled) ...[
-                          _ConfirmButton(
-                            label: AppLocalizations.of(context).homeBackToTasks,
-                            filled: true,
-                            onTap: _trackTask,
-                          ),
-                        ] else ...[
-                          _ConfirmButton(
-                            label: AppLocalizations.of(context).homeTrackTask,
-                            filled: true,
-                            onTap: _openTask,
-                          ),
-                          const SizedBox(height: 12),
-                          _ConfirmButton(
-                            label: AppLocalizations.of(context).homeMessageTasker,
-                            filled: false,
-                            onTap: _messageTasker,
-                          ),
-                        ],
                       ],
                     ),
                   ),
                 ],
               ),
+            ),
+          ),
+          // The actions are pinned under the receipt: messaging leads while the
+          // request is pending (talking to the tasker is the only thing that
+          // moves it along), tracking leads once it is booked.
+          StickyActionBar(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (pending) ...[
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _ConfirmButton(
+                          label: text.uiMessageName(_firstName),
+                          filled: true,
+                          onTap: _messageTasker,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: _ConfirmButton(
+                          label: text.homeViewInTasks,
+                          filled: false,
+                          onTap: _trackTask,
+                        ),
+                      ),
+                    ],
+                  ),
+                  TextButton(
+                    onPressed: _busy ? null : _withdraw,
+                    child: Text(
+                      text.uiWithdrawRequest,
+                      style: AppFonts.body(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w700,
+                        color: AppColor.danger,
+                      ),
+                    ),
+                  ),
+                ] else if (awaitingPayment) ...[
+                  // Paying lives on the task's own screen, which also runs the
+                  // bank's approval step and shows the booking turn confirmed.
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _ConfirmButton(
+                          label: text.homeChoosePayment,
+                          filled: true,
+                          onTap: _openTask,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: _ConfirmButton(
+                          label: text.uiMessageName(_firstName),
+                          filled: false,
+                          onTap: _messageTasker,
+                        ),
+                      ),
+                    ],
+                  ),
+                ] else if (cancelled) ...[
+                  _ConfirmButton(
+                    label: text.homeBackToTasks,
+                    filled: true,
+                    onTap: _trackTask,
+                  ),
+                ] else ...[
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _ConfirmButton(
+                          label: text.homeTrackTask,
+                          filled: true,
+                          onTap: _openTask,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: _ConfirmButton(
+                          label: text.homeMessageTasker,
+                          filled: false,
+                          onTap: _messageTasker,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ],
             ),
           ),
         ],
@@ -390,13 +399,14 @@ class _BookingConfirmedScreenState extends State<BookingConfirmedScreen> {
   }
 }
 
-/// The mark at the top of the page, which is the fastest read of where the
-/// request stands: an amber clock while the tasker has yet to answer, the
-/// green tick once they have.
-class _StatusMark extends StatelessWidget {
-  const _StatusMark({required this.status});
+/// Where the request stands, in one slim card: a coloured disc that is the
+/// fastest read — amber clock while the tasker has yet to answer, green tick
+/// once they have, grey cross if it was withdrawn — and one plain sentence.
+class _StatusCard extends StatelessWidget {
+  const _StatusCard({required this.status, required this.message});
 
   final BookingStatus status;
+  final String message;
 
   @override
   Widget build(BuildContext context) {
@@ -406,35 +416,57 @@ class _StatusMark extends StatelessWidget {
     final Color colour = cancelled
         ? AppColor.textSecondary
         : pending || awaitingPayment
-        ? AppColor.sand
-        : const Color(0xFF3BB54A);
+        ? const Color(0xFFD08A2E)
+        : const Color(0xFF2F9E5B);
 
-    return Center(
-      child: Container(
-        height: 118,
-        width: 118,
-        decoration: BoxDecoration(
-          color: Colors.white,
-          shape: BoxShape.circle,
-          boxShadow: [
-            BoxShadow(
-              color: colour.withValues(alpha: 0.22),
-              blurRadius: 26,
-              offset: const Offset(0, 10),
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: colour.withValues(alpha: 0.09),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: colour.withValues(alpha: 0.28)),
+      ),
+      child: Row(
+        children: [
+          Container(
+            height: 48,
+            width: 48,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: colour,
+              boxShadow: [
+                BoxShadow(
+                  color: colour.withValues(alpha: 0.30),
+                  blurRadius: 10,
+                  offset: const Offset(0, 4),
+                ),
+              ],
             ),
-          ],
-        ),
-        child: Icon(
-          cancelled
-              ? Icons.cancel_outlined
-              : pending
-              ? Icons.schedule_rounded
-              : awaitingPayment
-              ? Icons.payments_outlined
-              : Icons.check_circle_outline_rounded,
-          size: 78,
-          color: colour,
-        ),
+            child: Icon(
+              cancelled
+                  ? Icons.close_rounded
+                  : pending
+                  ? Icons.schedule_rounded
+                  : awaitingPayment
+                  ? Icons.payments_rounded
+                  : Icons.check_rounded,
+              size: 26,
+              color: Colors.white,
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Text(
+              message,
+              style: AppFonts.body(
+                fontSize: 14,
+                height: 1.4,
+                fontWeight: FontWeight.w700,
+                color: AppColor.textPrimary,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -446,102 +478,138 @@ class _ReceiptCard extends StatelessWidget {
   final BookingConfirmation confirmation;
 
   @override
-  Widget build(BuildContext context) => SoftCard(
-    padding: const EdgeInsets.all(18),
-    radius: 20,
-    child: Column(
-      children: [
-        Text(
-          AppLocalizations.of(context).uiTaskId,
-          style: AppFonts.body(
-            fontSize: 12.5,
-            fontWeight: FontWeight.w600,
-            color: AppColor.textSecondary,
-          ),
-        ),
-        const SizedBox(height: 4),
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Text(
-            confirmation.taskId,
-            maxLines: 1,
-            style: AppFonts.body(
-              fontSize: 24,
-              fontWeight: FontWeight.w800,
-              letterSpacing: -0.4,
-              color: AppColor.primary,
-            ),
-          ),
-        ),
-        const Divider(height: 26, color: kCardBorder),
-        Row(
+  Widget build(BuildContext context) {
+    final AppLocalizations text = AppLocalizations.of(context);
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(26),
+        border: Border.all(color: kCardBorder),
+        boxShadow: AppShadows.card,
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(25),
+        child: Column(
           children: [
-            TaskerAvatar.of(confirmation.draft.tasker, size: 50, circle: true),
-            const SizedBox(width: 12),
-            Expanded(
+            // The reference on a terracotta band at the head of the ticket.
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 18),
+              decoration: const BoxDecoration(
+                gradient: AppColor.primaryGradient,
+              ),
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 4,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      Text(
-                        confirmation.draft.tasker.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppFonts.body(
-                          fontSize: 15.5,
-                          fontWeight: FontWeight.w800,
-                          color: AppColor.textPrimary,
-                        ),
-                      ),
-                      if (confirmation.draft.tasker.isElite)
-                        const EliteBadge(),
-                    ],
-                  ),
-                  const SizedBox(height: 2),
                   Text(
-                    confirmation.draft.tasker.profession,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                    text.uiTaskId,
                     style: AppFonts.body(
                       fontSize: 12.5,
-                      fontWeight: FontWeight.w600,
-                      color: AppColor.textSecondary,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.4,
+                      color: Colors.white.withValues(alpha: 0.82),
                     ),
+                  ),
+                  const SizedBox(height: 4),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      confirmation.taskId,
+                      maxLines: 1,
+                      style: AppFonts.heading(
+                        fontSize: 26,
+                        height: 1.1,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                children: [
+                  Row(
+                    children: [
+                      TaskerAvatar.of(
+                        confirmation.draft.tasker,
+                        size: 52,
+                        circle: true,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 4,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                Text(
+                                  confirmation.draft.tasker.name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AppFonts.heading(
+                                    fontSize: 20,
+                                    height: 1.15,
+                                    color: AppColor.textPrimary,
+                                  ),
+                                ),
+                                if (confirmation.draft.tasker.isElite)
+                                  const EliteBadge(),
+                              ],
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              confirmation.draft.tasker.profession,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppFonts.body(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w600,
+                                color: AppColor.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const Divider(height: 20, color: kCardBorder),
+                  _ReceiptRow(
+                    icon: Icons.calendar_today_rounded,
+                    label: text.homeDateTime,
+                    value: confirmation.draft.formattedDateTime,
+                  ),
+                  _ReceiptRow(
+                    icon: Icons.place_outlined,
+                    label: text.homeLocation,
+                    value: confirmation.draft.address,
+                  ),
+                  _ReceiptRow(
+                    icon: Icons.person_outline_rounded,
+                    label: text.homeService,
+                    value: confirmation.draft.serviceName,
+                  ),
+                  _ReceiptRow(
+                    icon: Icons.payments_outlined,
+                    label: text.homeTotalCost,
+                    // In the currency the tasker's page is priced in, not an
+                    // assumed dollar.
+                    value: confirmation.draft.tasker.currency.formatExact(
+                      confirmation.totalPaid,
+                    ),
+                    last: true,
                   ),
                 ],
               ),
             ),
           ],
         ),
-        const Divider(height: 26, color: kCardBorder),
-        _ReceiptRow(
-          icon: Icons.calendar_today_rounded,
-          label: AppLocalizations.of(context).homeDateTime,
-          value: confirmation.draft.formattedDateTime,
-        ),
-        _ReceiptRow(
-          icon: Icons.place_outlined,
-          label: AppLocalizations.of(context).homeLocation,
-          value: confirmation.draft.address,
-        ),
-        _ReceiptRow(
-          icon: Icons.person_outline_rounded,
-          label: AppLocalizations.of(context).homeService,
-          value: confirmation.draft.serviceName,
-        ),
-        _ReceiptRow(
-          icon: Icons.attach_money_rounded,
-          label: AppLocalizations.of(context).homeTotalCost,
-          value: '\$${confirmation.totalPaid.toStringAsFixed(2)}',
-          last: true,
-        ),
-      ],
-    ),
-  );
+      ),
+    );
+  }
 }
 
 class _ReceiptRow extends StatelessWidget {
@@ -559,15 +627,17 @@ class _ReceiptRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: EdgeInsets.only(bottom: last ? 0 : 14),
+    padding: EdgeInsets.only(bottom: last ? 0 : 10),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Padding(
-          padding: const EdgeInsets.only(top: 2),
-          child: Icon(icon, size: 17, color: AppColor.primary),
+        Container(
+          height: 34,
+          width: 34,
+          decoration: softTint(AppColor.primary, radius: 17, alpha: 0.09),
+          child: Icon(icon, size: 16, color: AppColor.primary),
         ),
-        const SizedBox(width: 10),
+        const SizedBox(width: 12),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -618,9 +688,15 @@ class _ConfirmButton extends StatelessWidget {
       alignment: Alignment.center,
       padding: const EdgeInsets.symmetric(horizontal: 12),
       decoration: BoxDecoration(
-        color: filled ? AppColor.primary : Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColor.primary, width: 1.3),
+        gradient: filled ? AppColor.primaryGradient : null,
+        color: filled ? null : Colors.white,
+        borderRadius: BorderRadius.circular(27),
+        border: filled
+            ? null
+            : Border.all(
+                color: AppColor.primary.withValues(alpha: 0.4),
+                width: 1.3,
+              ),
         boxShadow: filled ? AppShadows.primary : null,
       ),
       child: Text(

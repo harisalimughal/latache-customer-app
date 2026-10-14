@@ -68,9 +68,13 @@ class PaymentRecord {
       knownKind == PaymentKind.refund || knownKind == PaymentKind.walletTopUp;
 
   PaymentOutcome get outcome => switch (status.toLowerCase()) {
-    'succeeded' || 'completed' || 'complete' || 'paid' => PaymentOutcome.succeeded,
-    'requires_action' || 'requires_confirmation' || 'requires_payment_method' =>
-      PaymentOutcome.needsAction,
+    'succeeded' ||
+    'completed' ||
+    'complete' ||
+    'paid' => PaymentOutcome.succeeded,
+    'requires_action' ||
+    'requires_confirmation' ||
+    'requires_payment_method' => PaymentOutcome.needsAction,
     'failed' || 'canceled' || 'cancelled' => PaymentOutcome.failed,
     _ => PaymentOutcome.processing,
   };

@@ -3,19 +3,16 @@ import 'package:flutter/material.dart';
 import 'package:latache/core/locale/status_labels.dart';
 import 'package:latache/l10n/app_localizations.dart';
 import 'package:latache/Authentications/base/contract.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:latache/Home/model/booking_draft.dart';
-import 'package:latache/Home/model/task_photo.dart';
 import 'package:latache/Home/model/tasker.dart';
 import 'package:latache/Home/model/tasker_availability.dart';
 import 'package:latache/Home/model/user_location.dart';
-import 'package:latache/Home/view/cost_estimate_screen.dart';
+import 'package:latache/Home/view/booking_details_screen.dart';
 import 'package:latache/Home/view/location_picker_sheet.dart';
 import 'package:latache/Home/view_model/booking_view_model.dart';
 import 'package:latache/Home/view_model/home_view_model.dart';
-import 'package:latache/Home/widgets/brand_top_bar.dart';
+import 'package:latache/Home/widgets/booking_widgets.dart';
 import 'package:latache/Home/widgets/home_skeletons.dart';
-import 'package:latache/Home/widgets/tasker_widgets.dart';
 import 'package:latache/Messages/widgets/tasker_chat_sheet.dart';
 import 'package:latache/Utils/app_surfaces.dart';
 import 'package:latache/Utils/colors.dart';
@@ -102,39 +99,6 @@ class _BookingScheduleViewState extends State<_BookingScheduleView>
     super.dispose();
   }
 
-  /// Camera or library. Each photo starts uploading the moment it is added,
-  /// so they are usually already up by the time the customer pays.
-  Future<void> _addPhotos() async {
-    final int room = _provider.taskPhotoSlotsLeft;
-    if (room <= 0) {
-      showError(
-        AppLocalizations.of(
-          context,
-        ).uiUpToPhotosPerRequest(BookingViewModel.maxTaskPhotos),
-      );
-      return;
-    }
-    final String name = _provider.tasker.name.split(' ').first;
-    final ImageSource? source = await PhotoSourceSheet.show(
-      context,
-      title: AppLocalizations.of(context).homePhotosOfJob,
-      subtitle: AppLocalizations.of(context).uiShowWhatNeedsDoing(name, room),
-      libraryLabel: AppLocalizations.of(context).uiChoosePhotos,
-    );
-    if (source == null || !mounted) return;
-    try {
-      _provider.addTaskPhotos(await widget.pickPhotos(source, room));
-    } catch (e) {
-      // Refused camera or library access is the usual reason; the system has
-      // already asked, so this just says why nothing happened.
-      final AppLocalizations text = AppLocalizations.of(context);
-      final String what = source == ImageSource.camera
-          ? text.uiWordCamera
-          : text.uiWordPhotos;
-      showError(text.uiCouldNotOpenWhat(what));
-    }
-  }
-
   /// The picker is themed here rather than app-wide: it is the only Material
   /// dialog in the flow, and it should wear the brand terracotta like
   /// everything around it.
@@ -143,9 +107,8 @@ class _BookingScheduleViewState extends State<_BookingScheduleView>
     // calendar with every other day greyed out would only look broken.
     if (_provider.isDateFixedToToday) {
       showError(
-        AppLocalizations.of(
-          context,
-        ).uiUrgencyScheduledToday(_provider.urgency.localizedLabel(context)),
+        AppLocalizations.of(context)
+            .uiUrgencyScheduledToday(_provider.urgency.localizedLabel(context)),
       );
       return;
     }
@@ -209,18 +172,28 @@ class _BookingScheduleViewState extends State<_BookingScheduleView>
     _provider.setLocation(picked);
   }
 
-  /// Prices the booking before moving on: "Continue to Payment" calls
-  /// `POST /api/bookings/quote`, and only a priced booking navigates. A user
-  /// should never land on a Cost Estimate screen that cannot state a cost.
-  Future<void> _continueToPayment() async {
-    final BookingDraft? draft = await _provider.continueToPayment();
-    if (draft == null || !mounted) return;
-    // The estimate screen runs over this same view model, handed along rather
-    // than rebuilt, so the two steps can never disagree about the booking.
+  /// Moves on to the job's details — once there is somewhere, a day and a time
+  /// to send the tasker to. The details are optional, but those three are not,
+  /// so a missing one is named here rather than on the next screen.
+  void _next() {
+    final AppLocalizations text = AppLocalizations.of(context);
+    if (_provider.location == null) {
+      showError(text.errChooseLocationFirst);
+      return;
+    }
+    if (!_provider.canContinue) {
+      showError(text.errPickDateTimeFirst);
+      return;
+    }
+    // The next step runs over this same view model, handed along rather than
+    // rebuilt, so the steps can never disagree about the booking.
     pushScreen(
       context,
       withNavBar: true,
-      screen: CostEstimateScreen(model: _provider),
+      screen: BookingDetailsScreen(
+        model: _provider,
+        pickPhotos: widget.pickPhotos,
+      ),
     );
   }
 
@@ -232,21 +205,23 @@ class _BookingScheduleViewState extends State<_BookingScheduleView>
       backgroundColor: AppColor.cream,
       body: Column(
         children: [
-          BrandTopBar(title: AppLocalizations.of(context).homeSelectDateTime),
+          BookingHero(
+            title: AppLocalizations.of(context).homeSelectDateTime,
+            step: 1,
+            child: BookingTaskerStrip(tasker: model.tasker),
+          ),
           Expanded(
             // The chat nudge floats over the form rather than sitting in it,
             // so it stays reachable however far down the user has scrolled.
             child: Stack(
               children: [
                 ListView(
-                  padding: const EdgeInsets.fromLTRB(20, 18, 20, 26),
+                  padding: const EdgeInsets.fromLTRB(20, 24, 20, 26),
                   children: [
                     MaxWidthBox(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          TaskerSummaryCard(tasker: model.tasker),
-                          const SizedBox(height: 22),
                           _FieldLabel(
                             AppLocalizations.of(context).uiServiceLocationTitle,
                             icon: Icons.place_outlined,
@@ -258,7 +233,10 @@ class _BookingScheduleViewState extends State<_BookingScheduleView>
                             onChange: _changeLocation,
                           ),
                           const SizedBox(height: 22),
-                          _FieldLabel(AppLocalizations.of(context).uiServiceUrgency),
+                          _FieldLabel(
+                            AppLocalizations.of(context).uiServiceUrgency,
+                            icon: Icons.bolt_rounded,
+                          ),
                           const SizedBox(height: 12),
                           _UrgencyPicker(
                             selected: model.urgency,
@@ -273,9 +251,10 @@ class _BookingScheduleViewState extends State<_BookingScheduleView>
                           _DateField(
                             label: model.formattedDate,
                             note: model.isDateFixedToToday
-                                ? AppLocalizations.of(context).uiUrgencyBookedToday(
-                                    model.urgency.localizedLabel(context),
-                                  )
+                                ? AppLocalizations.of(context)
+                                      .uiUrgencyBookedToday(
+                                        model.urgency.localizedLabel(context),
+                                      )
                                 : null,
                             onTap: _pickDate,
                           ),
@@ -295,17 +274,22 @@ class _BookingScheduleViewState extends State<_BookingScheduleView>
                               selected: model.timeSlot,
                               onSelect: model.setTimeSlot,
                               emptyMessage: model.hasNoPublishedSlots
-                                  ? AppLocalizations.of(context).uiNoPublishedTimes(
-                                      model.tasker.name.split(' ').first,
-                                    )
+                                  ? AppLocalizations.of(context)
+                                        .uiNoPublishedTimes(
+                                          model.tasker.name.split(' ').first,
+                                        )
                                   : model.date == null
-                                  ? AppLocalizations.of(context).uiPickDateToSeeTimes
-                                  : AppLocalizations.of(context).uiNoSlotsThatDay,
+                                  ? AppLocalizations.of(context)
+                                        .uiPickDateToSeeTimes
+                                  : AppLocalizations.of(context)
+                                        .uiNoSlotsThatDay,
                             ),
                           if (!model.loading && model.date != null) ...[
                             const SizedBox(height: 10),
                             _CustomTimeRow(
-                              requested: model.isCustomTime ? model.timeSlot : null,
+                              requested: model.isCustomTime
+                                  ? model.timeSlot
+                                  : null,
                               taskerName: model.tasker.name.split(' ').first,
                               onPick: _pickCustomTime,
                             ),
@@ -313,9 +297,8 @@ class _BookingScheduleViewState extends State<_BookingScheduleView>
                           if (model.timezone.isNotEmpty && !model.loading) ...[
                             const SizedBox(height: 8),
                             Text(
-                              AppLocalizations.of(
-                                context,
-                              ).uiTimesShownIn(model.timezone),
+                              AppLocalizations.of(context)
+                                  .uiTimesShownIn(model.timezone),
                               style: AppFonts.body(
                                 fontSize: 11.5,
                                 fontWeight: FontWeight.w600,
@@ -323,35 +306,6 @@ class _BookingScheduleViewState extends State<_BookingScheduleView>
                               ),
                             ),
                           ],
-                          const SizedBox(height: 22),
-                          _FieldLabel(
-                            AppLocalizations.of(context).uiTaskDetailsLabel,
-                            icon: Icons.assignment_outlined,
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            AppLocalizations.of(context).uiTellWhatJobInvolves(
-                              model.tasker.name.split(' ').first,
-                            ),
-                            style: AppFonts.body(
-                              fontSize: 12.5,
-                              height: 1.4,
-                              fontWeight: FontWeight.w600,
-                              color: AppColor.textSecondary,
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          _TaskDetailsCard(
-                            controller: model.notesController,
-                            photos: model.taskPhotos,
-                            maxPhotos: BookingViewModel.maxTaskPhotos,
-                            onAddPhotos: _addPhotos,
-                            onRemovePhoto: model.removeTaskPhoto,
-                            onRetryPhoto: model.retryTaskPhoto,
-                          ),
-                          // Room for the floating nudge so it never covers the
-                          // bottom of the task details card.
-                          const SizedBox(height: 74),
                         ],
                       ),
                     ),
@@ -368,11 +322,7 @@ class _BookingScheduleViewState extends State<_BookingScheduleView>
               ],
             ),
           ),
-          _ContinueBar(
-            enabled: model.canContinue,
-            loading: model.quoting,
-            onContinue: _continueToPayment,
-          ),
+          _ContinueBar(enabled: model.canContinue, onContinue: _next),
         ],
       ),
     );
@@ -413,25 +363,7 @@ class _FieldLabel extends StatelessWidget {
   final IconData? icon;
 
   @override
-  Widget build(BuildContext context) => Row(
-    children: [
-      if (icon != null) ...[
-        Icon(icon, size: 17, color: AppColor.primary),
-        const SizedBox(width: 8),
-      ],
-      Flexible(
-        child: Text(
-          label,
-          style: AppFonts.body(
-            fontSize: 16,
-            fontWeight: FontWeight.w800,
-            letterSpacing: -0.2,
-            color: AppColor.textPrimary,
-          ),
-        ),
-      ),
-    ],
-  );
+  Widget build(BuildContext context) => BookingSectionTitle(label, icon: icon);
 }
 
 /// Where the tasker is being sent, with the escape hatch for booking somewhere
@@ -452,17 +384,20 @@ class _LocationCard extends StatelessWidget {
     onTap: onChange,
     child: SoftCard(
       padding: const EdgeInsets.all(14),
-      radius: 14,
+      radius: 22,
       child: Row(
         children: [
           Container(
-            height: 40,
-            width: 40,
-            decoration: softTint(AppColor.primary, radius: 12),
+            height: 42,
+            width: 42,
+            decoration: const BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: AppColor.primaryGradient,
+            ),
             child: const Icon(
-              Icons.place_outlined,
-              size: 19,
-              color: AppColor.primary,
+              Icons.place_rounded,
+              size: 20,
+              color: Colors.white,
             ),
           ),
           const SizedBox(width: 12),
@@ -581,13 +516,11 @@ class _UrgencyOption extends StatelessWidget {
       alignment: Alignment.center,
       padding: const EdgeInsets.symmetric(horizontal: 8),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: selected ? AppColor.primary : AppColor.fieldBorder,
-          width: selected ? 1.4 : 1,
-        ),
-        boxShadow: selected ? AppShadows.card : null,
+        gradient: selected ? AppColor.primaryGradient : null,
+        color: selected ? null : Colors.white,
+        borderRadius: BorderRadius.circular(26),
+        border: Border.all(color: selected ? Colors.transparent : kCardBorder),
+        boxShadow: selected ? AppShadows.primary : AppShadows.card,
       ),
       child: FittedBox(
         fit: BoxFit.scaleDown,
@@ -596,8 +529,8 @@ class _UrgencyOption extends StatelessWidget {
           maxLines: 1,
           style: AppFonts.body(
             fontSize: 14.5,
-            fontWeight: FontWeight.w700,
-            color: selected ? AppColor.primary : AppColor.textPrimary,
+            fontWeight: FontWeight.w800,
+            color: selected ? Colors.white : AppColor.textPrimary,
           ),
         ),
       ),
@@ -621,8 +554,8 @@ class _DateField extends StatelessWidget {
   Widget build(BuildContext context) => GestureDetector(
     onTap: onTap,
     child: SoftCard(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
-      radius: 14,
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 18),
+      radius: 22,
       child: Row(
         children: [
           Expanded(
@@ -702,7 +635,11 @@ class _CustomTimeRow extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 4),
           child: Row(
             children: [
-              const Icon(Icons.more_time_rounded, size: 17, color: AppColor.primary),
+              const Icon(
+                Icons.more_time_rounded,
+                size: 17,
+                color: AppColor.primary,
+              ),
               const SizedBox(width: 7),
               Flexible(
                 child: Text(
@@ -731,7 +668,11 @@ class _CustomTimeRow extends StatelessWidget {
         ),
         child: Row(
           children: [
-            const Icon(Icons.schedule_send_rounded, size: 22, color: AppColor.primary),
+            const Icon(
+              Icons.schedule_send_rounded,
+              size: 22,
+              color: AppColor.primary,
+            ),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -835,10 +776,11 @@ class _TimeStrip extends StatelessWidget {
               alignment: Alignment.center,
               padding: const EdgeInsets.symmetric(horizontal: 16),
               decoration: BoxDecoration(
-                color: isSelected ? AppColor.primary : Colors.white,
-                borderRadius: BorderRadius.circular(12),
+                gradient: isSelected ? AppColor.primaryGradient : null,
+                color: isSelected ? null : Colors.white,
+                borderRadius: BorderRadius.circular(25),
                 border: Border.all(
-                  color: isSelected ? AppColor.primary : AppColor.fieldBorder,
+                  color: isSelected ? Colors.transparent : kCardBorder,
                 ),
                 boxShadow: isSelected ? AppShadows.primary : AppShadows.card,
               ),
@@ -858,338 +800,10 @@ class _TimeStrip extends StatelessWidget {
   }
 }
 
-/// What the job is and what it looks like: the description, and up to five
-/// photos, in one card — they are one thing to the tasker reading the request.
-class _TaskDetailsCard extends StatelessWidget {
-  const _TaskDetailsCard({
-    required this.controller,
-    required this.photos,
-    required this.maxPhotos,
-    required this.onAddPhotos,
-    required this.onRemovePhoto,
-    required this.onRetryPhoto,
-  });
-
-  final TextEditingController controller;
-  final List<TaskPhoto> photos;
-  final int maxPhotos;
-  final VoidCallback onAddPhotos;
-  final ValueChanged<int> onRemovePhoto;
-  final ValueChanged<int> onRetryPhoto;
-
-  /// The endpoint's own limit on `bookingDetails.description`.
-  static const int _maxLength = 5000;
-
-  @override
-  Widget build(BuildContext context) => SoftCard(
-    padding: const EdgeInsets.fromLTRB(16, 6, 16, 14),
-    radius: 14,
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        TextField(
-          controller: controller,
-          minLines: 4,
-          maxLines: 8,
-          maxLength: _maxLength,
-          // The count only appears near the limit; below it, it is noise.
-          buildCounter:
-              (context, {required currentLength, required isFocused, maxLength}) =>
-                  currentLength > _maxLength - 500
-                  ? Text(
-                      '$currentLength / $_maxLength',
-                      style: AppFonts.body(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        color: AppColor.textSecondary,
-                      ),
-                    )
-                  : null,
-          textCapitalization: TextCapitalization.sentences,
-          style: AppFonts.body(
-            fontSize: 14,
-            fontWeight: FontWeight.w500,
-            height: 1.45,
-            color: AppColor.textPrimary,
-          ),
-          decoration: InputDecoration(
-            border: InputBorder.none,
-            hintText:
-                AppLocalizations.of(context).uiJobDescriptionHint,
-            hintMaxLines: 3,
-            hintStyle: AppFonts.body(
-              fontSize: 14,
-              fontWeight: FontWeight.w500,
-              height: 1.45,
-              color: AppColor.textSecondary,
-            ),
-          ),
-        ),
-        const Divider(height: 18, color: kCardBorder),
-        Row(
-          children: [
-            const Icon(
-              Icons.photo_library_outlined,
-              size: 16,
-              color: AppColor.primary,
-            ),
-            const SizedBox(width: 6),
-            Text(
-              AppLocalizations.of(context).disputePhotos,
-              style: AppFonts.body(
-                fontSize: 13.5,
-                fontWeight: FontWeight.w800,
-                color: AppColor.textPrimary,
-              ),
-            ),
-            const SizedBox(width: 6),
-            Flexible(
-              child: Text(
-                photos.isEmpty
-                    ? 'Optional · up to $maxPhotos'
-                    : '${photos.length} of $maxPhotos',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppFonts.body(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: AppColor.textSecondary,
-                ),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 10),
-        SizedBox(
-          height: _TaskPhotoTile.size + 6,
-          child: ListView(
-            scrollDirection: Axis.horizontal,
-            clipBehavior: Clip.none,
-            children: [
-              for (final TaskPhoto photo in photos) ...[
-                _TaskPhotoTile(
-                  photo: photo,
-                  onRemove: () => onRemovePhoto(photo.id),
-                  onRetry: () => onRetryPhoto(photo.id),
-                ),
-                const SizedBox(width: 10),
-              ],
-              if (photos.length < maxPhotos)
-                _AddPhotoTile(wide: photos.isEmpty, onTap: onAddPhotos),
-            ],
-          ),
-        ),
-      ],
-    ),
-  );
-}
-
-/// One photo of the job, with where its upload has got to: a spinner while it
-/// goes up, a tick once it is there, and — if it failed — a retry on the tile
-/// itself.
-class _TaskPhotoTile extends StatelessWidget {
-  const _TaskPhotoTile({
-    required this.photo,
-    required this.onRemove,
-    required this.onRetry,
-  });
-
-  final TaskPhoto photo;
-  final VoidCallback onRemove;
-  final VoidCallback onRetry;
-
-  static const double size = 76;
-
-  @override
-  Widget build(BuildContext context) => SizedBox(
-    width: size + 6,
-    height: size + 6,
-    child: Stack(
-      clipBehavior: Clip.none,
-      children: [
-        Positioned(
-          top: 6,
-          left: 0,
-          child: Semantics(
-            button: photo.failed,
-            label: photo.failed
-                ? AppLocalizations.of(context).uiPhotoDidNotUpload
-                : photo.isUploading
-                ? AppLocalizations.of(context).uiPhotoUploading
-                : AppLocalizations.of(context).uiPhotoAdded,
-            child: GestureDetector(
-              onTap: photo.failed ? onRetry : null,
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(14),
-                child: SizedBox(
-                  height: size,
-                  width: size,
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      Image.memory(photo.photo.bytes, fit: BoxFit.cover),
-                      if (photo.isUploading)
-                        Container(
-                          color: Colors.black.withValues(alpha: 0.35),
-                          alignment: Alignment.center,
-                          child: const SizedBox(
-                            height: 20,
-                            width: 20,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2.4,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ),
-                      if (photo.failed)
-                        Container(
-                          color: AppColor.danger.withValues(alpha: 0.72),
-                          alignment: Alignment.center,
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(
-                                Icons.refresh_rounded,
-                                color: Colors.white,
-                                size: 20,
-                              ),
-                              Text(
-                                AppLocalizations.of(context).uiRetry,
-                                style: AppFonts.body(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w800,
-                                  color: Colors.white,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      if (photo.isReady)
-                        Positioned(
-                          left: 5,
-                          bottom: 5,
-                          child: Container(
-                            height: 18,
-                            width: 18,
-                            decoration: const BoxDecoration(
-                              color: Colors.white,
-                              shape: BoxShape.circle,
-                            ),
-                            child: const Icon(
-                              Icons.check_rounded,
-                              size: 12,
-                              color: AppColor.success,
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-        Positioned(
-          top: 0,
-          right: 0,
-          child: Semantics(
-            button: true,
-            label: AppLocalizations.of(context).homeRemovePhoto,
-            child: GestureDetector(
-              onTap: onRemove,
-              child: Container(
-                height: 22,
-                width: 22,
-                decoration: BoxDecoration(
-                  color: AppColor.textPrimary,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: Colors.white, width: 2),
-                ),
-                child: const Icon(
-                  Icons.close_rounded,
-                  size: 12,
-                  color: Colors.white,
-                ),
-              ),
-            ),
-          ),
-        ),
-      ],
-    ),
-  );
-}
-
-/// Adds photos. Wide, with a label, while there are none — the first time it
-/// has to explain itself; a plain square after. The wide one is as wide as its
-/// label needs, so large text grows the tile rather than overflowing it.
-class _AddPhotoTile extends StatelessWidget {
-  const _AddPhotoTile({required this.wide, required this.onTap});
-
-  final bool wide;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    button: true,
-    label: AppLocalizations.of(context).homeAddPhotos,
-    child: GestureDetector(
-      onTap: onTap,
-      child: Container(
-        margin: const EdgeInsets.only(top: 6),
-        height: _TaskPhotoTile.size,
-        width: wide ? null : _TaskPhotoTile.size,
-        padding: wide ? const EdgeInsets.symmetric(horizontal: 18) : null,
-        decoration: BoxDecoration(
-          color: AppColor.primary.withValues(alpha: 0.05),
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-            color: AppColor.primary.withValues(alpha: 0.35),
-            width: 1.2,
-          ),
-        ),
-        child: wide
-            ? Row(
-                mainAxisSize: MainAxisSize.min,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Icon(
-                    Icons.add_a_photo_outlined,
-                    size: 20,
-                    color: AppColor.primary,
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    AppLocalizations.of(context).disputeAddPhotos,
-                    style: AppFonts.body(
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w800,
-                      color: AppColor.primary,
-                    ),
-                  ),
-                ],
-              )
-            : const Icon(
-                Icons.add_rounded,
-                size: 24,
-                color: AppColor.primary,
-              ),
-      ),
-    ),
-  );
-}
-
 class _ContinueBar extends StatelessWidget {
-  const _ContinueBar({
-    required this.enabled,
-    required this.loading,
-    required this.onContinue,
-  });
+  const _ContinueBar({required this.enabled, required this.onContinue});
 
   final bool enabled;
-
-  /// True while the quote is being fetched. The button spins in place rather
-  /// than the screen going blank, and taps are ignored until it answers.
-  final bool loading;
   final VoidCallback onContinue;
 
   @override
@@ -1200,10 +814,10 @@ class _ContinueBar extends StatelessWidget {
       duration: const Duration(milliseconds: 180),
       opacity: enabled ? 1 : 0.65,
       child: PrimaryButton(
-        label: AppLocalizations.of(context).homeContinueToPayment,
-        height: 52,
-        color: AppColor.primary,
-        loading: loading,
+        label: AppLocalizations.of(context).actionContinue,
+        icon: Icons.arrow_forward_rounded,
+        height: 54,
+        borderRadius: 27,
         onPressed: onContinue,
       ),
     ),

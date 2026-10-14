@@ -114,8 +114,7 @@ class CardListSkeleton extends StatelessWidget {
   Widget build(BuildContext context) => SkeletonList(
     count: count,
     spacing: 14,
-    itemBuilder: (context, index) =>
-        const ShimmerBox(height: 186, radius: 20),
+    itemBuilder: (context, index) => const ShimmerBox(height: 186, radius: 20),
   );
 }
 

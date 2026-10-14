@@ -1,11 +1,13 @@
 import 'package:latache/Utils/app_fonts.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:latache/Authentications/base/contract.dart';
 import 'package:latache/Home/view/tab_placeholder_screen.dart';
 import 'package:latache/Home/view_model/home_view_model.dart';
-import 'package:latache/Home/widgets/dashboard_header.dart';
+import 'package:latache/Home/widgets/brand_top_bar.dart';
 import 'package:latache/Home/widgets/home_skeletons.dart';
+import 'package:latache/Home/widgets/tasker_widgets.dart';
 import 'package:latache/Messages/model/conversation.dart';
 import 'package:latache/Messages/view/chat_screen.dart';
 import 'package:latache/Messages/view_model/chat_view_model.dart';
@@ -29,12 +31,10 @@ import 'package:latache/core/toast_message.dart';
 import 'package:persistent_bottom_nav_bar_v2/persistent_bottom_nav_bar_v2.dart';
 import 'package:provider/provider.dart';
 
-/// Sand panel behind the "Next Task Reminder" card — a step warmer than the
-/// page cream so the card reads as raised without borrowing the header's
-/// terracotta.
-const Color _reminderTop = Color(0xFFF0E2CA);
-const Color _reminderBottom = Color(0xFFE2CDAB);
-const Color _reminderChipFill = Color(0xFFD7C3A1);
+/// Deep terracotta behind the "Next Task Reminder" card, so the one thing that
+/// needs attention is the darkest block on the cream page.
+const Color _reminderTop = Color(0xFF7A331F);
+const Color _reminderBottom = Color(0xFFA44A2C);
 
 /// Position of the Wallet tab in the dashboard's nav bar.
 const int _walletTabIndex = 3;
@@ -125,41 +125,30 @@ class _TaskerScreenState extends State<TaskerScreen> implements TaskerView {
           padding: EdgeInsets.zero,
           physics: const AlwaysScrollableScrollPhysics(),
           children: [
-            DashboardHeader(
-              userName: model.userName,
-              subtitle: AppLocalizations.of(context).uiTrailToday,
+            _TasksHero(
               loading: home.overviewLoading,
-              children: [
-                // The balance holds its shape until the dashboard states it,
-                // rather than printing the wallet's local stand-in as though
-                // it were this account's money.
-                if (home.overviewLoading)
-                  const BalanceCardSkeleton(trailing: true)
-                else
-                  BalanceCard(
-                    // Read from the shared `HomeViewModel` for the same reason
-                    // Home does: one balance, stated once.
-                    balance: home.walletBalance ?? wallet.balance,
-                    label: home.walletBalanceLabel,
-                    // The Wallet tab owns the balance detail, so "View" hands
-                    // off there instead of pushing another screen inside Tasks.
-                    trailing: _ViewBalanceLink(
-                      onTap: () => home.goToTab(_walletTabIndex),
-                    ),
-                  ),
-                const SizedBox(height: 14),
-                // The tiles wait on the dashboard too: showing the derived
-                // figures first and swapping them for the reported ones a
-                // moment later would read as the numbers correcting themselves.
-                if (model.loading || home.overviewLoading)
-                  const StatsRowSkeleton()
-                else
-                  _StatsRow(
-                    stats: home.metrics == null
-                        ? model.stats
-                        : TaskStats.fromMetrics(home.metrics!),
-                  ),
-              ],
+              // Read from the shared `HomeViewModel` for the same reason Home
+              // does: one balance, stated once.
+              balance: home.walletBalance ?? wallet.balance,
+              balanceLabel: home.walletBalanceLabel,
+              // The Wallet tab owns the balance detail, so "View" hands off
+              // there instead of pushing another screen inside Tasks.
+              onViewBalance: () => home.goToTab(_walletTabIndex),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
+              child: MaxWidthBox(
+                // The figures wait on the dashboard too: showing the derived
+                // ones first and swapping them for the reported ones a moment
+                // later would read as the numbers correcting themselves.
+                child: model.loading || home.overviewLoading
+                    ? const StatsRowSkeleton()
+                    : _StatsRow(
+                        stats: home.metrics == null
+                            ? model.stats
+                            : TaskStats.fromMetrics(home.metrics!),
+                      ),
+              ),
             ),
             if (model.loading)
               const Padding(
@@ -295,7 +284,193 @@ class _TaskerScreenState extends State<TaskerScreen> implements TaskerView {
   }
 }
 
-/// The hand-off from the balance card into the Wallet tab.
+/// The Tasks tab's opening panel: the brand bar, the page title in the display
+/// serif, and the wallet balance on a frosted strip.
+///
+/// Kept short on purpose. The figures that used to crowd this panel now sit on
+/// the page below it, so the terracotta reads as a banner, not a wall.
+class _TasksHero extends StatelessWidget {
+  const _TasksHero({
+    required this.loading,
+    required this.balance,
+    required this.balanceLabel,
+    required this.onViewBalance,
+  });
+
+  /// The dashboard overview is still in flight: the balance holds its shape.
+  final bool loading;
+  final double balance;
+  final String? balanceLabel;
+  final VoidCallback onViewBalance;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: double.infinity,
+    decoration: const BoxDecoration(
+      gradient: AppColor.primaryGradient,
+      borderRadius: BorderRadius.vertical(bottom: Radius.circular(36)),
+      boxShadow: [
+        BoxShadow(
+          color: Color(0x3D7A331F),
+          blurRadius: 24,
+          offset: Offset(0, 10),
+        ),
+      ],
+    ),
+    child: ClipRRect(
+      borderRadius: const BorderRadius.vertical(bottom: Radius.circular(36)),
+      child: Stack(
+        children: [
+          Positioned(
+            top: -90,
+            right: -60,
+            child: SoftGlow(
+              size: 260,
+              color: AppColor.sand.withValues(alpha: 0.32),
+            ),
+          ),
+          Positioned(
+            bottom: -110,
+            left: -70,
+            child: SoftGlow(
+              size: 260,
+              color: Colors.white.withValues(alpha: 0.10),
+            ),
+          ),
+          SafeArea(
+            bottom: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 26),
+              child: MaxWidthBox(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const BrandBarRow(),
+                    const SizedBox(height: 22),
+                    Text(
+                      AppLocalizations.of(context).navTasks,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppFonts.heading(
+                        fontSize: 38,
+                        height: 1.1,
+                        color: Colors.white,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    if (loading)
+                      const BalanceCardSkeleton(trailing: true, glass: true)
+                    else
+                      _GlassBalance(
+                        balance: balance,
+                        label: balanceLabel,
+                        onView: onViewBalance,
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// Frosted strip: the wallet, the balance and the way into the Wallet tab.
+class _GlassBalance extends StatelessWidget {
+  const _GlassBalance({
+    required this.balance,
+    required this.label,
+    required this.onView,
+  });
+
+  final double balance;
+  final String? label;
+  final VoidCallback onView;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsetsDirectional.fromSTEB(14, 12, 12, 12),
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(22),
+      gradient: LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [
+          Colors.white.withValues(alpha: 0.22),
+          Colors.white.withValues(alpha: 0.09),
+        ],
+      ),
+      border: Border.all(color: Colors.white.withValues(alpha: 0.30)),
+    ),
+    child: Row(
+      children: [
+        Container(
+          height: 44,
+          width: 44,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: AppColor.goldGradient,
+            boxShadow: [
+              BoxShadow(
+                color: AppColor.sand.withValues(alpha: 0.35),
+                blurRadius: 12,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: const Icon(
+            Icons.account_balance_wallet_rounded,
+            size: 21,
+            color: AppColor.primaryDark,
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                AppLocalizations.of(context).uiCurrentBalance,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppFonts.body(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.4,
+                  color: Colors.white.withValues(alpha: 0.80),
+                ),
+              ),
+              const SizedBox(height: 2),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: AlignmentDirectional.centerStart,
+                child: Text(
+                  label ??
+                      NumberFormat.currency(
+                        symbol: '\$',
+                        decimalDigits: 2,
+                      ).format(balance),
+                  maxLines: 1,
+                  style: AppFonts.heading(
+                    fontSize: 28,
+                    height: 1.1,
+                    color: Colors.white,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 8),
+        _ViewBalanceLink(onTap: onView),
+      ],
+    ),
+  );
+}
+
+/// The hand-off from the balance strip into the Wallet tab.
 class _ViewBalanceLink extends StatelessWidget {
   const _ViewBalanceLink({required this.onTap});
 
@@ -306,8 +481,11 @@ class _ViewBalanceLink extends StatelessWidget {
     onTap: onTap,
     behavior: HitTestBehavior.opaque,
     child: Container(
-      padding: const EdgeInsets.fromLTRB(11, 7, 7, 7),
-      decoration: softTint(AppColor.primary, radius: 20, alpha: 0.09),
+      padding: const EdgeInsetsDirectional.fromSTEB(13, 8, 8, 8),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+      ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -330,136 +508,176 @@ class _ViewBalanceLink extends StatelessWidget {
   );
 }
 
+/// The three booking figures as three jewel-coloured tiles in a row.
+///
+/// The labels are written to be unambiguous on their own ("Active Bookings",
+/// not "Total"), so there is no second line of explanation taking up room; the
+/// longer hint is read out by screen readers instead.
 class _StatsRow extends StatelessWidget {
   const _StatsRow({required this.stats});
 
   final TaskStats stats;
 
   @override
-  Widget build(BuildContext context) => IntrinsicHeight(
-    // Stretch so all three tiles share the tallest one's height even when a
-    // label wraps at large text sizes. IntrinsicHeight bounds the row first —
-    // stretching inside the unbounded scrolling column would be infinite.
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Expanded(
-          child: _StatTile(
-            icon: Icons.calendar_today_outlined,
-            label: AppLocalizations.of(context).tasksTotalBookings,
-            value: '${stats.totalBookings}',
+  Widget build(BuildContext context) {
+    final AppLocalizations text = AppLocalizations.of(context);
+    return IntrinsicHeight(
+      // Stretch so the tiles share the tallest one's height even when a label
+      // wraps at large text sizes; IntrinsicHeight bounds the row first.
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: _StatTile(
+              icon: Icons.event_available_rounded,
+              label: text.tasksTotalBookings,
+              hint: text.tasksStatActiveHint,
+              value: '${stats.totalBookings}',
+              colors: const [AppColor.primary, AppColor.primaryLight],
+            ),
           ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: _StatTile(
-            icon: Icons.star_rounded,
-            label: AppLocalizations.of(context).tasksAvgRating,
-            value: stats.averageRating.toStringAsFixed(1),
-            caption: '/5.0',
-            accent: AppColor.sand,
+          const SizedBox(width: 10),
+          Expanded(
+            child: _StatTile(
+              icon: Icons.star_rounded,
+              label: text.tasksAvgRating,
+              hint: text.tasksStatRatingHint,
+              value: stats.averageRating.toStringAsFixed(1),
+              caption: '/5',
+              colors: const [Color(0xFFC98A3E), AppColor.sand],
+            ),
           ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: _StatTile(
-            icon: Icons.check_circle_outline,
-            label: AppLocalizations.of(context).tasksCompletionRate,
-            value: '${stats.completionRate}%',
-            accent: AppColor.success,
+          const SizedBox(width: 10),
+          Expanded(
+            child: _StatTile(
+              icon: Icons.check_circle_rounded,
+              label: text.tasksCompletionRate,
+              hint: text.tasksStatCompletionHint,
+              value: '${stats.completionRate}%',
+              colors: const [Color(0xFF237A52), Color(0xFF3FAE7B)],
+            ),
           ),
-        ),
-      ],
-    ),
-  );
+        ],
+      ),
+    );
+  }
 }
 
 class _StatTile extends StatelessWidget {
   const _StatTile({
     required this.icon,
     required this.label,
+    required this.hint,
     required this.value,
+    required this.colors,
     this.caption,
-    this.accent = AppColor.primary,
   });
 
   final IconData icon;
   final String label;
+
+  /// What the number counts; spoken by screen readers, not drawn.
+  final String hint;
   final String value;
 
-  /// Unit that belongs beside the number, like the "/5.0" on the rating. Left
-  /// off where the label already says it — "85% Rate" reads worse than "85%".
+  /// Unit that belongs beside the number, like the "/5" on the rating.
   final String? caption;
 
-  /// One colour per metric, so the three tiles are told apart by hue as well
-  /// as by their label.
-  final Color accent;
+  /// The tile's gradient, one hue per metric.
+  final List<Color> colors;
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 13),
-    decoration: BoxDecoration(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(16),
-      boxShadow: AppShadows.onHeader,
-    ),
-    child: Column(
-      children: [
-        Container(
-          height: 32,
-          width: 32,
-          decoration: softTint(accent, radius: 11, alpha: 0.12),
-          child: Icon(icon, size: 16, color: accent),
+  Widget build(BuildContext context) => Semantics(
+    label: '$label: $value${caption ?? ''}. $hint',
+    excludeSemantics: true,
+    child: Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(20),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: colors,
         ),
-        const SizedBox(height: 9),
-        // "1,245" or "100%" would otherwise clip in a third of a narrow
-        // screen, so the number and its unit scale down together.
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
-            children: [
-              Text(
-                value,
-                maxLines: 1,
-                style: AppFonts.body(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w800,
-                  height: 1.1,
-                  letterSpacing: -0.5,
-                  color: AppColor.textPrimary,
-                ),
+        boxShadow: [
+          BoxShadow(
+            color: colors.first.withValues(alpha: 0.30),
+            blurRadius: 14,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(20),
+        child: Stack(
+          children: [
+            // The icon, large and faint in the corner, as a watermark rather
+            // than another thing to read.
+            PositionedDirectional(
+              end: -8,
+              top: -8,
+              child: Icon(
+                icon,
+                size: 58,
+                color: Colors.white.withValues(alpha: 0.16),
               ),
-              if (caption != null) ...[
-                const SizedBox(width: 3),
-                Text(
-                  caption!,
-                  maxLines: 1,
-                  style: AppFonts.body(
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w700,
-                    color: AppColor.textSecondary,
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 11, 10, 11),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  // "100%" or a long count would otherwise clip in a third of
+                  // a narrow screen, so the number and unit scale down together.
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.baseline,
+                      textBaseline: TextBaseline.alphabetic,
+                      children: [
+                        Text(
+                          value,
+                          maxLines: 1,
+                          style: AppFonts.heading(
+                            fontSize: 28,
+                            height: 1.1,
+                            color: Colors.white,
+                          ),
+                        ),
+                        if (caption != null) ...[
+                          const SizedBox(width: 2),
+                          Text(
+                            caption!,
+                            maxLines: 1,
+                            style: AppFonts.body(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.white.withValues(alpha: 0.8),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
                   ),
-                ),
-              ],
-            ],
-          ),
+                  const SizedBox(height: 2),
+                  Text(
+                    label,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppFonts.body(
+                      fontSize: 11.5,
+                      height: 1.2,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.white.withValues(alpha: 0.92),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
-        const SizedBox(height: 3),
-        Text(
-          label,
-          maxLines: 2,
-          textAlign: TextAlign.center,
-          overflow: TextOverflow.ellipsis,
-          style: AppFonts.body(
-            fontSize: 11,
-            height: 1.25,
-            fontWeight: FontWeight.w600,
-            color: AppColor.textSecondary,
-          ),
-        ),
-      ],
+      ),
     ),
   );
 }
@@ -503,7 +721,7 @@ class _ReminderCard extends StatelessWidget {
               right: -40,
               child: SoftGlow(
                 size: 170,
-                color: Colors.white.withValues(alpha: 0.45),
+                color: AppColor.sand.withValues(alpha: 0.28),
               ),
             ),
             Padding(
@@ -555,14 +773,12 @@ class _ReminderCard extends StatelessWidget {
     ),
     const SizedBox(height: 8),
     Text(
-      AppLocalizations.of(
-            context,
-          ).uiTrackingOpensOnAccept(reminder.taskerName),
+      AppLocalizations.of(context).uiTrackingOpensOnAccept(reminder.taskerName),
       textAlign: TextAlign.center,
       style: AppFonts.body(
         fontSize: 12,
         fontWeight: FontWeight.w600,
-        color: AppColor.primaryDark.withValues(alpha: 0.7),
+        color: Colors.white.withValues(alpha: 0.75),
       ),
     ),
   ];
@@ -603,7 +819,7 @@ class _ReminderDetails extends StatelessWidget {
       Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
         decoration: BoxDecoration(
-          color: _reminderChipFill,
+          color: Colors.white.withValues(alpha: 0.16),
           borderRadius: BorderRadius.circular(20),
         ),
         child: Row(
@@ -616,7 +832,7 @@ class _ReminderDetails extends StatelessWidget {
                 ReminderStage.underway => Icons.handyman_rounded,
               },
               size: 15,
-              color: AppColor.primary,
+              color: AppColor.sandLight,
             ),
             const SizedBox(width: 6),
             Flexible(
@@ -628,7 +844,7 @@ class _ReminderDetails extends StatelessWidget {
                   fontSize: 12.5,
                   fontWeight: FontWeight.w800,
                   letterSpacing: 0.1,
-                  color: AppColor.primary,
+                  color: AppColor.sandLight,
                 ),
               ),
             ),
@@ -643,7 +859,7 @@ class _ReminderDetails extends StatelessWidget {
           fontWeight: FontWeight.w800,
           height: 1.2,
           letterSpacing: -0.3,
-          color: AppColor.primary,
+          color: Colors.white,
         ),
       ),
       const SizedBox(height: 6),
@@ -652,7 +868,7 @@ class _ReminderDetails extends StatelessWidget {
         style: AppFonts.body(
           fontSize: 13.5,
           height: 1.45,
-          color: AppColor.primaryDark.withValues(alpha: 0.85),
+          color: Colors.white.withValues(alpha: 0.85),
         ),
       ),
       const SizedBox(height: 14),
@@ -755,8 +971,7 @@ class _ReminderCarouselState extends State<_ReminderCarousel> {
                     padding: _pagePadding,
                     child: Stack(
                       children: [
-                        for (int i = 0; i < widget.count; i++)
-                          widget.cardAt(i),
+                        for (int i = 0; i < widget.count; i++) widget.cardAt(i),
                       ],
                     ),
                   ),
@@ -765,9 +980,8 @@ class _ReminderCarouselState extends State<_ReminderCarousel> {
             ),
             Positioned.fill(
               child: Semantics(
-                label: AppLocalizations.of(
-      context,
-    ).uiUpcomingTasksPosition(_index + 1, widget.count),
+                label: AppLocalizations.of(context)
+                    .uiUpcomingTasksPosition(_index + 1, widget.count),
                 child: PageView.builder(
                   controller: _controller,
                   // The first card lines up with the list below it rather than
@@ -775,8 +989,10 @@ class _ReminderCarouselState extends State<_ReminderCarousel> {
                   padEnds: false,
                   itemCount: widget.count,
                   onPageChanged: (index) => setState(() => _index = index),
-                  itemBuilder: (context, index) =>
-                      Padding(padding: _pagePadding, child: widget.cardAt(index)),
+                  itemBuilder: (context, index) => Padding(
+                    padding: _pagePadding,
+                    child: widget.cardAt(index),
+                  ),
                 ),
               ),
             ),
@@ -831,7 +1047,7 @@ class _RequestProgress extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.fromLTRB(12, 12, 12, 10),
     decoration: BoxDecoration(
-      color: Colors.white.withValues(alpha: 0.55),
+      color: Colors.white.withValues(alpha: 0.12),
       borderRadius: BorderRadius.circular(16),
     ),
     child: Row(
@@ -881,10 +1097,12 @@ class _ProgressStep extends StatelessWidget {
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             color: state == _StepState.done
-                ? AppColor.primary
-                : Colors.white,
+                ? AppColor.sand
+                : Colors.transparent,
             border: Border.all(
-              color: reached ? AppColor.primary : AppColor.fieldBorder,
+              color: reached
+                  ? AppColor.sand
+                  : Colors.white.withValues(alpha: 0.35),
               width: state == _StepState.current ? 2 : 1.4,
             ),
           ),
@@ -897,7 +1115,7 @@ class _ProgressStep extends StatelessWidget {
             _StepState.current => const Icon(
               Icons.more_horiz_rounded,
               size: 14,
-              color: AppColor.primary,
+              color: AppColor.sand,
             ),
             _StepState.upcoming => null,
           },
@@ -914,7 +1132,7 @@ class _ProgressStep extends StatelessWidget {
             fontWeight: state == _StepState.current
                 ? FontWeight.w800
                 : FontWeight.w600,
-            color: reached ? AppColor.primaryDark : AppColor.textSecondary,
+            color: reached ? Colors.white : Colors.white.withValues(alpha: 0.6),
           ),
         ),
       ],
@@ -934,7 +1152,7 @@ class _ProgressLine extends StatelessWidget {
     height: 2,
     margin: const EdgeInsets.only(top: 11),
     decoration: BoxDecoration(
-      color: active ? AppColor.primary : AppColor.fieldBorder,
+      color: active ? AppColor.sand : Colors.white.withValues(alpha: 0.25),
       borderRadius: BorderRadius.circular(1),
     ),
   );
@@ -951,20 +1169,20 @@ class _ReminderSlip extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
     decoration: BoxDecoration(
-      color: Colors.white.withValues(alpha: 0.7),
+      color: Colors.white.withValues(alpha: 0.14),
       borderRadius: BorderRadius.circular(11),
     ),
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: 14, color: AppColor.primary),
+        Icon(icon, size: 14, color: AppColor.sandLight),
         const SizedBox(width: 6),
         Text(
           label,
           style: AppFonts.body(
             fontSize: 12.5,
             fontWeight: FontWeight.w800,
-            color: AppColor.primary,
+            color: Colors.white,
           ),
         ),
       ],
@@ -994,10 +1212,10 @@ class _ReminderAction extends StatelessWidget {
   Widget build(BuildContext context) {
     final bool enabled = onTap != null;
     final Color foreground = filled
-        ? Colors.white
+        ? AppColor.primaryDark
         : enabled
         ? AppColor.textPrimary
-        : AppColor.textSecondary;
+        : Colors.white.withValues(alpha: 0.6);
 
     return Semantics(
       button: true,
@@ -1012,12 +1230,12 @@ class _ReminderAction extends StatelessWidget {
           decoration: BoxDecoration(
             color: filled
                 ? null
-                : Colors.white.withValues(alpha: enabled ? 1 : 0.45),
-            gradient: filled ? AppColor.primaryGradient : null,
+                : Colors.white.withValues(alpha: enabled ? 1 : 0.12),
+            gradient: filled ? AppColor.goldGradient : null,
             borderRadius: BorderRadius.circular(24),
             border: enabled
                 ? null
-                : Border.all(color: Colors.white.withValues(alpha: 0.8)),
+                : Border.all(color: Colors.white.withValues(alpha: 0.25)),
             boxShadow: filled
                 ? AppShadows.primary
                 : enabled
@@ -1065,11 +1283,12 @@ class _SegmentBar extends StatelessWidget {
 
   /// Built per language rather than held as a constant: the order is the
   /// contract, the words are not.
-  static List<MapEntry<TaskSegment, String>> _labelsOf(AppLocalizations text) => [
-    MapEntry(TaskSegment.booked, text.tasksBooked),
-    MapEntry(TaskSegment.history, text.tasksHistory),
-    MapEntry(TaskSegment.reviews, text.tasksReviews),
-  ];
+  static List<MapEntry<TaskSegment, String>> _labelsOf(AppLocalizations text) =>
+      [
+        MapEntry(TaskSegment.booked, text.tasksBooked),
+        MapEntry(TaskSegment.history, text.tasksHistory),
+        MapEntry(TaskSegment.reviews, text.tasksReviews),
+      ];
 
   @override
   Widget build(BuildContext context) {
@@ -1081,10 +1300,8 @@ class _SegmentBar extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(5),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: kCardBorder),
-        boxShadow: AppShadows.card,
+        color: AppColor.primary.withValues(alpha: 0.09),
+        borderRadius: BorderRadius.circular(28),
       ),
       child: LayoutBuilder(
         builder: (context, constraints) => SizedBox(
@@ -1097,17 +1314,20 @@ class _SegmentBar extends StatelessWidget {
               AnimatedAlign(
                 duration: const Duration(milliseconds: 240),
                 curve: Curves.easeOutCubic,
-                alignment: Alignment(
-                  -1 + index * (2 / (labels.length - 1)),
-                  0,
-                ),
+                alignment: Alignment(-1 + index * (2 / (labels.length - 1)), 0),
                 child: Container(
                   width: constraints.maxWidth / labels.length,
                   height: 42,
                   decoration: BoxDecoration(
-                    gradient: AppColor.primaryGradient,
-                    borderRadius: BorderRadius.circular(12),
-                    boxShadow: AppShadows.primary,
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(23),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Color(0x1F7A331F),
+                        blurRadius: 10,
+                        offset: Offset(0, 3),
+                      ),
+                    ],
                   ),
                 ),
               ),
@@ -1132,7 +1352,7 @@ class _SegmentBar extends StatelessWidget {
                                       ? FontWeight.w800
                                       : FontWeight.w600,
                                   color: entry.key == segment
-                                      ? Colors.white
+                                      ? AppColor.primary
                                       : AppColor.textSecondary,
                                 ),
                                 child: Text(entry.value, maxLines: 1),
@@ -1202,10 +1422,12 @@ Color _statusColor(BookingStatus status) => switch (status) {
   _ => AppColor.primary,
 };
 
-/// One booking. The card is split into two zones — who and what on top, when
-/// and the edit affordance underneath the rule — so the meta line gets the
-/// full width of the card instead of being squeezed into the narrow column
-/// between an icon and a button.
+/// One booking, laid out as a small ticket: who and what on top, then a band
+/// tinted in the status colour that carries the date, the time and the rate.
+///
+/// The band is what the eye reads first when scanning a list of bookings, so
+/// the date gets the serif and the status colour; the person and the service
+/// sit above it on white.
 class _TaskCard extends StatelessWidget {
   const _TaskCard({
     required this.task,
@@ -1222,171 +1444,160 @@ class _TaskCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final Color color = _statusColor(task.status);
+    final AppLocalizations text = AppLocalizations.of(context);
 
     return GestureDetector(
       onTap: onOpen,
       behavior: HitTestBehavior.opaque,
-      child: SoftCard(
-        margin: const EdgeInsets.only(bottom: 12),
-        padding: const EdgeInsets.all(14),
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 14),
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(26),
+          border: Border.all(color: kCardBorder),
+          boxShadow: AppShadows.card,
+        ),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              children: [
-                _DateBadge(task: task, color: color),
-                const SizedBox(width: 13),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // The status rides the title line: it fills the space a
-                      // short service name leaves empty, and keeps the card two
-                      // lines tall instead of three. Both halves are flexible —
-                      // "In Progress" is twice the width of "Booked", and on a
-                      // narrow phone at a large text scale it would otherwise
-                      // push the service name off the card.
-                      Row(
-                        children: [
-                          Expanded(
-                            flex: 3,
-                            child: Text(
-                              task.serviceName,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: AppFonts.body(
-                                fontSize: 15.5,
-                                fontWeight: FontWeight.w800,
-                                height: 1.2,
-                                letterSpacing: -0.2,
-                                color: AppColor.textPrimary,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Flexible(
-                            flex: 2,
-                            child: _StatusChip(
-                              color: color,
-                              label: task.status.localizedLabel(context),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        AppLocalizations.of(context).uiWithName(task.taskerName),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppFonts.body(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w600,
-                          color: AppColor.textSecondary,
-                        ),
-                      ),
-                    ],
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 4, 4, 0),
+              child: Row(
+                children: [
+                  TaskerAvatar(
+                    photoUrl: task.counterparty.photoUrl,
+                    initials: task.counterparty.initials,
+                    size: 46,
                   ),
-                ),
-              ],
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          task.serviceName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppFonts.heading(
+                            fontSize: 20,
+                            height: 1.15,
+                            color: AppColor.textPrimary,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          text.uiWithName(task.taskerName),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppFonts.body(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                            color: AppColor.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: _StatusChip(
+                      color: color,
+                      label: task.status.localizedLabel(context),
+                    ),
+                  ),
+                ],
+              ),
             ),
-            const SizedBox(height: 13),
-            Container(height: 1, color: kCardBorder),
-            const SizedBox(height: 11),
-            Row(
-              children: [
-                // The chips get the whole width down here, so they only wrap at
-                // the largest text sizes instead of on every narrow screen.
-                Expanded(
-                  child: Wrap(
-                    spacing: 10,
-                    runSpacing: 6,
-                    crossAxisAlignment: WrapCrossAlignment.center,
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: 0.08),
+                borderRadius: BorderRadius.circular(18),
+              ),
+              child: Row(
+                children: [
+                  // Day over month, in the status colour: the date is what a
+                  // list of bookings is scanned for.
+                  Column(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      MetaChip(
-                        icon: Icons.schedule_rounded,
-                        label: task.timeRangeLabel,
-                        bold: true,
+                      Text(
+                        task.dayOfMonth,
+                        maxLines: 1,
+                        style: AppFonts.heading(
+                          fontSize: 28,
+                          height: 1,
+                          color: color,
+                        ),
                       ),
-                      MetaChip(icon: Icons.event_outlined, label: task.weekday),
-                      if (task.hourlyRate > 0)
-                        MetaChip(
-                          icon: Icons.payments_outlined,
-                          label: AppLocalizations.of(
-            context,
-          ).uiRatePerHourShortValue(task.rateLabel),
+                      const SizedBox(height: 2),
+                      Text(
+                        task.monthAndYear.toUpperCase(),
+                        maxLines: 1,
+                        style: AppFonts.body(
+                          fontSize: 9.5,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 0.4,
+                          color: color.withValues(alpha: 0.8),
                         ),
-                      if (task.counts.messages > 0)
-                        MetaChip(
-                          icon: Icons.chat_bubble_outline_rounded,
-                          label: '${task.counts.messages}',
-                        ),
+                      ),
                     ],
                   ),
-                ),
-                const SizedBox(width: 8),
-                // _EditPill(onTap: onEdit),
-                const Icon(
-                  Icons.chevron_right_rounded,
-                  size: 22,
-                  color: AppColor.textSecondary,
-                ),
-              ],
+                  Container(
+                    width: 1,
+                    height: 38,
+                    margin: const EdgeInsets.symmetric(horizontal: 12),
+                    color: color.withValues(alpha: 0.22),
+                  ),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        MetaChip(
+                          icon: Icons.schedule_rounded,
+                          label: task.timeRangeLabel,
+                          color: AppColor.textPrimary,
+                          bold: true,
+                        ),
+                        const SizedBox(height: 5),
+                        Wrap(
+                          spacing: 10,
+                          runSpacing: 4,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            MetaChip(
+                              icon: Icons.event_outlined,
+                              label: task.weekday,
+                            ),
+                            if (task.hourlyRate > 0)
+                              MetaChip(
+                                icon: Icons.payments_outlined,
+                                label: text.uiRatePerHourShortValue(
+                                  task.rateLabel,
+                                ),
+                              ),
+                            if (task.counts.messages > 0)
+                              MetaChip(
+                                icon: Icons.chat_bubble_outline_rounded,
+                                label: '${task.counts.messages}',
+                              ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  Icon(Icons.arrow_forward_rounded, size: 20, color: color),
+                ],
+              ),
             ),
           ],
         ),
       ),
     );
   }
-}
-
-/// Day over month on a tinted block. The date is what the eye looks for first
-/// when scanning a list of bookings, so it gets its own shape.
-class _DateBadge extends StatelessWidget {
-  const _DateBadge({required this.task, required this.color});
-
-  final Booking task;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    width: 54,
-    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 9),
-    decoration: softTint(color, radius: 15, alpha: 0.09),
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Text(
-            task.dayOfMonth,
-            maxLines: 1,
-            style: AppFonts.body(
-              fontSize: 19,
-              fontWeight: FontWeight.w800,
-              height: 1.05,
-              letterSpacing: -0.5,
-              color: color,
-            ),
-          ),
-        ),
-        const SizedBox(height: 1),
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Text(
-            task.monthAndYear.toUpperCase(),
-            maxLines: 1,
-            style: AppFonts.body(
-              fontSize: 9,
-              fontWeight: FontWeight.w800,
-              height: 1.2,
-              letterSpacing: 0.4,
-              color: color.withValues(alpha: 0.75),
-            ),
-          ),
-        ),
-      ],
-    ),
-  );
 }
 
 class _StatusChip extends StatelessWidget {
@@ -1621,36 +1832,35 @@ class _PreviouslyHiredCard extends StatelessWidget {
   final ValueChanged<PreviousTasker> onTap;
 
   @override
-  Widget build(BuildContext context) => SoftCard(
-    padding: const EdgeInsets.fromLTRB(16, 16, 14, 6),
-    radius: 20,
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SectionHeading(
-          title: AppLocalizations.of(context).tasksPreviouslyHired,
-          subtitle: AppLocalizations.of(context).tasksPreviouslyHiredSubtitle,
-          trailing: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-            decoration: softTint(AppColor.primary, radius: 20, alpha: 0.08),
-            child: Text(
-              '${taskers.length}',
-              style: AppFonts.body(
-                fontSize: 12,
-                fontWeight: FontWeight.w800,
-                color: AppColor.primary,
-              ),
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      SectionHeading(
+        serif: true,
+        title: AppLocalizations.of(context).tasksPreviouslyHired,
+        subtitle: AppLocalizations.of(context).tasksPreviouslyHiredSubtitle,
+        trailing: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
+          decoration: softTint(AppColor.primary, radius: 20, alpha: 0.09),
+          child: Text(
+            '${taskers.length}',
+            style: AppFonts.body(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w800,
+              color: AppColor.primary,
             ),
           ),
         ),
-        const SizedBox(height: 14),
-        for (final tasker in taskers)
-          _PreviousTaskerRow(tasker: tasker, onTap: () => onTap(tasker)),
-      ],
-    ),
+      ),
+      const SizedBox(height: 14),
+      for (final PreviousTasker tasker in taskers)
+        _PreviousTaskerRow(tasker: tasker, onTap: () => onTap(tasker)),
+    ],
   );
 }
 
+/// One person you have hired: a warm panel with the photo in its gold ring, the
+/// name, when they last worked for you, and their trade on the right.
 class _PreviousTaskerRow extends StatelessWidget {
   const _PreviousTaskerRow({required this.tasker, required this.onTap});
 
@@ -1658,117 +1868,99 @@ class _PreviousTaskerRow extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
-    final Widget fallback = Container(
-      color: AppColor.primary.withValues(alpha: 0.10),
-      alignment: Alignment.center,
-      child: Text(
-        tasker.initials,
-        style: AppFonts.body(
-          fontSize: 15,
-          fontWeight: FontWeight.w800,
-          color: AppColor.primary,
+  Widget build(BuildContext context) => GestureDetector(
+    onTap: onTap,
+    behavior: HitTestBehavior.opaque,
+    child: Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(24),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Colors.white, AppColor.sand.withValues(alpha: 0.16)],
         ),
+        border: Border.all(color: kCardBorder),
+        boxShadow: AppShadows.card,
       ),
-    );
-
-    return GestureDetector(
-      onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: Padding(
-        padding: const EdgeInsets.only(bottom: 14),
-        child: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(2),
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    AppColor.sand.withValues(alpha: 0.5),
-                    AppColor.primary.withValues(alpha: 0.18),
-                  ],
-                ),
-              ),
-              child: ClipOval(
-                child: SizedBox(
-                  height: 42,
-                  width: 42,
-                  child: tasker.photoUrl.isEmpty
-                      ? fallback
-                      : CachedNetworkImage(
-                          imageUrl: tasker.photoUrl,
-                          fit: BoxFit.cover,
-                          placeholder: (context, url) => fallback,
-                          errorWidget: (context, url, error) => fallback,
-                        ),
-                ),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    tasker.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppFonts.body(
-                      fontSize: 14.5,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -0.2,
-                      color: AppColor.textPrimary,
-                    ),
+      child: Row(
+        children: [
+          TaskerAvatar(
+            photoUrl: tasker.photoUrl,
+            initials: tasker.initials,
+            size: 54,
+            circle: true,
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  tasker.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppFonts.heading(
+                    fontSize: 19,
+                    height: 1.15,
+                    color: AppColor.textPrimary,
                   ),
-                  const SizedBox(height: 3),
-                  Text(
-                    tasker.formattedHiredOn,
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  tasker.formattedHiredOn,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppFonts.body(
+                    fontSize: 12,
+                    color: AppColor.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                // A long trade name shrinks the chip's text instead of
+                // squeezing the name and date out of the row.
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
+                  decoration: softTint(
+                    AppColor.primary,
+                    radius: 14,
+                    alpha: 0.09,
+                  ),
+                  child: Text(
+                    tasker.profession,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: AppFonts.body(
                       fontSize: 11.5,
-                      color: AppColor.textSecondary,
+                      fontWeight: FontWeight.w800,
+                      color: AppColor.primary,
                     ),
                   ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 8),
-            // Capped so a long trade name shrinks the chip's text instead of
-            // squeezing the name and date out of the row.
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 110),
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 5,
                 ),
-                decoration: softTint(AppColor.primary, radius: 14, alpha: 0.09),
-                child: Text(
-                  tasker.profession,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppFonts.body(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w800,
-                    color: AppColor.primary,
-                  ),
-                ),
-              ),
+              ],
             ),
-            const Icon(
-              Icons.chevron_right_rounded,
-              size: 20,
-              color: AppColor.textSecondary,
+          ),
+          Container(
+            height: 34,
+            width: 34,
+            decoration: const BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: AppColor.primaryGradient,
             ),
-          ],
-        ),
+            child: const Icon(
+              Icons.arrow_forward_rounded,
+              size: 18,
+              color: Colors.white,
+            ),
+          ),
+        ],
       ),
-    );
-  }
+    ),
+  );
 }
 
 /// Pulls the next page of the visible segment in under the rows already on

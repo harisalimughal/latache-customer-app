@@ -41,7 +41,8 @@ class TaskReview {
       canEdit: json['canEdit'] == true,
       canDelete: json['canDelete'] == true,
       createdAt:
-          DateTime.tryParse('${json['createdAt']}')?.toLocal() ?? DateTime.now(),
+          DateTime.tryParse('${json['createdAt']}')?.toLocal() ??
+          DateTime.now(),
     );
   }
 

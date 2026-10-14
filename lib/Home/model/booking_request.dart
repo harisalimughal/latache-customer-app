@@ -223,7 +223,9 @@ class BookingRequest {
     // pin.
     location: location != null
         ? BookingLocation.from(location)
-        : (draft.address.isEmpty ? null : BookingLocation(label: draft.address)),
+        : (draft.address.isEmpty
+              ? null
+              : BookingLocation(label: draft.address)),
     details: BookingDetailsRequest(
       venueAddress: draft.address,
       // "Additional notes" is optional on the schedule screen, but the

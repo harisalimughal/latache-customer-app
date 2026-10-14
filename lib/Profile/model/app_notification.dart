@@ -84,8 +84,8 @@ extension NotificationKindX on NotificationKind {
 
     // An unrecognised event still has a category to fall back on.
     return switch (category) {
-      NotificationCategory.payments || NotificationCategory.wallet =>
-        NotificationKind.payment,
+      NotificationCategory.payments ||
+      NotificationCategory.wallet => NotificationKind.payment,
       NotificationCategory.tasks => NotificationKind.booking,
       NotificationCategory.messages => NotificationKind.reminder,
       _ => NotificationKind.profile,

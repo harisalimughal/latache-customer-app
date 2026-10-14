@@ -342,6 +342,9 @@ void main() {
       );
       await _settle(tester);
 
+      // The page is taller than the test screen now, so scroll to the link.
+      await tester.ensureVisible(find.text('View All'));
+      await tester.pump();
       await tester.tap(find.text('View All'));
       await _settle(tester);
 

@@ -56,8 +56,9 @@ class UserProfile {
       ? ''
       : 'Member since ${DateFormat('MMMM yyyy').format(memberSince!)}';
 
-  String get formattedDateOfBirth =>
-      dateOfBirth == null ? '' : DateFormat('MMMM dd, yyyy').format(dateOfBirth!);
+  String get formattedDateOfBirth => dateOfBirth == null
+      ? ''
+      : DateFormat('MMMM dd, yyyy').format(dateOfBirth!);
 
   /// Fallback for the avatar when [photoUrl] is empty or fails to load.
   String get initials {

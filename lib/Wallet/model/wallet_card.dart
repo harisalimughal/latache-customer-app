@@ -30,7 +30,6 @@ extension CardBrandX on CardBrand {
       colors: [Color(0xFF2A7DA8), Color(0xFF16536F)],
     ),
   };
-
 }
 
 /// One saved card, as the wallet and the payment picker show it.

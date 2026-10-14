@@ -1,4 +1,5 @@
 import 'package:latache/core/locale/app_text.dart';
+
 import 'dart:developer';
 
 import 'package:flutter/material.dart';
@@ -86,8 +87,10 @@ class WalletViewModel extends ChangeNotifier with AccountBoot {
   /// and the screen's fallback when it did not.
   void _showApiError(Object error, String fallback) {
     final ApiError apiError = ApiError.from(error);
-    log('${apiError.statusCode} ${apiError.displayMessage}',
-        name: 'WalletViewModel');
+    log(
+      '${apiError.statusCode} ${apiError.displayMessage}',
+      name: 'WalletViewModel',
+    );
     _showError(
       apiError.displayMessage.isEmpty ? fallback : apiError.displayMessage,
     );
@@ -261,7 +264,10 @@ class WalletViewModel extends ChangeNotifier with AccountBoot {
   /// Returns the top-up when it was paid, and null when it was not — a
   /// cancelled sheet or bank approval included, which is silent because
   /// nothing was charged.
-  Future<WalletTopUp?> addFunds(double amount, {String? paymentMethodId}) async {
+  Future<WalletTopUp?> addFunds(
+    double amount, {
+    String? paymentMethodId,
+  }) async {
     if (amount <= 0) {
       _showError(appText.errEnterAmount);
       return null;

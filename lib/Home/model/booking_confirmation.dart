@@ -50,8 +50,7 @@ class BookingConfirmation {
   bool get isAwaitingPayment => status == BookingStatus.awaitingPayment;
 
   /// The tasker accepted. Only now is this a booking in the ordinary sense.
-  bool get isConfirmed =>
-      status == BookingStatus.confirmed || status.isActive;
+  bool get isConfirmed => status == BookingStatus.confirmed || status.isActive;
 
   bool get isCancelled => status == BookingStatus.cancelled;
 

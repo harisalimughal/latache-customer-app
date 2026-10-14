@@ -1,6 +1,8 @@
 import 'package:latache/Utils/app_fonts.dart';
 import 'package:flutter/material.dart';
 import 'package:latache/Home/model/currency.dart';
+import 'package:latache/Home/widgets/brand_top_bar.dart';
+import 'package:latache/Utils/shimmer.dart';
 import 'package:latache/core/locale/status_labels.dart';
 import 'package:latache/l10n/app_localizations.dart';
 import 'package:flutter/services.dart';
@@ -22,119 +24,195 @@ import 'package:latache/Wallet/model/wallet_transaction.dart';
 String _money(double value, Currency currency) =>
     Money(amount: value, currency: currency).label;
 
-/// The terracotta panel at the top of the Wallet tab: what the user has to
-/// spend on bookings, and the one thing to do about it — add to it.
+/// The Wallet tab's opening panel: the brand bar, the page title, the balance
+/// in large serif figures, the one action, and this month's money in and out on
+/// a frosted strip.
 ///
 /// There is no Withdraw: the wallet is money set aside for booking, not an
 /// account to cash out of, so a single full-width Add Funds is the whole
 /// action and nothing competes with it.
-class BalancePanel extends StatelessWidget {
-  const BalancePanel({
+class WalletHero extends StatelessWidget {
+  const WalletHero({
     super.key,
+    required this.loading,
     required this.balance,
+    required this.moneyIn,
+    required this.moneyOut,
     required this.currency,
     required this.onAddFunds,
   });
 
+  /// The wallet has not been read yet: the figures hold their shape.
+  final bool loading;
   final double balance;
+  final double moneyIn;
+  final double moneyOut;
   final Currency currency;
   final VoidCallback onAddFunds;
 
   @override
-  Widget build(BuildContext context) => Container(
-    width: double.infinity,
-    decoration: BoxDecoration(
-      gradient: AppColor.primaryGradient,
-      borderRadius: BorderRadius.circular(22),
-      boxShadow: AppShadows.primary,
-    ),
-    child: ClipRRect(
-      borderRadius: BorderRadius.circular(22),
-      child: Stack(
-        children: [
-          Positioned(
-            top: -60,
-            right: -50,
-            child: SoftGlow(
-              size: 190,
-              color: AppColor.sand.withValues(alpha: 0.28),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        AppLocalizations.of(context).uiAvailableBalance,
-                        style: AppFonts.body(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 0.3,
-                          color: Colors.white.withValues(alpha: 0.85),
-                        ),
-                      ),
-                    ),
-                    Container(
-                      height: 34,
-                      width: 34,
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.18),
-                        borderRadius: BorderRadius.circular(11),
-                        border: Border.all(
-                          color: Colors.white.withValues(alpha: 0.25),
-                        ),
-                      ),
-                      child: const Icon(
-                        Icons.account_balance_wallet_rounded,
-                        size: 18,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    _money(balance, currency),
-                    maxLines: 1,
-                    style: AppFonts.body(
-                      fontSize: 38,
-                      fontWeight: FontWeight.w800,
-                      height: 1.1,
-                      letterSpacing: -1,
-                      color: Colors.white,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  AppLocalizations.of(context).uiWalletPayHint,
-                  style: AppFonts.body(
-                    fontSize: 12.5,
-                    height: 1.35,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.white.withValues(alpha: 0.8),
-                  ),
-                ),
-                const SizedBox(height: 18),
-                _AddFundsButton(onTap: onAddFunds),
-              ],
-            ),
+  Widget build(BuildContext context) {
+    final AppLocalizations text = AppLocalizations.of(context);
+    return Container(
+      width: double.infinity,
+      decoration: const BoxDecoration(
+        gradient: AppColor.primaryGradient,
+        borderRadius: BorderRadius.vertical(bottom: Radius.circular(36)),
+        boxShadow: [
+          BoxShadow(
+            color: Color(0x3D7A331F),
+            blurRadius: 24,
+            offset: Offset(0, 10),
           ),
         ],
       ),
+      child: ClipRRect(
+        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(36)),
+        child: Stack(
+          children: [
+            Positioned(
+              top: -90,
+              right: -60,
+              child: SoftGlow(
+                size: 270,
+                color: AppColor.sand.withValues(alpha: 0.32),
+              ),
+            ),
+            Positioned(
+              bottom: -120,
+              left: -80,
+              child: SoftGlow(
+                size: 280,
+                color: Colors.white.withValues(alpha: 0.10),
+              ),
+            ),
+            SafeArea(
+              bottom: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 22),
+                child: MaxWidthBox(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const BrandBarRow(),
+                      const SizedBox(height: 20),
+                      Text(
+                        text.walletTitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppFonts.heading(
+                          fontSize: 34,
+                          height: 1.1,
+                          color: Colors.white,
+                        ),
+                      ),
+                      const SizedBox(height: 18),
+                      if (loading)
+                        const _WalletHeroSkeleton()
+                      else ...[
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                text.uiAvailableBalance,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppFonts.body(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: 0.4,
+                                  color: Colors.white.withValues(alpha: 0.82),
+                                ),
+                              ),
+                            ),
+                            Container(
+                              height: 36,
+                              width: 36,
+                              decoration: const BoxDecoration(
+                                shape: BoxShape.circle,
+                                gradient: AppColor.goldGradient,
+                              ),
+                              child: const Icon(
+                                Icons.account_balance_wallet_rounded,
+                                size: 18,
+                                color: AppColor.primaryDark,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: AlignmentDirectional.centerStart,
+                          child: Text(
+                            _money(balance, currency),
+                            maxLines: 1,
+                            style: AppFonts.heading(
+                              fontSize: 50,
+                              height: 1.1,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          text.uiWalletPayHint,
+                          style: AppFonts.body(
+                            fontSize: 12.5,
+                            height: 1.35,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.white.withValues(alpha: 0.8),
+                          ),
+                        ),
+                        const SizedBox(height: 18),
+                        _AddFundsButton(onTap: onAddFunds),
+                        const SizedBox(height: 16),
+                        _MoneyStrip(
+                          moneyIn: moneyIn,
+                          moneyOut: moneyOut,
+                          currency: currency,
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The balance's loading shape on the terracotta: translucent white, since the
+/// page's warm skeleton base would vanish against it.
+class _WalletHeroSkeleton extends StatelessWidget {
+  const _WalletHeroSkeleton();
+
+  @override
+  Widget build(BuildContext context) => Shimmer(
+    baseColor: Colors.white.withValues(alpha: 0.22),
+    highlightColor: Colors.white.withValues(alpha: 0.42),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: const [
+        ShimmerBox(height: 12, width: 120, radius: 5),
+        SizedBox(height: 14),
+        ShimmerBox(height: 46, width: 230, radius: 10),
+        SizedBox(height: 12),
+        ShimmerBox(height: 11, width: 200, radius: 5),
+        SizedBox(height: 20),
+        ShimmerBox(height: 52, radius: 26),
+        SizedBox(height: 16),
+        ShimmerBox(height: 74, radius: 22),
+      ],
     ),
   );
 }
 
-/// The panel's one action: white on the terracotta, the full width of the
-/// card, so it reads as the thing this panel is for.
+/// The panel's one action: gold on the terracotta, the full width of the card,
+/// so it reads as the thing this panel is for.
 class _AddFundsButton extends StatelessWidget {
   const _AddFundsButton({required this.onTap});
 
@@ -149,35 +227,27 @@ class _AddFundsButton extends StatelessWidget {
       behavior: HitTestBehavior.opaque,
       child: Container(
         width: double.infinity,
-        height: 50,
+        height: 52,
         alignment: Alignment.center,
         padding: const EdgeInsets.symmetric(horizontal: 12),
         decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(14),
+          gradient: AppColor.goldGradient,
+          borderRadius: BorderRadius.circular(26),
           boxShadow: const [
             BoxShadow(
-              color: Color(0x26000000),
-              blurRadius: 12,
-              offset: Offset(0, 4),
+              color: Color(0x40000000),
+              blurRadius: 14,
+              offset: Offset(0, 6),
             ),
           ],
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Container(
-              height: 24,
-              width: 24,
-              decoration: const BoxDecoration(
-                color: AppColor.primary,
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(
-                Icons.add_rounded,
-                size: 17,
-                color: Colors.white,
-              ),
+            const Icon(
+              Icons.add_circle_rounded,
+              size: 22,
+              color: AppColor.primaryDark,
             ),
             const SizedBox(width: 9),
             Flexible(
@@ -186,9 +256,9 @@ class _AddFundsButton extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: AppFonts.body(
-                  fontSize: 15,
+                  fontSize: 15.5,
                   fontWeight: FontWeight.w800,
-                  color: AppColor.primary,
+                  color: AppColor.primaryDark,
                 ),
               ),
             ),
@@ -199,10 +269,65 @@ class _AddFundsButton extends StatelessWidget {
   );
 }
 
-/// One of the two tiles under the balance: money in or money out this month.
-class MoneyTile extends StatelessWidget {
-  const MoneyTile({
-    super.key,
+/// Money in and money out this month, side by side on one frosted strip.
+class _MoneyStrip extends StatelessWidget {
+  const _MoneyStrip({
+    required this.moneyIn,
+    required this.moneyOut,
+    required this.currency,
+  });
+
+  final double moneyIn;
+  final double moneyOut;
+  final Currency currency;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLocalizations text = AppLocalizations.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 6),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(22),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            Colors.white.withValues(alpha: 0.20),
+            Colors.white.withValues(alpha: 0.08),
+          ],
+        ),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.28)),
+      ),
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: _MoneyColumn(
+                label: text.walletMoneyIn,
+                amount: moneyIn,
+                currency: currency,
+                credit: true,
+              ),
+            ),
+            Container(width: 1, color: Colors.white.withValues(alpha: 0.22)),
+            Expanded(
+              child: _MoneyColumn(
+                label: text.walletMoneyOut,
+                amount: moneyOut,
+                currency: currency,
+                credit: false,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _MoneyColumn extends StatelessWidget {
+  const _MoneyColumn({
     required this.label,
     required this.amount,
     required this.currency,
@@ -213,60 +338,53 @@ class MoneyTile extends StatelessWidget {
   final double amount;
   final Currency currency;
 
-  /// Green arrow in for credits, red arrow out for debits — the same colour
-  /// language the transaction rows use.
+  /// Mint arrow in for credits, coral arrow out for debits — the colour
+  /// language the transaction rows use, lightened to read on the terracotta.
   final bool credit;
 
   @override
   Widget build(BuildContext context) {
-    final Color accent = credit ? AppColor.success : AppColor.danger;
-
-    return SoftCard(
-      padding: const EdgeInsets.all(14),
-      radius: 16,
+    final Color accent = credit
+        ? const Color(0xFFA6F0C6)
+        : const Color(0xFFFFB4A6);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Container(
-                height: 30,
-                width: 30,
-                decoration: softTint(accent, radius: 10, alpha: 0.12),
-                child: Icon(
-                  credit ? Icons.south_west_rounded : Icons.north_east_rounded,
-                  size: 16,
-                  color: accent,
-                ),
+              Icon(
+                credit ? Icons.south_west_rounded : Icons.north_east_rounded,
+                size: 15,
+                color: accent,
               ),
-              const SizedBox(width: 9),
+              const SizedBox(width: 5),
               Expanded(
                 child: Text(
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppFonts.body(
-                    fontSize: 12.5,
+                    fontSize: 12,
                     fontWeight: FontWeight.w700,
-                    color: AppColor.textPrimary,
+                    color: Colors.white.withValues(alpha: 0.85),
                   ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 5),
           FittedBox(
             fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
+            alignment: AlignmentDirectional.centerStart,
             child: Text(
               _money(amount, currency),
               maxLines: 1,
-              style: AppFonts.body(
-                fontSize: 20,
-                fontWeight: FontWeight.w800,
+              style: AppFonts.heading(
+                fontSize: 22,
                 height: 1.1,
-                letterSpacing: -0.4,
-                color: AppColor.textPrimary,
+                color: Colors.white,
               ),
             ),
           ),
@@ -277,7 +395,7 @@ class MoneyTile extends StatelessWidget {
             style: AppFonts.body(
               fontSize: 11,
               fontWeight: FontWeight.w600,
-              color: AppColor.textSecondary,
+              color: Colors.white.withValues(alpha: 0.7),
             ),
           ),
         ],
@@ -320,7 +438,11 @@ class CreditCardTile extends StatelessWidget {
         gradient: card.cardBrand.gradient,
         borderRadius: BorderRadius.circular(18),
         boxShadow: const [
-          BoxShadow(color: Color(0x2E1B2557), blurRadius: 18, offset: Offset(0, 8)),
+          BoxShadow(
+            color: Color(0x2E1B2557),
+            blurRadius: 18,
+            offset: Offset(0, 8),
+          ),
         ],
       ),
       child: Column(
@@ -415,7 +537,10 @@ class CreditCardTile extends StatelessWidget {
               const SizedBox(width: 12),
               if (card.isDefault)
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
                     color: Colors.white.withValues(alpha: 0.22),
                     borderRadius: BorderRadius.circular(20),
@@ -472,29 +597,52 @@ class PaymentCardRow extends StatelessWidget {
       opacity: enabled ? 1 : 0.5,
       child: Container(
         margin: const EdgeInsets.only(bottom: 12),
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: selected ? Colors.white : AppColor.fieldFill,
-          borderRadius: BorderRadius.circular(14),
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(22),
           border: Border.all(
-            color: selected ? AppColor.primary : AppColor.fieldBorder,
-            width: selected ? 1.5 : 1,
+            color: selected ? AppColor.primary : kCardBorder,
+            width: selected ? 1.6 : 1,
           ),
-          boxShadow: selected ? AppShadows.card : null,
+          boxShadow: AppShadows.card,
         ),
         child: Row(
           children: [
+            // A miniature of the card itself, in its brand's colours, rather
+            // than the same generic icon on every row.
             Container(
               height: 40,
-              width: 40,
-              decoration: softTint(
-                selected ? AppColor.primary : AppColor.textSecondary,
-                radius: 11,
+              width: 58,
+              padding: const EdgeInsets.fromLTRB(7, 6, 7, 6),
+              decoration: BoxDecoration(
+                gradient: card.cardBrand.gradient,
+                borderRadius: BorderRadius.circular(9),
               ),
-              child: Icon(
-                Icons.credit_card_rounded,
-                size: 19,
-                color: selected ? AppColor.primary : AppColor.textSecondary,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Container(
+                    height: 7,
+                    width: 11,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.55),
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                  Text(
+                    card.brandLabel,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppFonts.body(
+                      fontSize: 8,
+                      fontWeight: FontWeight.w800,
+                      fontStyle: FontStyle.italic,
+                      color: Colors.white,
+                    ),
+                  ),
+                ],
               ),
             ),
             const SizedBox(width: 12),
@@ -545,12 +693,21 @@ class PaymentCardRow extends StatelessWidget {
 
 /// One line in "Recent Transactions". Tapping it opens the full record.
 class TransactionRow extends StatelessWidget {
-  const TransactionRow({super.key, required this.transaction, this.onTap});
+  const TransactionRow({
+    super.key,
+    required this.transaction,
+    this.onTap,
+    this.flat = false,
+  });
 
   final WalletTransaction transaction;
 
   /// Opens the transaction's details. Null leaves the row a plain summary.
   final VoidCallback? onTap;
+
+  /// Drawn without a card of its own, for a list that sits inside one shared
+  /// card with rules between the rows.
+  final bool flat;
 
   @override
   Widget build(BuildContext context) {
@@ -561,97 +718,102 @@ class TransactionRow extends StatelessWidget {
       onTap: onTap,
       behavior: HitTestBehavior.opaque,
       child: SoftCard(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(13),
-      radius: 16,
-      child: Row(
-        children: [
-          Container(
-            height: 40,
-            width: 40,
-            decoration: BoxDecoration(
-              color: accent.withValues(alpha: 0.12),
-              shape: BoxShape.circle,
+        margin: flat ? EdgeInsets.zero : const EdgeInsets.only(bottom: 10),
+        padding: flat
+            ? const EdgeInsets.symmetric(horizontal: 14, vertical: 12)
+            : const EdgeInsets.all(13),
+        radius: flat ? 0 : 16,
+        color: flat ? Colors.transparent : Colors.white,
+        borderColor: flat ? null : kCardBorder,
+        shadows: flat ? const [] : AppShadows.card,
+        child: Row(
+          children: [
+            Container(
+              height: 40,
+              width: 40,
+              decoration: BoxDecoration(
+                color: accent.withValues(alpha: 0.12),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                credit ? Icons.south_west_rounded : Icons.north_east_rounded,
+                size: 18,
+                color: accent,
+              ),
             ),
-            child: Icon(
-              credit ? Icons.south_west_rounded : Icons.north_east_rounded,
-              size: 18,
-              color: accent,
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    transaction.title.isEmpty
+                        ? localizedTransactionKind(
+                            AppLocalizations.of(context),
+                            transaction,
+                          )
+                        : transaction.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppFonts.body(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.1,
+                      color: AppColor.textPrimary,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    transaction.formattedDate,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppFonts.body(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w600,
+                      color: AppColor.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            const SizedBox(width: 10),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 Text(
-                  transaction.title.isEmpty
-                      ? localizedTransactionKind(
-                          AppLocalizations.of(context),
-                          transaction,
-                        )
-                      : transaction.title,
+                  transaction.formattedAmount,
                   maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                   style: AppFonts.body(
-                    fontSize: 14,
+                    fontSize: 14.5,
                     fontWeight: FontWeight.w800,
-                    letterSpacing: -0.1,
-                    color: AppColor.textPrimary,
+                    letterSpacing: -0.2,
+                    color: accent,
                   ),
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  transaction.formattedDate,
+                  transaction.status.localizedLabel(context),
                   maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                   style: AppFonts.body(
-                    fontSize: 11.5,
+                    fontSize: 11,
                     fontWeight: FontWeight.w600,
                     color: AppColor.textSecondary,
                   ),
                 ),
               ],
             ),
-          ),
-          const SizedBox(width: 10),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text(
-                transaction.formattedAmount,
-                maxLines: 1,
-                style: AppFonts.body(
-                  fontSize: 14.5,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -0.2,
-                  color: accent,
-                ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                transaction.status.localizedLabel(context),
-                maxLines: 1,
-                style: AppFonts.body(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                  color: AppColor.textSecondary,
-                ),
+            // The cue that the row opens something.
+            if (onTap != null) ...[
+              const SizedBox(width: 4),
+              const Icon(
+                Icons.chevron_right_rounded,
+                size: 20,
+                color: AppColor.textSecondary,
               ),
             ],
-          ),
-          // The cue that the row opens something.
-          if (onTap != null) ...[
-            const SizedBox(width: 4),
-            const Icon(
-              Icons.chevron_right_rounded,
-              size: 20,
-              color: AppColor.textSecondary,
-            ),
           ],
-        ],
+        ),
       ),
-    ),
     );
   }
 }
@@ -670,7 +832,6 @@ class AmountSheet extends StatefulWidget {
 
   /// What the amount is in: the wallet's own currency.
   final Currency currency;
-
 
   /// Returns the chosen amount, or null if the user backed out.
   static Future<double?> show(
@@ -1027,7 +1188,8 @@ class _TopUpMethodSheetState extends State<TopUpMethodSheet> {
                     Expanded(
                       child: Text(
                         _selected == _newCard
-                            ? AppLocalizations.of(context).uiStripeFormNote: AppLocalizations.of(context).uiChargedViaStripe,
+                            ? AppLocalizations.of(context).uiStripeFormNote
+                            : AppLocalizations.of(context).uiChargedViaStripe,
                         style: AppFonts.body(
                           fontSize: 11.5,
                           height: 1.35,
@@ -1164,11 +1326,7 @@ class _NewCardRow extends StatelessWidget {
 /// would start something the first one has not finished. For a new card,
 /// Stripe's own sheet opens over this during the paying step.
 class TopUpProgress extends StatelessWidget {
-  const TopUpProgress({
-    super.key,
-    required this.amount,
-    required this.status,
-  });
+  const TopUpProgress({super.key, required this.amount, required this.status});
 
   /// "$100.00".
   final String amount;
@@ -1185,9 +1343,8 @@ class TopUpProgress extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 40),
           child: Semantics(
             liveRegion: true,
-            label: AppLocalizations.of(
-              context,
-            ).uiAddingToWallet(amount, status),
+            label: AppLocalizations.of(context)
+                .uiAddingToWallet(amount, status),
             child: Container(
               constraints: const BoxConstraints(maxWidth: 320),
               padding: const EdgeInsets.fromLTRB(24, 26, 24, 24),

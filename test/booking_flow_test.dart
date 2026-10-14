@@ -495,9 +495,10 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
 
     // Tapping Continue with nothing chosen must not navigate.
-    await tester.tap(find.text('Continue to Payment'));
+    await tester.tap(find.text('Continue'));
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('Select Date & Time'), findsOneWidget);
+    expect(find.text('Task Details'), findsNothing);
     expect(find.text('Cost Estimate'), findsNothing);
     // Let the "pick a date" toast expire so it does not outlive the test.
     await tester.pump(const Duration(seconds: 4));
@@ -596,6 +597,10 @@ void main() {
 
     await tester.tap(find.text('9:00 AM'));
     await tester.pump(const Duration(milliseconds: 300));
+    // Date and time first, then the job's details, then the price.
+    await tester.tap(find.text('Continue'));
+    await _settleFetch(tester);
+    expect(find.text('Task Details'), findsOneWidget);
     await tester.tap(find.text('Continue to Payment'));
     await _settleFetch(tester);
 
@@ -840,7 +845,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('a failed quote keeps the user on the schedule step', (
+  testWidgets('a failed quote keeps the user on the details step', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(390, 932);
@@ -871,13 +876,17 @@ void main() {
 
     await tester.tap(find.text('9:00 AM'));
     await tester.pump(const Duration(milliseconds: 300));
+    // Date and time first, then the job's details, then the price.
+    await tester.tap(find.text('Continue'));
+    await _settleFetch(tester);
+    expect(find.text('Task Details'), findsOneWidget);
     await tester.tap(find.text('Continue to Payment'));
     await _settleFetch(tester);
 
     // The quote was attempted and refused, so the flow stays put rather than
     // opening a Cost Estimate screen that cannot state a cost.
     expect(dio.posts, contains('api/bookings/quote'));
-    expect(find.text('Select Date & Time'), findsOneWidget);
+    expect(find.text('Task Details'), findsOneWidget);
     expect(find.text('Cost Estimate'), findsNothing);
     await tester.pump(const Duration(seconds: 4));
     expect(tester.takeException(), isNull);

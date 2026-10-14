@@ -8,7 +8,7 @@ import 'package:latache/Home/model/booking_draft.dart';
 import 'package:latache/Home/model/cost_estimate.dart';
 import 'package:latache/Home/view/booking_confirmed_screen.dart';
 import 'package:latache/Home/view_model/booking_view_model.dart';
-import 'package:latache/Home/widgets/brand_top_bar.dart';
+import 'package:latache/Home/widgets/booking_widgets.dart';
 import 'package:latache/Home/widgets/home_skeletons.dart';
 import 'package:latache/Utils/app_surfaces.dart';
 import 'package:latache/Utils/colors.dart';
@@ -96,10 +96,13 @@ class _CostEstimateViewState extends State<_CostEstimateView>
       backgroundColor: AppColor.cream,
       body: Column(
         children: [
-          BrandTopBar(title: AppLocalizations.of(context).homeCostEstimate),
+          BookingHero(
+            title: AppLocalizations.of(context).homeCostEstimate,
+            step: 3,
+          ),
           Expanded(
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(20, 18, 20, 26),
+              padding: const EdgeInsets.fromLTRB(20, 24, 20, 26),
               children: [
                 MaxWidthBox(
                   child: Column(
@@ -117,7 +120,8 @@ class _CostEstimateViewState extends State<_CostEstimateView>
                       else
                         _NoticeBox(
                           icon: Icons.info_outline_rounded,
-                          message: AppLocalizations.of(context).errCouldNotPrice,
+                          message: AppLocalizations.of(context)
+                              .errCouldNotPrice,
                           onTap: model.refreshQuote,
                         ),
                       const SizedBox(height: 22),
@@ -177,29 +181,46 @@ class _SummaryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SoftCard(
-    padding: const EdgeInsets.all(16),
+    padding: const EdgeInsets.all(20),
+    radius: 26,
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
+        BookingSectionTitle(
           AppLocalizations.of(context).uiBookingSummary,
-          style: AppFonts.body(
-            fontSize: 16,
-            fontWeight: FontWeight.w800,
-            letterSpacing: -0.2,
-            color: AppColor.textPrimary,
-          ),
+          icon: Icons.event_note_rounded,
         ),
-        const SizedBox(height: 14),
-        _SummaryRow(label: AppLocalizations.of(context).homeService, value: draft.serviceName),
-        _SummaryRow(label: AppLocalizations.of(context).homeTasker, value: draft.tasker.name),
-        _SummaryRow(label: AppLocalizations.of(context).homeDate, value: draft.formattedDate),
-        _SummaryRow(label: AppLocalizations.of(context).homeTime, value: draft.timeSlot),
-        _SummaryRow(label: AppLocalizations.of(context).homeLocation, value: draft.address),
+        const SizedBox(height: 16),
+        _SummaryRow(
+          label: AppLocalizations.of(context).homeService,
+          value: draft.serviceName,
+        ),
+        _SummaryRow(
+          label: AppLocalizations.of(context).homeTasker,
+          value: draft.tasker.name,
+        ),
+        _SummaryRow(
+          label: AppLocalizations.of(context).homeDate,
+          value: draft.formattedDate,
+        ),
+        _SummaryRow(
+          label: AppLocalizations.of(context).homeTime,
+          value: draft.timeSlot,
+        ),
+        _SummaryRow(
+          label: AppLocalizations.of(context).homeLocation,
+          value: draft.address,
+        ),
         if (draft.urgency != ServiceUrgency.normal)
-          _SummaryRow(label: AppLocalizations.of(context).homeUrgency, value: draft.urgency.label),
+          _SummaryRow(
+            label: AppLocalizations.of(context).homeUrgency,
+            value: draft.urgency.label,
+          ),
         if (draft.notes.isNotEmpty)
-          _SummaryRow(label: AppLocalizations.of(context).homeTaskDetails, value: draft.notes),
+          _SummaryRow(
+            label: AppLocalizations.of(context).homeTaskDetails,
+            value: draft.notes,
+          ),
         if (draft.photos.isNotEmpty) _SummaryPhotos(photos: draft.photos),
       ],
     ),
@@ -329,29 +350,37 @@ class _BreakdownCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SoftCard(
-    padding: const EdgeInsets.all(16),
+    padding: const EdgeInsets.all(20),
+    radius: 26,
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
+        BookingSectionTitle(
           AppLocalizations.of(context).uiCostBreakdown,
-          style: AppFonts.body(
-            fontSize: 16,
-            fontWeight: FontWeight.w800,
-            letterSpacing: -0.2,
-            color: AppColor.textPrimary,
-          ),
+          icon: Icons.receipt_long_rounded,
         ),
-        const SizedBox(height: 14),
-        _SummaryRow(label: AppLocalizations.of(context).homeHourlyRate, value: _money(estimate.hourlyRate)),
-        _SummaryRow(label: AppLocalizations.of(context).homeEstimatedTime, value: estimate.timeLabel),
-        _SummaryRow(label: AppLocalizations.of(context).homeServiceTotal, value: _money(estimate.serviceTotal)),
+        const SizedBox(height: 16),
+        _SummaryRow(
+          label: AppLocalizations.of(context).homeHourlyRate,
+          value: _money(estimate.hourlyRate),
+        ),
+        _SummaryRow(
+          label: AppLocalizations.of(context).homeEstimatedTime,
+          value: estimate.timeLabel,
+        ),
+        _SummaryRow(
+          label: AppLocalizations.of(context).homeServiceTotal,
+          value: _money(estimate.serviceTotal),
+        ),
         if (estimate.hasSurcharge)
           _SummaryRow(
             label: AppLocalizations.of(context).homeServiceSurcharge,
             value: _money(estimate.surcharge),
           ),
-        _SummaryRow(label: AppLocalizations.of(context).homePlatformFee, value: _money(estimate.platformFee)),
+        _SummaryRow(
+          label: AppLocalizations.of(context).homePlatformFee,
+          value: _money(estimate.platformFee),
+        ),
         if (estimate.hasTax)
           _SummaryRow(
             label: estimate.taxInclusive
@@ -360,9 +389,18 @@ class _BreakdownCard extends StatelessWidget {
             value: _money(estimate.tax),
           ),
         if (estimate.hasTip)
-          _SummaryRow(label: AppLocalizations.of(context).homeTip, value: _money(estimate.tip)),
+          _SummaryRow(
+            label: AppLocalizations.of(context).homeTip,
+            value: _money(estimate.tip),
+          ),
         if (estimate.hasDonation)
-          _SummaryRow(label: AppLocalizations.of(context).homeDonation, value: _money(estimate.donation)),
+          _SummaryRow(
+            label: AppLocalizations.of(context).homeDonation,
+            value: _money(estimate.donation),
+          ),
+        // The total, as a plain line under a rule: the Send Request button
+        // below already carries it in its own colour, so this does not need a
+        // second coloured block of its own.
         const Divider(height: 22, color: kCardBorder),
         Row(
           crossAxisAlignment: CrossAxisAlignment.center,
@@ -381,14 +419,13 @@ class _BreakdownCard extends StatelessWidget {
             Expanded(
               child: FittedBox(
                 fit: BoxFit.scaleDown,
-                alignment: Alignment.centerRight,
+                alignment: AlignmentDirectional.centerEnd,
                 child: Text(
                   _money(estimate.total),
                   maxLines: 1,
-                  style: AppFonts.body(
-                    fontSize: 21,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.5,
+                  style: AppFonts.heading(
+                    fontSize: 26,
+                    height: 1.1,
                     color: AppColor.primary,
                   ),
                 ),
@@ -435,7 +472,7 @@ class _NoticeBox extends StatelessWidget {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: AppColor.sand.withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppColor.sand.withValues(alpha: 0.45)),
       ),
       child: Row(
@@ -498,8 +535,8 @@ class _PayBar extends StatelessWidget {
             label: label.isEmpty
                 ? AppLocalizations.of(context).uiSendRequest
                 : AppLocalizations.of(context).uiSendRequestWith(label),
-            height: 52,
-            color: AppColor.primary,
+            height: 54,
+            borderRadius: 27,
             loading: loading,
             onPressed: onPay,
           ),
@@ -521,7 +558,7 @@ class _HowYouPayNote extends StatelessWidget {
     padding: const EdgeInsets.all(14),
     decoration: BoxDecoration(
       color: const Color(0xFFFFFBEB),
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(20),
       border: Border.all(color: const Color(0xFFF3E2B3)),
     ),
     child: Row(

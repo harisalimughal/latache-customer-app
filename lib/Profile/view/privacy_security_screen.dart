@@ -35,10 +35,11 @@ class PrivacySecurityScreen extends StatelessWidget {
   final PrivacySecurityViewModel? viewModel;
 
   @override
-  Widget build(BuildContext context) => ChangeNotifierProvider<PrivacySecurityViewModel>(
-    create: (_) => viewModel ?? PrivacySecurityViewModel(),
-    child: _PrivacyBody(onSessionEnded: onSessionEnded),
-  );
+  Widget build(BuildContext context) =>
+      ChangeNotifierProvider<PrivacySecurityViewModel>(
+        create: (_) => viewModel ?? PrivacySecurityViewModel(),
+        child: _PrivacyBody(onSessionEnded: onSessionEnded),
+      );
 }
 
 class _PrivacyBody extends StatefulWidget {
@@ -142,7 +143,8 @@ class _PrivacyBodyState extends State<_PrivacyBody> {
 
   @override
   Widget build(BuildContext context) {
-    final PrivacySecurityViewModel model = context.watch<PrivacySecurityViewModel>();
+    final PrivacySecurityViewModel model = context
+        .watch<PrivacySecurityViewModel>();
     final AppLocalizations text = AppLocalizations.of(context);
 
     return Scaffold(
@@ -274,7 +276,9 @@ class _PrivacyBodyState extends State<_PrivacyBody> {
     if (model.loadingSessions && model.sessions.isEmpty) {
       return const Padding(
         padding: EdgeInsets.symmetric(vertical: 28),
-        child: Center(child: CircularProgressIndicator(color: AppColor.primary)),
+        child: Center(
+          child: CircularProgressIndicator(color: AppColor.primary),
+        ),
       );
     }
     if (model.sessionsFailed) {
@@ -354,7 +358,9 @@ class _SessionRow extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    session.device.isEmpty ? text.privacyUnknownDevice : session.device,
+                    session.device.isEmpty
+                        ? text.privacyUnknownDevice
+                        : session.device,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: AppFonts.body(

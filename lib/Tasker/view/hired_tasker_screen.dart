@@ -98,7 +98,8 @@ class HiredTaskerScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: 16),
                       PrimaryButton(
-                        label: AppLocalizations.of(context).uiBookNameAgain(tasker.firstName),
+                        label: AppLocalizations.of(context)
+                            .uiBookNameAgain(tasker.firstName),
                         icon: Icons.event_available_rounded,
                         height: 52,
                         onPressed: () => _bookAgain(context, tasker),
@@ -118,7 +119,8 @@ class HiredTaskerScreen extends StatelessWidget {
                           ],
                           Expanded(
                             child: _OutlinedAction(
-                              label: AppLocalizations.of(context).homeViewProfile,
+                              label: AppLocalizations.of(context)
+                                  .homeViewProfile,
                               icon: Icons.person_outline_rounded,
                               onTap: () => pushScreen(
                                 context,
@@ -162,8 +164,8 @@ class HiredTaskerScreen extends StatelessWidget {
                       if (jobs.isEmpty)
                         EmptyStateBox(
                           icon: Icons.history_rounded,
-                          message:
-                              AppLocalizations.of(context).uiNoJobsPullDown,
+                          message: AppLocalizations.of(context)
+                              .uiNoJobsPullDown,
                         )
                       else
                         for (final Booking job in jobs) _JobRow(job: job),
@@ -179,7 +181,11 @@ class HiredTaskerScreen extends StatelessWidget {
   }
 
   Future<void> _bookAgain(BuildContext context, Tasker tasker) async {
-    if (!await SignInGate.require(context, reason: AppLocalizations.of(context).uiBookATasker)) return;
+    if (!await SignInGate.require(
+      context,
+      reason: AppLocalizations.of(context).uiBookATasker,
+    ))
+      return;
     if (!context.mounted) return;
     pushScreen(
       context,
@@ -281,7 +287,8 @@ class _Header extends StatelessWidget {
                       if (tasker.jobsDone > 0)
                         MetaChip(
                           icon: Icons.task_alt_rounded,
-                          label: AppLocalizations.of(context).uiTasksDoneCount(tasker.jobsDone),
+                          label: AppLocalizations.of(context)
+                              .uiTasksDoneCount(tasker.jobsDone),
                           background: AppColor.fieldFill,
                         ),
                     ],
@@ -308,9 +315,8 @@ class _Header extends StatelessWidget {
                 child: Text(
                   timesHired == 1
                       ? AppLocalizations.of(context).uiHiredOnceLast(lastHired)
-                      : AppLocalizations.of(
-            context,
-          ).uiHiredTimesLast(timesHired, lastHired),
+                      : AppLocalizations.of(context)
+                            .uiHiredTimesLast(timesHired, lastHired),
                   style: AppFonts.body(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w700,

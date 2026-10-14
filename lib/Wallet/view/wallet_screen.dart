@@ -94,121 +94,125 @@ class _WalletScreenState extends State<WalletScreen> implements HomeScreenView {
     final List<WalletTransaction> recent = model.transactions
         .take(_recentCount)
         .toList();
+    final AppLocalizations text = AppLocalizations.of(context);
 
     return Scaffold(
       backgroundColor: AppColor.cream,
       body: Stack(
         children: [
-          Column(
-            children: [
-              BrandTopBar(title: AppLocalizations.of(context).walletTitle, showBack: false),
-              Expanded(
-                child: RefreshIndicator(
-                  color: AppColor.primary,
-                  onRefresh: model.refresh,
-                  child: ListView(
-                    padding: const EdgeInsets.fromLTRB(20, 18, 20, 28),
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    children: [
-                      MaxWidthBox(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            if (model.loading)
-                              const WalletBalanceSkeleton()
-                            else ...[
-                              BalancePanel(
-                                balance: model.balance,
-                                currency: model.currency,
-                                onAddFunds: _addFunds,
+          RefreshIndicator(
+            color: AppColor.primary,
+            onRefresh: model.refresh,
+            child: ListView(
+              padding: EdgeInsets.zero,
+              physics: const AlwaysScrollableScrollPhysics(),
+              children: [
+                WalletHero(
+                  loading: model.loading,
+                  balance: model.balance,
+                  moneyIn: model.moneyIn,
+                  moneyOut: model.moneyOut,
+                  currency: model.currency,
+                  onAddFunds: _addFunds,
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 26, 20, 28),
+                  child: MaxWidthBox(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _SectionRow(
+                          title: text.walletPaymentMethods,
+                          actionLabel: text.uiAddNew,
+                          onAction: () => _open(const AddPaymentMethodScreen()),
+                        ),
+                        const SizedBox(height: 14),
+                        if (model.loading)
+                          const CardListSkeleton(count: 1)
+                        else ...[
+                          for (final SavedPaymentMethod card in model.cards)
+                            PaymentCardRow(
+                              card: card,
+                              holder: holder,
+                              selected: card.id == model.selectedCardId,
+                              onTap: () => model.selectCard(card),
+                            ),
+                          if (model.cards.isEmpty)
+                            _EmptyNote(
+                              icon: Icons.credit_card_off_outlined,
+                              message: text.walletNoCardsHint,
+                            ),
+                        ],
+                        const SizedBox(height: 4),
+                        _LinkPill(
+                          icon: Icons.tune_rounded,
+                          label: text.uiManagePaymentMethods,
+                          onTap: () => _open(const PaymentMethodsScreen()),
+                        ),
+                        const SizedBox(height: 28),
+                        _SectionRow(
+                          title: text.walletRecentTransactions,
+                          actionLabel: model.transactions.length > _recentCount
+                              ? text.uiViewAll
+                              : '',
+                          onAction: () => _open(const _AllTransactionsScreen()),
+                        ),
+                        const SizedBox(height: 14),
+                        if (model.transactionsLoading)
+                          const TransactionListSkeleton()
+                        else ...[
+                          if (recent.isEmpty)
+                            _EmptyNote(
+                              icon: Icons.receipt_long_outlined,
+                              message: text.uiNoTransactions,
+                            )
+                          else
+                            // One card for the lot, with a rule between rows,
+                            // rather than four cards stacked.
+                            Container(
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(24),
+                                border: Border.all(color: kCardBorder),
+                                boxShadow: AppShadows.card,
                               ),
-                              const SizedBox(height: 14),
-                              Row(
+                              child: Column(
                                 children: [
-                                  Expanded(
-                                    child: MoneyTile(
-                                      label: AppLocalizations.of(context).walletMoneyIn,
-                                      amount: model.moneyIn,
-                                      currency: model.currency,
-                                      credit: true,
+                                  for (int i = 0; i < recent.length; i++) ...[
+                                    if (i > 0)
+                                      Padding(
+                                        padding:
+                                            const EdgeInsetsDirectional.only(
+                                              start: 66,
+                                            ),
+                                        child: Container(
+                                          height: 1,
+                                          color: kCardBorder,
+                                        ),
+                                      ),
+                                    TransactionRow(
+                                      flat: true,
+                                      transaction: recent[i],
+                                      onTap: () =>
+                                          _openTransaction(context, recent[i]),
                                     ),
-                                  ),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    child: MoneyTile(
-                                      label: AppLocalizations.of(context).walletMoneyOut,
-                                      amount: model.moneyOut,
-                                      currency: model.currency,
-                                      credit: false,
-                                    ),
-                                  ),
+                                  ],
                                 ],
                               ),
-                            ],
-                            const SizedBox(height: 26),
-                            _SectionRow(
-                              title: AppLocalizations.of(context).walletPaymentMethods,
-                              actionLabel: '+ Add New',
-                              onAction: () =>
-                                  _open(const AddPaymentMethodScreen()),
                             ),
-                            const SizedBox(height: 14),
-                            if (model.loading)
-                              const CardListSkeleton(count: 1)
-                            else ...[
-                              for (final SavedPaymentMethod card in model.cards)
-                                PaymentCardRow(
-                                  card: card,
-                                  holder: holder,
-                                  selected: card.id == model.selectedCardId,
-                                  onTap: () => model.selectCard(card),
-                                ),
-                              if (model.cards.isEmpty)
-                                EmptyStateBox(
-                                  icon: Icons.credit_card_off_outlined,
-                                  message: AppLocalizations.of(context).walletNoCardsHint,
-                                ),
-                            ],
-                            const SizedBox(height: 4),
-                            _ManageCardsLink(
-                              onTap: () => _open(const PaymentMethodsScreen()),
-                            ),
-                            const SizedBox(height: 26),
-                            _SectionRow(
-                              title: AppLocalizations.of(context).walletRecentTransactions,
-                              actionLabel: model.transactions.length > _recentCount
-                                  ? AppLocalizations.of(context).uiViewAll
-                                  : '',
-                              onAction: () => _open(const _AllTransactionsScreen()),
-                            ),
-                            const SizedBox(height: 14),
-                            if (model.transactionsLoading)
-                              const TransactionListSkeleton()
-                            else ...[
-                              for (final WalletTransaction transaction in recent)
-                                TransactionRow(
-                                  transaction: transaction,
-                                  onTap: () =>
-                                      _openTransaction(context, transaction),
-                                ),
-                              if (model.transactions.isEmpty)
-                                EmptyStateBox(
-                                  icon: Icons.receipt_long_outlined,
-                                  message: AppLocalizations.of(context).uiNoTransactions,
-                                ),
-                              const SizedBox(height: 8),
-                              _PaymentHistoryLink(
-                                onTap: () => _open(const PaymentHistoryScreen()),
-                              ),
-                            ],
-                          ],
-                        ),
-                      ),
-                    ],
+                          const SizedBox(height: 12),
+                          _LinkPill(
+                            icon: Icons.history_rounded,
+                            label: text.paymentHistoryTitle,
+                            onTap: () => _open(const PaymentHistoryScreen()),
+                          ),
+                        ],
+                      ],
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
           // Every wait of a top-up — creating it, charging the card, reading
           // back the balance — used to pass with nothing on screen reacting.
@@ -217,16 +221,13 @@ class _WalletScreenState extends State<WalletScreen> implements HomeScreenView {
               child: TopUpProgress(
                 amount: model.topUpAmount,
                 status: switch (model.topUpStage) {
-                  TopUpStage.preparing => AppLocalizations.of(
-                    context,
-                  ).uiPreparingPayment,
-                  TopUpStage.paying => model.topUpCard.isEmpty
-                      ? AppLocalizations.of(context).uiConfirmingPayment
-                      : AppLocalizations.of(
-                          context,
-                        ).uiChargingCard(model.topUpCard),
-                  TopUpStage.updating || TopUpStage.idle =>
-                    AppLocalizations.of(context).uiUpdatingBalance,
+                  TopUpStage.preparing => text.uiPreparingPayment,
+                  TopUpStage.paying =>
+                    model.topUpCard.isEmpty
+                        ? text.uiConfirmingPayment
+                        : text.uiChargingCard(model.topUpCard),
+                  TopUpStage.updating ||
+                  TopUpStage.idle => text.uiUpdatingBalance,
                 },
               ),
             ),
@@ -263,7 +264,7 @@ class _WalletScreenState extends State<WalletScreen> implements HomeScreenView {
   }
 }
 
-/// Section title with its quiet action on the right.
+/// Section title in the display serif, with its quiet action on the right.
 class _SectionRow extends StatelessWidget {
   const _SectionRow({
     required this.title,
@@ -279,16 +280,16 @@ class _SectionRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Row(
+    crossAxisAlignment: CrossAxisAlignment.center,
     children: [
       Expanded(
         child: Text(
           title,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: AppFonts.body(
-            fontSize: 17,
-            fontWeight: FontWeight.w800,
-            letterSpacing: -0.3,
+          style: AppFonts.heading(
+            fontSize: 24,
+            height: 1.15,
             color: AppColor.textPrimary,
           ),
         ),
@@ -297,13 +298,14 @@ class _SectionRow extends StatelessWidget {
         GestureDetector(
           onTap: onAction,
           behavior: HitTestBehavior.opaque,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            decoration: softTint(AppColor.primary, radius: 20, alpha: 0.09),
             child: Text(
               actionLabel,
               maxLines: 1,
               style: AppFonts.body(
-                fontSize: 13,
+                fontSize: 12.5,
                 fontWeight: FontWeight.w800,
                 color: AppColor.primary,
               ),
@@ -314,28 +316,39 @@ class _SectionRow extends StatelessWidget {
   );
 }
 
-class _ManageCardsLink extends StatelessWidget {
-  const _ManageCardsLink({required this.onTap});
+/// The quiet "nothing here yet" line, in one slim row rather than a tall box.
+class _EmptyNote extends StatelessWidget {
+  const _EmptyNote({required this.icon, required this.message});
 
-  final VoidCallback onTap;
+  final IconData icon;
+  final String message;
 
   @override
-  Widget build(BuildContext context) => GestureDetector(
-    onTap: onTap,
-    behavior: HitTestBehavior.opaque,
+  Widget build(BuildContext context) => Container(
+    width: double.infinity,
+    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+    decoration: BoxDecoration(
+      color: AppColor.primary.withValues(alpha: 0.05),
+      borderRadius: BorderRadius.circular(20),
+      border: Border.all(color: AppColor.primary.withValues(alpha: 0.14)),
+    ),
     child: Row(
       children: [
-        const Icon(Icons.tune_rounded, size: 16, color: AppColor.primary),
-        const SizedBox(width: 7),
-        Flexible(
+        Container(
+          height: 38,
+          width: 38,
+          decoration: softTint(AppColor.primary, radius: 19, alpha: 0.10),
+          child: Icon(icon, size: 19, color: AppColor.primary),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
           child: Text(
-            AppLocalizations.of(context).uiManagePaymentMethods,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+            message,
             style: AppFonts.body(
               fontSize: 13,
-              fontWeight: FontWeight.w700,
-              color: AppColor.primary,
+              height: 1.35,
+              fontWeight: FontWeight.w600,
+              color: AppColor.textSecondary,
             ),
           ),
         ),
@@ -344,34 +357,50 @@ class _ManageCardsLink extends StatelessWidget {
   );
 }
 
-/// The way into every card and wallet payment, failed ones included — the list
-/// above is only the wallet's own movements.
-class _PaymentHistoryLink extends StatelessWidget {
-  const _PaymentHistoryLink({required this.onTap});
+/// An outlined pill that opens a fuller screen — manage cards, payment history.
+class _LinkPill extends StatelessWidget {
+  const _LinkPill({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
 
+  final IconData icon;
+  final String label;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) => GestureDetector(
     onTap: onTap,
     behavior: HitTestBehavior.opaque,
-    child: Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
+    child: Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: AppColor.primary.withValues(alpha: 0.28)),
+      ),
       child: Row(
         children: [
-          const Icon(Icons.history_rounded, size: 16, color: AppColor.primary),
-          const SizedBox(width: 7),
-          Flexible(
+          Icon(icon, size: 18, color: AppColor.primary),
+          const SizedBox(width: 10),
+          Expanded(
             child: Text(
-              AppLocalizations.of(context).paymentHistoryTitle,
+              label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: AppFonts.body(
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
+                fontSize: 13.5,
+                fontWeight: FontWeight.w800,
                 color: AppColor.primary,
               ),
             ),
+          ),
+          const Icon(
+            Icons.chevron_right_rounded,
+            size: 20,
+            color: AppColor.primary,
           ),
         ],
       ),
@@ -402,14 +431,14 @@ class _AllTransactionsScreen extends StatelessWidget {
                       for (final WalletTransaction transaction
                           in model.transactions)
                         TransactionRow(
-                                  transaction: transaction,
-                                  onTap: () =>
-                                      _openTransaction(context, transaction),
-                                ),
+                          transaction: transaction,
+                          onTap: () => _openTransaction(context, transaction),
+                        ),
                       if (model.transactions.isEmpty)
                         EmptyStateBox(
                           icon: Icons.receipt_long_outlined,
-                          message: AppLocalizations.of(context).uiNoTransactions,
+                          message: AppLocalizations.of(context)
+                              .uiNoTransactions,
                         ),
                     ],
                   ),

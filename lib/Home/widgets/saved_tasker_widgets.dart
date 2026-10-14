@@ -415,6 +415,7 @@ class SavedTaskersRail extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       SectionHeading(
+        serif: true,
         title: AppLocalizations.of(context).homeYourSavedTaskers,
         subtitle: total == 1
             ? AppLocalizations.of(context).uiKeepForNextTime

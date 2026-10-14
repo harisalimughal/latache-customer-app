@@ -203,7 +203,8 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen>
                       if (model.addresses.isEmpty && !model.addressesLoading)
                         EmptyStateBox(
                           icon: Icons.place_outlined,
-                          message: AppLocalizations.of(context).profileNoAddresses,
+                          message: AppLocalizations.of(context)
+                              .profileNoAddresses,
                         ),
                       const SizedBox(height: 4),
                       DashedAddTile(
@@ -212,8 +213,7 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen>
                       ),
                       const SizedBox(height: 20),
                       InfoNote(
-                        message:
-                            AppLocalizations.of(context).uiAddressesHint,
+                        message: AppLocalizations.of(context).uiAddressesHint,
                       ),
                     ],
                   ),

@@ -302,7 +302,8 @@ class DashboardOverview {
       recentBookings: [
         if (bookings is List)
           for (final entry in bookings)
-            if (entry is Map) Booking.fromJson(Map<String, dynamic>.from(entry)),
+            if (entry is Map)
+              Booking.fromJson(Map<String, dynamic>.from(entry)),
       ],
       monthlySpend: [
         if (spend is List)

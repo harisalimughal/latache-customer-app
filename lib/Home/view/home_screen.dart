@@ -72,7 +72,9 @@ class _HomeScreenState extends State<HomeScreen> implements HomeScreenView {
     final UserLocation? picked = await LocationPickerSheet.show(context);
     if (picked == null) return;
     await _provider.setLocation(picked);
-    showSuccess(AppLocalizations.of(context).uiShowingTaskersNear(picked.label));
+    showSuccess(
+      AppLocalizations.of(context).uiShowingTaskersNear(picked.label),
+    );
   }
 
   void _openTasker(Tasker tasker) => pushScreen(
@@ -89,11 +91,8 @@ class _HomeScreenState extends State<HomeScreen> implements HomeScreenView {
     screen: const AvailableTaskersScreen.all(),
   );
 
-  void _openSavedTaskers() => pushScreen(
-    context,
-    withNavBar: true,
-    screen: const SavedTaskersScreen(),
-  );
+  void _openSavedTaskers() =>
+      pushScreen(context, withNavBar: true, screen: const SavedTaskersScreen());
 
   @override
   Widget build(BuildContext context) {
@@ -111,10 +110,13 @@ class _HomeScreenState extends State<HomeScreen> implements HomeScreenView {
         child: ListView(
           padding: EdgeInsets.zero,
           physics: const AlwaysScrollableScrollPhysics(),
+          // Scrolling the results away from the search box puts the keyboard
+          // away too, rather than leaving it over half the list.
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           children: [
             DashboardHeader(
               userName: model.userName,
-              subtitle: "Here's what's happening on your trail today",
+              subtitle: text.uiTrailToday,
               loading: model.overviewLoading,
               // No count passed: the bell reads the live unread total itself.
               children: [
@@ -136,7 +138,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeScreenView {
               ],
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 22, 20, 28),
+              padding: const EdgeInsets.fromLTRB(20, 24, 20, 28),
               child: MaxWidthBox(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -145,12 +147,13 @@ class _HomeScreenState extends State<HomeScreen> implements HomeScreenView {
                       controller: _searchController,
                       onChanged: model.setSearchQuery,
                     ),
-                    const SizedBox(height: 26),
+                    const SizedBox(height: 28),
                     // While the two endpoints are in flight the page holds the
                     // shape of what is coming rather than collapsing to a
                     // spinner, so nothing jumps when the data lands.
                     if (model.loading) ...[
                       SectionHeading(
+                        serif: true,
                         title: text.homeServiceCategories,
                         subtitle: text.homePickTrade,
                       ),
@@ -158,6 +161,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeScreenView {
                       const CategoryGridSkeleton(),
                       const SizedBox(height: 28),
                       SectionHeading(
+                        serif: true,
                         title: text.homeFeaturedTaskers,
                         subtitle: text.homeTopRated,
                       ),
@@ -166,6 +170,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeScreenView {
                     ] else ...[
                       if (model.categories.isNotEmpty) ...[
                         SectionHeading(
+                          serif: true,
                           title: text.homeServiceCategories,
                           subtitle: AppLocalizations.of(context).homePickTrade,
                         ),
@@ -194,6 +199,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeScreenView {
                       ],
                       if (model.taskers.isNotEmpty) ...[
                         SectionHeading(
+                          serif: true,
                           title: text.homeFeaturedTaskers,
                           subtitle: text.homeTopRated,
                           trailing: GestureDetector(
@@ -213,9 +219,8 @@ class _HomeScreenState extends State<HomeScreen> implements HomeScreenView {
                           icon: Icons.search_off_rounded,
                           message: model.searchQuery.isEmpty
                               ? AppLocalizations.of(context).uiNothingHereYet
-                              : AppLocalizations.of(
-                                  context,
-                                ).uiNothingMatchesQuery(model.searchQuery),
+                              : AppLocalizations.of(context)
+                                    .uiNothingMatchesQuery(model.searchQuery),
                         ),
                     ],
                   ],
@@ -267,7 +272,7 @@ class _SearchField extends StatelessWidget {
   @override
   Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(28),
       boxShadow: AppShadows.card,
     ),
     child: AppTextField(
@@ -276,12 +281,77 @@ class _SearchField extends StatelessWidget {
       icon: Icons.search_rounded,
       fillColor: Colors.white,
       borderColor: kCardBorder,
-      borderRadius: 16,
+      borderRadius: 28,
       textInputAction: TextInputAction.search,
       onChanged: onChanged,
     ),
   );
 }
+
+/// A tappable card that dips slightly under the finger and is announced as a
+/// button. The cards paint their own white surface, so a Material ripple would
+/// be hidden underneath it; the press is shown by scale instead.
+class _Pressable extends StatefulWidget {
+  const _Pressable({
+    required this.child,
+    required this.onTap,
+    required this.label,
+  });
+
+  final Widget child;
+  final VoidCallback onTap;
+  final String label;
+
+  @override
+  State<_Pressable> createState() => _PressableState();
+}
+
+class _PressableState extends State<_Pressable> {
+  bool _down = false;
+
+  void _set(bool down) {
+    if (_down != down) setState(() => _down = down);
+  }
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    label: widget.label,
+    excludeSemantics: true,
+    onTap: widget.onTap,
+    child: GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: widget.onTap,
+      onTapDown: (_) => _set(true),
+      onTapUp: (_) => _set(false),
+      onTapCancel: () => _set(false),
+      child: AnimatedScale(
+        scale: _down ? 0.97 : 1,
+        duration: const Duration(milliseconds: 110),
+        curve: Curves.easeOut,
+        child: widget.child,
+      ),
+    ),
+  );
+}
+
+const List<LinearGradient> _discGradients = [
+  LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [AppColor.primary, AppColor.primaryLight],
+  ),
+  LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [Color(0xFFC98A3E), AppColor.sand],
+  ),
+  LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [AppColor.primaryDark, AppColor.primary],
+  ),
+];
 
 class _CategoryGrid extends StatelessWidget {
   const _CategoryGrid({required this.categories, required this.onTap});
@@ -309,35 +379,36 @@ class _CategoryGrid extends StatelessWidget {
         ),
         itemBuilder: (context, index) {
           final ServiceCategory category = categories[index];
-          return GestureDetector(
+          return _Pressable(
+            label: category.label,
             onTap: () => onTap(category),
             child: SoftCard(
               padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
-              radius: 18,
+              radius: 22,
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  // The tint fades terracotta into sand so the nine tiles read
-                  // as a warm set rather than nine identical grey chips.
+                  // Each icon sits on a filled disc, and the discs cycle
+                  // through terracotta, gold and brown so the grid reads as a
+                  // set of jewel-toned stamps rather than identical chips.
                   Container(
                     height: 42,
                     width: 42,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      gradient: LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [
-                          AppColor.primary.withValues(alpha: 0.13),
-                          AppColor.sand.withValues(alpha: 0.20),
-                        ],
-                      ),
+                      gradient: _discGradients[index % _discGradients.length],
+                      boxShadow: [
+                        BoxShadow(
+                          color: _discGradients[index % _discGradients.length]
+                              .colors
+                              .first
+                              .withValues(alpha: 0.28),
+                          blurRadius: 10,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
                     ),
-                    child: Icon(
-                      category.icon,
-                      size: 20,
-                      color: AppColor.primary,
-                    ),
+                    child: Icon(category.icon, size: 20, color: Colors.white),
                   ),
                   const SizedBox(height: 9),
                   Padding(
@@ -372,15 +443,17 @@ class _TaskerCard extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => GestureDetector(
+  Widget build(BuildContext context) => _Pressable(
+    label: '${tasker.name}, ${tasker.profession}',
     onTap: onTap,
     child: SoftCard(
       margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(14),
+      radius: 22,
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          TaskerAvatar.of(tasker),
+          TaskerAvatar.of(tasker, size: 58),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -444,7 +517,11 @@ class _RatePill extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-    decoration: softTint(AppColor.primary, radius: 12, alpha: 0.08),
+    decoration: BoxDecoration(
+      gradient: AppColor.primaryGradient,
+      borderRadius: BorderRadius.circular(14),
+      boxShadow: AppShadows.primary,
+    ),
     child: Column(
       children: [
         Text(
@@ -455,7 +532,7 @@ class _RatePill extends StatelessWidget {
             fontWeight: FontWeight.w800,
             height: 1.05,
             letterSpacing: -0.3,
-            color: AppColor.primary,
+            color: Colors.white,
           ),
         ),
         Text(
@@ -465,7 +542,7 @@ class _RatePill extends StatelessWidget {
             fontSize: 9.5,
             fontWeight: FontWeight.w700,
             height: 1.3,
-            color: AppColor.primary.withValues(alpha: 0.65),
+            color: Colors.white.withValues(alpha: 0.8),
           ),
         ),
       ],
@@ -497,9 +574,8 @@ class _TaskerStats extends StatelessWidget {
       ),
       MetaChip(
         icon: Icons.place_outlined,
-        label: AppLocalizations.of(
-          context,
-        ).uiKmAway(tasker.distanceKm.toStringAsFixed(1)),
+        label: AppLocalizations.of(context)
+            .uiKmAway(tasker.distanceKm.toStringAsFixed(1)),
       ),
     ],
   );

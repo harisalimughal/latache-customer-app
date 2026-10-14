@@ -190,11 +190,8 @@ class BookingLocation {
 
   /// "123 Main St, Business Bay, Dubai" — whatever parts were sent, no stray
   /// commas for the ones that were not.
-  String get displayAddress => [
-    label,
-    area,
-    city,
-  ].where((part) => part.trim().isNotEmpty).join(', ');
+  String get displayAddress =>
+      [label, area, city].where((part) => part.trim().isNotEmpty).join(', ');
 
   static const BookingLocation none = BookingLocation();
 
@@ -231,8 +228,7 @@ class BookingAttachment {
   final int bytes;
   final String mimeType;
 
-  bool get isImage =>
-      resourceType == 'image' || mimeType.startsWith('image/');
+  bool get isImage => resourceType == 'image' || mimeType.startsWith('image/');
 
   /// "240 KB" / "3.4 MB" — one unit, no decimals below a megabyte.
   String get sizeLabel {
@@ -486,13 +482,16 @@ class BookingPayment {
   /// been charged, and the estimate until then. The booking's own line items
   /// are empty before the final charge, so reading them too early would print
   /// a total of nothing.
-  double get lineServiceAmount => hasSettled ? serviceAmount : estimate?.serviceAmount ?? 0;
+  double get lineServiceAmount =>
+      hasSettled ? serviceAmount : estimate?.serviceAmount ?? 0;
   double get linePlatformFeeAmount =>
       hasSettled ? platformFeeAmount : estimate?.platformFeeAmount ?? 0;
-  double get lineSurchargeAmount =>
-      hasSettled ? serviceSurchargeAmount : estimate?.serviceSurchargeAmount ?? 0;
+  double get lineSurchargeAmount => hasSettled
+      ? serviceSurchargeAmount
+      : estimate?.serviceSurchargeAmount ?? 0;
   double get lineTaxAmount => hasSettled ? taxAmount : estimate?.taxAmount ?? 0;
-  bool get lineTaxInclusive => hasSettled ? taxInclusive : estimate?.taxInclusive ?? false;
+  bool get lineTaxInclusive =>
+      hasSettled ? taxInclusive : estimate?.taxInclusive ?? false;
 
   /// Whether the server has priced the work that was actually done. Before
   /// that the breakdown is an estimate, however the screen labels it.
@@ -577,17 +576,18 @@ class BookingEstimate {
   final double donationAmount;
   final double total;
 
-  factory BookingEstimate.fromJson(Map<String, dynamic> json) => BookingEstimate(
-    billableMinutes: asInt(json['billableMinutes']),
-    serviceAmount: asDouble(json['serviceAmount']),
-    platformFeeAmount: asDouble(json['platformFeeAmount']),
-    serviceSurchargeAmount: asDouble(json['serviceSurchargeAmount']),
-    taxAmount: asDouble(json['taxAmount']),
-    taxInclusive: json['taxInclusive'] == true,
-    tipAmount: asDouble(json['tipAmount']),
-    donationAmount: asDouble(json['donationAmount']),
-    total: asDouble(json['total']),
-  );
+  factory BookingEstimate.fromJson(Map<String, dynamic> json) =>
+      BookingEstimate(
+        billableMinutes: asInt(json['billableMinutes']),
+        serviceAmount: asDouble(json['serviceAmount']),
+        platformFeeAmount: asDouble(json['platformFeeAmount']),
+        serviceSurchargeAmount: asDouble(json['serviceSurchargeAmount']),
+        taxAmount: asDouble(json['taxAmount']),
+        taxInclusive: json['taxInclusive'] == true,
+        tipAmount: asDouble(json['tipAmount']),
+        donationAmount: asDouble(json['donationAmount']),
+        total: asDouble(json['total']),
+      );
 
   static BookingEstimate? read(Object? value) => value is Map
       ? BookingEstimate.fromJson(Map<String, dynamic>.from(value))

@@ -172,14 +172,54 @@ class SectionHeading extends StatelessWidget {
     required this.title,
     this.subtitle,
     this.trailing,
+    this.serif = false,
   });
 
   final String title;
   final String? subtitle;
   final Widget? trailing;
 
+  /// Sets the title in the display serif with no rule in front of it — the
+  /// Home tab's editorial look. Every other screen keeps the rule.
+  final bool serif;
+
   @override
-  Widget build(BuildContext context) => Row(
+  Widget build(BuildContext context) => serif ? _serifHeading() : _ruledHeading();
+
+  Widget _serifHeading() => Row(
+    crossAxisAlignment: CrossAxisAlignment.end,
+    children: [
+      Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              title,
+              style: AppFonts.heading(
+                fontSize: 24,
+                height: 1.15,
+                color: AppColor.textPrimary,
+              ),
+            ),
+            if (subtitle != null) ...[
+              const SizedBox(height: 3),
+              Text(
+                subtitle!,
+                style: AppFonts.body(
+                  fontSize: 12.5,
+                  height: 1.25,
+                  color: AppColor.textSecondary,
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+      if (trailing != null) ...[const SizedBox(width: 8), trailing!],
+    ],
+  );
+
+  Widget _ruledHeading() => Row(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       Container(

@@ -185,9 +185,7 @@ class _ExtendTimeSheetState extends State<ExtendTimeSheet> {
   @override
   Widget build(BuildContext context) => _SheetFrame(
     title: AppLocalizations.of(context).taskAddMoreTime,
-    subtitle: AppLocalizations.of(
-      context,
-    ).uiLetsKeepWorking(widget.taskerName),
+    subtitle: AppLocalizations.of(context).uiLetsKeepWorking(widget.taskerName),
     children: [
       Wrap(
         spacing: 10,
@@ -285,9 +283,8 @@ class _TipSheetState extends State<TipSheet> {
       PrimaryButton(
         label: _amount == 0
             ? AppLocalizations.of(context).actionSave
-            : AppLocalizations.of(
-                context,
-              ).uiTipAmountAction(widget.currency.format(_amount)),
+            : AppLocalizations.of(context)
+                  .uiTipAmountAction(widget.currency.format(_amount)),
         icon: Icons.volunteer_activism_outlined,
         height: 50,
         onPressed: () => Navigator.of(context).pop(_amount),
@@ -353,9 +350,8 @@ class _CancelBookingSheetState extends State<CancelBookingSheet> {
     title: widget.pending
         ? AppLocalizations.of(context).uiWithdrawThisRequestQ
         : AppLocalizations.of(context).uiCancelThisBookingQ,
-    subtitle: AppLocalizations.of(
-      context,
-    ).uiToldStraightAway(widget.taskerName),
+    subtitle: AppLocalizations.of(context)
+        .uiToldStraightAway(widget.taskerName),
     children: [
       for (final String reason in CancelBookingSheet.reasons)
         GestureDetector(
@@ -491,9 +487,8 @@ class _RescheduleSheetState extends State<RescheduleSheet> {
       final ApiError error = ApiError.from(e);
       setState(
         () => _error = error.displayMessage.isEmpty
-            ? AppLocalizations.of(
-                context,
-              ).uiCouldNotLoadCalendar(widget.taskerName)
+            ? AppLocalizations.of(context)
+                  .uiCouldNotLoadCalendar(widget.taskerName)
             : error.displayMessage,
       );
     } finally {
@@ -521,9 +516,8 @@ class _RescheduleSheetState extends State<RescheduleSheet> {
     final List<AvailabilityDay> days = _availability.bookableDays;
     return _SheetFrame(
       title: AppLocalizations.of(context).taskReschedule,
-      subtitle: AppLocalizations.of(
-        context,
-      ).uiPickAnotherSlot(widget.taskerName),
+      subtitle: AppLocalizations.of(context)
+          .uiPickAnotherSlot(widget.taskerName),
       children: [
         if (_loading)
           const Padding(
@@ -538,7 +532,11 @@ class _RescheduleSheetState extends State<RescheduleSheet> {
             style: AppFonts.body(fontSize: 13.5, color: AppColor.danger),
           ),
           const SizedBox(height: 12),
-          PrimaryButton(label: AppLocalizations.of(context).actionRetry, height: 48, onPressed: _load),
+          PrimaryButton(
+            label: AppLocalizations.of(context).actionRetry,
+            height: 48,
+            onPressed: _load,
+          ),
         ] else if (days.isEmpty)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 18),
@@ -578,10 +576,7 @@ class _RescheduleSheetState extends State<RescheduleSheet> {
           if (_slots.isEmpty)
             Text(
               AppLocalizations.of(context).uiNoOtherTimes,
-              style: AppFonts.body(
-                fontSize: 13,
-                color: AppColor.textSecondary,
-              ),
+              style: AppFonts.body(fontSize: 13, color: AppColor.textSecondary),
             )
           else
             Wrap(
@@ -603,9 +598,9 @@ class _RescheduleSheetState extends State<RescheduleSheet> {
             height: 50,
             onPressed: _slot == null
                 ? null
-                : () => Navigator.of(
-                    context,
-                  ).pop((date: _date, time: _slot!.startTime)),
+                : () =>
+                      Navigator.of(context)
+                          .pop((date: _date, time: _slot!.startTime)),
           ),
         ],
       ],

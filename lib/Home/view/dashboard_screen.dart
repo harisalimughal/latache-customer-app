@@ -199,11 +199,7 @@ class _DashboardScreenState extends State<DashboardScreen>
         // Becomes the pill behind the selected tab: a warm terracotta wash
         // that stays legible on the white bar.
         activeColorSecondary: AppColor.primary.withValues(alpha: 0.10),
-        textStyle: AppFonts.body(
-          fontSize: 11,
-          height: 1.1,
-          letterSpacing: 0.1,
-        ),
+        textStyle: AppFonts.body(fontSize: 11, height: 1.1, letterSpacing: 0.1),
       );
 
   List<PersistentTabConfig> _tabs(AppLocalizations text) => [
@@ -214,7 +210,11 @@ class _DashboardScreenState extends State<DashboardScreen>
     ),
     PersistentTabConfig(
       screen: const TaskerScreen(),
-      item: _item(Icons.assignment_rounded, Icons.assignment_outlined, text.navTasks),
+      item: _item(
+        Icons.assignment_rounded,
+        Icons.assignment_outlined,
+        text.navTasks,
+      ),
       navigatorConfig: _navigatorConfig,
     ),
     PersistentTabConfig(

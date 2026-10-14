@@ -103,7 +103,9 @@ class WalletTransaction {
     }
     // A kind this app has not met is still named, from its own code.
     final String words = kind.replaceAll(RegExp('[_-]+'), ' ').trim();
-    return words.isEmpty ? 'Transaction' : words[0].toUpperCase() + words.substring(1);
+    return words.isEmpty
+        ? 'Transaction'
+        : words[0].toUpperCase() + words.substring(1);
   }
 
   /// Whether this moved money for a booking, so it has one worth showing.
@@ -112,7 +114,9 @@ class WalletTransaction {
   bool get isForBooking {
     if (bookingId.isEmpty) return false;
     final String k = kind.toLowerCase();
-    return !(k.contains('topup') || k.contains('top_up') || k.contains('withdraw'));
+    return !(k.contains('topup') ||
+        k.contains('top_up') ||
+        k.contains('withdraw'));
   }
 
   factory WalletTransaction.fromJson(Map<String, dynamic> json) {

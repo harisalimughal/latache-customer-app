@@ -736,20 +736,44 @@ abstract class AppLocalizations {
   /// No description provided for @tasksTotalBookings.
   ///
   /// In en, this message translates to:
-  /// **'Total Bookings'**
+  /// **'Active Bookings'**
   String get tasksTotalBookings;
 
   /// No description provided for @tasksAvgRating.
   ///
   /// In en, this message translates to:
-  /// **'Avg. Rating'**
+  /// **'Ratings You Gave'**
   String get tasksAvgRating;
+
+  /// No description provided for @profileAvgRating.
+  ///
+  /// In en, this message translates to:
+  /// **'Avg. Rating'**
+  String get profileAvgRating;
 
   /// No description provided for @tasksCompletionRate.
   ///
   /// In en, this message translates to:
   /// **'Completion Rate'**
   String get tasksCompletionRate;
+
+  /// No description provided for @tasksStatActiveHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Open right now'**
+  String get tasksStatActiveHint;
+
+  /// No description provided for @tasksStatRatingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Your average for taskers'**
+  String get tasksStatRatingHint;
+
+  /// No description provided for @tasksStatCompletionHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Finished, not cancelled'**
+  String get tasksStatCompletionHint;
 
   /// No description provided for @tasksJobDay.
   ///
@@ -2506,7 +2530,7 @@ abstract class AppLocalizations {
   /// No description provided for @uiHasYourRequest.
   ///
   /// In en, this message translates to:
-  /// **'{name} has your request. Nothing is charged until they accept it.'**
+  /// **'Waiting for {name} to accept. You won’t be charged until then.'**
   String uiHasYourRequest(String name);
 
   /// No description provided for @uiAcceptedChoosePay.

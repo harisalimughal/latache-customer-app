@@ -127,14 +127,14 @@ class _ProfileScreenState extends State<ProfileScreen>
   }
 
   Future<bool> _askToLogOut() => showConfirmDialog(
-        context,
-        icon: Icons.logout_rounded,
-        title: AppLocalizations.of(context).profileLogOutQuestion,
-        message: AppLocalizations.of(context).profileLogOutBody,
-        confirmLabel: AppLocalizations.of(context).profileLogOut,
-        cancelLabel: AppLocalizations.of(context).uiStaySignedIn,
-        destructive: true,
-      );
+    context,
+    icon: Icons.logout_rounded,
+    title: AppLocalizations.of(context).profileLogOutQuestion,
+    message: AppLocalizations.of(context).profileLogOutBody,
+    confirmLabel: AppLocalizations.of(context).profileLogOut,
+    cancelLabel: AppLocalizations.of(context).uiStaySignedIn,
+    destructive: true,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -162,7 +162,7 @@ class _ProfileScreenState extends State<ProfileScreen>
               onEdit: () => _open(const PersonalInformationScreen()),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 18, 20, 28),
+              padding: const EdgeInsets.fromLTRB(20, 22, 20, 28),
               child: MaxWidthBox(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -173,73 +173,93 @@ class _ProfileScreenState extends State<ProfileScreen>
                     ),
                     const SizedBox(height: 18),
                     AccountDetailsCard(profile: model.profile),
-                    const SizedBox(height: 24),
-                    GroupLabel(text.profileAccount),
-                    SettingsRow(
-                      icon: Icons.person_outline_rounded,
-                      title: text.profilePersonalInformation,
-                      subtitle: text.profilePersonalInformationSubtitle,
-                      onTap: () => _open(const PersonalInformationScreen()),
+                    const SizedBox(height: 28),
+                    SettingsGroup(
+                      label: text.profileAccount,
+                      children: [
+                        SettingsRow(
+                          flat: true,
+                          icon: Icons.person_outline_rounded,
+                          title: text.profilePersonalInformation,
+                          subtitle: text.profilePersonalInformationSubtitle,
+                          onTap: () => _open(const PersonalInformationScreen()),
+                        ),
+                        SettingsRow(
+                          flat: true,
+                          icon: Icons.place_outlined,
+                          title: text.profileSavedAddresses,
+                          subtitle: model.addressSummary,
+                          onTap: () => _open(const SavedAddressesScreen()),
+                        ),
+                        SettingsRow(
+                          flat: true,
+                          icon: Icons.favorite_border_rounded,
+                          title: text.profileSavedTaskers,
+                          subtitle: _savedTaskersSummary(home),
+                          onTap: () => _open(const SavedTaskersScreen()),
+                        ),
+                        SettingsRow(
+                          flat: true,
+                          icon: Icons.credit_card_rounded,
+                          title: text.profilePaymentMethods,
+                          subtitle: wallet.cardSummary,
+                          onTap: () => _open(const PaymentMethodsScreen()),
+                        ),
+                        SettingsRow(
+                          flat: true,
+                          icon: Icons.card_giftcard_rounded,
+                          title: text.referralTitle,
+                          subtitle: text.referralRowSubtitle,
+                          onTap: () => _open(const ReferralsScreen()),
+                        ),
+                      ],
                     ),
-                    SettingsRow(
-                      icon: Icons.place_outlined,
-                      title: text.profileSavedAddresses,
-                      subtitle: model.addressSummary,
-                      onTap: () => _open(const SavedAddressesScreen()),
+                    const SizedBox(height: 26),
+                    SettingsGroup(
+                      label: text.profilePreferences,
+                      children: [
+                        SettingsRow(
+                          flat: true,
+                          icon: Icons.translate_rounded,
+                          title: text.languageName,
+                          subtitle: (locales?.current ?? AppLocale.fallback)
+                              .nativeName,
+                          onTap: () => _open(const LanguageScreen()),
+                        ),
+                        SettingsRow(
+                          flat: true,
+                          icon: Icons.shield_outlined,
+                          title: text.profilePrivacy,
+                          subtitle: text.profilePrivacySubtitle,
+                          onTap: () => _open(
+                            PrivacySecurityScreen(onSessionEnded: _signOut),
+                          ),
+                        ),
+                      ],
                     ),
-                    SettingsRow(
-                      icon: Icons.favorite_border_rounded,
-                      title: text.profileSavedTaskers,
-                      subtitle: _savedTaskersSummary(home),
-                      onTap: () => _open(const SavedTaskersScreen()),
+                    const SizedBox(height: 26),
+                    SettingsGroup(
+                      label: text.profileSupport,
+                      children: [
+                        SettingsRow(
+                          flat: true,
+                          icon: Icons.star_outline_rounded,
+                          title: text.profileRateApp,
+                          subtitle: text.profileRateAppSubtitle,
+                          onTap: _rateApp,
+                        ),
+                        SettingsRow(
+                          flat: true,
+                          icon: Icons.support_agent_rounded,
+                          title: text.profileHelp,
+                          subtitle: text.profileHelpSubtitle,
+                          onTap: () => _open(const SupportScreen()),
+                        ),
+                      ],
                     ),
-                    SettingsRow(
-                      icon: Icons.credit_card_rounded,
-                      title: text.profilePaymentMethods,
-                      subtitle: wallet.cardSummary,
-                      onTap: () => _open(const PaymentMethodsScreen()),
-                    ),
-                    SettingsRow(
-                      icon: Icons.card_giftcard_rounded,
-                      title: text.referralTitle,
-                      subtitle: text.referralRowSubtitle,
-                      onTap: () => _open(const ReferralsScreen()),
-                    ),
-                    const SizedBox(height: 18),
-                    GroupLabel(text.profilePreferences),
-                    SettingsRow(
-                      icon: Icons.translate_rounded,
-                      title: text.languageName,
-                      subtitle: (locales?.current ?? AppLocale.fallback).nativeName,
-                      onTap: () => _open(const LanguageScreen()),
-                    ),
-                    SettingsRow(
-                      icon: Icons.shield_outlined,
-                      title: text.profilePrivacy,
-                      subtitle: text.profilePrivacySubtitle,
-                      onTap: () => _open(
-                        PrivacySecurityScreen(onSessionEnded: _signOut),
-                      ),
-                    ),
-                    const SizedBox(height: 18),
-                    GroupLabel(text.profileSupport),
-                    SettingsRow(
-                      icon: Icons.star_outline_rounded,
-                      title: text.profileRateApp,
-                      subtitle: text.profileRateAppSubtitle,
-                      onTap: _rateApp,
-                    ),
-                    SettingsRow(
-                      icon: Icons.support_agent_rounded,
-                      title: text.profileHelp,
-                      subtitle: text.profileHelpSubtitle,
-                      onTap: () => _open(const SupportScreen()),
-                    ),
-                    const SizedBox(height: 18),
-                    SettingsRow(
-                      icon: Icons.logout_rounded,
-                      title: text.profileLogOut,
-                      danger: true,
+                    const SizedBox(height: 26),
+                    _LogOutButton(
+                      label: text.profileLogOut,
                       onTap: _confirmLogOut,
                     ),
                     const SizedBox(height: 18),
@@ -289,4 +309,51 @@ class _ProfileScreenState extends State<ProfileScreen>
       text: msg,
     );
   }
+}
+
+/// Sign out: an outlined red pill on its own, apart from the settings, since
+/// it is an action rather than a doorway.
+class _LogOutButton extends StatelessWidget {
+  const _LogOutButton({required this.label, required this.onTap});
+
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    child: GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: Container(
+        width: double.infinity,
+        height: 52,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: AppColor.danger.withValues(alpha: 0.06),
+          borderRadius: BorderRadius.circular(26),
+          border: Border.all(color: AppColor.danger.withValues(alpha: 0.35)),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Icon(Icons.logout_rounded, size: 19, color: AppColor.danger),
+            const SizedBox(width: 9),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppFonts.body(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w800,
+                  color: AppColor.danger,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
 }

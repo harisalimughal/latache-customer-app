@@ -1,4 +1,5 @@
 import 'package:latache/core/locale/app_text.dart';
+
 import 'dart:async';
 import 'dart:developer';
 
@@ -60,9 +61,7 @@ class LocationPickerViewModel extends ChangeNotifier {
 
   Future<void> _search() async {
     if (!isConfigured) {
-      _locationPickerView.showError(
-        appText.errAddressSearchNotConfigured,
-      );
+      _locationPickerView.showError(appText.errAddressSearchNotConfigured);
       return;
     }
     try {

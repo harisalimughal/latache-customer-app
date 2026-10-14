@@ -113,9 +113,10 @@ class ReferralsViewModel extends ChangeNotifier {
         404 => appText.errReferralCodeNotFound,
         // The server's reason — own code, already invited, program off, limit
         // reached — is the useful part, so it is passed through.
-        _ => error.displayMessage.isEmpty
-            ? appText.errCouldNotClaimReferral
-            : error.displayMessage,
+        _ =>
+          error.displayMessage.isEmpty
+              ? appText.errCouldNotClaimReferral
+              : error.displayMessage,
       };
       notifyListeners();
       return false;

@@ -67,7 +67,9 @@ class BrandBarRow extends StatelessWidget {
         ),
         SizedBox(width: compact ? 10 : 12),
         GestureDetector(
-          onTap: onAvatarTap ?? (home == null ? null : () => home.goToTab(profileTabIndex)),
+          onTap:
+              onAvatarTap ??
+              (home == null ? null : () => home.goToTab(profileTabIndex)),
           behavior: HitTestBehavior.opaque,
           child: HeaderAvatar(
             radius: compact ? 15 : 17,
@@ -197,7 +199,11 @@ class ScreenTitleBar extends StatelessWidget {
 
 /// Bell in a translucent glass chip, with the unread count riding its corner.
 class NotificationBell extends StatelessWidget {
-  const NotificationBell({super.key, required this.count, this.compact = false});
+  const NotificationBell({
+    super.key,
+    required this.count,
+    this.compact = false,
+  });
 
   final int count;
   final bool compact;

@@ -195,7 +195,8 @@ class TaskerQuery {
     isElite: isElite ?? this.isElite,
     minPrice: clearPrice ? null : (minPrice ?? this.minPrice),
     maxPrice: clearPrice ? null : (maxPrice ?? this.maxPrice),
-    availability: availability ??
+    availability:
+        availability ??
         (clearDate ? AvailabilityChoice.flexible : this.availability),
     date: clearDate ? null : (date ?? this.date),
     startTime: clearDate ? '' : (startTime ?? this.startTime),

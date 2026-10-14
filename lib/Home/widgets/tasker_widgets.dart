@@ -98,7 +98,9 @@ class EliteBadge extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.fromLTRB(7, 3, 9, 3),
     decoration: BoxDecoration(
-      gradient: const LinearGradient(colors: [AppColor.sand, Color(0xFFC98A3E)]),
+      gradient: const LinearGradient(
+        colors: [AppColor.sand, Color(0xFFC98A3E)],
+      ),
       borderRadius: BorderRadius.circular(9),
     ),
     child: Row(
@@ -138,7 +140,9 @@ class RatingStars extends StatelessWidget {
       (index) => Icon(
         // A half-filled star reads as a smudge at this size, so the fifth
         // star only lights up once the rating has actually reached it.
-        index < rating.round() ? Icons.star_rounded : Icons.star_outline_rounded,
+        index < rating.round()
+            ? Icons.star_rounded
+            : Icons.star_outline_rounded,
         size: size,
         color: AppColor.sand,
       ),

@@ -1,4 +1,5 @@
 import 'package:latache/Utils/app_fonts.dart';
+
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -32,10 +33,11 @@ class ReferralsScreen extends StatelessWidget {
   final Future<void> Function(String text)? onShare;
 
   @override
-  Widget build(BuildContext context) => ChangeNotifierProvider<ReferralsViewModel>(
-    create: (_) => viewModel ?? ReferralsViewModel(),
-    child: _ReferralsBody(onShare: onShare),
-  );
+  Widget build(BuildContext context) =>
+      ChangeNotifierProvider<ReferralsViewModel>(
+        create: (_) => viewModel ?? ReferralsViewModel(),
+        child: _ReferralsBody(onShare: onShare),
+      );
 }
 
 class _ReferralsBody extends StatefulWidget {
@@ -91,7 +93,8 @@ class _ReferralsBodyState extends State<_ReferralsBody> {
   }
 
   Future<void> _share(ReferralOverview overview) async {
-    final String message = AppLocalizations.of(context).referralShareText(overview.code);
+    final String message = AppLocalizations.of(context)
+        .referralShareText(overview.code);
     if (widget.onShare != null) {
       await widget.onShare!(message);
       return;
@@ -154,7 +157,9 @@ class _ReferralsBodyState extends State<_ReferralsBody> {
       }
       return const Padding(
         padding: EdgeInsets.symmetric(vertical: 40),
-        child: Center(child: CircularProgressIndicator(color: AppColor.primary)),
+        child: Center(
+          child: CircularProgressIndicator(color: AppColor.primary),
+        ),
       );
     }
     if (!overview.enabled) {
@@ -217,7 +222,11 @@ class _ReferralsBodyState extends State<_ReferralsBody> {
         radius: 18,
         child: Row(
           children: [
-            const Icon(Icons.favorite_rounded, color: AppColor.primary, size: 22),
+            const Icon(
+              Icons.favorite_rounded,
+              color: AppColor.primary,
+              size: 22,
+            ),
             const SizedBox(width: 12),
             Expanded(
               child: Text(
@@ -412,8 +421,9 @@ class _CodeCard extends StatelessWidget {
   }
 
   /// "10" not "10.0", but "7.5" stays.
-  static String _percent(double value) =>
-      value == value.roundToDouble() ? value.toStringAsFixed(0) : value.toString();
+  static String _percent(double value) => value == value.roundToDouble()
+      ? value.toStringAsFixed(0)
+      : value.toString();
 }
 
 class _LightButton extends StatelessWidget {
@@ -548,14 +558,28 @@ class _InviteRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final AppLocalizations text = AppLocalizations.of(context);
     final (String label, Color color) = switch (invite.status) {
-      ReferralStatus.claimed => (text.referralStatusClaimed, AppColor.textSecondary),
-      ReferralStatus.qualified => (text.referralStatusQualified, AppColor.success),
-      ReferralStatus.rewarded => (text.referralStatusRewarded, AppColor.success),
-      ReferralStatus.expired => (text.referralStatusExpired, AppColor.textSecondary),
+      ReferralStatus.claimed => (
+        text.referralStatusClaimed,
+        AppColor.textSecondary,
+      ),
+      ReferralStatus.qualified => (
+        text.referralStatusQualified,
+        AppColor.success,
+      ),
+      ReferralStatus.rewarded => (
+        text.referralStatusRewarded,
+        AppColor.success,
+      ),
+      ReferralStatus.expired => (
+        text.referralStatusExpired,
+        AppColor.textSecondary,
+      ),
       ReferralStatus.revoked => (text.referralStatusRevoked, AppColor.danger),
     };
     return _Row(
-      title: invite.friendName.isEmpty ? text.referralFriend : invite.friendName,
+      title: invite.friendName.isEmpty
+          ? text.referralFriend
+          : invite.friendName,
       subtitle: _date(context, invite.createdAt),
       trailing: label,
       trailingColor: color,
@@ -573,14 +597,23 @@ class _RewardRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final AppLocalizations text = AppLocalizations.of(context);
     final (String label, Color color) = switch (reward.status) {
-      RewardStatus.pending => (text.referralRewardPending, const Color(0xFF9A6B21)),
+      RewardStatus.pending => (
+        text.referralRewardPending,
+        const Color(0xFF9A6B21),
+      ),
       RewardStatus.settled => (text.referralRewardSettled, AppColor.success),
       RewardStatus.reversed => (text.referralRewardReversed, AppColor.danger),
-      RewardStatus.cancelled => (text.referralRewardCancelled, AppColor.textSecondary),
+      RewardStatus.cancelled => (
+        text.referralRewardCancelled,
+        AppColor.textSecondary,
+      ),
     };
     return _Row(
-      title: reward.isDiscount ? text.referralRewardDiscount : text.referralRewardCredit,
-      subtitle: reward.status == RewardStatus.pending && reward.availableAt != null
+      title: reward.isDiscount
+          ? text.referralRewardDiscount
+          : text.referralRewardCredit,
+      subtitle:
+          reward.status == RewardStatus.pending && reward.availableAt != null
           ? text.referralClearsOn(_date(context, reward.availableAt))
           : _date(context, reward.createdAt),
       trailing: '${reward.amount.label} · $label',

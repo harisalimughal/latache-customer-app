@@ -94,16 +94,13 @@ class DashboardHeader extends StatelessWidget {
                         // sentence being left half-finished.
                         userName.trim().isEmpty
                             ? AppLocalizations.of(context).uiWelcomeToLatache
-                            : AppLocalizations.of(
-                                context,
-                              ).uiWelcomeBackName(userName),
+                            : AppLocalizations.of(context)
+                                  .uiWelcomeBackName(userName),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: AppFonts.body(
-                          fontSize: 25,
-                          fontWeight: FontWeight.w800,
+                        style: AppFonts.heading(
+                          fontSize: 29,
                           height: 1.15,
-                          letterSpacing: -0.4,
                           color: Colors.white,
                         ),
                       ),
@@ -112,7 +109,10 @@ class DashboardHeader extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Padding(
-                            padding: const EdgeInsetsDirectional.only(top: 2, end: 6),
+                            padding: const EdgeInsetsDirectional.only(
+                              top: 2,
+                              end: 6,
+                            ),
                             child: Icon(
                               Icons.auto_awesome_rounded,
                               size: 14,
@@ -213,12 +213,10 @@ class BalanceCard extends StatelessWidget {
                         decimalDigits: 2,
                       ).format(balance),
                   maxLines: 1,
-                  style: AppFonts.body(
-                    fontSize: 23,
-                    fontWeight: FontWeight.w800,
+                  style: AppFonts.heading(
+                    fontSize: 28,
                     height: 1.1,
-                    letterSpacing: -0.5,
-                    color: AppColor.textPrimary,
+                    color: AppColor.primaryDark,
                   ),
                 ),
               ),

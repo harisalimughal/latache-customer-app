@@ -11,6 +11,7 @@ import 'package:latache/Home/model/booking_request.dart';
 import 'package:latache/Home/model/tasker.dart';
 import 'package:latache/Home/model/tasker_availability.dart';
 import 'package:latache/Home/model/user_location.dart';
+import 'package:latache/Home/view/booking_details_screen.dart';
 import 'package:latache/Home/view/booking_schedule_screen.dart';
 import 'package:latache/Home/view_model/booking_view_model.dart';
 import 'package:latache/Home/view_model/home_view_model.dart';
@@ -531,7 +532,7 @@ void main() {
       expect(draft?.photos, isEmpty);
     });
 
-    testWidgets('the Task Details card adds photos and shows them landing', (
+    testWidgets('the Task Details step adds photos and shows them landing', (
       tester,
     ) async {
       tester.view.physicalSize = const Size(390, 1400);
@@ -542,11 +543,8 @@ void main() {
       _stubUploads(dio);
       await tester.pumpWidget(
         _host(
-          BookingScheduleScreen(
-            tasker: _tasker,
-            serviceName: 'Plumbing',
-            taskerApi: TaskerApiService(dio),
-            uploads: UploadsService(dio),
+          BookingDetailsScreen(
+            model: _bookingOn(dio),
             pickPhotos: (_, _) async => [_photo('a.jpg')],
           ),
           dio: dio,

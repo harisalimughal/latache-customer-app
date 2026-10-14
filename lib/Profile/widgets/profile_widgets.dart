@@ -1,4 +1,5 @@
 import 'package:latache/Utils/app_fonts.dart';
+
 import 'dart:typed_data';
 
 import 'package:cached_network_image/cached_network_image.dart';
@@ -127,8 +128,9 @@ class AccountAvatar extends StatelessWidget {
   }
 }
 
-/// The terracotta panel the Profile tab opens with: the brand lockup, the
-/// heading, who the user is, and the three counts that summarise their history.
+/// The terracotta panel the Profile tab opens with: the brand lockup, then the
+/// person — a large photo, their name in the display serif, how to reach them —
+/// and the three counts that summarise their history on a frosted strip.
 class ProfileHeader extends StatelessWidget {
   const ProfileHeader({
     super.key,
@@ -146,43 +148,47 @@ class ProfileHeader extends StatelessWidget {
     width: double.infinity,
     decoration: const BoxDecoration(
       gradient: AppColor.primaryGradient,
-      borderRadius: BorderRadius.vertical(bottom: Radius.circular(30)),
+      borderRadius: BorderRadius.vertical(bottom: Radius.circular(36)),
       boxShadow: [
-        BoxShadow(color: Color(0x3D7A331F), blurRadius: 24, offset: Offset(0, 10)),
+        BoxShadow(
+          color: Color(0x3D7A331F),
+          blurRadius: 24,
+          offset: Offset(0, 10),
+        ),
       ],
     ),
     child: ClipRRect(
-      borderRadius: const BorderRadius.vertical(bottom: Radius.circular(30)),
+      borderRadius: const BorderRadius.vertical(bottom: Radius.circular(36)),
       child: Stack(
         children: [
           Positioned(
-            top: -70,
+            top: -90,
             right: -60,
-            child: SoftGlow(size: 220, color: AppColor.sand.withValues(alpha: 0.30)),
+            child: SoftGlow(
+              size: 270,
+              color: AppColor.sand.withValues(alpha: 0.32),
+            ),
+          ),
+          Positioned(
+            bottom: -120,
+            left: -80,
+            child: SoftGlow(
+              size: 280,
+              color: Colors.white.withValues(alpha: 0.10),
+            ),
           ),
           SafeArea(
             bottom: false,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 22),
               child: MaxWidthBox(
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     BrandBarRow(notificationCount: notificationCount),
-                    const SizedBox(height: 18),
-                    Text(
-                      AppLocalizations.of(context).navProfile,
-                      style: AppFonts.body(
-                        fontSize: 25,
-                        fontWeight: FontWeight.w800,
-                        height: 1.15,
-                        letterSpacing: -0.4,
-                        color: Colors.white,
-                      ),
-                    ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 22),
                     _Identity(profile: profile, onEdit: onEdit),
-                    const SizedBox(height: 18),
+                    const SizedBox(height: 20),
                     _StatsRow(profile: profile),
                   ],
                 ),
@@ -195,6 +201,7 @@ class ProfileHeader extends StatelessWidget {
   );
 }
 
+/// The person, centred: photo with the edit button on it, name, contact lines.
 class _Identity extends StatelessWidget {
   const _Identity({required this.profile, required this.onEdit});
 
@@ -202,51 +209,64 @@ class _Identity extends StatelessWidget {
   final VoidCallback onEdit;
 
   @override
-  Widget build(BuildContext context) => Row(
-    crossAxisAlignment: CrossAxisAlignment.start,
+  Widget build(BuildContext context) => Column(
     children: [
-      AccountAvatar(profile: profile, size: 74),
-      const SizedBox(width: 14),
-      Expanded(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // A Wrap rather than a Row: at large text sizes the pencil drops
-            // onto its own line instead of squeezing the name.
-            Wrap(
-              spacing: 8,
-              runSpacing: 4,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                Text(
-                  profile.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppFonts.body(
-                    fontSize: 19,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.3,
-                    color: Colors.white,
-                  ),
-                ),
-                GestureDetector(
-                  onTap: onEdit,
-                  behavior: HitTestBehavior.opaque,
-                  child: Icon(
-                    Icons.edit_outlined,
-                    size: 16,
-                    color: AppColor.sandLight.withValues(alpha: 0.95),
-                  ),
-                ),
-              ],
+      Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(4),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: Colors.white.withValues(alpha: 0.18),
+              border: Border.all(color: Colors.white.withValues(alpha: 0.30)),
             ),
-            const SizedBox(height: 7),
-            _ContactLine(icon: Icons.mail_outline_rounded, text: profile.email),
-            const SizedBox(height: 4),
-            _ContactLine(icon: Icons.phone_outlined, text: profile.phone),
-          ],
+            child: AccountAvatar(profile: profile, size: 92),
+          ),
+          PositionedDirectional(
+            end: 2,
+            bottom: 6,
+            child: Semantics(
+              button: true,
+              label: AppLocalizations.of(context).profilePersonalInformation,
+              child: GestureDetector(
+                onTap: onEdit,
+                behavior: HitTestBehavior.opaque,
+                child: Container(
+                  height: 32,
+                  width: 32,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: AppColor.goldGradient,
+                    border: Border.all(color: Colors.white, width: 2),
+                  ),
+                  child: const Icon(
+                    Icons.edit_rounded,
+                    size: 15,
+                    color: AppColor.primaryDark,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+      const SizedBox(height: 12),
+      Text(
+        profile.name,
+        maxLines: 2,
+        textAlign: TextAlign.center,
+        overflow: TextOverflow.ellipsis,
+        style: AppFonts.heading(
+          fontSize: 30,
+          height: 1.12,
+          color: Colors.white,
         ),
       ),
+      const SizedBox(height: 8),
+      _ContactLine(icon: Icons.mail_outline_rounded, text: profile.email),
+      const SizedBox(height: 4),
+      _ContactLine(icon: Icons.phone_outlined, text: profile.phone),
     ],
   );
 }
@@ -259,16 +279,17 @@ class _ContactLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Row(
+    mainAxisAlignment: MainAxisAlignment.center,
     children: [
       Icon(icon, size: 14, color: Colors.white.withValues(alpha: 0.75)),
       const SizedBox(width: 7),
-      Expanded(
+      Flexible(
         child: Text(
           text,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: AppFonts.body(
-            fontSize: 12.5,
+            fontSize: 13,
             fontWeight: FontWeight.w600,
             color: Colors.white.withValues(alpha: 0.88),
           ),
@@ -278,38 +299,66 @@ class _ContactLine extends StatelessWidget {
   );
 }
 
-/// Tasks done / reviews / rating, in three equal columns so the numbers line up
-/// however long they are.
+/// Tasks done / reviews / rating on one frosted strip, in three equal columns
+/// so the numbers line up however long they are.
 class _StatsRow extends StatelessWidget {
   const _StatsRow({required this.profile});
 
   final UserProfile profile;
 
   @override
-  Widget build(BuildContext context) => Row(
-    children: [
-      Expanded(
-        child: _StatTile(
-          value: '${profile.tasksDone}',
-          label: AppLocalizations.of(context).profileTasksDone,
+  Widget build(BuildContext context) {
+    final AppLocalizations text = AppLocalizations.of(context);
+    Widget rule() => Container(
+      width: 1,
+      margin: const EdgeInsets.symmetric(vertical: 4),
+      color: Colors.white.withValues(alpha: 0.22),
+    );
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(22),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            Colors.white.withValues(alpha: 0.20),
+            Colors.white.withValues(alpha: 0.08),
+          ],
+        ),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.28)),
+      ),
+      // Stretch so the rules span the tallest column even when a label wraps
+      // at large text sizes; IntrinsicHeight bounds the row first.
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: _StatTile(
+                value: '${profile.tasksDone}',
+                label: text.profileTasksDone,
+              ),
+            ),
+            rule(),
+            Expanded(
+              child: _StatTile(
+                value: '${profile.reviewCount}',
+                label: text.tasksReviews,
+              ),
+            ),
+            rule(),
+            Expanded(
+              child: _StatTile(
+                value: profile.averageRating.toStringAsFixed(1),
+                label: text.profileAvgRating,
+              ),
+            ),
+          ],
         ),
       ),
-      const SizedBox(width: 10),
-      Expanded(
-        child: _StatTile(
-          value: '${profile.reviewCount}',
-          label: AppLocalizations.of(context).tasksReviews,
-        ),
-      ),
-      const SizedBox(width: 10),
-      Expanded(
-        child: _StatTile(
-          value: profile.averageRating.toStringAsFixed(1),
-          label: AppLocalizations.of(context).tasksAvgRating,
-        ),
-      ),
-    ],
-  );
+    );
+  }
 }
 
 class _StatTile extends StatelessWidget {
@@ -319,25 +368,19 @@ class _StatTile extends StatelessWidget {
   final String label;
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
-    decoration: BoxDecoration(
-      color: Colors.white.withValues(alpha: 0.14),
-      borderRadius: BorderRadius.circular(16),
-      border: Border.all(color: Colors.white.withValues(alpha: 0.20)),
-    ),
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 6),
     child: Column(
+      mainAxisAlignment: MainAxisAlignment.center,
       children: [
         FittedBox(
           fit: BoxFit.scaleDown,
           child: Text(
             value,
             maxLines: 1,
-            style: AppFonts.body(
-              fontSize: 21,
-              fontWeight: FontWeight.w800,
+            style: AppFonts.heading(
+              fontSize: 28,
               height: 1.1,
-              letterSpacing: -0.4,
               color: Colors.white,
             ),
           ),
@@ -345,13 +388,14 @@ class _StatTile extends StatelessWidget {
         const SizedBox(height: 3),
         Text(
           label,
-          maxLines: 1,
+          maxLines: 2,
           overflow: TextOverflow.ellipsis,
           textAlign: TextAlign.center,
           style: AppFonts.body(
-            fontSize: 10.5,
+            fontSize: 11,
+            height: 1.2,
             fontWeight: FontWeight.w700,
-            color: Colors.white.withValues(alpha: 0.80),
+            color: Colors.white.withValues(alpha: 0.82),
           ),
         ),
       ],
@@ -360,7 +404,8 @@ class _StatTile extends StatelessWidget {
 }
 
 /// The membership card under the header: how long they have been with Latache,
-/// and which tier they are on.
+/// and which tier they are on. Deep terracotta with gold type, like a card
+/// that came in the post.
 class MemberCard extends StatelessWidget {
   const MemberCard({super.key, required this.tier, required this.since});
 
@@ -369,83 +414,100 @@ class MemberCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.fromLTRB(14, 13, 12, 13),
+    padding: const EdgeInsets.fromLTRB(16, 15, 14, 15),
     decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(18),
-      gradient: LinearGradient(
+      borderRadius: BorderRadius.circular(24),
+      gradient: const LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: [
-          AppColor.sand.withValues(alpha: 0.22),
-          AppColor.primary.withValues(alpha: 0.10),
-        ],
+        colors: [AppColor.primaryDark, Color(0xFFB4562F)],
       ),
-      border: Border.all(color: AppColor.sand.withValues(alpha: 0.35)),
+      boxShadow: AppShadows.primary,
     ),
-    child: Row(
-      children: [
-        Container(
-          height: 40,
-          width: 40,
-          decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.7),
-            borderRadius: BorderRadius.circular(12),
+    child: ClipRRect(
+      borderRadius: BorderRadius.circular(24),
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          // The medal, huge and faint, as a watermark rather than a thing to
+          // read.
+          PositionedDirectional(
+            end: -14,
+            top: -22,
+            child: Icon(
+              Icons.workspace_premium_rounded,
+              size: 96,
+              color: AppColor.sand.withValues(alpha: 0.18),
+            ),
           ),
-          child: const Icon(
-            Icons.workspace_premium_outlined,
-            size: 21,
-            color: AppColor.primary,
-          ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          Row(
             children: [
-              Text(
-                AppLocalizations.of(context).uiLatacheMember,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppFonts.body(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -0.2,
-                  color: AppColor.textPrimary,
+              Container(
+                height: 44,
+                width: 44,
+                decoration: const BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: AppColor.goldGradient,
+                ),
+                child: const Icon(
+                  Icons.workspace_premium_rounded,
+                  size: 23,
+                  color: AppColor.primaryDark,
                 ),
               ),
-              const SizedBox(height: 2),
-              Text(
-                since,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppFonts.body(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: AppColor.textSecondary,
+              const SizedBox(width: 13),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      AppLocalizations.of(context).uiLatacheMember,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppFonts.heading(
+                        fontSize: 19,
+                        height: 1.15,
+                        color: Colors.white,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      since,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppFonts.body(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.white.withValues(alpha: 0.78),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  gradient: AppColor.goldGradient,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(
+                  tier,
+                  maxLines: 1,
+                  style: AppFonts.body(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w800,
+                    color: AppColor.primaryDark,
+                  ),
                 ),
               ),
             ],
           ),
-        ),
-        const SizedBox(width: 8),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: AppColor.sand.withValues(alpha: 0.5)),
-          ),
-          child: Text(
-            tier,
-            maxLines: 1,
-            style: AppFonts.body(
-              fontSize: 11.5,
-              fontWeight: FontWeight.w800,
-              color: AppColor.primary,
-            ),
-          ),
-        ),
-      ],
+        ],
+      ),
     ),
   );
 }
@@ -471,8 +533,58 @@ class GroupLabel extends StatelessWidget {
   );
 }
 
+/// A group of settings rows in one white card with a hairline between them,
+/// under a serif title — rather than a stack of separate cards.
+class SettingsGroup extends StatelessWidget {
+  const SettingsGroup({super.key, required this.label, required this.children});
+
+  final String label;
+
+  /// [SettingsRow]s, built with `flat: true` so they sit inside this card.
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Padding(
+        padding: const EdgeInsetsDirectional.only(start: 4, bottom: 12),
+        child: Text(
+          label,
+          style: AppFonts.heading(
+            fontSize: 23,
+            height: 1.15,
+            color: AppColor.textPrimary,
+          ),
+        ),
+      ),
+      Container(
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(color: kCardBorder),
+          boxShadow: AppShadows.card,
+        ),
+        child: Column(
+          children: [
+            for (int i = 0; i < children.length; i++) ...[
+              if (i > 0)
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(start: 68),
+                  child: Container(height: 1, color: kCardBorder),
+                ),
+              children[i],
+            ],
+          ],
+        ),
+      ),
+    ],
+  );
+}
+
 /// One tappable settings row. [danger] paints the destructive variant used by
 /// Log Out, which drops the chevron since it is an action, not a doorway.
+/// [flat] draws it without a card of its own, for use inside a [SettingsGroup].
 class SettingsRow extends StatelessWidget {
   const SettingsRow({
     super.key,
@@ -481,6 +593,7 @@ class SettingsRow extends StatelessWidget {
     required this.onTap,
     this.subtitle = '',
     this.danger = false,
+    this.flat = false,
     this.trailing,
   });
 
@@ -489,6 +602,7 @@ class SettingsRow extends StatelessWidget {
   final String subtitle;
   final VoidCallback onTap;
   final bool danger;
+  final bool flat;
   final Widget? trailing;
 
   @override
@@ -499,18 +613,21 @@ class SettingsRow extends StatelessWidget {
       onTap: onTap,
       behavior: HitTestBehavior.opaque,
       child: SoftCard(
-        margin: const EdgeInsets.only(bottom: 10),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-        radius: 16,
+        margin: flat ? EdgeInsets.zero : const EdgeInsets.only(bottom: 10),
+        padding: EdgeInsets.symmetric(horizontal: 14, vertical: flat ? 12 : 13),
+        radius: flat ? 0 : 16,
+        color: flat ? Colors.transparent : Colors.white,
+        borderColor: flat ? null : kCardBorder,
+        shadows: flat ? const [] : AppShadows.card,
         child: Row(
           children: [
             Container(
-              height: 38,
-              width: 38,
-              decoration: softTint(accent, radius: 12),
-              child: Icon(icon, size: 19, color: accent),
+              height: 40,
+              width: 40,
+              decoration: softTint(accent, radius: 20),
+              child: Icon(icon, size: 20, color: accent),
             ),
-            const SizedBox(width: 13),
+            const SizedBox(width: 14),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -561,7 +678,11 @@ class SettingsRow extends StatelessWidget {
 /// The tinted note at the foot of a screen that explains what the list above
 /// is for. Quieter than a card, louder than body text.
 class InfoNote extends StatelessWidget {
-  const InfoNote({super.key, required this.message, this.icon = Icons.place_outlined});
+  const InfoNote({
+    super.key,
+    required this.message,
+    this.icon = Icons.place_outlined,
+  });
 
   final String message;
   final IconData icon;
@@ -626,7 +747,11 @@ class DashedAddTile extends StatelessWidget {
             height: 34,
             width: 34,
             decoration: softTint(AppColor.primary, radius: 17),
-            child: const Icon(Icons.add_rounded, size: 20, color: AppColor.primary),
+            child: const Icon(
+              Icons.add_rounded,
+              size: 20,
+              color: AppColor.primary,
+            ),
           ),
           const SizedBox(height: 8),
           Text(
@@ -714,13 +839,18 @@ class AccountDetailsCard extends StatelessWidget {
     if (rows.isEmpty) return const SizedBox.shrink();
 
     return SoftCard(
-      padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+      radius: 24,
       child: Column(
         children: [
           for (int i = 0; i < rows.length; i++) ...[
             rows[i],
             if (i < rows.length - 1)
-              const Divider(height: 1, thickness: 1, color: AppColor.fieldBorder),
+              const Divider(
+                height: 1,
+                thickness: 1,
+                color: AppColor.fieldBorder,
+              ),
           ],
         ],
       ),
@@ -746,7 +876,12 @@ class _DetailRow extends StatelessWidget {
     padding: const EdgeInsets.symmetric(vertical: 13),
     child: Row(
       children: [
-        Icon(icon, size: 17, color: AppColor.primary.withValues(alpha: 0.8)),
+        Container(
+          height: 34,
+          width: 34,
+          decoration: softTint(AppColor.primary, radius: 17, alpha: 0.08),
+          child: Icon(icon, size: 16, color: AppColor.primary),
+        ),
         const SizedBox(width: 12),
         Expanded(
           child: Column(

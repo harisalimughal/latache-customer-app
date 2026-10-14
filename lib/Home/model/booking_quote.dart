@@ -35,9 +35,8 @@ class QuoteRef {
     rating: asDouble(json['rating']),
   );
 
-  static QuoteRef read(Object? value) => value is Map
-      ? QuoteRef.fromJson(Map<String, dynamic>.from(value))
-      : none;
+  static QuoteRef read(Object? value) =>
+      value is Map ? QuoteRef.fromJson(Map<String, dynamic>.from(value)) : none;
 }
 
 /// The `amounts` block — every line of the cost breakdown, priced by the

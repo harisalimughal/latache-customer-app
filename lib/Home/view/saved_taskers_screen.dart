@@ -65,7 +65,11 @@ class _SavedTaskersScreenState extends State<SavedTaskersScreen>
   /// Straight to the schedule, for the trade the tasker is known for — the
   /// profile is one tap further for anyone who wants to pick another.
   Future<void> _book(Tasker tasker) async {
-    if (!await SignInGate.require(context, reason: AppLocalizations.of(context).uiSignInToBookTasker)) return;
+    if (!await SignInGate.require(
+      context,
+      reason: AppLocalizations.of(context).uiSignInToBookTasker,
+    ))
+      return;
     if (!mounted) return;
     pushScreen(
       context,
@@ -78,7 +82,11 @@ class _SavedTaskersScreenState extends State<SavedTaskersScreen>
   }
 
   Future<void> _toggle(Tasker tasker) async {
-    if (!await SignInGate.require(context, reason: AppLocalizations.of(context).uiSignInToSaveTaskers)) return;
+    if (!await SignInGate.require(
+      context,
+      reason: AppLocalizations.of(context).uiSignInToSaveTaskers,
+    ))
+      return;
     await _provider.toggleFavorite(tasker);
   }
 

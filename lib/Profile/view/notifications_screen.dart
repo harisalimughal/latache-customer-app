@@ -117,15 +117,13 @@ class _NotificationsScreenState extends State<NotificationsScreen>
                               icon: Icons.notifications_none_rounded,
                               message:
                                   model.category == NotificationCategory.all
-                                  ? AppLocalizations.of(
+                                  ? AppLocalizations.of(context)
+                                        .uiNothingToCatchUp
+                                  : AppLocalizations.of(
                                       context,
-                                    ).uiNothingToCatchUp
-                                  : AppLocalizations.of(context)
-                                        .uiNothingHereUnder(
-                                          model.category.localizedLabel(
-                                            context,
-                                          ),
-                                        ),
+                                    ).uiNothingHereUnder(
+                                      model.category.localizedLabel(context),
+                                    ),
                             ),
                           if (model.hasMoreNotifications)
                             _LoadMoreButton(
@@ -322,7 +320,6 @@ class _NotificationCard extends StatelessWidget {
     );
   }
 }
-
 
 /// The category filter above the feed. Each chip re-queries
 /// `GET /api/notifications?category=…` rather than filtering what is already

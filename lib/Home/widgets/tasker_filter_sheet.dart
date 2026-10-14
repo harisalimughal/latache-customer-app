@@ -163,14 +163,15 @@ class _TaskerFilterSheetState extends State<TaskerFilterSheet> {
   Future<void> _pickWindow() async {
     final TimeOfDay? start = await showTimePicker(
       context: context,
-      initialTime: _parseTime(_query.startTime) ??
-          const TimeOfDay(hour: 9, minute: 0),
+      initialTime:
+          _parseTime(_query.startTime) ?? const TimeOfDay(hour: 9, minute: 0),
       helpText: AppLocalizations.of(context).uiEarliestStart,
     );
     if (start == null || !mounted) return;
     final TimeOfDay? end = await showTimePicker(
       context: context,
-      initialTime: _parseTime(_query.endTime) ??
+      initialTime:
+          _parseTime(_query.endTime) ??
           TimeOfDay(hour: (start.hour + 2) % 24, minute: start.minute),
       helpText: AppLocalizations.of(context).uiLatestFinish,
     );
@@ -183,9 +184,8 @@ class _TaskerFilterSheetState extends State<TaskerFilterSheet> {
     );
   }
 
-  void _clearWindow() => setState(
-    () => _query = _query.copyWith(startTime: '', endTime: ''),
-  );
+  void _clearWindow() =>
+      setState(() => _query = _query.copyWith(startTime: '', endTime: ''));
 
   static TimeOfDay? _parseTime(String value) {
     final List<String> parts = value.split(':');
@@ -226,7 +226,10 @@ class _TaskerFilterSheetState extends State<TaskerFilterSheet> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          _Header(showReset: _query.isFiltered || !_isFullPriceRange, onReset: _reset),
+          _Header(
+            showReset: _query.isFiltered || !_isFullPriceRange,
+            onReset: _reset,
+          ),
           Flexible(
             child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
@@ -316,16 +319,13 @@ class _TaskerFilterSheetState extends State<TaskerFilterSheet> {
                     ),
                     if (_query.hasRatingFilter) ...[
                       const SizedBox(height: 10),
-                      _Note(
-                        AppLocalizations.of(context).uiRatingsNote,
-                      ),
+                      _Note(AppLocalizations.of(context).uiRatingsNote),
                     ],
                     const SizedBox(height: 26),
                     _BlockTitle(
                       AppLocalizations.of(context).uiDistanceRadius,
-                      trailing: AppLocalizations.of(
-                        context,
-                      ).uiKmAway('${_query.radiusKm}'),
+                      trailing: AppLocalizations.of(context)
+                          .uiKmAway('${_query.radiusKm}'),
                     ),
                     const SizedBox(height: 6),
                     Slider(

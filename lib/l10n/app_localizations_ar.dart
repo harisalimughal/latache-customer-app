@@ -350,13 +350,25 @@ class AppLocalizationsAr extends AppLocalizations {
   String get tasksPreviouslyHiredSubtitle => 'محترفون عملت معهم من قبل';
 
   @override
-  String get tasksTotalBookings => 'إجمالي الحجوزات';
+  String get tasksTotalBookings => 'الحجوزات النشطة';
 
   @override
-  String get tasksAvgRating => 'متوسط التقييم';
+  String get tasksAvgRating => 'تقييماتك';
+
+  @override
+  String get profileAvgRating => 'متوسط التقييم';
 
   @override
   String get tasksCompletionRate => 'نسبة الإنجاز';
+
+  @override
+  String get tasksStatActiveHint => 'مفتوحة الآن';
+
+  @override
+  String get tasksStatRatingHint => 'متوسط ما منحته للمحترفين';
+
+  @override
+  String get tasksStatCompletionHint => 'أُنجزت ولم تُلغَ';
 
   @override
   String get tasksJobDay => 'يوم المهمة';
@@ -1290,7 +1302,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String uiHasYourRequest(String name) {
-    return 'استلم $name طلبك. لن يتم خصم أي مبلغ حتى يقبله.';
+    return 'بانتظار قبول $name. لن يُخصم منك أي مبلغ قبل ذلك.';
   }
 
   @override
@@ -3962,13 +3974,25 @@ class AppLocalizationsArMa extends AppLocalizationsAr {
   String get tasksPreviouslyHiredSubtitle => 'خدامة خدمتي معاهم من قبل';
 
   @override
-  String get tasksTotalBookings => 'مجموع الحجوزات';
+  String get tasksTotalBookings => 'الحجوزات الجارية';
 
   @override
-  String get tasksAvgRating => 'معدل التقييم';
+  String get tasksAvgRating => 'التقييمات اللي عطيتي';
+
+  @override
+  String get profileAvgRating => 'معدل التقييم';
 
   @override
   String get tasksCompletionRate => 'نسبة الإكمال';
+
+  @override
+  String get tasksStatActiveHint => 'مفتوحة دابا';
+
+  @override
+  String get tasksStatRatingHint => 'المعدل اللي عطيتي للخدامة';
+
+  @override
+  String get tasksStatCompletionHint => 'تكملات ماشي تلغات';
 
   @override
   String get tasksJobDay => 'نهار الخدمة';
@@ -4899,7 +4923,7 @@ class AppLocalizationsArMa extends AppLocalizationsAr {
 
   @override
   String uiHasYourRequest(String name) {
-    return '$name عندو الطلب ديالك. ماغاديش تخلص حتى يقبل.';
+    return 'كنتسناو $name يقبل. ماغاديش تخلص حتى يقبل.';
   }
 
   @override

@@ -1,4 +1,5 @@
 import 'package:latache/core/locale/app_text.dart';
+
 import 'dart:async';
 import 'dart:developer';
 
@@ -190,8 +191,10 @@ class TaskerViewModel extends ChangeNotifier with AccountBoot {
   /// and the screen's fallback when it did not.
   void _showApiError(Object error, String fallback) {
     final ApiError apiError = ApiError.from(error);
-    log('${apiError.statusCode} ${apiError.displayMessage}',
-        name: 'TaskerViewModel');
+    log(
+      '${apiError.statusCode} ${apiError.displayMessage}',
+      name: 'TaskerViewModel',
+    );
     _showError(
       apiError.displayMessage.isEmpty ? fallback : apiError.displayMessage,
     );
@@ -407,8 +410,10 @@ class TaskerViewModel extends ChangeNotifier with AccountBoot {
       // The reminder is the one part of this tab that is genuinely optional:
       // failing to fetch it should not put an error toast over a screen full
       // of perfectly good bookings.
-      log(ApiError.from(e).displayMessage,
-          name: '_loadReminder | catch | TaskerViewModel');
+      log(
+        ApiError.from(e).displayMessage,
+        name: '_loadReminder | catch | TaskerViewModel',
+      );
       _nextBooking = null;
       _reminder = null;
     }
@@ -557,8 +562,10 @@ class TaskerViewModel extends ChangeNotifier with AccountBoot {
       ]..sort((a, b) => b.createdAt.compareTo(a.createdAt));
     } catch (e) {
       // The segment shows its empty state; the rest of the tab is unaffected.
-      log(ApiError.from(e).displayMessage,
-          name: '_fetchReviews | catch | TaskerViewModel');
+      log(
+        ApiError.from(e).displayMessage,
+        name: '_fetchReviews | catch | TaskerViewModel',
+      );
       return _reviews;
     }
   }

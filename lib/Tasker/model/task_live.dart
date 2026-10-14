@@ -147,19 +147,21 @@ class TaskTimer {
       authorizedDurationMinutes > 0 &&
       elapsedAt(now).inSeconds > authorizedDurationMinutes * 60;
 
-  factory TaskTimer.fromJson(Map<String, dynamic> json, {DateTime? fetchedAt}) =>
-      TaskTimer(
-        status: asText(json['status']).isEmpty
-            ? 'not_started'
-            : asText(json['status']),
-        elapsedSeconds: asInt(json['elapsedSeconds']),
-        startedAt: _date(json['startedAt']),
-        pausedAt: _date(json['pausedAt']),
-        stoppedAt: _date(json['stoppedAt']),
-        authorizedDurationMinutes: asInt(json['authorizedDurationMinutes']),
-        notes: asText(json['notes']),
-        fetchedAt: fetchedAt ?? DateTime.now(),
-      );
+  factory TaskTimer.fromJson(
+    Map<String, dynamic> json, {
+    DateTime? fetchedAt,
+  }) => TaskTimer(
+    status: asText(json['status']).isEmpty
+        ? 'not_started'
+        : asText(json['status']),
+    elapsedSeconds: asInt(json['elapsedSeconds']),
+    startedAt: _date(json['startedAt']),
+    pausedAt: _date(json['pausedAt']),
+    stoppedAt: _date(json['stoppedAt']),
+    authorizedDurationMinutes: asInt(json['authorizedDurationMinutes']),
+    notes: asText(json['notes']),
+    fetchedAt: fetchedAt ?? DateTime.now(),
+  );
 }
 
 /// A photo the tasker attached as proof: at the front door on arrival, or of
@@ -437,7 +439,9 @@ class BookingPaymentState {
   final DurationReview? durationReview;
 
   bool get isPaid =>
-      status == 'paid' || status == 'cash_confirmed' || status == 'refunded' ||
+      status == 'paid' ||
+      status == 'cash_confirmed' ||
+      status == 'refunded' ||
       status == 'partially_refunded';
 
   /// The charge failed or the bank wants the customer — retry can fix it.
@@ -455,8 +459,7 @@ class BookingPaymentState {
 
   /// The job ran past the time the customer authorised, and nothing is
   /// charged until they approve the extra time.
-  bool get needsDurationReview =>
-      status == 'review_required_duration_exceeded';
+  bool get needsDurationReview => status == 'review_required_duration_exceeded';
 
   /// Tip and donation can change until the money has moved.
   bool get canChangeTip => !isPaid && status != 'processing';

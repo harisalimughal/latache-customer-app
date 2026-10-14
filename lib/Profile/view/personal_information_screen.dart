@@ -117,7 +117,9 @@ class _PersonalInformationScreenState extends State<PersonalInformationScreen>
       backgroundColor: AppColor.cream,
       body: Column(
         children: [
-          BrandTopBar(title: AppLocalizations.of(context).profilePersonalInformation),
+          BrandTopBar(
+            title: AppLocalizations.of(context).profilePersonalInformation,
+          ),
           Expanded(
             child: ListView(
               padding: const EdgeInsets.fromLTRB(20, 22, 20, 28),
@@ -141,12 +143,10 @@ class _PersonalInformationScreenState extends State<PersonalInformationScreen>
                               behavior: HitTestBehavior.opaque,
                               child: Text(
                                 model.uploadingPhoto
-                                    ? AppLocalizations.of(
-                                        context,
-                                      ).uiUploadingPhoto
-                                    : AppLocalizations.of(
-                                        context,
-                                      ).uiChangeProfilePhoto,
+                                    ? AppLocalizations.of(context)
+                                          .uiUploadingPhoto
+                                    : AppLocalizations.of(context)
+                                          .uiChangeProfilePhoto,
                                 style: AppFonts.body(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w700,
@@ -167,7 +167,8 @@ class _PersonalInformationScreenState extends State<PersonalInformationScreen>
                             FieldLabel(AppLocalizations.of(context).uiFullName),
                             AppTextField(
                               controller: model.nameController,
-                              hintText: AppLocalizations.of(context).profileYourName,
+                              hintText: AppLocalizations.of(context)
+                                  .profileYourName,
                               icon: Icons.person_outline_rounded,
                               textCapitalization: TextCapitalization.words,
                               autofillHints: const [AutofillHints.name],
@@ -201,7 +202,8 @@ class _PersonalInformationScreenState extends State<PersonalInformationScreen>
                               AppLocalizations.of(context).profileDateOfBirth,
                             ),
                             _DateField(
-                              label: model.profile.dateOfBirth == null &&
+                              label:
+                                  model.profile.dateOfBirth == null &&
                                       model.dateOfBirth == null
                                   ? ''
                                   : _formatted(model),

@@ -46,8 +46,11 @@ class LanguageScreen extends StatelessWidget {
                       for (final AppLocale locale in AppLocale.values)
                         _LanguageRow(
                           locale: locale,
-                          selected: locale == (locales?.current ?? AppLocale.fallback),
-                          onTap: () => locales?.change(locale, signedIn: signedIn),
+                          selected:
+                              locale ==
+                              (locales?.current ?? AppLocale.fallback),
+                          onTap: () =>
+                              locales?.change(locale, signedIn: signedIn),
                         ),
                     ],
                   ),

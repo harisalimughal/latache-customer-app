@@ -119,10 +119,7 @@ class _LocationPickerViewState extends State<_LocationPickerView>
                     ),
                   ),
                   Expanded(
-                    child: _Results(
-                      model: model,
-                      onSelect: _pickSuggestion,
-                    ),
+                    child: _Results(model: model, onSelect: _pickSuggestion),
                   ),
                 ],
               ),
@@ -391,7 +388,8 @@ class _Results extends StatelessWidget {
     if (model.suggestions.isEmpty) {
       return EmptyStateBox(
         icon: Icons.search_off_rounded,
-        message: AppLocalizations.of(context).uiNothingMatchesQuery(model.query),
+        message: AppLocalizations.of(context)
+            .uiNothingMatchesQuery(model.query),
       );
     }
 
@@ -405,10 +403,7 @@ class _Results extends StatelessWidget {
           child: MaxWidthBox(
             child: SoftCard(
               margin: const EdgeInsets.only(bottom: 10),
-              padding: const EdgeInsets.symmetric(
-                horizontal: 14,
-                vertical: 13,
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
               radius: 14,
               child: Row(
                 children: [

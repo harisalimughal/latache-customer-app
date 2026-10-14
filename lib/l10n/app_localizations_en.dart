@@ -346,13 +346,25 @@ class AppLocalizationsEn extends AppLocalizations {
       'Taskers you have worked with in the past';
 
   @override
-  String get tasksTotalBookings => 'Total Bookings';
+  String get tasksTotalBookings => 'Active Bookings';
 
   @override
-  String get tasksAvgRating => 'Avg. Rating';
+  String get tasksAvgRating => 'Ratings You Gave';
+
+  @override
+  String get profileAvgRating => 'Avg. Rating';
 
   @override
   String get tasksCompletionRate => 'Completion Rate';
+
+  @override
+  String get tasksStatActiveHint => 'Open right now';
+
+  @override
+  String get tasksStatRatingHint => 'Your average for taskers';
+
+  @override
+  String get tasksStatCompletionHint => 'Finished, not cancelled';
 
   @override
   String get tasksJobDay => 'Job day';
@@ -1293,7 +1305,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String uiHasYourRequest(String name) {
-    return '$name has your request. Nothing is charged until they accept it.';
+    return 'Waiting for $name to accept. You won’t be charged until then.';
   }
 
   @override

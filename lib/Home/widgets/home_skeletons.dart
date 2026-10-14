@@ -74,7 +74,10 @@ class FeaturedTaskerSkeleton extends StatelessWidget {
                 // Names differ in length, so the placeholders do too — a
                 // column of identical bars reads as a loading graphic rather
                 // than as a list of people.
-                ShimmerLine(widthFactor: index.isEven ? 0.55 : 0.42, height: 13),
+                ShimmerLine(
+                  widthFactor: index.isEven ? 0.55 : 0.42,
+                  height: 13,
+                ),
                 const SizedBox(height: 8),
                 const ShimmerLine(widthFactor: 0.35, height: 10),
                 const SizedBox(height: 10),
@@ -416,7 +419,6 @@ class PaymentMethodSkeleton extends StatelessWidget {
   );
 }
 
-
 /// The greeting line and the balance card both sit on the terracotta header,
 /// so they carry a translucent white base rather than the page's warm one — a
 /// cream skeleton on terracotta is invisible.
@@ -453,26 +455,46 @@ class GreetingSkeleton extends StatelessWidget {
 /// a guess at, so the card holds its shape until the real figure lands instead
 /// of printing the wallet's local stand-in.
 class BalanceCardSkeleton extends StatelessWidget {
-  const BalanceCardSkeleton({super.key, this.trailing = false});
+  const BalanceCardSkeleton({
+    super.key,
+    this.trailing = false,
+    this.glass = false,
+  });
 
   /// Leaves room for the Tasks tab's "View" hand-off, so the card does not
   /// change width when the real one replaces it.
   final bool trailing;
 
+  /// The Tasks tab's frosted strip rather than Home's white card: translucent,
+  /// so it matches what replaces it on the terracotta.
+  final bool glass;
+
   @override
   Widget build(BuildContext context) => Shimmer(
-    // The card itself is white, so its contents take the ordinary warm base —
-    // only the greeting above it sits directly on the terracotta.
+    // The white card's contents take the ordinary warm base; the frosted one
+    // sits on the terracotta, so its contents are translucent white instead.
+    baseColor: glass ? Colors.white.withValues(alpha: 0.22) : kSkeletonBase,
+    highlightColor: glass
+        ? Colors.white.withValues(alpha: 0.42)
+        : kSkeletonHighlight,
     child: Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+      padding: glass
+          ? const EdgeInsets.fromLTRB(14, 12, 12, 12)
+          : const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(18),
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Colors.white, AppColor.cream],
-        ),
-        boxShadow: AppShadows.onHeader,
+        borderRadius: BorderRadius.circular(glass ? 22 : 18),
+        color: glass ? Colors.white.withValues(alpha: 0.14) : null,
+        border: glass
+            ? Border.all(color: Colors.white.withValues(alpha: 0.30))
+            : null,
+        gradient: glass
+            ? null
+            : const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [Colors.white, AppColor.cream],
+              ),
+        boxShadow: glass ? null : AppShadows.onHeader,
       ),
       child: Row(
         children: [

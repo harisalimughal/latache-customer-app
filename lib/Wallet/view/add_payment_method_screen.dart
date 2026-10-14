@@ -54,7 +54,9 @@ class _AddPaymentMethodScreenState extends State<AddPaymentMethodScreen>
       backgroundColor: AppColor.cream,
       body: Column(
         children: [
-          BrandTopBar(title: AppLocalizations.of(context).walletAddPaymentMethod),
+          BrandTopBar(
+            title: AppLocalizations.of(context).walletAddPaymentMethod,
+          ),
           Expanded(
             child: ListView(
               padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
@@ -87,9 +89,7 @@ class _AddPaymentMethodScreenState extends State<AddPaymentMethodScreen>
                         ],
                       ),
                       const SizedBox(height: 16),
-                      FieldLabel(
-                        AppLocalizations.of(context).uiCardholderName,
-                      ),
+                      FieldLabel(AppLocalizations.of(context).uiCardholderName),
                       AppTextField(
                         controller: model.holderController,
                         hintText: 'John Doe',
@@ -145,8 +145,8 @@ class _AddPaymentMethodScreenState extends State<AddPaymentMethodScreen>
                       const SizedBox(height: 20),
                       InfoNote(
                         icon: Icons.shield_outlined,
-                        message:
-                            AppLocalizations.of(context).uiPaymentSecurityNote,
+                        message: AppLocalizations.of(context)
+                            .uiPaymentSecurityNote,
                       ),
                       const SizedBox(height: 24),
                       AnimatedOpacity(
@@ -156,7 +156,8 @@ class _AddPaymentMethodScreenState extends State<AddPaymentMethodScreen>
                         // missing.
                         opacity: model.canSaveCard ? 1 : 0.65,
                         child: PrimaryButton(
-                          label: AppLocalizations.of(context).uiSavePaymentMethod,
+                          label: AppLocalizations.of(context)
+                              .uiSavePaymentMethod,
                           height: 54,
                           loading: model.savingCard,
                           onPressed: _save,

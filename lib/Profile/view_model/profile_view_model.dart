@@ -1,4 +1,5 @@
 import 'package:latache/core/locale/app_text.dart';
+
 import 'dart:async';
 import 'dart:developer';
 import 'dart:typed_data';
@@ -86,8 +87,10 @@ class ProfileViewModel extends ChangeNotifier with AccountBoot {
   /// and the screen's fallback when it did not.
   void _showApiError(Object error, String fallback) {
     final ApiError apiError = ApiError.from(error);
-    log('${apiError.statusCode} ${apiError.displayMessage}',
-        name: 'ProfileViewModel');
+    log(
+      '${apiError.statusCode} ${apiError.displayMessage}',
+      name: 'ProfileViewModel',
+    );
     _showError(
       apiError.displayMessage.isEmpty ? fallback : apiError.displayMessage,
     );
@@ -142,8 +145,10 @@ class ProfileViewModel extends ChangeNotifier with AccountBoot {
       _profile = UserProfile.fromAuthUser(user);
       await _cacheAccount(user);
     } catch (e) {
-      log(ApiError.from(e).displayMessage,
-          name: '_loadAccount | catch | ProfileViewModel');
+      log(
+        ApiError.from(e).displayMessage,
+        name: '_loadAccount | catch | ProfileViewModel',
+      );
     }
   }
 
@@ -383,10 +388,9 @@ class ProfileViewModel extends ChangeNotifier with AccountBoot {
         address.id,
         const AddressRequest(isDefault: true),
       );
-      _addresses = _promoteDefault(
-        [for (final SavedAddress a in _addresses) a.id == saved.id ? saved : a],
-        saved.id,
-      );
+      _addresses = _promoteDefault([
+        for (final SavedAddress a in _addresses) a.id == saved.id ? saved : a,
+      ], saved.id);
       notifyListeners();
       _showSuccess('${saved.label} is now your default address');
       return saved.toUserLocation();
@@ -435,9 +439,7 @@ class ProfileViewModel extends ChangeNotifier with AccountBoot {
     try {
       final SavedAddress saved = await _addressesApi.create(
         AddressRequest(
-          label: name.isEmpty
-              ? AddressKindX.forLabel(line).defaultLabel
-              : name,
+          label: name.isEmpty ? AddressKindX.forLabel(line).defaultLabel : name,
           address: line,
           latitude: location.latitude,
           longitude: location.longitude,
@@ -499,8 +501,9 @@ class ProfileViewModel extends ChangeNotifier with AccountBoot {
   /// [HomeViewModel], which is what keeps the two independent.
   Future<bool> deleteAddress(SavedAddress address) async {
     final List<SavedAddress> before = _addresses;
-    final List<SavedAddress> remaining =
-        _addresses.where((a) => a.id != address.id).toList();
+    final List<SavedAddress> remaining = _addresses
+        .where((a) => a.id != address.id)
+        .toList();
     _addresses = address.isDefault && remaining.isNotEmpty
         ? _promoteDefault(remaining, remaining.first.id)
         : remaining;
@@ -568,7 +571,9 @@ class ProfileViewModel extends ChangeNotifier with AccountBoot {
   /// feed first loads.
   void _listenLive() {
     _liveNotifications ??= _realtime.events.listen(_onLiveEvent);
-    _liveReconnects ??= _realtime.reconnected.listen((_) => refreshUnreadCount());
+    _liveReconnects ??= _realtime.reconnected.listen(
+      (_) => refreshUnreadCount(),
+    );
   }
 
   void _onLiveEvent(RealtimeEvent event) {
@@ -683,8 +688,10 @@ class ProfileViewModel extends ChangeNotifier with AccountBoot {
       notifyListeners();
     } catch (e) {
       // The badge is not worth a toast; the count simply stays as it was.
-      log(ApiError.from(e).displayMessage,
-          name: 'refreshUnreadCount | catch | ProfileViewModel');
+      log(
+        ApiError.from(e).displayMessage,
+        name: 'refreshUnreadCount | catch | ProfileViewModel',
+      );
     }
   }
 
@@ -791,8 +798,9 @@ class ProfileViewModel extends ChangeNotifier with AccountBoot {
         const Duration(seconds: 5),
       );
       if (cached != null) {
-        final UserProfile profile =
-            UserProfile.fromAuthUser(AuthUser.fromJson(cached));
+        final UserProfile profile = UserProfile.fromAuthUser(
+          AuthUser.fromJson(cached),
+        );
         // A rename made on the form is saved to the sign-in name, which the
         // Home greeting also reads; prefer it so the two never disagree.
         final String signedIn = await _storedSignInName();

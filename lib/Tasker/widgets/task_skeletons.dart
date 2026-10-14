@@ -7,19 +7,13 @@ import 'package:latache/Utils/shimmer.dart';
 /// The tab is four round trips deep on open — the next booking and all three
 /// buckets — so the wait is spent drawing the page's shape rather than an
 /// empty screen with a spinner over it.
-
-/// Placeholder for the three stat tiles in the header.
-///
-/// It sits on the terracotta header, so it carries its own lighter base rather
-/// than inheriting the page's cream one — a cream skeleton on terracotta is
-/// invisible.
+/// Placeholder for the three stat tiles: a figure over a label in each, at the
+/// real tiles' height, so nothing jumps when the real ones land.
 class StatsRowSkeleton extends StatelessWidget {
   const StatsRowSkeleton({super.key});
 
   @override
   Widget build(BuildContext context) => Shimmer(
-    baseColor: Colors.white.withValues(alpha: 0.22),
-    highlightColor: Colors.white.withValues(alpha: 0.42),
     child: Row(
       children: [
         for (int i = 0; i < 3; i++) ...[
@@ -36,21 +30,20 @@ class _StatTileSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 13),
+    height: 78,
+    padding: const EdgeInsets.fromLTRB(12, 11, 10, 11),
     decoration: BoxDecoration(
-      color: Colors.white.withValues(alpha: 0.14),
-      borderRadius: BorderRadius.circular(16),
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(20),
+      border: Border.all(color: kCardBorder),
     ),
     child: Column(
-      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisAlignment: MainAxisAlignment.end,
       children: const [
-        ShimmerBox.circle(size: 26),
-        SizedBox(height: 10),
-        ShimmerBox(height: 9, width: 62, radius: 4),
+        ShimmerBox(height: 24, width: 46, radius: 6),
         SizedBox(height: 8),
-        ShimmerBox(height: 16, width: 40, radius: 5),
-        SizedBox(height: 6),
-        ShimmerBox(height: 8, width: 30, radius: 4),
+        ShimmerBox(height: 9, width: 64, radius: 4),
       ],
     ),
   );

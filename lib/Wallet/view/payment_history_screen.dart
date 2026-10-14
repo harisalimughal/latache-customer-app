@@ -1,4 +1,5 @@
 import 'package:latache/Utils/app_fonts.dart';
+
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -43,7 +44,8 @@ class _HistoryBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final PaymentHistoryViewModel model = context.watch<PaymentHistoryViewModel>();
+    final PaymentHistoryViewModel model = context
+        .watch<PaymentHistoryViewModel>();
     final AppLocalizations text = AppLocalizations.of(context);
 
     return Scaffold(
@@ -93,7 +95,9 @@ class _HistoryBody extends StatelessWidget {
     if (model.loading && model.records.isEmpty) {
       return const Padding(
         padding: EdgeInsets.symmetric(vertical: 40),
-        child: Center(child: CircularProgressIndicator(color: AppColor.primary)),
+        child: Center(
+          child: CircularProgressIndicator(color: AppColor.primary),
+        ),
       );
     }
     if (model.failed) {
@@ -125,7 +129,9 @@ class _HistoryBody extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(top: 6),
             child: OutlineAction(
-              label: model.moreFailed ? text.actionRetry : text.paymentHistoryLoadMore,
+              label: model.moreFailed
+                  ? text.actionRetry
+                  : text.paymentHistoryLoadMore,
               icon: model.moreFailed
                   ? Icons.refresh_rounded
                   : Icons.expand_more_rounded,
@@ -213,7 +219,9 @@ class _RecordRow extends StatelessWidget {
     final String locale = Localizations.localeOf(context).toString();
     final ({String label, Color color}) state = _state(text);
     final bool failed = record.outcome == PaymentOutcome.failed;
-    final Color accent = record.isCredit ? AppColor.success : AppColor.textPrimary;
+    final Color accent = record.isCredit
+        ? AppColor.success
+        : AppColor.textPrimary;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),

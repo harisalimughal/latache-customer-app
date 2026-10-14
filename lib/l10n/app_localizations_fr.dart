@@ -350,13 +350,25 @@ class AppLocalizationsFr extends AppLocalizations {
       'Prestataires avec qui vous avez déjà travaillé';
 
   @override
-  String get tasksTotalBookings => 'Total des réservations';
+  String get tasksTotalBookings => 'Réservations actives';
 
   @override
-  String get tasksAvgRating => 'Note moyenne';
+  String get tasksAvgRating => 'Vos notes données';
+
+  @override
+  String get profileAvgRating => 'Note moyenne';
 
   @override
   String get tasksCompletionRate => 'Taux de réalisation';
+
+  @override
+  String get tasksStatActiveHint => 'En cours actuellement';
+
+  @override
+  String get tasksStatRatingHint => 'Votre moyenne pour les prestataires';
+
+  @override
+  String get tasksStatCompletionHint => 'Terminées, non annulées';
 
   @override
   String get tasksJobDay => 'Jour de la mission';
@@ -1308,7 +1320,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String uiHasYourRequest(String name) {
-    return '$name a reçu votre demande. Rien n\'est débité avant acceptation.';
+    return 'En attente de l’acceptation de $name. Vous ne serez débité qu’après.';
   }
 
   @override

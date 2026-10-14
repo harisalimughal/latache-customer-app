@@ -289,9 +289,8 @@ class _TaskDetailsBodyState extends State<_TaskDetailsBody>
           child: StageCard(
             icon: Icons.flag_outlined,
             color: dispute.isActive ? AppColor.danger : AppColor.textSecondary,
-            title: AppLocalizations.of(
-              context,
-            ).uiDisputeLabel(dispute.category.localizedLabel(context)),
+            title: AppLocalizations.of(context)
+                .uiDisputeLabel(dispute.category.localizedLabel(context)),
             message: dispute.isActive
                 ? AppLocalizations.of(context).uiSupportLookingInto
                 : AppLocalizations.of(context).uiTapToSeeResolved,
@@ -359,9 +358,9 @@ class _TaskDetailsBodyState extends State<_TaskDetailsBody>
     );
   }
 
-  Future<void> _addCard() => Navigator.of(context).push(
-    MaterialPageRoute<void>(builder: (_) => const PaymentMethodsScreen()),
-  );
+  Future<void> _addCard() => Navigator.of(
+    context,
+  ).push(MaterialPageRoute<void>(builder: (_) => const PaymentMethodsScreen()));
 
   /// Back to the dashboard, on the Wallet tab, to add funds before paying.
   void _openWallet() {
@@ -470,9 +469,12 @@ class _TaskDetailsBodyState extends State<_TaskDetailsBody>
                                     if (model.canReschedule)
                                       Expanded(
                                         child: OutlineAction(
-                                          label: AppLocalizations.of(context).taskReschedule,
+                                          label: AppLocalizations.of(context)
+                                              .taskReschedule,
                                           icon: Icons.event_repeat_rounded,
-                                          loading: model.isBusy(TaskAction.reschedule),
+                                          loading: model.isBusy(
+                                            TaskAction.reschedule,
+                                          ),
                                           onTap: () => _reschedule(booking),
                                         ),
                                       ),
@@ -481,17 +483,18 @@ class _TaskDetailsBodyState extends State<_TaskDetailsBody>
                                     if (model.canCancel)
                                       Expanded(
                                         child: OutlineAction(
-                                          label: booking.status ==
+                                          label:
+                                              booking.status ==
                                                   BookingStatus.pending
-                                              ? AppLocalizations.of(
-                                                  context,
-                                                ).uiWithdraw
-                                              : AppLocalizations.of(
-                                                  context,
-                                                ).actionCancel,
+                                              ? AppLocalizations.of(context)
+                                                    .uiWithdraw
+                                              : AppLocalizations.of(context)
+                                                    .actionCancel,
                                           icon: Icons.close_rounded,
                                           color: AppColor.danger,
-                                          loading: model.isBusy(TaskAction.cancel),
+                                          loading: model.isBusy(
+                                            TaskAction.cancel,
+                                          ),
                                           onTap: () => _cancel(booking),
                                         ),
                                       ),
@@ -601,16 +604,12 @@ class _TaskDetailsBodyState extends State<_TaskDetailsBody>
             icon: Icons.event_available_rounded,
             color: AppColor.success,
             title: AppLocalizations.of(context).uiNameIsBooked(name),
-            message: AppLocalizations.of(
-              context,
-            ).uiFollowOnMap(booking.weekday),
+            message: AppLocalizations.of(context)
+                .uiFollowOnMap(booking.weekday),
           ),
         ],
-        BookingStatus.enRoute || BookingStatus.arrived => _arrivalCards(
-          model,
-          booking,
-          name,
-        ),
+        BookingStatus.enRoute ||
+        BookingStatus.arrived => _arrivalCards(model, booking, name),
         BookingStatus.inProgress => _workCards(model, booking, name),
         BookingStatus.awaitingApproval => [
           StageCard(
@@ -647,9 +646,10 @@ class _TaskDetailsBodyState extends State<_TaskDetailsBody>
               'tasker' => AppLocalizations.of(
                 context,
               ).uiNameCancelledBooking(name),
-              'system' when booking.cancellationReason.toLowerCase().contains(
-                'payment',
-              ) =>
+              'system'
+                  when booking.cancellationReason.toLowerCase().contains(
+                    'payment',
+                  ) =>
                 AppLocalizations.of(context).uiCancelledPaymentLate,
               'system' => AppLocalizations.of(context).uiRequestExpired,
               _ => AppLocalizations.of(context).uiBookingWasCancelled,
@@ -697,10 +697,8 @@ class _TaskDetailsBodyState extends State<_TaskDetailsBody>
             ? null
             : Ticking(
                 active: true,
-                builder: (context, now) => _UpdatedAgo(
-                  at: navigation!.tasker!.capturedAt!,
-                  now: now,
-                ),
+                builder: (context, now) =>
+                    _UpdatedAgo(at: navigation!.tasker!.capturedAt!, now: now),
               ),
         children: [
           if (navigation != null &&
@@ -725,9 +723,8 @@ class _TaskDetailsBodyState extends State<_TaskDetailsBody>
             if (verification.frontDoor != null) ...[
               ProofPhoto(
                 proof: verification.frontDoor!,
-                caption: AppLocalizations.of(context).uiFrontDoorAt(
-                  _time(verification.frontDoor!.capturedAt),
-                ),
+                caption: AppLocalizations.of(context)
+                    .uiFrontDoorAt(_time(verification.frontDoor!.capturedAt)),
               ),
               const SizedBox(height: 12),
             ],
@@ -851,9 +848,7 @@ class _TaskDetailsBodyState extends State<_TaskDetailsBody>
         icon: Icons.task_alt_rounded,
         color: AppColor.success,
         title: AppLocalizations.of(context).taskJobComplete,
-        message: payment == null
-            ? null
-            : _paymentMessage(payment, booking),
+        message: payment == null ? null : _paymentMessage(payment, booking),
         trailing: payment == null ? null : _PaymentChip(payment: payment),
         children: [
           if (payment != null && payment.needsDurationReview) ...[
@@ -867,9 +862,9 @@ class _TaskDetailsBodyState extends State<_TaskDetailsBody>
               // spends it.
               label: payment.durationReview == null
                   ? AppLocalizations.of(context).uiApproveExtraTime
-                  : AppLocalizations.of(context).uiApproveAndPay(
-                      payment.durationReview!.remainingLabel,
-                    ),
+                  : AppLocalizations.of(
+                      context,
+                    ).uiApproveAndPay(payment.durationReview!.remainingLabel),
               icon: Icons.more_time_rounded,
               height: 50,
               loading: model.isBusy(TaskAction.approveDuration),
@@ -906,7 +901,9 @@ class _TaskDetailsBodyState extends State<_TaskDetailsBody>
               onPressed: model.retryPayment,
             ),
           ],
-          if (payment != null && payment.canChangeTip && payment.source != 'cash') ...[
+          if (payment != null &&
+              payment.canChangeTip &&
+              payment.source != 'cash') ...[
             if (payment.needsCustomer) const SizedBox(height: 10),
             OutlineAction(
               label: booking.payment.tipAmount > 0
@@ -1024,7 +1021,11 @@ class _LoadingOrError extends StatelessWidget {
               message: model.loadError,
             ),
             const SizedBox(height: 14),
-            PrimaryButton(label: AppLocalizations.of(context).actionRetry, height: 48, onPressed: model.load),
+            PrimaryButton(
+              label: AppLocalizations.of(context).actionRetry,
+              height: 48,
+              onPressed: model.load,
+            ),
           ],
         ),
       ),
@@ -1046,9 +1047,8 @@ class _StatusHero extends StatelessWidget {
     return switch (booking.status) {
       BookingStatus.pending => text.uiRequestSentTo(name),
       BookingStatus.awaitingPayment => text.uiAcceptedPaymentDueName(name),
-      BookingStatus.confirmed || BookingStatus.unknown => text.uiNameIsBooked(
-        name,
-      ),
+      BookingStatus.confirmed ||
+      BookingStatus.unknown => text.uiNameIsBooked(name),
       BookingStatus.enRoute => text.uiNameIsOnTheWay(name),
       BookingStatus.arrived => text.uiNameHasArrived(name),
       BookingStatus.inProgress => text.uiNameIsWorking(name),
@@ -1192,9 +1192,8 @@ class _TaskerCard extends StatelessWidget {
           if (onMessage != null)
             _RoundAction(
               icon: Icons.chat_bubble_outline_rounded,
-              label: AppLocalizations.of(
-                context,
-              ).uiMessageName(tasker.firstName),
+              label: AppLocalizations.of(context)
+                  .uiMessageName(tasker.firstName),
               onTap: onMessage!,
             ),
         ],
@@ -1305,7 +1304,11 @@ class _UpdatedAgo extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.gps_fixed_rounded, size: 12, color: AppColor.success),
+          const Icon(
+            Icons.gps_fixed_rounded,
+            size: 12,
+            color: AppColor.success,
+          ),
           const SizedBox(width: 4),
           Text(
             label,
@@ -1373,16 +1376,18 @@ class _JobDetailsCard extends StatelessWidget {
           SectionHeading(title: AppLocalizations.of(context).taskJobDetails),
           const SizedBox(height: 12),
           if (booking.serviceOptionName.isNotEmpty)
-            _DetailRow(icon: Icons.tune_rounded, text: booking.serviceOptionName),
+            _DetailRow(
+              icon: Icons.tune_rounded,
+              text: booking.serviceOptionName,
+            ),
           if (address.isNotEmpty)
             _DetailRow(icon: Icons.location_on_outlined, text: address),
           if (booking.timing.durationLabel.isNotEmpty)
             _DetailRow(
               icon: Icons.schedule_rounded,
               text:
-                  AppLocalizations.of(
-                    context,
-                  ).uiDurationBooked(booking.timing.durationLabel) +
+                  AppLocalizations.of(context)
+                      .uiDurationBooked(booking.timing.durationLabel) +
                   (booking.timing.extensionMinutes > 0
                       ? ' ${AppLocalizations.of(context).uiMinAdded(booking.timing.extensionMinutes)}'
                       : ''),
@@ -1467,9 +1472,15 @@ class _PriceCard extends StatelessWidget {
           SectionHeading(title: AppLocalizations.of(context).taskPayment),
           const SizedBox(height: 12),
           if (booking.hourlyRate > 0)
-            _PriceRow(label: AppLocalizations.of(context).taskRate, value: '${booking.rateLabel}/hr'),
+            _PriceRow(
+              label: AppLocalizations.of(context).taskRate,
+              value: '${booking.rateLabel}/hr',
+            ),
           if (payment.lineServiceAmount > 0)
-            _PriceRow(label: AppLocalizations.of(context).homeService, value: money(payment.lineServiceAmount)),
+            _PriceRow(
+              label: AppLocalizations.of(context).homeService,
+              value: money(payment.lineServiceAmount),
+            ),
           if (payment.linePlatformFeeAmount > 0)
             _PriceRow(
               label: AppLocalizations.of(context).taskPlatformFee,
@@ -1488,7 +1499,10 @@ class _PriceCard extends StatelessWidget {
               value: money(payment.lineTaxAmount),
             ),
           if (payment.tipAmount > 0)
-            _PriceRow(label: AppLocalizations.of(context).homeTip, value: money(payment.tipAmount)),
+            _PriceRow(
+              label: AppLocalizations.of(context).homeTip,
+              value: money(payment.tipAmount),
+            ),
           if (payment.referralDiscountAmount > 0)
             _PriceRow(
               label: AppLocalizations.of(context).taskDiscount,
@@ -1523,7 +1537,11 @@ class _PriceCard extends StatelessWidget {
 }
 
 class _PriceRow extends StatelessWidget {
-  const _PriceRow({required this.label, required this.value, this.bold = false});
+  const _PriceRow({
+    required this.label,
+    required this.value,
+    this.bold = false,
+  });
 
   final String label;
   final String value;
@@ -1659,9 +1677,8 @@ class _ExtensionRequestCard extends StatelessWidget {
   Widget build(BuildContext context) => StageCard(
     icon: Icons.more_time_rounded,
     color: const Color(0xFF9A6B21),
-    title: AppLocalizations.of(
-      context,
-    ).uiNeedsMoreTime(taskerName, request.minutesLabel),
+    title: AppLocalizations.of(context)
+        .uiNeedsMoreTime(taskerName, request.minutesLabel),
     message: [
       if (request.note.isNotEmpty) '“${request.note}”',
       if (_cost.isEmpty)

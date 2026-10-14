@@ -327,7 +327,9 @@ class Tasker {
     isElite: detail.isElite,
     title: detail.title.isEmpty ? title : detail.title,
     reviewCount: detail.reviewCount == 0 ? reviewCount : detail.reviewCount,
-    availability: detail.availability.isEmpty ? availability : detail.availability,
+    availability: detail.availability.isEmpty
+        ? availability
+        : detail.availability,
     experienceYears: detail.experienceYears == 0
         ? experienceYears
         : detail.experienceYears,

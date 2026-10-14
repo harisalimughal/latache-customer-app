@@ -1,4 +1,5 @@
 import 'package:latache/core/locale/app_text.dart';
+
 import 'dart:async';
 import 'dart:developer';
 
@@ -229,7 +230,9 @@ class TaskDetailsViewModel extends ChangeNotifier {
       // while the app was closed is still found — not only one pushed live.
       // Read off the booking, so a request made while the app was closed is
       // found on open — not only one that arrived as a push.
-      _extensionRequest = ExtensionRequest.read(booking.pendingExtensionRequest);
+      _extensionRequest = ExtensionRequest.read(
+        booking.pendingExtensionRequest,
+      );
       if (booking.pendingRescheduleProposal.isNotEmpty) {
         _proposal = RescheduleProposal.fromJson(
           booking.pendingRescheduleProposal,
@@ -240,8 +243,10 @@ class TaskDetailsViewModel extends ChangeNotifier {
       await _loadStagePieces(booking);
     } catch (e) {
       final ApiError error = ApiError.from(e);
-      log('${error.statusCode} ${error.displayMessage}',
-          name: 'load | TaskDetailsViewModel');
+      log(
+        '${error.statusCode} ${error.displayMessage}',
+        name: 'load | TaskDetailsViewModel',
+      );
       if (_booking == null) {
         _loadError = error.displayMessage.isEmpty
             ? appText.errTaskNotLoaded
@@ -257,7 +262,10 @@ class TaskDetailsViewModel extends ChangeNotifier {
     final BookingStatus s = booking.status;
     await Future.wait([
       if (s == BookingStatus.enRoute || s == BookingStatus.arrived)
-        _quietly('navigation', () async => _navigation = await _tasks.navigation(bookingId))
+        _quietly(
+          'navigation',
+          () async => _navigation = await _tasks.navigation(bookingId),
+        )
       else
         Future(() => _navigation = null),
       if (s == BookingStatus.inProgress ||
@@ -280,7 +288,10 @@ class TaskDetailsViewModel extends ChangeNotifier {
           ),
         ),
       if (s == BookingStatus.completed)
-        _quietly('payment', () async => _payment = await _tasks.payment(bookingId))
+        _quietly(
+          'payment',
+          () async => _payment = await _tasks.payment(bookingId),
+        )
       else
         Future(() => _payment = null),
       if (s == BookingStatus.completed)
@@ -306,8 +317,10 @@ class TaskDetailsViewModel extends ChangeNotifier {
     try {
       await run();
     } catch (e) {
-      log(ApiError.from(e).displayMessage,
-          name: '$what | TaskDetailsViewModel');
+      log(
+        ApiError.from(e).displayMessage,
+        name: '$what | TaskDetailsViewModel',
+      );
     }
   }
 
@@ -358,8 +371,10 @@ class TaskDetailsViewModel extends ChangeNotifier {
       _proposal = await _tasks.proposal(bookingId, proposalId);
       _notify();
     } catch (e) {
-      log(ApiError.from(e).displayMessage,
-          name: '_loadProposal | TaskDetailsViewModel');
+      log(
+        ApiError.from(e).displayMessage,
+        name: '_loadProposal | TaskDetailsViewModel',
+      );
     }
   }
 
@@ -419,16 +434,17 @@ class TaskDetailsViewModel extends ChangeNotifier {
     final String card = source == 'stripe' ? methodId : '';
     bool confirmed = false;
     final bool done = await _run(TaskAction.pay, () async {
-      Future<AcceptancePayment> pay() =>
-          _tasks.payForAcceptance(bookingId, source: source, paymentMethodId: card);
+      Future<AcceptancePayment> pay() => _tasks.payForAcceptance(
+        bookingId,
+        source: source,
+        paymentMethodId: card,
+      );
       AcceptancePayment result;
       try {
         result = await pay();
       } on ApiError catch (e) {
         if (source == 'wallet' && e.statusCode == 402) {
-          throw ApiError(
-            message: appText.errWalletBalanceTooLow,
-          );
+          throw ApiError(message: appText.errWalletBalanceTooLow);
         }
         rethrow;
       }
@@ -508,9 +524,7 @@ class TaskDetailsViewModel extends ChangeNotifier {
     );
     if (done) {
       _view?.showSuccess(
-        approve
-            ? '${request.minutesLabel} added'
-            : appText.okExtraTimeDeclined,
+        approve ? '${request.minutesLabel} added' : appText.okExtraTimeDeclined,
       );
     }
   }
@@ -531,7 +545,8 @@ class TaskDetailsViewModel extends ChangeNotifier {
       );
       await _confirmPaymentIfNeeded(attempt);
     }, fallback: appText.errPaymentNotRetried);
-    if (done && (_payment?.isPaid ?? false)) _view?.showSuccess(appText.okPaymentComplete);
+    if (done && (_payment?.isPaid ?? false))
+      _view?.showSuccess(appText.okPaymentComplete);
   }
 
   Future<void> updateTip(double amount) async {
@@ -540,7 +555,8 @@ class TaskDetailsViewModel extends ChangeNotifier {
       () => _tasks.updateTip(bookingId, tipAmount: amount),
       fallback: appText.errCouldNotUpdateTip,
     );
-    if (done) _view?.showSuccess(amount > 0 ? 'Tip added' : appText.okTipRemoved);
+    if (done)
+      _view?.showSuccess(amount > 0 ? 'Tip added' : appText.okTipRemoved);
   }
 
   Future<bool> cancel(String reason) async {
@@ -576,20 +592,33 @@ class TaskDetailsViewModel extends ChangeNotifier {
       fallback: appText.errCouldNotAnswerProposal,
     );
     if (done) {
-      _view?.showSuccess(accept ? appText.okNewTimeAccepted : appText.okProposalDeclined);
+      _view?.showSuccess(
+        accept ? appText.okNewTimeAccepted : appText.okProposalDeclined,
+      );
     }
   }
 
   /// Writes the review for this job, or changes the one already written.
   Future<bool> saveReview({required int rating, String comment = ''}) async {
     final TaskReview? existing = _myReview;
-    final bool done = await _run(TaskAction.review, () async {
-      _myReview = existing == null
-          ? await _reviews.create(bookingId, rating: rating, comment: comment)
-          : await _reviews.update(existing.id, rating: rating, comment: comment);
-    }, fallback: appText.errCouldNotSaveReview, reload: false);
+    final bool done = await _run(
+      TaskAction.review,
+      () async {
+        _myReview = existing == null
+            ? await _reviews.create(bookingId, rating: rating, comment: comment)
+            : await _reviews.update(
+                existing.id,
+                rating: rating,
+                comment: comment,
+              );
+      },
+      fallback: appText.errCouldNotSaveReview,
+      reload: false,
+    );
     if (done) {
-      _view?.showSuccess(existing == null ? appText.okThanksForReview : appText.okReviewUpdated);
+      _view?.showSuccess(
+        existing == null ? appText.okThanksForReview : appText.okReviewUpdated,
+      );
     }
     return done;
   }

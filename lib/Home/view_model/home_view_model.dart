@@ -1,4 +1,5 @@
 import 'package:latache/core/locale/app_text.dart';
+
 import 'dart:developer';
 
 import 'package:flutter/material.dart';
@@ -117,8 +118,10 @@ class HomeViewModel extends ChangeNotifier {
   /// "Something went wrong" — and the screen's fallback when it did not.
   void _showApiError(Object error, String fallback) {
     final ApiError apiError = ApiError.from(error);
-    log('${apiError.statusCode} ${apiError.displayMessage}',
-        name: 'HomeViewModel');
+    log(
+      '${apiError.statusCode} ${apiError.displayMessage}',
+      name: 'HomeViewModel',
+    );
     _showError(
       apiError.displayMessage.isEmpty ? fallback : apiError.displayMessage,
     );
@@ -306,8 +309,10 @@ class HomeViewModel extends ChangeNotifier {
       );
       _accountHasAddresses = true;
     } catch (e) {
-      log(ApiError.from(e).displayMessage,
-          name: '_saveAsAddress | catch | HomeViewModel');
+      log(
+        ApiError.from(e).displayMessage,
+        name: '_saveAsAddress | catch | HomeViewModel',
+      );
     }
   }
 
@@ -738,10 +743,7 @@ class HomeViewModel extends ChangeNotifier {
         widenIfEmpty: false,
       );
       _query = next;
-      _categoryResults = [
-        ..._categoryResults,
-        ..._withFavorites(page.taskers),
-      ];
+      _categoryResults = [..._categoryResults, ..._withFavorites(page.taskers)];
       _totalResults = page.totalItems;
       _totalPages = page.totalPages;
     } catch (e) {
@@ -944,8 +946,10 @@ class HomeViewModel extends ChangeNotifier {
     try {
       _overview = await _dashboard.overview();
     } catch (e) {
-      log(ApiError.from(e).displayMessage,
-          name: '_loadOverview | catch | HomeViewModel');
+      log(
+        ApiError.from(e).displayMessage,
+        name: '_loadOverview | catch | HomeViewModel',
+      );
       _overview = null;
     } finally {
       // Loaded either way: a failed call has to stop the shimmer, or the
@@ -991,8 +995,10 @@ class HomeViewModel extends ChangeNotifier {
       _savedFailed = false;
       return true;
     } catch (e) {
-      log(ApiError.from(e).displayMessage,
-          name: '_loadFavorites | catch | HomeViewModel');
+      log(
+        ApiError.from(e).displayMessage,
+        name: '_loadFavorites | catch | HomeViewModel',
+      );
       _savedFailed = true;
       return false;
     } finally {
@@ -1037,7 +1043,9 @@ class HomeViewModel extends ChangeNotifier {
       _applyFavorite(tasker, !saving);
       _showApiError(
         e,
-        saving ? appText.errCouldNotSaveTasker : appText.errCouldNotRemoveTasker,
+        saving
+            ? appText.errCouldNotSaveTasker
+            : appText.errCouldNotRemoveTasker,
       );
     }
   }

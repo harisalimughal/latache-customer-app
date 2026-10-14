@@ -106,9 +106,21 @@ class _TransactionDetailsScreenState extends State<TransactionDetailsScreen> {
                       radius: 18,
                       child: Column(
                         children: [
-                          _DetailRow(label: AppLocalizations.of(context).uiType, value: localizedTransactionKind(AppLocalizations.of(context), _t)),
-                          _DetailRow(label: AppLocalizations.of(context).homeDate, value: _t.formattedDateTime),
-                          _DetailRow(label: AppLocalizations.of(context).uiStatus, value: _t.status.localizedLabel(context)),
+                          _DetailRow(
+                            label: AppLocalizations.of(context).uiType,
+                            value: localizedTransactionKind(
+                              AppLocalizations.of(context),
+                              _t,
+                            ),
+                          ),
+                          _DetailRow(
+                            label: AppLocalizations.of(context).homeDate,
+                            value: _t.formattedDateTime,
+                          ),
+                          _DetailRow(
+                            label: AppLocalizations.of(context).uiStatus,
+                            value: _t.status.localizedLabel(context),
+                          ),
                           _DetailRow(
                             label: AppLocalizations.of(context).walletAmount,
                             value:
@@ -119,11 +131,13 @@ class _TransactionDetailsScreenState extends State<TransactionDetailsScreen> {
                             label: AppLocalizations.of(context).walletDirection,
                             value: _t.isCredit
                                 ? AppLocalizations.of(context).uiIntoYourWallet
-                                : AppLocalizations.of(context).uiOutOfYourWallet,
+                                : AppLocalizations.of(context)
+                                      .uiOutOfYourWallet,
                           ),
                           if (_t.id.isNotEmpty)
                             _DetailRow(
-                              label: AppLocalizations.of(context).uiTransactionId,
+                              label: AppLocalizations.of(context)
+                                  .uiTransactionId,
                               value: _t.id,
                               onCopy: () => _copy(
                                 AppLocalizations.of(context).uiTransactionId,
@@ -132,12 +146,12 @@ class _TransactionDetailsScreenState extends State<TransactionDetailsScreen> {
                             ),
                           if (_t.providerReference.isNotEmpty)
                             _DetailRow(
-                              label: AppLocalizations.of(context).walletPaymentReference,
+                              label: AppLocalizations.of(context)
+                                  .walletPaymentReference,
                               value: _t.providerReference,
                               onCopy: () => _copy(
-                                AppLocalizations.of(
-                                  context,
-                                ).walletPaymentReference,
+                                AppLocalizations.of(context)
+                                    .walletPaymentReference,
                                 _t.providerReference,
                               ),
                             ),
@@ -155,15 +169,11 @@ class _TransactionDetailsScreenState extends State<TransactionDetailsScreen> {
                     ],
                     if (_t.status == TransactionStatus.pending) ...[
                       const SizedBox(height: 16),
-                      _Note(
-                        AppLocalizations.of(context).uiPendingNote,
-                      ),
+                      _Note(AppLocalizations.of(context).uiPendingNote),
                     ],
                     if (_t.status == TransactionStatus.failed) ...[
                       const SizedBox(height: 16),
-                      _Note(
-                        AppLocalizations.of(context).uiFailedPaymentNote,
-                      ),
+                      _Note(AppLocalizations.of(context).uiFailedPaymentNote),
                     ],
                   ],
                 ),
@@ -458,11 +468,23 @@ class _LinkedBooking extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 14),
-            _DetailRow(label: AppLocalizations.of(context).homeDate, value: b.formattedDate),
-            _DetailRow(label: AppLocalizations.of(context).homeTime, value: b.timeRangeLabel),
-            _DetailRow(label: AppLocalizations.of(context).walletBookingStatus, value: b.status.localizedLabel(context)),
+            _DetailRow(
+              label: AppLocalizations.of(context).homeDate,
+              value: b.formattedDate,
+            ),
+            _DetailRow(
+              label: AppLocalizations.of(context).homeTime,
+              value: b.timeRangeLabel,
+            ),
+            _DetailRow(
+              label: AppLocalizations.of(context).walletBookingStatus,
+              value: b.status.localizedLabel(context),
+            ),
             if (b.payment.hasTotal)
-              _DetailRow(label: AppLocalizations.of(context).walletBookingTotal, value: b.payment.totalLabel),
+              _DetailRow(
+                label: AppLocalizations.of(context).walletBookingTotal,
+                value: b.payment.totalLabel,
+              ),
             const SizedBox(height: 4),
             Align(
               alignment: Alignment.centerLeft,

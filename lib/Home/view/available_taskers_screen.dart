@@ -98,7 +98,11 @@ class _AvailableTaskersScreenState extends State<AvailableTaskersScreen>
   /// Booking is where a guest has to become a member; browsing the results is
   /// not.
   Future<void> _openBooking(Tasker tasker) async {
-    if (!await SignInGate.require(context, reason: AppLocalizations.of(context).uiSignInToBookTasker)) return;
+    if (!await SignInGate.require(
+      context,
+      reason: AppLocalizations.of(context).uiSignInToBookTasker,
+    ))
+      return;
     if (!mounted) return;
     pushScreen(
       context,
@@ -112,7 +116,11 @@ class _AvailableTaskersScreenState extends State<AvailableTaskersScreen>
 
   /// A heart is stored against the account, so it needs one.
   Future<void> _toggleFavorite(HomeViewModel model, Tasker tasker) async {
-    if (!await SignInGate.require(context, reason: AppLocalizations.of(context).uiSignInToSaveTaskers)) return;
+    if (!await SignInGate.require(
+      context,
+      reason: AppLocalizations.of(context).uiSignInToSaveTaskers,
+    ))
+      return;
     await model.toggleFavorite(tasker);
   }
 
@@ -156,9 +164,8 @@ class _AvailableTaskersScreenState extends State<AvailableTaskersScreen>
             selected: model.filter,
             onSelect: model.setFilter,
             filterLabel: model.hasActiveFilters
-                ? AppLocalizations.of(
-                    context,
-                  ).uiFiltersCount(model.activeFilterCount)
+                ? AppLocalizations.of(context)
+                      .uiFiltersCount(model.activeFilterCount)
                 : AppLocalizations.of(context).uiMoreFilters,
             filtersActive: model.hasActiveFilters,
             onOpenFilters: _openFilters,
@@ -180,9 +187,8 @@ class _AvailableTaskersScreenState extends State<AvailableTaskersScreen>
                         children: [
                           Text(
                             model.categoryLoading
-                                ? AppLocalizations.of(
-                                    context,
-                                  ).uiFindingTaskersNearYou
+                                ? AppLocalizations.of(context)
+                                      .uiFindingTaskersNearYou
                                 : model.resultLabel,
                             style: AppFonts.body(
                               fontSize: 13.5,
@@ -212,19 +218,18 @@ class _AvailableTaskersScreenState extends State<AvailableTaskersScreen>
                                 // comes back empty, so the message names them
                                 // rather than leaving the user to guess.
                                 message: model.hasActiveFilters
-                                    ? AppLocalizations.of(
-                                        context,
-                                      ).uiNoTaskersMatch
-                                    : AppLocalizations.of(
-                                        context,
-                                      ).uiNoTaskersInAreaYet,
+                                    ? AppLocalizations.of(context)
+                                          .uiNoTaskersMatch
+                                    : AppLocalizations.of(context)
+                                          .uiNoTaskersInAreaYet,
                               ),
                               if (model.hasActiveFilters)
                                 Center(
                                   child: TextButton(
                                     onPressed: model.resetFilters,
                                     child: Text(
-                                      AppLocalizations.of(context).uiClearFilters,
+                                      AppLocalizations.of(context)
+                                          .uiClearFilters,
                                       style: AppFonts.body(
                                         fontSize: 14,
                                         fontWeight: FontWeight.w800,
@@ -555,9 +560,8 @@ class _Identity extends StatelessWidget {
           ),
           MetaChip(
             icon: Icons.place_outlined,
-            label: AppLocalizations.of(
-              context,
-            ).uiKmAway(tasker.distanceKm.toStringAsFixed(1)),
+            label: AppLocalizations.of(context)
+                .uiKmAway(tasker.distanceKm.toStringAsFixed(1)),
             iconSize: 14,
           ),
         ],
@@ -678,7 +682,8 @@ class _CardActions extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
-      final bool stacked = constraints.maxWidth < 260 * clampedTextScale(context);
+      final bool stacked =
+          constraints.maxWidth < 260 * clampedTextScale(context);
       final Widget outlined = _ActionButton(
         label: AppLocalizations.of(context).homeViewProfile,
         onTap: onViewProfile,
@@ -691,9 +696,7 @@ class _CardActions extends StatelessWidget {
       );
 
       if (stacked) {
-        return Column(
-          children: [outlined, const SizedBox(height: 10), filled],
-        );
+        return Column(children: [outlined, const SizedBox(height: 10), filled]);
       }
       return Row(
         children: [

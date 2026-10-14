@@ -151,8 +151,7 @@ class _PaymentMethodsScreenState extends State<PaymentMethodsScreen>
                       const SizedBox(height: 20),
                       InfoNote(
                         icon: Icons.info_outline_rounded,
-                        message:
-                            AppLocalizations.of(context).uiCardsHint,
+                        message: AppLocalizations.of(context).uiCardsHint,
                       ),
                     ],
                   ),

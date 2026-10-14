@@ -1,4 +1,5 @@
 import 'package:latache/core/locale/app_text.dart';
+
 import 'dart:developer';
 
 import 'package:flutter/material.dart';
@@ -218,6 +219,10 @@ class BookingViewModel extends ChangeNotifier {
     _views.add(view);
   }
 
+  /// Lets a later step show errors on its own screen without re-running the
+  /// loading that [initSchedule] and [initPayment] start.
+  void attach(BookingView view) => _attach(view);
+
   void detach(BookingView view) => _views.remove(view);
 
   void _showError(String msg) {
@@ -324,8 +329,7 @@ class BookingViewModel extends ChangeNotifier {
   /// Whether [day] is one the tasker actually works. The date picker greys out
   /// everything else, so a day with nothing free cannot be chosen and then
   /// leave the user staring at an empty time strip.
-  bool isBookableDay(DateTime day) =>
-      _availability.slotsOn(day).isNotEmpty;
+  bool isBookableDay(DateTime day) => _availability.slotsOn(day).isNotEmpty;
 
   Future<void> loadSlots() async {
     try {
@@ -345,8 +349,10 @@ class BookingViewModel extends ChangeNotifier {
       }
     } catch (e) {
       final ApiError error = ApiError.from(e);
-      log('${error.statusCode} ${error.displayMessage}',
-          name: 'loadSlots | catch | BookingViewModel');
+      log(
+        '${error.statusCode} ${error.displayMessage}',
+        name: 'loadSlots | catch | BookingViewModel',
+      );
       _availability = TaskerAvailability.empty;
       _showError(
         error.displayMessage.isEmpty
@@ -420,7 +426,13 @@ class BookingViewModel extends ChangeNotifier {
   bool setCustomTime(TimeOfDay time) {
     final DateTime? day = _date;
     if (day != null) {
-      final DateTime at = DateTime(day.year, day.month, day.day, time.hour, time.minute);
+      final DateTime at = DateTime(
+        day.year,
+        day.month,
+        day.day,
+        time.hour,
+        time.minute,
+      );
       if (!at.isAfter(DateTime.now())) {
         _showError(appText.errPickFutureTime);
         return false;
@@ -431,9 +443,8 @@ class BookingViewModel extends ChangeNotifier {
         '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}';
     // The caption the draft and the receipt print, in the same "10:00 AM" form
     // a listed slot uses.
-    _timeSlot = DateFormat('h:mm a').format(
-      DateTime(2000, 1, 1, time.hour, time.minute),
-    );
+    _timeSlot = DateFormat('h:mm a')
+        .format(DateTime(2000, 1, 1, time.hour, time.minute));
     notifyListeners();
     return true;
   }
@@ -504,8 +515,10 @@ class BookingViewModel extends ChangeNotifier {
       _estimate = CostEstimate.fromQuote(_quote!);
     } catch (e) {
       final ApiError error = ApiError.from(e);
-      log('${error.statusCode} ${error.displayMessage}',
-          name: 'continueToPayment | catch | BookingViewModel');
+      log(
+        '${error.statusCode} ${error.displayMessage}',
+        name: 'continueToPayment | catch | BookingViewModel',
+      );
       _showError(
         error.displayMessage.isEmpty
             ? appText.errCouldNotPrice
@@ -533,8 +546,9 @@ class BookingViewModel extends ChangeNotifier {
         taskerId: draft.tasker.id,
         // A draft built without a slug — entered directly on this step — still
         // knows its tasker, and the tasker knows their trade.
-        serviceSlug:
-            draft.serviceSlug.isEmpty ? _serviceSlug : draft.serviceSlug,
+        serviceSlug: draft.serviceSlug.isEmpty
+            ? _serviceSlug
+            : draft.serviceSlug,
         date: draft.apiDate,
         time: draft.apiTime,
         tipAmount: _tipAmount,
@@ -564,8 +578,10 @@ class BookingViewModel extends ChangeNotifier {
       _estimate = CostEstimate.fromQuote(_quote!);
     } catch (e) {
       final ApiError error = ApiError.from(e);
-      log('${error.statusCode} ${error.displayMessage}',
-          name: 'refreshQuote | catch | BookingViewModel');
+      log(
+        '${error.statusCode} ${error.displayMessage}',
+        name: 'refreshQuote | catch | BookingViewModel',
+      );
       // The screen keeps the last price the backend quoted, if there was one,
       // and says the retry failed. With none, it says so and offers a retry —
       // it does not stand a made-up figure in its place.
@@ -656,12 +672,15 @@ class BookingViewModel extends ChangeNotifier {
       // The tasker gets the details in the chat too — the first thing in the
       // thread, so the conversation starts from what was asked for.
       final bool sentToChat = await _sendSummaryToChat(booking);
-      _showSuccess(appText.uiRequestSentTo(tasker.name.split(' ').first));
+      // No "request sent" toast: the Request Sent screen that opens next says
+      // it. Only a failure is announced, from the catch below.
       return booking.copyWith(detailsSentToChat: sentToChat);
     } catch (e) {
       final ApiError error = ApiError.from(e);
-      log('${error.statusCode} ${error.displayMessage}',
-          name: 'sendRequest | catch | BookingViewModel');
+      log(
+        '${error.statusCode} ${error.displayMessage}',
+        name: 'sendRequest | catch | BookingViewModel',
+      );
       _showError(
         error.displayMessage.isEmpty
             ? appText.errCouldNotSendRequest
@@ -714,7 +733,8 @@ class BookingViewModel extends ChangeNotifier {
             ),
         ]);
         attachments = [
-          for (final UploadedFile file in files) file.toConversationAttachment(),
+          for (final UploadedFile file in files)
+            file.toConversationAttachment(),
         ];
       } catch (e) {
         // The words matter more than the pictures, which are on the booking
@@ -753,8 +773,10 @@ class BookingViewModel extends ChangeNotifier {
     try {
       return await _bookingApi.status(bookingId);
     } catch (e) {
-      log(ApiError.from(e).displayMessage,
-          name: 'refreshStatus | catch | BookingViewModel');
+      log(
+        ApiError.from(e).displayMessage,
+        name: 'refreshStatus | catch | BookingViewModel',
+      );
       return null;
     }
   }
@@ -770,8 +792,10 @@ class BookingViewModel extends ChangeNotifier {
       return true;
     } catch (e) {
       final ApiError error = ApiError.from(e);
-      log('${error.statusCode} ${error.displayMessage}',
-          name: 'cancelBooking | catch | BookingViewModel');
+      log(
+        '${error.statusCode} ${error.displayMessage}',
+        name: 'cancelBooking | catch | BookingViewModel',
+      );
       _showError(
         error.displayMessage.isEmpty
             ? appText.uiCouldNotWithdrawRequest

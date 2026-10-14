@@ -33,7 +33,9 @@ class StarRatingInput extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 3),
               child: Icon(
-                star <= rating ? Icons.star_rounded : Icons.star_outline_rounded,
+                star <= rating
+                    ? Icons.star_rounded
+                    : Icons.star_outline_rounded,
                 size: size,
                 color: star <= rating
                     ? AppColor.sand
@@ -134,9 +136,8 @@ class _ReviewSheetState extends State<ReviewSheet> {
                 ),
                 const SizedBox(height: 18),
                 Text(
-                  AppLocalizations.of(
-                    context,
-                  ).uiHowDidNameDo(widget.taskerName),
+                  AppLocalizations.of(context)
+                      .uiHowDidNameDo(widget.taskerName),
                   textAlign: TextAlign.center,
                   style: AppFonts.body(
                     fontSize: 19,

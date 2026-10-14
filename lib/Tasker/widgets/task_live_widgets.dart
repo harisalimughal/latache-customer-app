@@ -1,4 +1,5 @@
 import 'package:latache/Utils/app_fonts.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -113,7 +114,9 @@ class TaskProgressSteps extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final int reached = _reached;
-    final List<(String, IconData)> steps = _stepsIn(AppLocalizations.of(context));
+    final List<(String, IconData)> steps = _stepsIn(
+      AppLocalizations.of(context),
+    );
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -149,7 +152,9 @@ class TaskProgressSteps extends StatelessWidget {
                   style: AppFonts.body(
                     fontSize: 9.5,
                     height: 1.15,
-                    fontWeight: i == reached ? FontWeight.w800 : FontWeight.w600,
+                    fontWeight: i == reached
+                        ? FontWeight.w800
+                        : FontWeight.w600,
                     color: Colors.white.withValues(
                       alpha: i <= reached ? 1 : 0.7,
                     ),
@@ -196,7 +201,13 @@ class StageCard extends StatelessWidget {
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            IconBadge(icon: icon, size: 40, iconSize: 20, radius: 12, color: color),
+            IconBadge(
+              icon: icon,
+              size: 40,
+              iconSize: 20,
+              radius: 12,
+              color: color,
+            ),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -280,7 +291,10 @@ class OutlineAction extends StatelessWidget {
                 ? SizedBox(
                     height: 18,
                     width: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2, color: color),
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: color,
+                    ),
                   )
                 : Row(
                     mainAxisSize: MainAxisSize.min,
@@ -359,7 +373,9 @@ class _LiveTrackingMapState extends State<LiveTrackingMap> {
   void didUpdateWidget(LiveTrackingMap oldWidget) {
     super.didUpdateWidget(oldWidget);
     final LatLng? tasker = _tasker;
-    if (_ready && tasker != null && oldWidget.navigation.tasker != widget.navigation.tasker) {
+    if (_ready &&
+        tasker != null &&
+        oldWidget.navigation.tasker != widget.navigation.tasker) {
       _controller.move(tasker, _controller.camera.zoom);
     }
   }
@@ -517,12 +533,10 @@ class TaskTimerPanel extends StatelessWidget {
             const SizedBox(height: 7),
             Text(
               over
-                  ? AppLocalizations.of(
-                      context,
-                    ).uiPastAuthorised(minutesLabel(authorised))
-                  : AppLocalizations.of(
-                      context,
-                    ).uiMinutesAuthorised(minutesLabel(authorised)),
+                  ? AppLocalizations.of(context)
+                        .uiPastAuthorised(minutesLabel(authorised))
+                  : AppLocalizations.of(context)
+                        .uiMinutesAuthorised(minutesLabel(authorised)),
               style: AppFonts.body(
                 fontSize: 12.5,
                 height: 1.4,
@@ -663,9 +677,8 @@ class WorkCodePanel extends StatelessWidget {
               )
             else
               Text(
-                AppLocalizations.of(
-                  context,
-                ).uiExpiresIn(clockLabel(code.remainingAt(now))),
+                AppLocalizations.of(context)
+                    .uiExpiresIn(clockLabel(code.remainingAt(now))),
                 style: AppFonts.body(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w700,
@@ -711,12 +724,19 @@ class ProofPhoto extends StatelessWidget {
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [Colors.transparent, Colors.black.withValues(alpha: 0.6)],
+                  colors: [
+                    Colors.transparent,
+                    Colors.black.withValues(alpha: 0.6),
+                  ],
                 ),
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.verified_rounded, size: 15, color: Colors.white),
+                  const Icon(
+                    Icons.verified_rounded,
+                    size: 15,
+                    color: Colors.white,
+                  ),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(

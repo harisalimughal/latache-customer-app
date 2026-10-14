@@ -346,13 +346,25 @@ class AppLocalizationsEs extends AppLocalizations {
       'Profesionales con los que ya has trabajado';
 
   @override
-  String get tasksTotalBookings => 'Reservas totales';
+  String get tasksTotalBookings => 'Reservas activas';
 
   @override
-  String get tasksAvgRating => 'Valoración media';
+  String get tasksAvgRating => 'Valoraciones que diste';
+
+  @override
+  String get profileAvgRating => 'Valoración media';
 
   @override
   String get tasksCompletionRate => 'Tasa de finalización';
+
+  @override
+  String get tasksStatActiveHint => 'Abiertas ahora';
+
+  @override
+  String get tasksStatRatingHint => 'Tu media para los profesionales';
+
+  @override
+  String get tasksStatCompletionHint => 'Terminadas, no canceladas';
 
   @override
   String get tasksJobDay => 'Día del trabajo';
@@ -1300,7 +1312,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String uiHasYourRequest(String name) {
-    return '$name tiene tu solicitud. No se cobra nada hasta que la acepte.';
+    return 'Esperando a que $name acepte. No se te cobrará nada hasta entonces.';
   }
 
   @override
