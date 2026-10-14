@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:latache/Utils/app_fonts.dart';
 import 'package:persistent_bottom_nav_bar_v2/persistent_bottom_nav_bar_v2.dart';
 
 /// Custom nav bar for [PersistentTabView].
@@ -110,7 +111,10 @@ class _NavBarItem extends StatelessWidget {
                 AnimatedDefaultTextStyle(
                   duration: _duration,
                   curve: _curve,
-                  style: item.textStyle.copyWith(
+                  // Through the font helper rather than `copyWith`: the
+                  // selected and resting weights are different font files.
+                  style: AppFonts.body(
+                    textStyle: item.textStyle,
                     color: contentColor,
                     fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
                   ),

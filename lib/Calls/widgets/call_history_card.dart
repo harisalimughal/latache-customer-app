@@ -1,5 +1,5 @@
+import 'package:latache/Utils/app_fonts.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:latache/Calls/model/call.dart';
 import 'package:latache/Calls/model/call_record.dart';
@@ -151,7 +151,7 @@ class _CallRow extends StatelessWidget {
                   title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.manrope(
+                  style: AppFonts.body(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w800,
                     color: AppColor.textPrimary,
@@ -160,7 +160,7 @@ class _CallRow extends StatelessWidget {
                 const SizedBox(height: 1),
                 Text(
                   _outcome(text),
-                  style: GoogleFonts.manrope(
+                  style: AppFonts.body(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
                     color: _unanswered ? AppColor.danger : AppColor.textSecondary,
@@ -172,7 +172,7 @@ class _CallRow extends StatelessWidget {
           const SizedBox(width: 8),
           Text(
             DateFormat.MMMd(locale).add_jm().format(call.createdAt),
-            style: GoogleFonts.manrope(
+            style: AppFonts.body(
               fontSize: 11.5,
               fontWeight: FontWeight.w600,
               color: AppColor.textSecondary,

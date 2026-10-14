@@ -1,7 +1,7 @@
+import 'package:latache/Utils/app_fonts.dart';
 import 'package:flutter/material.dart';
 import 'package:latache/core/locale/status_labels.dart';
 import 'package:latache/l10n/app_localizations.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:latache/Authentications/base/contract.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:latache/Home/model/booking_draft.dart';
@@ -316,7 +316,7 @@ class _BookingScheduleViewState extends State<_BookingScheduleView>
                               AppLocalizations.of(
                                 context,
                               ).uiTimesShownIn(model.timezone),
-                              style: GoogleFonts.manrope(
+                              style: AppFonts.body(
                                 fontSize: 11.5,
                                 fontWeight: FontWeight.w600,
                                 color: AppColor.textSecondary,
@@ -333,7 +333,7 @@ class _BookingScheduleViewState extends State<_BookingScheduleView>
                             AppLocalizations.of(context).uiTellWhatJobInvolves(
                               model.tasker.name.split(' ').first,
                             ),
-                            style: GoogleFonts.manrope(
+                            style: AppFonts.body(
                               fontSize: 12.5,
                               height: 1.4,
                               fontWeight: FontWeight.w600,
@@ -422,7 +422,7 @@ class _FieldLabel extends StatelessWidget {
       Flexible(
         child: Text(
           label,
-          style: GoogleFonts.manrope(
+          style: AppFonts.body(
             fontSize: 16,
             fontWeight: FontWeight.w800,
             letterSpacing: -0.2,
@@ -476,7 +476,7 @@ class _LocationCard extends StatelessWidget {
                       : address,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.manrope(
+                  style: AppFonts.body(
                     fontSize: 13.5,
                     height: 1.35,
                     fontWeight: address.isEmpty
@@ -491,7 +491,7 @@ class _LocationCard extends StatelessWidget {
                   const SizedBox(height: 3),
                   Text(
                     AppLocalizations.of(context).uiJustThisBooking,
-                    style: GoogleFonts.manrope(
+                    style: AppFonts.body(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w700,
                       color: AppColor.primary,
@@ -504,7 +504,7 @@ class _LocationCard extends StatelessWidget {
           const SizedBox(width: 8),
           Text(
             AppLocalizations.of(context).uiChange,
-            style: GoogleFonts.manrope(
+            style: AppFonts.body(
               fontSize: 12.5,
               fontWeight: FontWeight.w800,
               color: AppColor.primary,
@@ -594,7 +594,7 @@ class _UrgencyOption extends StatelessWidget {
         child: Text(
           label,
           maxLines: 1,
-          style: GoogleFonts.manrope(
+          style: AppFonts.body(
             fontSize: 14.5,
             fontWeight: FontWeight.w700,
             color: selected ? AppColor.primary : AppColor.textPrimary,
@@ -635,7 +635,7 @@ class _DateField extends StatelessWidget {
                       : label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.manrope(
+                  style: AppFonts.body(
                     fontSize: 14.5,
                     fontWeight: label.isEmpty
                         ? FontWeight.w500
@@ -649,7 +649,7 @@ class _DateField extends StatelessWidget {
                   const SizedBox(height: 3),
                   Text(
                     note!,
-                    style: GoogleFonts.manrope(
+                    style: AppFonts.body(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w700,
                       color: AppColor.primary,
@@ -707,7 +707,7 @@ class _CustomTimeRow extends StatelessWidget {
               Flexible(
                 child: Text(
                   text.customTimeAsk,
-                  style: GoogleFonts.manrope(
+                  style: AppFonts.body(
                     fontSize: 13,
                     fontWeight: FontWeight.w800,
                     color: AppColor.primary,
@@ -739,7 +739,7 @@ class _CustomTimeRow extends StatelessWidget {
                 children: [
                   Text(
                     text.customTimeRequested(time),
-                    style: GoogleFonts.manrope(
+                    style: AppFonts.body(
                       fontSize: 14,
                       fontWeight: FontWeight.w800,
                       color: AppColor.primaryDark,
@@ -748,7 +748,7 @@ class _CustomTimeRow extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     text.customTimeNeedsAccept(taskerName),
-                    style: GoogleFonts.manrope(
+                    style: AppFonts.body(
                       fontSize: 12,
                       height: 1.35,
                       fontWeight: FontWeight.w600,
@@ -761,7 +761,7 @@ class _CustomTimeRow extends StatelessWidget {
             const SizedBox(width: 8),
             Text(
               text.customTimeChange,
-              style: GoogleFonts.manrope(
+              style: AppFonts.body(
                 fontSize: 12.5,
                 fontWeight: FontWeight.w800,
                 color: AppColor.primary,
@@ -808,7 +808,7 @@ class _TimeStrip extends StatelessWidget {
         ),
         child: Text(
           emptyMessage,
-          style: GoogleFonts.manrope(
+          style: AppFonts.body(
             fontSize: 12.5,
             height: 1.4,
             fontWeight: FontWeight.w600,
@@ -844,7 +844,7 @@ class _TimeStrip extends StatelessWidget {
               ),
               child: Text(
                 slot.label,
-                style: GoogleFonts.manrope(
+                style: AppFonts.body(
                   fontSize: 13.5,
                   fontWeight: FontWeight.w700,
                   color: isSelected ? Colors.white : AppColor.textPrimary,
@@ -898,7 +898,7 @@ class _TaskDetailsCard extends StatelessWidget {
                   currentLength > _maxLength - 500
                   ? Text(
                       '$currentLength / $_maxLength',
-                      style: GoogleFonts.manrope(
+                      style: AppFonts.body(
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
                         color: AppColor.textSecondary,
@@ -906,7 +906,7 @@ class _TaskDetailsCard extends StatelessWidget {
                     )
                   : null,
           textCapitalization: TextCapitalization.sentences,
-          style: GoogleFonts.manrope(
+          style: AppFonts.body(
             fontSize: 14,
             fontWeight: FontWeight.w500,
             height: 1.45,
@@ -917,7 +917,7 @@ class _TaskDetailsCard extends StatelessWidget {
             hintText:
                 AppLocalizations.of(context).uiJobDescriptionHint,
             hintMaxLines: 3,
-            hintStyle: GoogleFonts.manrope(
+            hintStyle: AppFonts.body(
               fontSize: 14,
               fontWeight: FontWeight.w500,
               height: 1.45,
@@ -936,7 +936,7 @@ class _TaskDetailsCard extends StatelessWidget {
             const SizedBox(width: 6),
             Text(
               AppLocalizations.of(context).disputePhotos,
-              style: GoogleFonts.manrope(
+              style: AppFonts.body(
                 fontSize: 13.5,
                 fontWeight: FontWeight.w800,
                 color: AppColor.textPrimary,
@@ -950,7 +950,7 @@ class _TaskDetailsCard extends StatelessWidget {
                     : '${photos.length} of $maxPhotos',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.manrope(
+                style: AppFonts.body(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
                   color: AppColor.textSecondary,
@@ -1055,7 +1055,7 @@ class _TaskPhotoTile extends StatelessWidget {
                               ),
                               Text(
                                 AppLocalizations.of(context).uiRetry,
-                                style: GoogleFonts.manrope(
+                                style: AppFonts.body(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w800,
                                   color: Colors.white,
@@ -1160,7 +1160,7 @@ class _AddPhotoTile extends StatelessWidget {
                   const SizedBox(width: 8),
                   Text(
                     AppLocalizations.of(context).disputeAddPhotos,
-                    style: GoogleFonts.manrope(
+                    style: AppFonts.body(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w800,
                       color: AppColor.primary,

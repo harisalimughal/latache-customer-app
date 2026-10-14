@@ -1,7 +1,7 @@
+import 'package:latache/Utils/app_fonts.dart';
 import 'package:flutter/material.dart';
 import 'package:latache/core/locale/status_labels.dart';
 import 'package:latache/l10n/app_localizations.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:latache/Disputes/model/dispute.dart';
 import 'package:latache/Disputes/view/dispute_screen.dart';
@@ -195,11 +195,11 @@ class _ReportProblemScreenState extends State<ReportProblemScreen> {
                         maxLines: 6,
                         maxLength: 5000,
                         textCapitalization: TextCapitalization.sentences,
-                        style: GoogleFonts.manrope(fontSize: 14),
+                        style: AppFonts.body(fontSize: 14),
                         decoration: InputDecoration(
                           hintText:
                               AppLocalizations.of(context).uiDescribeProblem,
-                          hintStyle: GoogleFonts.manrope(
+                          hintStyle: AppFonts.body(
                             color: AppColor.textSecondary,
                           ),
                           helperText: length < ReportProblemScreen.minDescription

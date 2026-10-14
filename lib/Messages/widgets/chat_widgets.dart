@@ -1,9 +1,9 @@
+import 'package:latache/Utils/app_fonts.dart';
 import 'dart:typed_data';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:latache/l10n/app_localizations.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:latache/Messages/widgets/chat_photo_widgets.dart';
 import 'package:latache/Tasker/model/booking.dart';
 import 'package:latache/Messages/model/chat_message.dart';
@@ -44,7 +44,7 @@ class ChatAvatar extends StatelessWidget {
       alignment: Alignment.center,
       child: Text(
         initials,
-        style: GoogleFonts.manrope(
+        style: AppFonts.body(
           fontSize: size * 0.34,
           fontWeight: FontWeight.w800,
           color: AppColor.primary,
@@ -176,7 +176,7 @@ class DayDivider extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 12),
           child: Text(
             label,
-            style: GoogleFonts.manrope(
+            style: AppFonts.body(
               fontSize: 11.5,
               fontWeight: FontWeight.w700,
               color: AppColor.textSecondary,
@@ -213,7 +213,7 @@ class ChatBubble extends StatelessWidget {
         if (!file.isImage) file,
     ];
     final bool hasText = message.text.trim().isNotEmpty;
-    final TextStyle textStyle = GoogleFonts.manrope(
+    final TextStyle textStyle = AppFonts.body(
       fontSize: 13.5,
       height: 1.45,
       fontWeight: FontWeight.w500,
@@ -362,7 +362,7 @@ class _BubbleStatus extends StatelessWidget {
                   onRetry == null
                       ? AppLocalizations.of(context).uiNotSent
                       : AppLocalizations.of(context).uiNotSentTapRetry,
-                  style: GoogleFonts.manrope(
+                  style: AppFonts.body(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
                     color: AppColor.danger,
@@ -374,7 +374,7 @@ class _BubbleStatus extends StatelessWidget {
         ),
       );
     }
-    final TextStyle style = GoogleFonts.manrope(
+    final TextStyle style = AppFonts.body(
       fontSize: 10.5,
       fontWeight: FontWeight.w600,
       color: AppColor.textSecondary,
@@ -558,7 +558,7 @@ class ChatComposer extends StatelessWidget {
                         maxLines: 4,
                         textCapitalization: TextCapitalization.sentences,
                         textInputAction: TextInputAction.send,
-                        style: GoogleFonts.manrope(
+                        style: AppFonts.body(
                           fontSize: 13.5,
                           fontWeight: FontWeight.w500,
                           color: AppColor.textPrimary,
@@ -575,7 +575,7 @@ class ChatComposer extends StatelessWidget {
                                       context,
                                     ).uiTypeAMessage)
                               : AppLocalizations.of(context).uiAddACaption,
-                          hintStyle: GoogleFonts.manrope(
+                          hintStyle: AppFonts.body(
                             fontSize: 13.5,
                             fontWeight: FontWeight.w500,
                             color: AppColor.textSecondary,
@@ -686,7 +686,7 @@ class ConversationRow extends StatelessWidget {
                           conversation.name,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.manrope(
+                          style: AppFonts.body(
                             fontSize: 15,
                             fontWeight: FontWeight.w800,
                             letterSpacing: -0.2,
@@ -699,7 +699,7 @@ class ConversationRow extends StatelessWidget {
                         Text(
                           shortRelativeTime(conversation.lastMessageAt!),
                           maxLines: 1,
-                          style: GoogleFonts.manrope(
+                          style: AppFonts.body(
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
                             color: AppColor.textSecondary,
@@ -712,7 +712,7 @@ class ConversationRow extends StatelessWidget {
                     conversation.profession,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.manrope(
+                    style: AppFonts.body(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
                       color: AppColor.textSecondary,
@@ -727,7 +727,7 @@ class ConversationRow extends StatelessWidget {
                           conversation.lastMessageText,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.manrope(
+                          style: AppFonts.body(
                             fontSize: 12.5,
                             height: 1.3,
                             // An unread thread states itself in weight and
@@ -757,7 +757,7 @@ class ConversationRow extends StatelessWidget {
                           child: Text(
                             '${conversation.unreadCount}',
                             textAlign: TextAlign.center,
-                            style: GoogleFonts.manrope(
+                            style: AppFonts.body(
                               fontSize: 11,
                               fontWeight: FontWeight.w800,
                               height: 1.2,

@@ -1,6 +1,6 @@
+import 'package:latache/Utils/app_fonts.dart';
 import 'package:flutter/material.dart';
 import 'package:latache/l10n/app_localizations.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:latache/Navigation/router_path.dart' as routes;
 import 'package:latache/Utils/app_surfaces.dart';
 import 'package:latache/Utils/colors.dart';
@@ -80,7 +80,7 @@ class _SignInSheet extends StatelessWidget {
           Text(
             AppLocalizations.of(context).uiSignInTo(reason),
             textAlign: TextAlign.center,
-            style: GoogleFonts.manrope(
+            style: AppFonts.body(
               fontSize: 18,
               fontWeight: FontWeight.w800,
               letterSpacing: -0.3,
@@ -91,7 +91,7 @@ class _SignInSheet extends StatelessWidget {
           Text(
             AppLocalizations.of(context).uiGuestHint,
             textAlign: TextAlign.center,
-            style: GoogleFonts.manrope(
+            style: AppFonts.body(
               fontSize: 13.5,
               height: 1.45,
               fontWeight: FontWeight.w600,
@@ -109,7 +109,7 @@ class _SignInSheet extends StatelessWidget {
               onPressed: () => Navigator.of(context).pop(false),
               child: Text(
                 AppLocalizations.of(context).uiKeepBrowsing,
-                style: GoogleFonts.manrope(
+                style: AppFonts.body(
                   fontSize: 14,
                   fontWeight: FontWeight.w700,
                   color: AppColor.textSecondary,

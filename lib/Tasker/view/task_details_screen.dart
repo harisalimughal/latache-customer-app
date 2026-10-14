@@ -1,6 +1,6 @@
+import 'package:latache/Utils/app_fonts.dart';
 import 'package:flutter/material.dart';
 import 'package:latache/l10n/app_localizations.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:latache/Authentications/base/contract.dart';
 import 'package:latache/Calls/call_launcher.dart';
 import 'package:latache/Calls/model/call.dart';
@@ -303,7 +303,7 @@ class _TaskDetailsBodyState extends State<_TaskDetailsBody>
                   AppLocalizations.of(context),
                   dispute.status,
                 ),
-                style: GoogleFonts.manrope(
+                style: AppFonts.body(
                   fontSize: 11,
                   fontWeight: FontWeight.w800,
                   color: AppColor.danger,
@@ -321,7 +321,7 @@ class _TaskDetailsBodyState extends State<_TaskDetailsBody>
               icon: const Icon(Icons.flag_outlined, size: 18),
               label: Text(
                 AppLocalizations.of(context).disputeReportProblem,
-                style: GoogleFonts.manrope(fontWeight: FontWeight.w800),
+                style: AppFonts.body(fontWeight: FontWeight.w800),
               ),
               style: TextButton.styleFrom(foregroundColor: AppColor.danger),
             ),
@@ -335,7 +335,7 @@ class _TaskDetailsBodyState extends State<_TaskDetailsBody>
             icon: const Icon(Icons.support_agent_rounded, size: 18),
             label: Text(
               AppLocalizations.of(context).uiContactSupportBooking,
-              style: GoogleFonts.manrope(fontWeight: FontWeight.w800),
+              style: AppFonts.body(fontWeight: FontWeight.w800),
             ),
             style: TextButton.styleFrom(foregroundColor: AppColor.primary),
           ),
@@ -788,7 +788,7 @@ class _TaskDetailsBodyState extends State<_TaskDetailsBody>
           else
             Text(
               AppLocalizations.of(context).uiTimerLoading,
-              style: GoogleFonts.manrope(color: AppColor.textSecondary),
+              style: AppFonts.body(color: AppColor.textSecondary),
             ),
         ],
       ),
@@ -1078,7 +1078,7 @@ class _StatusHero extends StatelessWidget {
           ),
           child: Text(
             booking.status.localizedLabel(context).toUpperCase(),
-            style: GoogleFonts.manrope(
+            style: AppFonts.body(
               fontSize: 10.5,
               fontWeight: FontWeight.w800,
               letterSpacing: 0.8,
@@ -1089,7 +1089,7 @@ class _StatusHero extends StatelessWidget {
         const SizedBox(height: 10),
         Text(
           _headline(AppLocalizations.of(context)),
-          style: GoogleFonts.manrope(
+          style: AppFonts.body(
             fontSize: 21,
             fontWeight: FontWeight.w800,
             height: 1.2,
@@ -1100,7 +1100,7 @@ class _StatusHero extends StatelessWidget {
         const SizedBox(height: 6),
         Text(
           '${booking.weekday}, ${DateFormat('d MMM yyyy').format(booking.scheduledAt)} · ${booking.timeRangeLabel}',
-          style: GoogleFonts.manrope(
+          style: AppFonts.body(
             fontSize: 13,
             fontWeight: FontWeight.w600,
             color: Colors.white.withValues(alpha: 0.88),
@@ -1149,7 +1149,7 @@ class _TaskerCard extends StatelessWidget {
                   tasker.name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.manrope(
+                  style: AppFonts.body(
                     fontSize: 15.5,
                     fontWeight: FontWeight.w800,
                     color: AppColor.textPrimary,
@@ -1273,7 +1273,7 @@ class _SmallAction extends StatelessWidget {
                 const SizedBox(width: 5),
                 Text(
                   label,
-                  style: GoogleFonts.manrope(
+                  style: AppFonts.body(
                     fontSize: 12,
                     fontWeight: FontWeight.w800,
                     color: AppColor.primary,
@@ -1309,7 +1309,7 @@ class _UpdatedAgo extends StatelessWidget {
           const SizedBox(width: 4),
           Text(
             label,
-            style: GoogleFonts.manrope(
+            style: AppFonts.body(
               fontSize: 11,
               fontWeight: FontWeight.w800,
               color: AppColor.success,
@@ -1339,7 +1339,7 @@ class _PaymentChip extends StatelessWidget {
       decoration: softTint(color, radius: 20, alpha: 0.12),
       child: Text(
         label,
-        style: GoogleFonts.manrope(
+        style: AppFonts.body(
           fontSize: 11,
           fontWeight: FontWeight.w800,
           color: color,
@@ -1436,7 +1436,7 @@ class _DetailRow extends StatelessWidget {
         Expanded(
           child: Text(
             text,
-            style: GoogleFonts.manrope(
+            style: AppFonts.body(
               fontSize: 13.5,
               height: 1.4,
               fontWeight: FontWeight.w600,
@@ -1510,7 +1510,7 @@ class _PriceCard extends StatelessWidget {
               'stripe' => AppLocalizations.of(context).uiChargedToCardNote,
               _ => AppLocalizations.of(context).uiChoosePayOnAccept,
             },
-            style: GoogleFonts.manrope(
+            style: AppFonts.body(
               fontSize: 12,
               fontWeight: FontWeight.w600,
               color: AppColor.textSecondary,
@@ -1531,7 +1531,7 @@ class _PriceRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final TextStyle style = GoogleFonts.manrope(
+    final TextStyle style = AppFonts.body(
       fontSize: bold ? 15 : 13.5,
       fontWeight: bold ? FontWeight.w800 : FontWeight.w600,
       color: bold ? AppColor.textPrimary : AppColor.textSecondary,
@@ -1617,7 +1617,7 @@ class _OvertimeSummary extends StatelessWidget {
         decoration: softTint(AppColor.danger, radius: 12, alpha: 0.08),
         child: Text(
           message,
-          style: GoogleFonts.manrope(
+          style: AppFonts.body(
             fontSize: 12.5,
             height: 1.4,
             fontWeight: FontWeight.w700,

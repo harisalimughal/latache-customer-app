@@ -1,6 +1,6 @@
+import 'package:latache/Utils/app_fonts.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:latache/Home/model/tasker.dart';
 import 'package:latache/Utils/app_surfaces.dart';
 import 'package:latache/Utils/colors.dart';
@@ -45,7 +45,7 @@ class TaskerAvatar extends StatelessWidget {
       alignment: Alignment.center,
       child: Text(
         initials,
-        style: GoogleFonts.manrope(
+        style: AppFonts.body(
           fontSize: size * 0.32,
           fontWeight: FontWeight.w800,
           color: AppColor.primary,
@@ -111,7 +111,7 @@ class EliteBadge extends StatelessWidget {
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: GoogleFonts.manrope(
+            style: AppFonts.body(
               fontSize: 10,
               fontWeight: FontWeight.w800,
               color: Colors.white,
@@ -165,7 +165,7 @@ class SkillTag extends StatelessWidget {
       label,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
-      style: GoogleFonts.manrope(
+      style: AppFonts.body(
         fontSize: 11.5,
         fontWeight: FontWeight.w600,
         color: AppColor.textPrimary,
@@ -203,7 +203,7 @@ class TaskerSummaryCard extends StatelessWidget {
                     tasker.name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.manrope(
+                    style: AppFonts.body(
                       fontSize: 15.5,
                       fontWeight: FontWeight.w800,
                       letterSpacing: -0.2,
@@ -218,7 +218,7 @@ class TaskerSummaryCard extends StatelessWidget {
                 tasker.profession,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.manrope(
+                style: AppFonts.body(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w600,
                   color: AppColor.textSecondary,
@@ -257,7 +257,7 @@ class HourlyRate extends StatelessWidget {
       Text(
         label,
         maxLines: 1,
-        style: GoogleFonts.manrope(
+        style: AppFonts.body(
           fontSize: size,
           fontWeight: FontWeight.w800,
           height: 1.05,
@@ -268,7 +268,7 @@ class HourlyRate extends StatelessWidget {
       Text(
         AppLocalizations.of(context).uiPerHourShort,
         maxLines: 1,
-        style: GoogleFonts.manrope(
+        style: AppFonts.body(
           fontSize: size * 0.5,
           fontWeight: FontWeight.w700,
           height: 1.3,

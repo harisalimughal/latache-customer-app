@@ -1,6 +1,6 @@
+import 'package:latache/Utils/app_fonts.dart';
 import 'package:flutter/material.dart';
 import 'package:latache/l10n/app_localizations.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:latache/Authentications/base/contract.dart';
 import 'package:latache/Home/model/user_location.dart';
 import 'package:latache/Home/view_model/location_picker_view_model.dart';
@@ -185,7 +185,7 @@ class _PickerHeader extends StatelessWidget {
               children: [
                 Text(
                   AppLocalizations.of(context).uiWhereHelp,
-                  style: GoogleFonts.manrope(
+                  style: AppFonts.body(
                     fontSize: 19,
                     fontWeight: FontWeight.w800,
                     height: 1.2,
@@ -196,7 +196,7 @@ class _PickerHeader extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text(
                   AppLocalizations.of(context).uiLocationWhy,
-                  style: GoogleFonts.manrope(
+                  style: AppFonts.body(
                     fontSize: 12.5,
                     height: 1.35,
                     color: Colors.white.withValues(alpha: 0.88),
@@ -253,7 +253,7 @@ class _SearchField extends StatelessWidget {
             onChanged: onChanged,
             autocorrect: false,
             textInputAction: TextInputAction.search,
-            style: GoogleFonts.manrope(
+            style: AppFonts.body(
               fontSize: 14.5,
               fontWeight: FontWeight.w500,
               color: AppColor.textPrimary,
@@ -263,7 +263,7 @@ class _SearchField extends StatelessWidget {
               border: InputBorder.none,
               contentPadding: const EdgeInsets.symmetric(vertical: 16),
               hintText: AppLocalizations.of(context).homeSearchAddress,
-              hintStyle: GoogleFonts.manrope(
+              hintStyle: AppFonts.body(
                 fontSize: 14.5,
                 fontWeight: FontWeight.w500,
                 color: AppColor.textSecondary,
@@ -320,7 +320,7 @@ class _CurrentLocationTile extends StatelessWidget {
                   AppLocalizations.of(context).uiUseCurrentLocation,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.manrope(
+                  style: AppFonts.body(
                     fontSize: 14.5,
                     fontWeight: FontWeight.w800,
                     color: AppColor.textPrimary,
@@ -331,7 +331,7 @@ class _CurrentLocationTile extends StatelessWidget {
                   AppLocalizations.of(context).uiFastestWay,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.manrope(
+                  style: AppFonts.body(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
                     color: AppColor.textSecondary,
@@ -431,7 +431,7 @@ class _Results extends StatelessWidget {
                           suggestion.label,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.manrope(
+                          style: AppFonts.body(
                             fontSize: 14,
                             fontWeight: FontWeight.w800,
                             color: AppColor.textPrimary,
@@ -442,7 +442,7 @@ class _Results extends StatelessWidget {
                           suggestion.address,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.manrope(
+                          style: AppFonts.body(
                             fontSize: 12,
                             height: 1.35,
                             fontWeight: FontWeight.w600,

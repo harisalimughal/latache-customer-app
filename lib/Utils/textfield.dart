@@ -1,6 +1,6 @@
+import 'package:latache/Utils/app_fonts.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:latache/Utils/colors.dart';
 
 /// The single text input used across the auth flow.
@@ -136,7 +136,7 @@ class _AppTextFieldState extends State<AppTextField> {
         onFieldSubmitted: widget.onFieldSubmitted,
         onChanged: widget.onChanged,
         validator: widget.validator,
-        style: GoogleFonts.manrope(
+        style: AppFonts.body(
           fontSize: widget.fontSize,
           fontWeight: FontWeight.w500,
           color: AppColor.textPrimary,
@@ -148,12 +148,12 @@ class _AppTextFieldState extends State<AppTextField> {
           filled: true,
           fillColor: _focused ? Colors.white : fill,
           hintText: widget.hintText,
-          hintStyle: GoogleFonts.manrope(
+          hintStyle: AppFonts.body(
             fontSize: widget.fontSize - 0.5,
             fontWeight: FontWeight.w400,
             color: AppColor.textSecondary,
           ),
-          errorStyle: GoogleFonts.manrope(fontSize: 12, fontWeight: FontWeight.w500),
+          errorStyle: AppFonts.body(fontSize: 12, fontWeight: FontWeight.w500),
           prefixIcon: prefix,
           prefixIconConstraints: widget.icon == null
               ? null

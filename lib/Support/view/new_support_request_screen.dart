@@ -1,7 +1,7 @@
+import 'package:latache/Utils/app_fonts.dart';
 import 'package:flutter/material.dart';
 import 'package:latache/core/locale/status_labels.dart';
 import 'package:latache/l10n/app_localizations.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:latache/Home/widgets/brand_top_bar.dart';
 import 'package:latache/Support/model/support_ticket.dart';
@@ -163,7 +163,7 @@ class _NewSupportRequestScreenState extends State<NewSupportRequestScreen> {
 
   InputDecoration _field(String hint, {String? helper}) => InputDecoration(
     hintText: hint,
-    hintStyle: GoogleFonts.manrope(color: AppColor.textSecondary),
+    hintStyle: AppFonts.body(color: AppColor.textSecondary),
     helperText: helper,
     filled: true,
     fillColor: Colors.white,
@@ -216,7 +216,7 @@ class _NewSupportRequestScreenState extends State<NewSupportRequestScreen> {
                                   AppLocalizations.of(
                                     context,
                                   ).uiAboutYourBooking(widget.bookingLabel),
-                                  style: GoogleFonts.manrope(
+                                  style: AppFonts.body(
                                     fontSize: 13,
                                     fontWeight: FontWeight.w700,
                                     color: AppColor.primaryDark,
@@ -250,7 +250,7 @@ class _NewSupportRequestScreenState extends State<NewSupportRequestScreen> {
                         controller: _subject,
                         maxLength: 200,
                         textCapitalization: TextCapitalization.sentences,
-                        style: GoogleFonts.manrope(fontSize: 14),
+                        style: AppFonts.body(fontSize: 14),
                         decoration: _field('e.g. I was charged twice'),
                       ),
                       const SizedBox(height: 10),
@@ -261,7 +261,7 @@ class _NewSupportRequestScreenState extends State<NewSupportRequestScreen> {
                         maxLines: 6,
                         maxLength: 5000,
                         textCapitalization: TextCapitalization.sentences,
-                        style: GoogleFonts.manrope(fontSize: 14),
+                        style: AppFonts.body(fontSize: 14),
                         decoration: _field(
                           AppLocalizations.of(context).uiWhatHappenedHint,
                           helper: length < NewSupportRequestScreen.minDescription

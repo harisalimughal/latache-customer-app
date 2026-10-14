@@ -1,7 +1,7 @@
+import 'package:latache/Utils/app_fonts.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:latache/Messages/view_model/chat_view_model.dart';
 import 'package:latache/Profile/model/app_notification.dart';
 import 'package:latache/core/notifications/notification_router.dart';
@@ -190,7 +190,7 @@ class _NotificationBannerState extends State<_NotificationBanner>
                             widget.notification.title,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: GoogleFonts.manrope(
+                            style: AppFonts.body(
                               fontSize: 14.5,
                               fontWeight: FontWeight.w800,
                               color: AppColor.textPrimary,
@@ -201,7 +201,7 @@ class _NotificationBannerState extends State<_NotificationBanner>
                             widget.notification.body,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: GoogleFonts.manrope(
+                            style: AppFonts.body(
                               fontSize: 12.5,
                               height: 1.35,
                               color: AppColor.textSecondary,

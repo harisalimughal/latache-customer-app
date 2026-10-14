@@ -1,6 +1,6 @@
+import 'package:latache/Utils/app_fonts.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:latache/Utils/colors.dart';
 
 /// The brand call-to-action: gradient fill, soft terracotta shadow, a subtle
@@ -94,7 +94,7 @@ class _PrimaryButtonState extends State<PrimaryButton> {
                             child: Text(
                               widget.label,
                               maxLines: 1,
-                              style: GoogleFonts.manrope(
+                              style: AppFonts.body(
                                 fontSize: 16,
                                 fontWeight: FontWeight.w700,
                                 color: Colors.white,
@@ -177,7 +177,7 @@ class SocialButton extends StatelessWidget {
             SizedBox(width: gap),
             Text(
               label,
-              style: GoogleFonts.manrope(
+              style: AppFonts.body(
                 fontSize: labelSize,
                 fontWeight: labelWeight,
                 color: textColor,

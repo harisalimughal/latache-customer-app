@@ -1,6 +1,6 @@
+import 'package:latache/Utils/app_fonts.dart';
 import 'package:flutter/material.dart';
 import 'package:latache/l10n/app_localizations.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:latache/Authentications/base/contract.dart';
 import 'package:latache/Home/model/service_category.dart';
 import 'package:latache/Home/model/tasker.dart';
@@ -184,7 +184,7 @@ class _AvailableTaskersScreenState extends State<AvailableTaskersScreen>
                                     context,
                                   ).uiFindingTaskersNearYou
                                 : model.resultLabel,
-                            style: GoogleFonts.manrope(
+                            style: AppFonts.body(
                               fontSize: 13.5,
                               fontWeight: FontWeight.w600,
                               color: AppColor.textSecondary,
@@ -225,7 +225,7 @@ class _AvailableTaskersScreenState extends State<AvailableTaskersScreen>
                                     onPressed: model.resetFilters,
                                     child: Text(
                                       AppLocalizations.of(context).uiClearFilters,
-                                      style: GoogleFonts.manrope(
+                                      style: AppFonts.body(
                                         fontSize: 14,
                                         fontWeight: FontWeight.w800,
                                         color: AppColor.primary,
@@ -383,7 +383,7 @@ class _FilterChip extends StatelessWidget {
             ],
             Text(
               label,
-              style: GoogleFonts.manrope(
+              style: AppFonts.body(
                 fontSize: 14,
                 fontWeight: FontWeight.w700,
                 color: foreground,
@@ -490,7 +490,7 @@ class _Identity extends StatelessWidget {
             tasker.name,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: GoogleFonts.manrope(
+            style: AppFonts.body(
               fontSize: 17,
               fontWeight: FontWeight.w800,
               letterSpacing: -0.3,
@@ -505,7 +505,7 @@ class _Identity extends StatelessWidget {
         tasker.profession,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: GoogleFonts.manrope(
+        style: AppFonts.body(
           fontSize: 13,
           fontWeight: FontWeight.w600,
           color: AppColor.textSecondary,
@@ -531,7 +531,7 @@ class _Identity extends StatelessWidget {
                   tasker.rating.toStringAsFixed(1),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.manrope(
+                  style: AppFonts.body(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w800,
                     color: AppColor.textPrimary,
@@ -544,7 +544,7 @@ class _Identity extends StatelessWidget {
                   '(${tasker.reviewCount})',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.manrope(
+                  style: AppFonts.body(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w600,
                     color: AppColor.textSecondary,
@@ -596,7 +596,7 @@ class _AvailabilityRow extends StatelessWidget {
                 hasSlot
                     ? AppLocalizations.of(context).uiAvailableWord
                     : AppLocalizations.of(context).uiWorksIn,
-                style: GoogleFonts.manrope(
+                style: AppFonts.body(
                   fontSize: 11.5,
                   fontWeight: FontWeight.w600,
                   color: AppColor.textSecondary,
@@ -607,7 +607,7 @@ class _AvailabilityRow extends StatelessWidget {
                 value,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.manrope(
+                style: AppFonts.body(
                   fontSize: 15,
                   fontWeight: FontWeight.w800,
                   letterSpacing: -0.2,
@@ -655,7 +655,7 @@ class _LoadMoreButton extends StatelessWidget {
                 )
               : Text(
                   AppLocalizations.of(context).uiShowMoreTaskers,
-                  style: GoogleFonts.manrope(
+                  style: AppFonts.body(
                     fontSize: 14,
                     fontWeight: FontWeight.w800,
                     color: AppColor.primary,
@@ -733,7 +733,7 @@ class _ActionButton extends StatelessWidget {
         label,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: GoogleFonts.manrope(
+        style: AppFonts.body(
           fontSize: 14.5,
           fontWeight: FontWeight.w700,
           color: filled ? Colors.white : AppColor.primary,

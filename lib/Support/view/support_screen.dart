@@ -1,7 +1,7 @@
+import 'package:latache/Utils/app_fonts.dart';
 import 'package:flutter/material.dart';
 import 'package:latache/core/locale/status_labels.dart';
 import 'package:latache/l10n/app_localizations.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:latache/Disputes/model/dispute.dart';
 import 'package:latache/Disputes/view/dispute_screen.dart';
@@ -214,7 +214,7 @@ class _RowCard extends StatelessWidget {
                     title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.manrope(
+                    style: AppFonts.body(
                       fontSize: 14.5,
                       fontWeight: badge > 0 ? FontWeight.w900 : FontWeight.w800,
                       color: AppColor.textPrimary,
@@ -225,7 +225,7 @@ class _RowCard extends StatelessWidget {
                     subtitle,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.manrope(
+                    style: AppFonts.body(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w600,
                       color: AppColor.textSecondary,
@@ -249,7 +249,7 @@ class _RowCard extends StatelessWidget {
                     ),
                     child: Text(
                       '$badge new',
-                      style: GoogleFonts.manrope(
+                      style: AppFonts.body(
                         fontSize: 10.5,
                         fontWeight: FontWeight.w800,
                         color: Colors.white,
@@ -311,7 +311,7 @@ class _DisputeRow extends StatelessWidget {
         decoration: softTint(color, radius: 20, alpha: 0.12),
         child: Text(
           localizedDisputeStatus(AppLocalizations.of(context), dispute.status),
-          style: GoogleFonts.manrope(
+          style: AppFonts.body(
             fontSize: 11.5,
             fontWeight: FontWeight.w800,
             color: color,

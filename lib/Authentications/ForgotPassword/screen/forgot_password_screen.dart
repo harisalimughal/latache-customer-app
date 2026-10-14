@@ -1,7 +1,7 @@
+import 'package:latache/Utils/app_fonts.dart';
 import 'package:flutter/material.dart';
 import 'package:latache/l10n/app_localizations.dart';
 import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:latache/Authentications/ForgotPassword/view_model/forgot_password_view_model.dart';
 import 'package:latache/Authentications/base/contract.dart';
 import 'package:latache/Navigation/Navigation_service.dart';
@@ -131,7 +131,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
                                 const SizedBox(height: 18),
                                 Text(
                                   AppLocalizations.of(context).uiForgotPassword,
-                                  style: GoogleFonts.playfairDisplay(
+                                  style: AppFonts.heading(
                                     fontSize: 25,
                                     fontWeight: FontWeight.w700,
                                     color: AppColor.primaryDark,
@@ -141,7 +141,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
                                 Text(
                                   AppLocalizations.of(context).uiResetEmailHint,
                                   textAlign: TextAlign.center,
-                                  style: GoogleFonts.manrope(
+                                  style: AppFonts.body(
                                     fontSize: 13.5,
                                     height: 1.45,
                                     color: AppColor.textSecondary,
@@ -182,7 +182,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
                                   onPressed: () => _navigationService.goBack(),
                                   child: Text(
                                     AppLocalizations.of(context).uiBackToLogin,
-                                    style: GoogleFonts.manrope(
+                                    style: AppFonts.body(
                                       fontSize: 13,
                                       fontWeight: FontWeight.w700,
                                       color: AppColor.textSecondary,

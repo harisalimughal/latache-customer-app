@@ -1,6 +1,6 @@
+import 'package:latache/Utils/app_fonts.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:latache/Authentications/base/contract.dart';
 import 'package:latache/Home/view/tab_placeholder_screen.dart';
 import 'package:latache/Home/view_model/home_view_model.dart';
@@ -313,7 +313,7 @@ class _ViewBalanceLink extends StatelessWidget {
         children: [
           Text(
             AppLocalizations.of(context).tasksView,
-            style: GoogleFonts.manrope(
+            style: AppFonts.body(
               fontSize: 12.5,
               fontWeight: FontWeight.w800,
               color: AppColor.primary,
@@ -423,7 +423,7 @@ class _StatTile extends StatelessWidget {
               Text(
                 value,
                 maxLines: 1,
-                style: GoogleFonts.manrope(
+                style: AppFonts.body(
                   fontSize: 20,
                   fontWeight: FontWeight.w800,
                   height: 1.1,
@@ -436,7 +436,7 @@ class _StatTile extends StatelessWidget {
                 Text(
                   caption!,
                   maxLines: 1,
-                  style: GoogleFonts.manrope(
+                  style: AppFonts.body(
                     fontSize: 10.5,
                     fontWeight: FontWeight.w700,
                     color: AppColor.textSecondary,
@@ -452,7 +452,7 @@ class _StatTile extends StatelessWidget {
           maxLines: 2,
           textAlign: TextAlign.center,
           overflow: TextOverflow.ellipsis,
-          style: GoogleFonts.manrope(
+          style: AppFonts.body(
             fontSize: 11,
             height: 1.25,
             fontWeight: FontWeight.w600,
@@ -559,7 +559,7 @@ class _ReminderCard extends StatelessWidget {
             context,
           ).uiTrackingOpensOnAccept(reminder.taskerName),
       textAlign: TextAlign.center,
-      style: GoogleFonts.manrope(
+      style: AppFonts.body(
         fontSize: 12,
         fontWeight: FontWeight.w600,
         color: AppColor.primaryDark.withValues(alpha: 0.7),
@@ -624,7 +624,7 @@ class _ReminderDetails extends StatelessWidget {
                 reminder.badge(AppLocalizations.of(context)),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.manrope(
+                style: AppFonts.body(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w800,
                   letterSpacing: 0.1,
@@ -638,7 +638,7 @@ class _ReminderDetails extends StatelessWidget {
       const SizedBox(height: 14),
       Text(
         reminder.headline(AppLocalizations.of(context)),
-        style: GoogleFonts.manrope(
+        style: AppFonts.body(
           fontSize: 20,
           fontWeight: FontWeight.w800,
           height: 1.2,
@@ -649,7 +649,7 @@ class _ReminderDetails extends StatelessWidget {
       const SizedBox(height: 6),
       Text(
         reminder.body(AppLocalizations.of(context)),
-        style: GoogleFonts.manrope(
+        style: AppFonts.body(
           fontSize: 13.5,
           height: 1.45,
           color: AppColor.primaryDark.withValues(alpha: 0.85),
@@ -908,7 +908,7 @@ class _ProgressStep extends StatelessWidget {
           maxLines: 2,
           textAlign: TextAlign.center,
           overflow: TextOverflow.ellipsis,
-          style: GoogleFonts.manrope(
+          style: AppFonts.body(
             fontSize: 11,
             height: 1.25,
             fontWeight: state == _StepState.current
@@ -961,7 +961,7 @@ class _ReminderSlip extends StatelessWidget {
         const SizedBox(width: 6),
         Text(
           label,
-          style: GoogleFonts.manrope(
+          style: AppFonts.body(
             fontSize: 12.5,
             fontWeight: FontWeight.w800,
             color: AppColor.primary,
@@ -1041,7 +1041,7 @@ class _ReminderAction extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   textAlign: TextAlign.center,
-                  style: GoogleFonts.manrope(
+                  style: AppFonts.body(
                     fontSize: 14.5,
                     fontWeight: FontWeight.w800,
                     color: foreground,
@@ -1126,7 +1126,7 @@ class _SegmentBar extends StatelessWidget {
                               child: AnimatedDefaultTextStyle(
                                 duration: const Duration(milliseconds: 240),
                                 curve: Curves.easeOut,
-                                style: GoogleFonts.manrope(
+                                style: AppFonts.body(
                                   fontSize: 13,
                                   fontWeight: entry.key == segment
                                       ? FontWeight.w800
@@ -1254,7 +1254,7 @@ class _TaskCard extends StatelessWidget {
                               task.serviceName,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.manrope(
+                              style: AppFonts.body(
                                 fontSize: 15.5,
                                 fontWeight: FontWeight.w800,
                                 height: 1.2,
@@ -1278,7 +1278,7 @@ class _TaskCard extends StatelessWidget {
                         AppLocalizations.of(context).uiWithName(task.taskerName),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.manrope(
+                        style: AppFonts.body(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w600,
                           color: AppColor.textSecondary,
@@ -1360,7 +1360,7 @@ class _DateBadge extends StatelessWidget {
           child: Text(
             task.dayOfMonth,
             maxLines: 1,
-            style: GoogleFonts.manrope(
+            style: AppFonts.body(
               fontSize: 19,
               fontWeight: FontWeight.w800,
               height: 1.05,
@@ -1375,7 +1375,7 @@ class _DateBadge extends StatelessWidget {
           child: Text(
             task.monthAndYear.toUpperCase(),
             maxLines: 1,
-            style: GoogleFonts.manrope(
+            style: AppFonts.body(
               fontSize: 9,
               fontWeight: FontWeight.w800,
               height: 1.2,
@@ -1416,7 +1416,7 @@ class _StatusChip extends StatelessWidget {
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: GoogleFonts.manrope(
+            style: AppFonts.body(
               fontSize: 11,
               fontWeight: FontWeight.w800,
               height: 1.2,
@@ -1453,7 +1453,7 @@ class _EditPill extends StatelessWidget {
           const SizedBox(width: 6),
           Text(
             AppLocalizations.of(context).tasksEdit,
-            style: GoogleFonts.manrope(
+            style: AppFonts.body(
               fontSize: 12.5,
               fontWeight: FontWeight.w800,
               color: AppColor.primary,
@@ -1515,7 +1515,7 @@ class _ReviewCard extends StatelessWidget {
                     review.taskerName,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.manrope(
+                    style: AppFonts.body(
                       fontSize: 15,
                       fontWeight: FontWeight.w800,
                       letterSpacing: -0.2,
@@ -1527,7 +1527,7 @@ class _ReviewCard extends StatelessWidget {
                     '${review.service} · ${review.formattedDate}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.manrope(
+                    style: AppFonts.body(
                       fontSize: 12,
                       color: AppColor.textSecondary,
                     ),
@@ -1559,7 +1559,7 @@ class _ReviewCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   review.comment,
-                  style: GoogleFonts.manrope(
+                  style: AppFonts.body(
                     fontSize: 13,
                     height: 1.5,
                     color: AppColor.textPrimary.withValues(alpha: 0.85),
@@ -1603,7 +1603,7 @@ class _RatingStars extends StatelessWidget {
         const SizedBox(width: 5),
         Text(
           rating.toStringAsFixed(1),
-          style: GoogleFonts.manrope(
+          style: AppFonts.body(
             fontSize: 12,
             fontWeight: FontWeight.w800,
             color: const Color(0xFF9A6B21),
@@ -1635,7 +1635,7 @@ class _PreviouslyHiredCard extends StatelessWidget {
             decoration: softTint(AppColor.primary, radius: 20, alpha: 0.08),
             child: Text(
               '${taskers.length}',
-              style: GoogleFonts.manrope(
+              style: AppFonts.body(
                 fontSize: 12,
                 fontWeight: FontWeight.w800,
                 color: AppColor.primary,
@@ -1664,7 +1664,7 @@ class _PreviousTaskerRow extends StatelessWidget {
       alignment: Alignment.center,
       child: Text(
         tasker.initials,
-        style: GoogleFonts.manrope(
+        style: AppFonts.body(
           fontSize: 15,
           fontWeight: FontWeight.w800,
           color: AppColor.primary,
@@ -1716,7 +1716,7 @@ class _PreviousTaskerRow extends StatelessWidget {
                     tasker.name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.manrope(
+                    style: AppFonts.body(
                       fontSize: 14.5,
                       fontWeight: FontWeight.w800,
                       letterSpacing: -0.2,
@@ -1728,7 +1728,7 @@ class _PreviousTaskerRow extends StatelessWidget {
                     tasker.formattedHiredOn,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.manrope(
+                    style: AppFonts.body(
                       fontSize: 11.5,
                       color: AppColor.textSecondary,
                     ),
@@ -1751,7 +1751,7 @@ class _PreviousTaskerRow extends StatelessWidget {
                   tasker.profession,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.manrope(
+                  style: AppFonts.body(
                     fontSize: 11.5,
                     fontWeight: FontWeight.w800,
                     color: AppColor.primary,
@@ -1804,7 +1804,7 @@ class _LoadMoreButton extends StatelessWidget {
                 )
               : Text(
                   AppLocalizations.of(context).tasksShowMore,
-                  style: GoogleFonts.manrope(
+                  style: AppFonts.body(
                     fontSize: 14,
                     fontWeight: FontWeight.w800,
                     color: AppColor.primary,

@@ -1,6 +1,6 @@
+import 'package:latache/Utils/app_fonts.dart';
 import 'package:flutter/material.dart';
 import 'package:latache/l10n/app_localizations.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:latache/Authentications/base/contract.dart';
 import 'package:latache/Home/model/service_category.dart';
 import 'package:latache/Home/model/tasker.dart';
@@ -347,7 +347,7 @@ class _CategoryGrid extends StatelessWidget {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       textAlign: TextAlign.center,
-                      style: GoogleFonts.manrope(
+                      style: AppFonts.body(
                         fontSize: 11.5,
                         height: 1.2,
                         fontWeight: FontWeight.w700,
@@ -398,7 +398,7 @@ class _TaskerCard extends StatelessWidget {
                       tasker.name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.manrope(
+                      style: AppFonts.body(
                         fontSize: 15,
                         fontWeight: FontWeight.w800,
                         letterSpacing: -0.2,
@@ -413,7 +413,7 @@ class _TaskerCard extends StatelessWidget {
                   tasker.profession,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.manrope(
+                  style: AppFonts.body(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w600,
                     color: AppColor.textSecondary,
@@ -450,7 +450,7 @@ class _RatePill extends StatelessWidget {
         Text(
           label,
           maxLines: 1,
-          style: GoogleFonts.manrope(
+          style: AppFonts.body(
             fontSize: 16,
             fontWeight: FontWeight.w800,
             height: 1.05,
@@ -461,7 +461,7 @@ class _RatePill extends StatelessWidget {
         Text(
           AppLocalizations.of(context).uiPerHour,
           maxLines: 1,
-          style: GoogleFonts.manrope(
+          style: AppFonts.body(
             fontSize: 9.5,
             fontWeight: FontWeight.w700,
             height: 1.3,

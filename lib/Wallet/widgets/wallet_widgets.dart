@@ -1,9 +1,9 @@
+import 'package:latache/Utils/app_fonts.dart';
 import 'package:flutter/material.dart';
 import 'package:latache/Home/model/currency.dart';
 import 'package:latache/core/locale/status_labels.dart';
 import 'package:latache/l10n/app_localizations.dart';
 import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:latache/Utils/app_surfaces.dart';
 import 'package:latache/Utils/colors.dart';
@@ -70,7 +70,7 @@ class BalancePanel extends StatelessWidget {
                     Expanded(
                       child: Text(
                         AppLocalizations.of(context).uiAvailableBalance,
-                        style: GoogleFonts.manrope(
+                        style: AppFonts.body(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w700,
                           letterSpacing: 0.3,
@@ -103,7 +103,7 @@ class BalancePanel extends StatelessWidget {
                   child: Text(
                     _money(balance, currency),
                     maxLines: 1,
-                    style: GoogleFonts.manrope(
+                    style: AppFonts.body(
                       fontSize: 38,
                       fontWeight: FontWeight.w800,
                       height: 1.1,
@@ -115,7 +115,7 @@ class BalancePanel extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text(
                   AppLocalizations.of(context).uiWalletPayHint,
-                  style: GoogleFonts.manrope(
+                  style: AppFonts.body(
                     fontSize: 12.5,
                     height: 1.35,
                     fontWeight: FontWeight.w600,
@@ -185,7 +185,7 @@ class _AddFundsButton extends StatelessWidget {
                 AppLocalizations.of(context).uiAddFunds,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.manrope(
+                style: AppFonts.body(
                   fontSize: 15,
                   fontWeight: FontWeight.w800,
                   color: AppColor.primary,
@@ -245,7 +245,7 @@ class MoneyTile extends StatelessWidget {
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.manrope(
+                  style: AppFonts.body(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w700,
                     color: AppColor.textPrimary,
@@ -261,7 +261,7 @@ class MoneyTile extends StatelessWidget {
             child: Text(
               _money(amount, currency),
               maxLines: 1,
-              style: GoogleFonts.manrope(
+              style: AppFonts.body(
                 fontSize: 20,
                 fontWeight: FontWeight.w800,
                 height: 1.1,
@@ -274,7 +274,7 @@ class MoneyTile extends StatelessWidget {
           Text(
             AppLocalizations.of(context).uiThisMonth,
             maxLines: 1,
-            style: GoogleFonts.manrope(
+            style: AppFonts.body(
               fontSize: 11,
               fontWeight: FontWeight.w600,
               color: AppColor.textSecondary,
@@ -335,7 +335,7 @@ class CreditCardTile extends StatelessWidget {
                   children: [
                     Text(
                       AppLocalizations.of(context).uiCardHolder,
-                      style: GoogleFonts.manrope(
+                      style: AppFonts.body(
                         fontSize: 9.5,
                         fontWeight: FontWeight.w700,
                         letterSpacing: 1,
@@ -347,7 +347,7 @@ class CreditCardTile extends StatelessWidget {
                       holder,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.manrope(
+                      style: AppFonts.body(
                         fontSize: 15,
                         fontWeight: FontWeight.w700,
                         color: Colors.white,
@@ -359,7 +359,7 @@ class CreditCardTile extends StatelessWidget {
               const SizedBox(width: 10),
               Text(
                 card.brandLabel,
-                style: GoogleFonts.manrope(
+                style: AppFonts.body(
                   fontSize: 17,
                   fontWeight: FontWeight.w800,
                   fontStyle: FontStyle.italic,
@@ -376,7 +376,7 @@ class CreditCardTile extends StatelessWidget {
             child: Text(
               card.maskedNumber,
               maxLines: 1,
-              style: GoogleFonts.manrope(
+              style: AppFonts.body(
                 fontSize: 18,
                 fontWeight: FontWeight.w700,
                 letterSpacing: 1.5,
@@ -394,7 +394,7 @@ class CreditCardTile extends StatelessWidget {
                 children: [
                   Text(
                     'EXPIRY',
-                    style: GoogleFonts.manrope(
+                    style: AppFonts.body(
                       fontSize: 9.5,
                       fontWeight: FontWeight.w700,
                       letterSpacing: 1,
@@ -404,7 +404,7 @@ class CreditCardTile extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     card.expiryShort,
-                    style: GoogleFonts.manrope(
+                    style: AppFonts.body(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w700,
                       color: Colors.white,
@@ -422,7 +422,7 @@ class CreditCardTile extends StatelessWidget {
                   ),
                   child: Text(
                     'PRIMARY',
-                    style: GoogleFonts.manrope(
+                    style: AppFonts.body(
                       fontSize: 9.5,
                       fontWeight: FontWeight.w800,
                       letterSpacing: 0.6,
@@ -506,7 +506,7 @@ class PaymentCardRow extends StatelessWidget {
                     card.label,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.manrope(
+                    style: AppFonts.body(
                       fontSize: 14.5,
                       fontWeight: FontWeight.w800,
                       color: AppColor.textPrimary,
@@ -519,7 +519,7 @@ class PaymentCardRow extends StatelessWidget {
                         : 'Expired ${card.expiryShort}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.manrope(
+                    style: AppFonts.body(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w600,
                       color: AppColor.textSecondary,
@@ -593,7 +593,7 @@ class TransactionRow extends StatelessWidget {
                       : transaction.title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.manrope(
+                  style: AppFonts.body(
                     fontSize: 14,
                     fontWeight: FontWeight.w800,
                     letterSpacing: -0.1,
@@ -605,7 +605,7 @@ class TransactionRow extends StatelessWidget {
                   transaction.formattedDate,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.manrope(
+                  style: AppFonts.body(
                     fontSize: 11.5,
                     fontWeight: FontWeight.w600,
                     color: AppColor.textSecondary,
@@ -621,7 +621,7 @@ class TransactionRow extends StatelessWidget {
               Text(
                 transaction.formattedAmount,
                 maxLines: 1,
-                style: GoogleFonts.manrope(
+                style: AppFonts.body(
                   fontSize: 14.5,
                   fontWeight: FontWeight.w800,
                   letterSpacing: -0.2,
@@ -632,7 +632,7 @@ class TransactionRow extends StatelessWidget {
               Text(
                 transaction.status.localizedLabel(context),
                 maxLines: 1,
-                style: GoogleFonts.manrope(
+                style: AppFonts.body(
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
                   color: AppColor.textSecondary,
@@ -741,7 +741,7 @@ class _AmountSheetState extends State<AmountSheet> {
                 const SizedBox(height: 18),
                 Text(
                   widget.title,
-                  style: GoogleFonts.manrope(
+                  style: AppFonts.body(
                     fontSize: 19,
                     fontWeight: FontWeight.w800,
                     letterSpacing: -0.3,
@@ -772,20 +772,20 @@ class _AmountSheetState extends State<AmountSheet> {
                     FilteringTextInputFormatter.allow(RegExp(r'[\d.]')),
                   ],
                   onChanged: (_) => setState(() {}),
-                  style: GoogleFonts.manrope(
+                  style: AppFonts.body(
                     fontSize: 20,
                     fontWeight: FontWeight.w800,
                     color: AppColor.textPrimary,
                   ),
                   decoration: InputDecoration(
                     prefixText: '${widget.currency.symbol.trimRight()} ',
-                    prefixStyle: GoogleFonts.manrope(
+                    prefixStyle: AppFonts.body(
                       fontSize: 20,
                       fontWeight: FontWeight.w800,
                       color: AppColor.primary,
                     ),
                     hintText: '0.00',
-                    hintStyle: GoogleFonts.manrope(
+                    hintStyle: AppFonts.body(
                       fontSize: 20,
                       fontWeight: FontWeight.w700,
                       color: AppColor.textSecondary,
@@ -861,7 +861,7 @@ class _PresetChip extends StatelessWidget {
       ),
       child: Text(
         label,
-        style: GoogleFonts.manrope(
+        style: AppFonts.body(
           fontSize: 13.5,
           fontWeight: FontWeight.w800,
           color: selected ? Colors.white : AppColor.textPrimary,
@@ -976,7 +976,7 @@ class _TopUpMethodSheetState extends State<TopUpMethodSheet> {
                 const SizedBox(height: 18),
                 Text(
                   AppLocalizations.of(context).uiPayWith,
-                  style: GoogleFonts.manrope(
+                  style: AppFonts.body(
                     fontSize: 19,
                     fontWeight: FontWeight.w800,
                     letterSpacing: -0.3,
@@ -986,7 +986,7 @@ class _TopUpMethodSheetState extends State<TopUpMethodSheet> {
                 const SizedBox(height: 4),
                 Text(
                   'Adding ${_money(widget.amount, widget.currency)} to your wallet',
-                  style: GoogleFonts.manrope(
+                  style: AppFonts.body(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w600,
                     color: AppColor.textSecondary,
@@ -1028,7 +1028,7 @@ class _TopUpMethodSheetState extends State<TopUpMethodSheet> {
                       child: Text(
                         _selected == _newCard
                             ? AppLocalizations.of(context).uiStripeFormNote: AppLocalizations.of(context).uiChargedViaStripe,
-                        style: GoogleFonts.manrope(
+                        style: AppFonts.body(
                           fontSize: 11.5,
                           height: 1.35,
                           fontWeight: FontWeight.w600,
@@ -1068,7 +1068,7 @@ class _SheetLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Text(
     text.toUpperCase(),
-    style: GoogleFonts.manrope(
+    style: AppFonts.body(
       fontSize: 11,
       fontWeight: FontWeight.w800,
       letterSpacing: 1.0,
@@ -1123,7 +1123,7 @@ class _NewCardRow extends StatelessWidget {
               children: [
                 Text(
                   AppLocalizations.of(context).uiNewCard,
-                  style: GoogleFonts.manrope(
+                  style: AppFonts.body(
                     fontSize: 14.5,
                     fontWeight: FontWeight.w800,
                     color: AppColor.textPrimary,
@@ -1134,7 +1134,7 @@ class _NewCardRow extends StatelessWidget {
                   AppLocalizations.of(context).uiPayUnsavedCard,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.manrope(
+                  style: AppFonts.body(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w600,
                     color: AppColor.textSecondary,
@@ -1211,7 +1211,7 @@ class TopUpProgress extends StatelessWidget {
                   Text(
                     'Adding $amount',
                     textAlign: TextAlign.center,
-                    style: GoogleFonts.manrope(
+                    style: AppFonts.body(
                       fontSize: 17,
                       fontWeight: FontWeight.w800,
                       letterSpacing: -0.2,
@@ -1225,7 +1225,7 @@ class TopUpProgress extends StatelessWidget {
                       status,
                       key: ValueKey(status),
                       textAlign: TextAlign.center,
-                      style: GoogleFonts.manrope(
+                      style: AppFonts.body(
                         fontSize: 13,
                         height: 1.4,
                         fontWeight: FontWeight.w600,
@@ -1237,7 +1237,7 @@ class TopUpProgress extends StatelessWidget {
                   Text(
                     AppLocalizations.of(context).uiKeepAppOpen,
                     textAlign: TextAlign.center,
-                    style: GoogleFonts.manrope(
+                    style: AppFonts.body(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w600,
                       color: AppColor.textSecondary.withValues(alpha: 0.8),

@@ -1,9 +1,9 @@
+import 'package:latache/Utils/app_fonts.dart';
 import 'dart:typed_data';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:latache/l10n/app_localizations.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:latache/Messages/model/chat_message.dart';
 import 'package:latache/Tasker/model/booking.dart';
 import 'package:latache/Utils/colors.dart';
@@ -195,7 +195,7 @@ class _ChatPhotoViewerState extends State<ChatPhotoViewer> {
                 if (widget.photos.length > 1)
                   Text(
                     '${_index + 1} / ${widget.photos.length}',
-                    style: GoogleFonts.manrope(
+                    style: AppFonts.body(
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
                       color: Colors.white,
@@ -251,7 +251,7 @@ class AttachmentChip extends StatelessWidget {
                     file.fileName.isEmpty ? 'Attachment' : file.fileName,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.manrope(
+                    style: AppFonts.body(
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
                       color: ink,
@@ -260,7 +260,7 @@ class AttachmentChip extends StatelessWidget {
                   if (file.bytes > 0)
                     Text(
                       file.sizeLabel,
-                      style: GoogleFonts.manrope(
+                      style: AppFonts.body(
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
                         color: ink.withValues(alpha: 0.7),
@@ -302,7 +302,7 @@ class ChatPhotoTray extends StatelessWidget {
       children: [
         Text(
           '${photos.length} of $max photos · add a caption below, or just send',
-          style: GoogleFonts.manrope(
+          style: AppFonts.body(
             fontSize: 11.5,
             fontWeight: FontWeight.w700,
             color: AppColor.textSecondary,

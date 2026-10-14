@@ -1,7 +1,7 @@
+import 'package:latache/Utils/app_fonts.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:latache/l10n/app_localizations.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:latache/Authentications/base/contract.dart';
 import 'package:latache/Home/model/tasker.dart';
 import 'package:latache/Home/model/tasker_review.dart';
@@ -231,7 +231,7 @@ class _ProfileCard extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             tasker.about,
-            style: GoogleFonts.manrope(
+            style: AppFonts.body(
               fontSize: 13.5,
               height: 1.55,
               color: AppColor.textSecondary,
@@ -265,7 +265,7 @@ class _ProfileCard extends StatelessWidget {
                   AppLocalizations.of(context).uiCertifications,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.manrope(
+                  style: AppFonts.body(
                     fontSize: 16,
                     fontWeight: FontWeight.w800,
                     letterSpacing: -0.2,
@@ -296,7 +296,7 @@ class _ProfileCard extends StatelessWidget {
                   Expanded(
                     child: Text(
                       certification,
-                      style: GoogleFonts.manrope(
+                      style: AppFonts.body(
                         fontSize: 13.5,
                         height: 1.45,
                         fontWeight: FontWeight.w600,
@@ -331,7 +331,7 @@ class _ProfileIdentity extends StatelessWidget {
             tasker.name,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: GoogleFonts.manrope(
+            style: AppFonts.body(
               fontSize: 20,
               fontWeight: FontWeight.w800,
               letterSpacing: -0.4,
@@ -346,7 +346,7 @@ class _ProfileIdentity extends StatelessWidget {
         tasker.displayTitle,
         maxLines: 2,
         overflow: TextOverflow.ellipsis,
-        style: GoogleFonts.manrope(
+        style: AppFonts.body(
           fontSize: 13.5,
           fontWeight: FontWeight.w600,
           color: AppColor.textSecondary,
@@ -360,7 +360,7 @@ class _ProfileIdentity extends StatelessWidget {
           const Icon(Icons.star_rounded, size: 17, color: AppColor.sand),
           Text(
             tasker.rating.toStringAsFixed(1),
-            style: GoogleFonts.manrope(
+            style: AppFonts.body(
               fontSize: 13.5,
               fontWeight: FontWeight.w800,
               color: AppColor.textPrimary,
@@ -368,7 +368,7 @@ class _ProfileIdentity extends StatelessWidget {
           ),
           Text(
             '(${tasker.reviewCount} reviews)',
-            style: GoogleFonts.manrope(
+            style: AppFonts.body(
               fontSize: 13,
               fontWeight: FontWeight.w600,
               color: AppColor.textSecondary,
@@ -433,7 +433,7 @@ class _Stat extends StatelessWidget {
         child: Text(
           value,
           maxLines: 1,
-          style: GoogleFonts.manrope(
+          style: AppFonts.body(
             fontSize: 16,
             fontWeight: FontWeight.w800,
             letterSpacing: -0.3,
@@ -447,7 +447,7 @@ class _Stat extends StatelessWidget {
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
         textAlign: TextAlign.center,
-        style: GoogleFonts.manrope(
+        style: AppFonts.body(
           fontSize: 11.5,
           fontWeight: FontWeight.w600,
           color: AppColor.textSecondary,
@@ -466,7 +466,7 @@ class _SectionTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Text(
     title,
-    style: GoogleFonts.manrope(
+    style: AppFonts.body(
       fontSize: 18,
       fontWeight: FontWeight.w800,
       letterSpacing: -0.3,
@@ -484,7 +484,7 @@ class _BlockTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Text(
     title,
-    style: GoogleFonts.manrope(
+    style: AppFonts.body(
       fontSize: 16,
       fontWeight: FontWeight.w800,
       letterSpacing: -0.2,
@@ -505,7 +505,7 @@ class _ReviewCard extends StatelessWidget {
       alignment: Alignment.center,
       child: Text(
         review.authorInitials,
-        style: GoogleFonts.manrope(
+        style: AppFonts.body(
           fontSize: 13,
           fontWeight: FontWeight.w800,
           color: AppColor.primary,
@@ -544,7 +544,7 @@ class _ReviewCard extends StatelessWidget {
                       review.authorName,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.manrope(
+                      style: AppFonts.body(
                         fontSize: 14.5,
                         fontWeight: FontWeight.w800,
                         color: AppColor.textPrimary,
@@ -554,7 +554,7 @@ class _ReviewCard extends StatelessWidget {
                       review.postedAgo,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.manrope(
+                      style: AppFonts.body(
                         fontSize: 11.5,
                         fontWeight: FontWeight.w600,
                         color: AppColor.textSecondary,
@@ -570,7 +570,7 @@ class _ReviewCard extends StatelessWidget {
           const SizedBox(height: 10),
           Text(
             review.comment,
-            style: GoogleFonts.manrope(
+            style: AppFonts.body(
               fontSize: 13,
               height: 1.5,
               color: AppColor.textSecondary,
@@ -613,7 +613,7 @@ class _BookingBar extends StatelessWidget {
                 children: [
                   Text(
                     AppLocalizations.of(context).homeHourlyRate,
-                    style: GoogleFonts.manrope(
+                    style: AppFonts.body(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w600,
                       color: AppColor.textSecondary,
@@ -621,7 +621,7 @@ class _BookingBar extends StatelessWidget {
                   ),
                   Text(
                     rateLabel,
-                    style: GoogleFonts.manrope(
+                    style: AppFonts.body(
                       fontSize: 24,
                       fontWeight: FontWeight.w800,
                       height: 1.15,
@@ -645,7 +645,7 @@ class _BookingBar extends StatelessWidget {
                     ),
                     child: Text(
                       AppLocalizations.of(context).homeBookNow,
-                      style: GoogleFonts.manrope(
+                      style: AppFonts.body(
                         fontSize: 15.5,
                         fontWeight: FontWeight.w800,
                         color: Colors.white,

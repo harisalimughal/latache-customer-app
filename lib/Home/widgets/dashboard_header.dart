@@ -1,6 +1,6 @@
+import 'package:latache/Utils/app_fonts.dart';
 import 'package:flutter/material.dart';
 import 'package:latache/l10n/app_localizations.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:latache/Home/widgets/brand_top_bar.dart';
 import 'package:latache/Home/widgets/home_skeletons.dart';
@@ -99,7 +99,7 @@ class DashboardHeader extends StatelessWidget {
                               ).uiWelcomeBackName(userName),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.manrope(
+                        style: AppFonts.body(
                           fontSize: 25,
                           fontWeight: FontWeight.w800,
                           height: 1.15,
@@ -122,7 +122,7 @@ class DashboardHeader extends StatelessWidget {
                           Expanded(
                             child: Text(
                               subtitle,
-                              style: GoogleFonts.manrope(
+                              style: AppFonts.body(
                                 fontSize: 13,
                                 height: 1.35,
                                 color: Colors.white.withValues(alpha: 0.85),
@@ -195,7 +195,7 @@ class BalanceCard extends StatelessWidget {
                 AppLocalizations.of(context).uiCurrentBalance,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.manrope(
+                style: AppFonts.body(
                   fontSize: 11.5,
                   fontWeight: FontWeight.w700,
                   letterSpacing: 0.4,
@@ -213,7 +213,7 @@ class BalanceCard extends StatelessWidget {
                         decimalDigits: 2,
                       ).format(balance),
                   maxLines: 1,
-                  style: GoogleFonts.manrope(
+                  style: AppFonts.body(
                     fontSize: 23,
                     fontWeight: FontWeight.w800,
                     height: 1.1,
@@ -272,7 +272,7 @@ class LocationChip extends StatelessWidget {
                   AppLocalizations.of(context).uiServiceLocation,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.manrope(
+                  style: AppFonts.body(
                     fontSize: 10,
                     fontWeight: FontWeight.w700,
                     letterSpacing: 0.4,
@@ -284,7 +284,7 @@ class LocationChip extends StatelessWidget {
                   loading ? 'Locating…' : label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.manrope(
+                  style: AppFonts.body(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w800,
                     height: 1.3,
@@ -297,7 +297,7 @@ class LocationChip extends StatelessWidget {
           const SizedBox(width: 6),
           Text(
             AppLocalizations.of(context).uiChange,
-            style: GoogleFonts.manrope(
+            style: AppFonts.body(
               fontSize: 12,
               fontWeight: FontWeight.w800,
               color: AppColor.sandLight,

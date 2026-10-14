@@ -1,5 +1,5 @@
+import 'package:latache/Utils/app_fonts.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:latache/Home/widgets/brand_top_bar.dart';
 import 'package:latache/Profile/model/account_session.dart';
@@ -250,7 +250,7 @@ class _PrivacyBodyState extends State<_PrivacyBody> {
               const SizedBox(height: 8),
               Text(
                 text.privacySignedOutNote,
-                style: GoogleFonts.manrope(
+                style: AppFonts.body(
                   fontSize: 12,
                   height: 1.4,
                   fontWeight: FontWeight.w600,
@@ -357,7 +357,7 @@ class _SessionRow extends StatelessWidget {
                     session.device.isEmpty ? text.privacyUnknownDevice : session.device,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.manrope(
+                    style: AppFonts.body(
                       fontSize: 14,
                       fontWeight: FontWeight.w800,
                       color: AppColor.textPrimary,
@@ -370,7 +370,7 @@ class _SessionRow extends StatelessWidget {
                         if (when.isNotEmpty) text.privacyLastActive(when),
                         if (session.ipAddress.isNotEmpty) session.ipAddress,
                       ].join(' · '),
-                      style: GoogleFonts.manrope(
+                      style: AppFonts.body(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
                         color: AppColor.textSecondary,
@@ -394,7 +394,7 @@ class _SessionRow extends StatelessWidget {
                     onPressed: onSignOut,
                     child: Text(
                       text.privacySignOutDevice,
-                      style: GoogleFonts.manrope(
+                      style: AppFonts.body(
                         fontSize: 12.5,
                         fontWeight: FontWeight.w800,
                         color: AppColor.danger,

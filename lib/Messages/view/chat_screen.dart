@@ -1,6 +1,6 @@
+import 'package:latache/Utils/app_fonts.dart';
 import 'package:flutter/material.dart';
 import 'package:latache/l10n/app_localizations.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:latache/Authentications/base/contract.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:latache/Calls/call_launcher.dart';
@@ -241,7 +241,7 @@ class _ChatHeader extends StatelessWidget {
                       conversation.name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.manrope(
+                      style: AppFonts.body(
                         fontSize: 16,
                         fontWeight: FontWeight.w800,
                         letterSpacing: -0.2,
@@ -253,7 +253,7 @@ class _ChatHeader extends StatelessWidget {
                       _status(AppLocalizations.of(context)),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.manrope(
+                      style: AppFonts.body(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
                         color: online

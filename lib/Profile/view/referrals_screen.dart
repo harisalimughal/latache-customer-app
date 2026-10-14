@@ -1,8 +1,8 @@
+import 'package:latache/Utils/app_fonts.dart';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:latache/Home/model/currency.dart';
 import 'package:latache/Home/widgets/brand_top_bar.dart';
@@ -224,7 +224,7 @@ class _ReferralsBodyState extends State<_ReferralsBody> {
                 received.referrerName.isEmpty
                     ? text.referralInvitedByFriend
                     : text.referralInvitedBy(received.referrerName),
-                style: GoogleFonts.manrope(
+                style: AppFonts.body(
                   fontSize: 13.5,
                   fontWeight: FontWeight.w700,
                   color: AppColor.textPrimary,
@@ -243,7 +243,7 @@ class _ReferralsBodyState extends State<_ReferralsBody> {
         children: [
           Text(
             text.referralHaveCode,
-            style: GoogleFonts.manrope(
+            style: AppFonts.body(
               fontSize: 15,
               fontWeight: FontWeight.w800,
               color: AppColor.textPrimary,
@@ -252,7 +252,7 @@ class _ReferralsBodyState extends State<_ReferralsBody> {
           const SizedBox(height: 4),
           Text(
             text.referralHaveCodeBody,
-            style: GoogleFonts.manrope(
+            style: AppFonts.body(
               fontSize: 12.5,
               height: 1.4,
               fontWeight: FontWeight.w600,
@@ -273,7 +273,7 @@ class _ReferralsBodyState extends State<_ReferralsBody> {
             const SizedBox(height: 6),
             Text(
               model.claimError,
-              style: GoogleFonts.manrope(
+              style: AppFonts.body(
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
                 color: AppColor.danger,
@@ -333,7 +333,7 @@ class _CodeCard extends StatelessWidget {
         children: [
           Text(
             text.referralHeroTitle,
-            style: GoogleFonts.playfairDisplay(
+            style: AppFonts.heading(
               fontSize: 22,
               fontWeight: FontWeight.w700,
               color: Colors.white,
@@ -343,7 +343,7 @@ class _CodeCard extends StatelessWidget {
             const SizedBox(height: 6),
             Text(
               line,
-              style: GoogleFonts.manrope(
+              style: AppFonts.body(
                 fontSize: 13,
                 height: 1.4,
                 fontWeight: FontWeight.w600,
@@ -364,7 +364,7 @@ class _CodeCard extends StatelessWidget {
               children: [
                 Text(
                   text.referralYourCode.toUpperCase(),
-                  style: GoogleFonts.manrope(
+                  style: AppFonts.body(
                     fontSize: 10.5,
                     fontWeight: FontWeight.w800,
                     letterSpacing: 1.1,
@@ -375,7 +375,7 @@ class _CodeCard extends StatelessWidget {
                 SelectableText(
                   overview.code,
                   textDirection: ui.TextDirection.ltr,
-                  style: GoogleFonts.manrope(
+                  style: AppFonts.body(
                     fontSize: 20,
                     fontWeight: FontWeight.w800,
                     letterSpacing: 1.2,
@@ -448,7 +448,7 @@ class _LightButton extends StatelessWidget {
           const SizedBox(width: 7),
           Text(
             label,
-            style: GoogleFonts.manrope(
+            style: AppFonts.body(
               fontSize: 13.5,
               fontWeight: FontWeight.w800,
               color: filled ? AppColor.primary : Colors.white,
@@ -512,7 +512,7 @@ class _Stat extends StatelessWidget {
           child: Text(
             value,
             textDirection: ui.TextDirection.ltr,
-            style: GoogleFonts.manrope(
+            style: AppFonts.body(
               fontSize: 18,
               fontWeight: FontWeight.w800,
               color: AppColor.primary,
@@ -524,7 +524,7 @@ class _Stat extends StatelessWidget {
           label,
           textAlign: TextAlign.center,
           maxLines: 2,
-          style: GoogleFonts.manrope(
+          style: AppFonts.body(
             fontSize: 11.5,
             fontWeight: FontWeight.w600,
             color: AppColor.textSecondary,
@@ -641,7 +641,7 @@ class _Row extends StatelessWidget {
                   title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.manrope(
+                  style: AppFonts.body(
                     fontSize: 14,
                     fontWeight: FontWeight.w800,
                     color: AppColor.textPrimary,
@@ -651,7 +651,7 @@ class _Row extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     subtitle,
-                    style: GoogleFonts.manrope(
+                    style: AppFonts.body(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
                       color: AppColor.textSecondary,
@@ -665,7 +665,7 @@ class _Row extends StatelessWidget {
           Text(
             trailing,
             textAlign: TextAlign.end,
-            style: GoogleFonts.manrope(
+            style: AppFonts.body(
               fontSize: 12.5,
               fontWeight: FontWeight.w800,
               color: trailingColor,

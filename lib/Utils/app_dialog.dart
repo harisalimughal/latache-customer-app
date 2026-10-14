@@ -1,10 +1,10 @@
+import 'package:latache/Utils/app_fonts.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:latache/Utils/colors.dart';
 import 'package:latache/Utils/primary_button.dart';
 
 /// The app's confirmation dialog: the same white card, terracotta accents and
-/// Playfair/Manrope pairing the auth screens use, so a decision looks like it
+/// DM Serif Display / Sarabun pairing the auth screens use, so a decision looks like it
 /// belongs to Latache rather than to the platform.
 ///
 /// [destructive] swaps the accent to danger red and is what a log out or a
@@ -66,7 +66,7 @@ class ConfirmDialog extends StatelessWidget {
               Text(
                 title,
                 textAlign: TextAlign.center,
-                style: GoogleFonts.playfairDisplay(
+                style: AppFonts.heading(
                   fontSize: 23,
                   fontWeight: FontWeight.w700,
                   color: AppColor.primaryDark,
@@ -76,7 +76,7 @@ class ConfirmDialog extends StatelessWidget {
               Text(
                 message,
                 textAlign: TextAlign.center,
-                style: GoogleFonts.manrope(
+                style: AppFonts.body(
                   fontSize: 13.5,
                   height: 1.5,
                   color: AppColor.textSecondary,
@@ -104,7 +104,7 @@ class ConfirmDialog extends StatelessWidget {
                   ),
                   child: Text(
                     cancelLabel,
-                    style: GoogleFonts.manrope(
+                    style: AppFonts.body(
                       fontSize: 14.5,
                       fontWeight: FontWeight.w700,
                       color: AppColor.textSecondary,

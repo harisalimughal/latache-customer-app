@@ -1,7 +1,7 @@
+import 'package:latache/Utils/app_fonts.dart';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:latache/Home/widgets/brand_top_bar.dart';
 import 'package:latache/Tasker/widgets/task_live_widgets.dart';
@@ -165,7 +165,7 @@ class _KindChip extends StatelessWidget {
       ),
       child: Text(
         label,
-        style: GoogleFonts.manrope(
+        style: AppFonts.body(
           fontSize: 13,
           fontWeight: FontWeight.w700,
           color: selected ? Colors.white : AppColor.textPrimary,
@@ -248,7 +248,7 @@ class _RecordRow extends StatelessWidget {
                     _title(text),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.manrope(
+                    style: AppFonts.body(
                       fontSize: 14,
                       fontWeight: FontWeight.w800,
                       color: AppColor.textPrimary,
@@ -257,7 +257,7 @@ class _RecordRow extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     DateFormat.yMMMd(locale).add_jm().format(record.createdAt),
-                    style: GoogleFonts.manrope(
+                    style: AppFonts.body(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
                       color: AppColor.textSecondary,
@@ -269,7 +269,7 @@ class _RecordRow extends StatelessWidget {
                       record.failureReason,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.manrope(
+                      style: AppFonts.body(
                         fontSize: 11.5,
                         fontWeight: FontWeight.w600,
                         color: AppColor.danger,
@@ -286,7 +286,7 @@ class _RecordRow extends StatelessWidget {
                 Text(
                   '${record.isCredit ? '+' : '-'}${record.amount.label}',
                   textDirection: ui.TextDirection.ltr,
-                  style: GoogleFonts.manrope(
+                  style: AppFonts.body(
                     fontSize: 14.5,
                     fontWeight: FontWeight.w800,
                     color: failed ? AppColor.textSecondary : accent,
@@ -296,7 +296,7 @@ class _RecordRow extends StatelessWidget {
                 const SizedBox(height: 3),
                 Text(
                   state.label,
-                  style: GoogleFonts.manrope(
+                  style: AppFonts.body(
                     fontSize: 11,
                     fontWeight: FontWeight.w800,
                     color: state.color,

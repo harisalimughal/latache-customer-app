@@ -1,6 +1,6 @@
+import 'package:latache/Utils/app_fonts.dart';
 import 'package:flutter/material.dart';
 import 'package:latache/l10n/app_localizations.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:latache/Home/model/booking_confirmation.dart';
 import 'package:latache/Home/view_model/home_view_model.dart';
 import 'package:latache/Home/widgets/brand_top_bar.dart';
@@ -174,11 +174,11 @@ class _BookingConfirmedScreenState extends State<BookingConfirmedScreen> {
             backgroundColor: Colors.white,
             title: Text(
               AppLocalizations.of(context).uiWithdrawRequestQ,
-              style: GoogleFonts.manrope(fontWeight: FontWeight.w800),
+              style: AppFonts.body(fontWeight: FontWeight.w800),
             ),
             content: Text(
               text.uiWillNoLongerSeeIt(_firstName),
-              style: GoogleFonts.manrope(
+              style: AppFonts.body(
                 fontSize: 13.5,
                 color: AppColor.textSecondary,
               ),
@@ -188,14 +188,14 @@ class _BookingConfirmedScreenState extends State<BookingConfirmedScreen> {
                 onPressed: () => Navigator.of(context).pop(false),
                 child: Text(
                   AppLocalizations.of(context).uiKeepIt,
-                  style: GoogleFonts.manrope(color: AppColor.textSecondary),
+                  style: AppFonts.body(color: AppColor.textSecondary),
                 ),
               ),
               TextButton(
                 onPressed: () => Navigator.of(context).pop(true),
                 child: Text(
                   AppLocalizations.of(context).uiWithdraw,
-                  style: GoogleFonts.manrope(
+                  style: AppFonts.body(
                     color: AppColor.danger,
                     fontWeight: FontWeight.w700,
                   ),
@@ -280,7 +280,7 @@ class _BookingConfirmedScreenState extends State<BookingConfirmedScreen> {
                               ? text.uiAcceptedPaymentDue
                               : text.uiBookingConfirmedBang,
                           textAlign: TextAlign.center,
-                          style: GoogleFonts.manrope(
+                          style: AppFonts.body(
                             fontSize: 27,
                             fontWeight: FontWeight.w800,
                             letterSpacing: -0.6,
@@ -299,7 +299,7 @@ class _BookingConfirmedScreenState extends State<BookingConfirmedScreen> {
                               ? text.uiAcceptedChoosePay(_firstName)
                               : text.uiAcceptedTaskBooked(_firstName),
                           textAlign: TextAlign.center,
-                          style: GoogleFonts.manrope(
+                          style: AppFonts.body(
                             fontSize: 13.5,
                             fontWeight: FontWeight.w600,
                             color: AppColor.textSecondary,
@@ -336,7 +336,7 @@ class _BookingConfirmedScreenState extends State<BookingConfirmedScreen> {
                             onPressed: _busy ? null : _withdraw,
                             child: Text(
                               AppLocalizations.of(context).uiWithdrawRequest,
-                              style: GoogleFonts.manrope(
+                              style: AppFonts.body(
                                 fontSize: 13.5,
                                 fontWeight: FontWeight.w700,
                                 color: AppColor.danger,
@@ -453,7 +453,7 @@ class _ReceiptCard extends StatelessWidget {
       children: [
         Text(
           AppLocalizations.of(context).uiTaskId,
-          style: GoogleFonts.manrope(
+          style: AppFonts.body(
             fontSize: 12.5,
             fontWeight: FontWeight.w600,
             color: AppColor.textSecondary,
@@ -465,7 +465,7 @@ class _ReceiptCard extends StatelessWidget {
           child: Text(
             confirmation.taskId,
             maxLines: 1,
-            style: GoogleFonts.manrope(
+            style: AppFonts.body(
               fontSize: 24,
               fontWeight: FontWeight.w800,
               letterSpacing: -0.4,
@@ -491,7 +491,7 @@ class _ReceiptCard extends StatelessWidget {
                         confirmation.draft.tasker.name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.manrope(
+                        style: AppFonts.body(
                           fontSize: 15.5,
                           fontWeight: FontWeight.w800,
                           color: AppColor.textPrimary,
@@ -506,7 +506,7 @@ class _ReceiptCard extends StatelessWidget {
                     confirmation.draft.tasker.profession,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.manrope(
+                    style: AppFonts.body(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w600,
                       color: AppColor.textSecondary,
@@ -574,7 +574,7 @@ class _ReceiptRow extends StatelessWidget {
             children: [
               Text(
                 label,
-                style: GoogleFonts.manrope(
+                style: AppFonts.body(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
                   color: AppColor.textSecondary,
@@ -583,7 +583,7 @@ class _ReceiptRow extends StatelessWidget {
               const SizedBox(height: 2),
               Text(
                 value,
-                style: GoogleFonts.manrope(
+                style: AppFonts.body(
                   fontSize: 14,
                   height: 1.35,
                   fontWeight: FontWeight.w800,
@@ -627,7 +627,7 @@ class _ConfirmButton extends StatelessWidget {
         label,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: GoogleFonts.manrope(
+        style: AppFonts.body(
           fontSize: 15.5,
           fontWeight: FontWeight.w800,
           color: filled ? Colors.white : AppColor.primary,
@@ -667,7 +667,7 @@ class _SentToChatNote extends StatelessWidget {
           Expanded(
             child: Text(
               AppLocalizations.of(context).uiBookingDetailsSentToChat(name),
-              style: GoogleFonts.manrope(
+              style: AppFonts.body(
                 fontSize: 13,
                 height: 1.35,
                 fontWeight: FontWeight.w700,

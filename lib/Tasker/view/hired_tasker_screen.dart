@@ -1,6 +1,6 @@
+import 'package:latache/Utils/app_fonts.dart';
 import 'package:flutter/material.dart';
 import 'package:latache/l10n/app_localizations.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:latache/Home/model/tasker.dart';
 import 'package:latache/Home/view/booking_schedule_screen.dart';
 import 'package:latache/Home/view/tasker_profile_screen.dart';
@@ -150,7 +150,7 @@ class HiredTaskerScreen extends StatelessWidget {
                           ),
                           child: Text(
                             '${jobs.length}',
-                            style: GoogleFonts.manrope(
+                            style: AppFonts.body(
                               fontSize: 12,
                               fontWeight: FontWeight.w800,
                               color: AppColor.primary,
@@ -241,7 +241,7 @@ class _Header extends StatelessWidget {
                     children: [
                       Text(
                         tasker.name,
-                        style: GoogleFonts.manrope(
+                        style: AppFonts.body(
                           fontSize: 17,
                           fontWeight: FontWeight.w800,
                           letterSpacing: -0.3,
@@ -256,7 +256,7 @@ class _Header extends StatelessWidget {
                     tasker.profession,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.manrope(
+                    style: AppFonts.body(
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
                       color: AppColor.primary,
@@ -311,7 +311,7 @@ class _Header extends StatelessWidget {
                       : AppLocalizations.of(
             context,
           ).uiHiredTimesLast(timesHired, lastHired),
-                  style: GoogleFonts.manrope(
+                  style: AppFonts.body(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w700,
                     color: AppColor.primaryDark,
@@ -359,7 +359,7 @@ class _OutlinedAction extends StatelessWidget {
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: GoogleFonts.manrope(
+              style: AppFonts.body(
                 fontSize: 14,
                 fontWeight: FontWeight.w800,
                 color: AppColor.primary,
@@ -409,7 +409,7 @@ class _JobRow extends StatelessWidget {
               children: [
                 Text(
                   job.dayOfMonth,
-                  style: GoogleFonts.manrope(
+                  style: AppFonts.body(
                     fontSize: 19,
                     fontWeight: FontWeight.w800,
                     height: 1.1,
@@ -419,7 +419,7 @@ class _JobRow extends StatelessWidget {
                 Text(
                   job.monthAndYear.toUpperCase(),
                   textAlign: TextAlign.center,
-                  style: GoogleFonts.manrope(
+                  style: AppFonts.body(
                     fontSize: 9.5,
                     fontWeight: FontWeight.w800,
                     color: AppColor.primary,
@@ -440,7 +440,7 @@ class _JobRow extends StatelessWidget {
                         job.serviceName,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.manrope(
+                        style: AppFonts.body(
                           fontSize: 14.5,
                           fontWeight: FontWeight.w800,
                           color: AppColor.textPrimary,
@@ -460,7 +460,7 @@ class _JobRow extends StatelessWidget {
                       ),
                       child: Text(
                         job.status.localizedLabel(context),
-                        style: GoogleFonts.manrope(
+                        style: AppFonts.body(
                           fontSize: 11,
                           fontWeight: FontWeight.w800,
                           color: _statusColor,

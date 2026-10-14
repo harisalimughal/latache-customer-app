@@ -1,9 +1,9 @@
+import 'package:latache/Utils/app_fonts.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:latache/l10n/app_localizations.dart';
 import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:latache/Authentications/ForgotPassword/view_model/forgot_password_view_model.dart';
 import 'package:latache/Authentications/base/contract.dart';
 import 'package:latache/Navigation/Navigation_service.dart';
@@ -212,7 +212,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen>
                               const SizedBox(height: 18),
                               Text(
                                 AppLocalizations.of(context).authResetPassword,
-                                style: GoogleFonts.playfairDisplay(
+                                style: AppFonts.heading(
                                   fontSize: 25,
                                   fontWeight: FontWeight.w700,
                                   color: AppColor.primaryDark,
@@ -222,7 +222,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen>
                               Text(
                                 AppLocalizations.of(context).uiCodeSentTo,
                                 textAlign: TextAlign.center,
-                                style: GoogleFonts.manrope(
+                                style: AppFonts.body(
                                     fontSize: 13.5,
                                     color: AppColor.textSecondary),
                               ),
@@ -232,7 +232,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen>
                                     ? AppLocalizations.of(context).uiYourInbox
                                     : widget.email,
                                 textAlign: TextAlign.center,
-                                style: GoogleFonts.manrope(
+                                style: AppFonts.body(
                                   fontSize: 14,
                                   fontWeight: FontWeight.w800,
                                   color: AppColor.primary,
@@ -327,7 +327,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen>
                                     .navigateAndClearStack(router.Login),
                                 child: Text(
                                   AppLocalizations.of(context).uiBackToLogin,
-                                  style: GoogleFonts.manrope(
+                                  style: AppFonts.body(
                                     fontSize: 13,
                                     fontWeight: FontWeight.w700,
                                     color: AppColor.textSecondary,
@@ -416,7 +416,7 @@ class _FieldLabel extends StatelessWidget {
       alignment: Alignment.centerLeft,
       child: Text(
         text,
-        style: GoogleFonts.manrope(
+        style: AppFonts.body(
           fontSize: 11,
           fontWeight: FontWeight.w800,
           color: AppColor.textSecondary,
@@ -449,7 +449,7 @@ class _ResendRow extends StatelessWidget {
           const SizedBox(width: 6),
           Text(
             AppLocalizations.of(context).uiResendCodeIn(timerLabel),
-            style: GoogleFonts.manrope(
+            style: AppFonts.body(
                 fontSize: 12.5, color: AppColor.textSecondary),
           ),
         ],
@@ -460,14 +460,14 @@ class _ResendRow extends StatelessWidget {
       children: [
         Text(
           "Didn't receive the code? ",
-          style: GoogleFonts.manrope(
+          style: AppFonts.body(
               fontSize: 12.5, color: AppColor.textSecondary),
         ),
         GestureDetector(
           onTap: onResend,
           child: Text(
             AppLocalizations.of(context).uiResendCode,
-            style: GoogleFonts.manrope(
+            style: AppFonts.body(
               fontSize: 12.5,
               fontWeight: FontWeight.w800,
               color: AppColor.primary,

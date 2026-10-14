@@ -1,5 +1,5 @@
+import 'package:latache/Utils/app_fonts.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:latache/Utils/colors.dart';
 
 /// Four-segment strength readout shown under the password field.
@@ -63,7 +63,7 @@ class PasswordStrengthMeter extends StatelessWidget {
                     child: Text(
                       labels[score],
                       textAlign: TextAlign.end,
-                      style: GoogleFonts.manrope(
+                      style: AppFonts.body(
                         fontSize: 11.5,
                         fontWeight: FontWeight.w700,
                         color: colors[score],

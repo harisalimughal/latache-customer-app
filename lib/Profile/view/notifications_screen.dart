@@ -1,6 +1,6 @@
+import 'package:latache/Utils/app_fonts.dart';
 import 'package:flutter/material.dart';
 import 'package:latache/l10n/app_localizations.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:latache/Authentications/base/contract.dart';
 import 'package:latache/Home/widgets/brand_top_bar.dart';
 import 'package:latache/Profile/model/app_notification.dart';
@@ -188,7 +188,7 @@ class _MarkAllButton extends StatelessWidget {
         AppLocalizations.of(context).uiMarkAllRead,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: GoogleFonts.manrope(
+        style: AppFonts.body(
           fontSize: 13,
           fontWeight: FontWeight.w800,
           color: AppColor.primary,
@@ -263,7 +263,7 @@ class _NotificationCard extends StatelessWidget {
                           Expanded(
                             child: Text(
                               notification.title,
-                              style: GoogleFonts.manrope(
+                              style: AppFonts.body(
                                 fontSize: 15,
                                 fontWeight: FontWeight.w800,
                                 height: 1.25,
@@ -280,7 +280,7 @@ class _NotificationCard extends StatelessWidget {
                               relativeTime(notification.createdAt),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.manrope(
+                              style: AppFonts.body(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w600,
                                 color: AppColor.textSecondary,
@@ -304,7 +304,7 @@ class _NotificationCard extends StatelessWidget {
                       const SizedBox(height: 5),
                       Text(
                         notification.body,
-                        style: GoogleFonts.manrope(
+                        style: AppFonts.body(
                           fontSize: 13,
                           height: 1.45,
                           fontWeight: FontWeight.w500,
@@ -360,7 +360,7 @@ class _CategoryBar extends StatelessWidget {
             ),
             child: Text(
               category.localizedLabel(context),
-              style: GoogleFonts.manrope(
+              style: AppFonts.body(
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
                 color: isSelected ? Colors.white : AppColor.textPrimary,
@@ -404,7 +404,7 @@ class _LoadMoreButton extends StatelessWidget {
                 )
               : Text(
                   AppLocalizations.of(context).uiShowMore,
-                  style: GoogleFonts.manrope(
+                  style: AppFonts.body(
                     fontSize: 14,
                     fontWeight: FontWeight.w800,
                     color: AppColor.primary,

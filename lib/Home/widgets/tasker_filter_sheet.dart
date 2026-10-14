@@ -1,6 +1,6 @@
+import 'package:latache/Utils/app_fonts.dart';
 import 'package:flutter/material.dart';
 import 'package:latache/l10n/app_localizations.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:latache/Home/model/service_category.dart';
 import 'package:latache/Home/model/tasker_availability.dart';
 import 'package:latache/Home/model/tasker_query.dart';
@@ -385,7 +385,7 @@ class _Header extends StatelessWidget {
         Expanded(
           child: Text(
             AppLocalizations.of(context).uiFilters,
-            style: GoogleFonts.manrope(
+            style: AppFonts.body(
               fontSize: 19,
               fontWeight: FontWeight.w800,
               letterSpacing: -0.3,
@@ -402,7 +402,7 @@ class _Header extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
               child: Text(
                 'RESET',
-                style: GoogleFonts.manrope(
+                style: AppFonts.body(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w800,
                   letterSpacing: 0.6,
@@ -431,7 +431,7 @@ class _BlockTitle extends StatelessWidget {
       Expanded(
         child: Text(
           title,
-          style: GoogleFonts.manrope(
+          style: AppFonts.body(
             fontSize: 16.5,
             fontWeight: FontWeight.w800,
             letterSpacing: -0.2,
@@ -446,7 +446,7 @@ class _BlockTitle extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.end,
-            style: GoogleFonts.manrope(
+            style: AppFonts.body(
               fontSize: 15,
               fontWeight: FontWeight.w800,
               color: AppColor.primary,
@@ -465,7 +465,7 @@ class _Caption extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Text(
     label,
-    style: GoogleFonts.manrope(
+    style: AppFonts.body(
       fontSize: 11.5,
       fontWeight: FontWeight.w700,
       color: AppColor.textSecondary,
@@ -485,7 +485,7 @@ class _Note extends StatelessWidget {
     decoration: softTint(AppColor.sand, radius: 10, alpha: 0.14),
     child: Text(
       message,
-      style: GoogleFonts.manrope(
+      style: AppFonts.body(
         fontSize: 11.5,
         height: 1.4,
         fontWeight: FontWeight.w600,
@@ -586,7 +586,7 @@ class _AvailabilityTile extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.center,
-            style: GoogleFonts.manrope(
+            style: AppFonts.body(
               fontSize: 11.5,
               fontWeight: FontWeight.w700,
               color: selected ? AppColor.primary : AppColor.textSecondary,
@@ -643,7 +643,7 @@ class _TimeWindowRow extends StatelessWidget {
                 label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.manrope(
+                style: AppFonts.body(
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
                   color: AppColor.textPrimary,
@@ -714,7 +714,7 @@ class _Chip extends StatelessWidget {
             ],
             Text(
               label,
-              style: GoogleFonts.manrope(
+              style: AppFonts.body(
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
                 color: foreground,

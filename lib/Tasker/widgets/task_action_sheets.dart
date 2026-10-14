@@ -1,6 +1,6 @@
+import 'package:latache/Utils/app_fonts.dart';
 import 'package:flutter/material.dart';
 import 'package:latache/l10n/app_localizations.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:latache/Home/model/currency.dart';
 import 'package:latache/Home/model/tasker_availability.dart';
 import 'package:latache/Utils/colors.dart';
@@ -59,7 +59,7 @@ class _SheetFrame extends StatelessWidget {
                 const SizedBox(height: 18),
                 Text(
                   title,
-                  style: GoogleFonts.manrope(
+                  style: AppFonts.body(
                     fontSize: 19,
                     fontWeight: FontWeight.w800,
                     letterSpacing: -0.3,
@@ -69,7 +69,7 @@ class _SheetFrame extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text(
                   subtitle,
-                  style: GoogleFonts.manrope(
+                  style: AppFonts.body(
                     fontSize: 12.5,
                     height: 1.4,
                     fontWeight: FontWeight.w600,
@@ -129,7 +129,7 @@ class ChoiceTile extends StatelessWidget {
         children: [
           Text(
             label,
-            style: GoogleFonts.manrope(
+            style: AppFonts.body(
               fontSize: 14,
               fontWeight: FontWeight.w800,
               color: selected ? Colors.white : AppColor.textPrimary,
@@ -138,7 +138,7 @@ class ChoiceTile extends StatelessWidget {
           if (caption != null)
             Text(
               caption!,
-              style: GoogleFonts.manrope(
+              style: AppFonts.body(
                 fontSize: 11,
                 fontWeight: FontWeight.w600,
                 color: selected
@@ -207,7 +207,7 @@ class _ExtendTimeSheetState extends State<ExtendTimeSheet> {
         const SizedBox(height: 12),
         Text(
           AppLocalizations.of(context).uiRatePerHour('${widget.hourlyRate}'),
-          style: GoogleFonts.manrope(
+          style: AppFonts.body(
             fontSize: 12.5,
             fontWeight: FontWeight.w700,
             color: AppColor.textSecondary,
@@ -378,7 +378,7 @@ class _CancelBookingSheetState extends State<CancelBookingSheet> {
                 Expanded(
                   child: Text(
                     CancelBookingSheet.reasonLabel(context, reason),
-                    style: GoogleFonts.manrope(
+                    style: AppFonts.body(
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
                       color: AppColor.textPrimary,
@@ -406,7 +406,7 @@ class _CancelBookingSheetState extends State<CancelBookingSheet> {
           widget.pending
               ? AppLocalizations.of(context).uiKeepRequest
               : AppLocalizations.of(context).uiKeepBooking,
-          style: GoogleFonts.manrope(
+          style: AppFonts.body(
             fontWeight: FontWeight.w700,
             color: AppColor.textSecondary,
           ),
@@ -535,7 +535,7 @@ class _RescheduleSheetState extends State<RescheduleSheet> {
         else if (_error.isNotEmpty) ...[
           Text(
             _error,
-            style: GoogleFonts.manrope(fontSize: 13.5, color: AppColor.danger),
+            style: AppFonts.body(fontSize: 13.5, color: AppColor.danger),
           ),
           const SizedBox(height: 12),
           PrimaryButton(label: AppLocalizations.of(context).actionRetry, height: 48, onPressed: _load),
@@ -544,7 +544,7 @@ class _RescheduleSheetState extends State<RescheduleSheet> {
             padding: const EdgeInsets.symmetric(vertical: 18),
             child: Text(
               '${widget.taskerName} has no open slots right now.',
-              style: GoogleFonts.manrope(
+              style: AppFonts.body(
                 fontSize: 13.5,
                 color: AppColor.textSecondary,
               ),
@@ -578,7 +578,7 @@ class _RescheduleSheetState extends State<RescheduleSheet> {
           if (_slots.isEmpty)
             Text(
               AppLocalizations.of(context).uiNoOtherTimes,
-              style: GoogleFonts.manrope(
+              style: AppFonts.body(
                 fontSize: 13,
                 color: AppColor.textSecondary,
               ),

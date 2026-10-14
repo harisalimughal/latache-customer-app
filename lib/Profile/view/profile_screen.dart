@@ -1,5 +1,5 @@
+import 'package:latache/Utils/app_fonts.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:latache/Authentications/base/contract.dart';
 import 'package:latache/Home/view/saved_taskers_screen.dart';
 import 'package:latache/Home/view/tab_placeholder_screen.dart';
@@ -246,7 +246,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                     Center(
                       child: Text(
                         'Latache v1.0.0',
-                        style: GoogleFonts.manrope(
+                        style: AppFonts.body(
                           fontSize: 11.5,
                           fontWeight: FontWeight.w600,
                           color: AppColor.textSecondary,

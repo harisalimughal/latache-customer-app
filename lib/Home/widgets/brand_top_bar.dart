@@ -1,6 +1,6 @@
+import 'package:latache/Utils/app_fonts.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:latache/Home/view_model/home_view_model.dart';
 import 'package:latache/Profile/view/notifications_screen.dart';
 import 'package:latache/Profile/view_model/profile_view_model.dart';
@@ -175,7 +175,7 @@ class ScreenTitleBar extends StatelessWidget {
               title,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: GoogleFonts.manrope(
+              style: AppFonts.body(
                 fontSize: 20,
                 fontWeight: FontWeight.w800,
                 letterSpacing: -0.3,
@@ -244,7 +244,7 @@ class NotificationBell extends StatelessWidget {
               child: Text(
                 '$count',
                 textAlign: TextAlign.center,
-                style: GoogleFonts.manrope(
+                style: AppFonts.body(
                   fontSize: 9.5,
                   fontWeight: FontWeight.w800,
                   height: 1.2,

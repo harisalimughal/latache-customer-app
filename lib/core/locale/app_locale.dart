@@ -18,8 +18,8 @@ enum AppLocale {
   english(code: 'en', nativeName: 'English', englishName: 'English'),
   arabic(
     code: 'ar',
-    nativeName: 'العربية',
-    englishName: 'Arabic',
+    nativeName: 'العربية الفصحى',
+    englishName: 'Al-Fuṣḥā (Modern Standard Arabic)',
     isRightToLeft: true,
   ),
   darija(

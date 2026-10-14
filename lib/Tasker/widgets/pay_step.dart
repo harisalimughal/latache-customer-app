@@ -1,5 +1,5 @@
+import 'package:latache/Utils/app_fonts.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:latache/Home/model/payment_method.dart';
 import 'package:latache/Tasker/widgets/task_live_widgets.dart';
 import 'package:latache/Utils/colors.dart';
@@ -92,7 +92,7 @@ class _PayStepState extends State<PayStep> {
               icon: const Icon(Icons.add_card_outlined, size: 18),
               label: Text(
                 AppLocalizations.of(context).uiAddACard,
-                style: GoogleFonts.manrope(fontWeight: FontWeight.w800),
+                style: AppFonts.body(fontWeight: FontWeight.w800),
               ),
               style: TextButton.styleFrom(foregroundColor: AppColor.primary),
             ),
@@ -178,7 +178,7 @@ class _Option extends StatelessWidget {
                   _label(context),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.manrope(
+                  style: AppFonts.body(
                     fontSize: 14,
                     fontWeight: FontWeight.w800,
                     color: method.enabled
@@ -190,7 +190,7 @@ class _Option extends StatelessWidget {
                   _subtitle(context),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.manrope(
+                  style: AppFonts.body(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
                     color: AppColor.textSecondary,

@@ -1,7 +1,7 @@
+import 'package:latache/Utils/app_fonts.dart';
 import 'package:flutter/material.dart';
 import 'package:latache/core/locale/status_labels.dart';
 import 'package:latache/l10n/app_localizations.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:latache/Home/widgets/brand_top_bar.dart';
@@ -192,7 +192,7 @@ class _TicketBodyState extends State<_TicketBody> {
                                 Text(
                                   AppLocalizations.of(context).uiNoMessages,
                                   textAlign: TextAlign.center,
-                                  style: GoogleFonts.manrope(
+                                  style: AppFonts.body(
                                     color: AppColor.textSecondary,
                                   ),
                                 ),
@@ -219,7 +219,7 @@ class _TicketBodyState extends State<_TicketBody> {
                                     ),
                                     label: Text(
                                       AppLocalizations.of(context).uiProblemSolved,
-                                      style: GoogleFonts.manrope(
+                                      style: AppFonts.body(
                                         fontWeight: FontWeight.w700,
                                       ),
                                     ),
@@ -270,7 +270,7 @@ class SupportStatusChip extends StatelessWidget {
       decoration: softTint(color, radius: 20, alpha: 0.12),
       child: Text(
         status.localizedLabel(context),
-        style: GoogleFonts.manrope(
+        style: AppFonts.body(
           fontSize: 11.5,
           fontWeight: FontWeight.w800,
           color: color,
@@ -298,7 +298,7 @@ class _Header extends StatelessWidget {
             Expanded(
               child: Text(
                 ticket.subject,
-                style: GoogleFonts.manrope(
+                style: AppFonts.body(
                   fontSize: 17,
                   fontWeight: FontWeight.w800,
                   color: AppColor.textPrimary,
@@ -318,7 +318,7 @@ class _Header extends StatelessWidget {
             if (ticket.createdAt != null)
               DateFormat('d MMM yyyy').format(ticket.createdAt!),
           ].join(' · '),
-          style: GoogleFonts.manrope(
+          style: AppFonts.body(
             fontSize: 12.5,
             fontWeight: FontWeight.w600,
             color: AppColor.textSecondary,
@@ -338,7 +338,7 @@ class _Header extends StatelessWidget {
             ).uiAgentIsOnIt(ticket.agentName),
             _ => AppLocalizations.of(context).uiAgentWillReplySoon,
           },
-          style: GoogleFonts.manrope(
+          style: AppFonts.body(
             fontSize: 13,
             fontWeight: FontWeight.w700,
             color: AppColor.primaryDark,
@@ -382,7 +382,7 @@ class _Bubble extends StatelessWidget {
                     : AppLocalizations.of(
                         context,
                       ).uiNameSupport(message.senderName),
-                style: GoogleFonts.manrope(
+                style: AppFonts.body(
                   fontSize: 11,
                   fontWeight: FontWeight.w800,
                   color: AppColor.primary,
@@ -391,7 +391,7 @@ class _Bubble extends StatelessWidget {
             if (message.body.isNotEmpty)
               Text(
                 message.body,
-                style: GoogleFonts.manrope(
+                style: AppFonts.body(
                   fontSize: 13.5,
                   height: 1.4,
                   color: mine ? Colors.white : AppColor.textPrimary,
@@ -428,7 +428,7 @@ class _Bubble extends StatelessWidget {
                   : message.createdAt == null
                   ? ''
                   : DateFormat('d MMM, h:mm a').format(message.createdAt!),
-              style: GoogleFonts.manrope(
+              style: AppFonts.body(
                 fontSize: 10.5,
                 fontWeight: FontWeight.w600,
                 color: mine
@@ -468,7 +468,7 @@ class _FinishedCard extends StatelessWidget {
               ? AppLocalizations.of(context).uiYourRatingOfHelp
               : AppLocalizations.of(context).uiHowDidSupportDo,
           textAlign: TextAlign.center,
-          style: GoogleFonts.manrope(
+          style: AppFonts.body(
             fontSize: 15,
             fontWeight: FontWeight.w800,
             color: AppColor.textPrimary,
@@ -537,7 +537,7 @@ class _Composer extends StatelessWidget {
             minLines: 1,
             maxLines: 4,
             textCapitalization: TextCapitalization.sentences,
-            style: GoogleFonts.manrope(fontSize: 14),
+            style: AppFonts.body(fontSize: 14),
             decoration: InputDecoration(
               hintText: AppLocalizations.of(context).supportWriteToSupport,
               isDense: true,

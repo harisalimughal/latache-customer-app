@@ -1,6 +1,6 @@
+import 'package:latache/Utils/app_fonts.dart';
 import 'package:flutter/material.dart';
 import 'package:latache/l10n/app_localizations.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:latache/Authentications/base/contract.dart';
 import 'package:latache/Home/model/tasker.dart';
 import 'package:latache/Home/widgets/tasker_widgets.dart';
@@ -198,7 +198,7 @@ class _SheetHeader extends StatelessWidget {
                   'Tasker ${conversation.firstName}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.manrope(
+                  style: AppFonts.body(
                     fontSize: 19,
                     fontWeight: FontWeight.w800,
                     letterSpacing: -0.3,
@@ -218,7 +218,7 @@ class _SheetHeader extends StatelessWidget {
                       conversation.profession.isEmpty
                           ? AppLocalizations.of(context).uiBookingChat
                           : conversation.profession,
-                      style: GoogleFonts.manrope(
+                      style: AppFonts.body(
                         fontSize: 12.5,
                         fontWeight: FontWeight.w600,
                         color: Colors.white.withValues(alpha: 0.9),
@@ -291,7 +291,7 @@ class ChatPromptBubble extends StatelessWidget {
                   'Hi, Your Tasker ${tasker.name.split(' ').first}!',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.manrope(
+                  style: AppFonts.body(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w800,
                     color: AppColor.textPrimary,
@@ -301,7 +301,7 @@ class ChatPromptBubble extends StatelessWidget {
                   AppLocalizations.of(context).uiAvailableToDiscuss,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.manrope(
+                  style: AppFonts.body(
                     fontSize: 11.5,
                     fontWeight: FontWeight.w600,
                     color: AppColor.textSecondary,

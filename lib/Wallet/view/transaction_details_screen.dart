@@ -1,8 +1,8 @@
+import 'package:latache/Utils/app_fonts.dart';
 import 'package:flutter/material.dart';
 import 'package:latache/core/locale/status_labels.dart';
 import 'package:latache/l10n/app_localizations.dart';
 import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:latache/Home/widgets/brand_top_bar.dart';
 import 'package:latache/Home/widgets/tasker_widgets.dart';
 import 'package:latache/Tasker/model/booking.dart';
@@ -208,7 +208,7 @@ class _AmountCard extends StatelessWidget {
           Text(
             transaction.formattedAmount,
             textAlign: TextAlign.center,
-            style: GoogleFonts.manrope(
+            style: AppFonts.body(
               fontSize: 30,
               fontWeight: FontWeight.w800,
               letterSpacing: -0.6,
@@ -224,7 +224,7 @@ class _AmountCard extends StatelessWidget {
                   )
                 : transaction.title,
             textAlign: TextAlign.center,
-            style: GoogleFonts.manrope(
+            style: AppFonts.body(
               fontSize: 14.5,
               fontWeight: FontWeight.w700,
               color: AppColor.textPrimary,
@@ -268,7 +268,7 @@ class _StatusPill extends StatelessWidget {
           const SizedBox(width: 5),
           Text(
             status.localizedLabel(context),
-            style: GoogleFonts.manrope(
+            style: AppFonts.body(
               fontSize: 12,
               fontWeight: FontWeight.w800,
               color: color,
@@ -299,7 +299,7 @@ class _DetailRow extends StatelessWidget {
           flex: 4,
           child: Text(
             label,
-            style: GoogleFonts.manrope(
+            style: AppFonts.body(
               fontSize: 13,
               height: 1.4,
               fontWeight: FontWeight.w600,
@@ -313,7 +313,7 @@ class _DetailRow extends StatelessWidget {
           child: Text(
             value,
             textAlign: TextAlign.end,
-            style: GoogleFonts.manrope(
+            style: AppFonts.body(
               fontSize: 13,
               height: 1.4,
               fontWeight: FontWeight.w800,
@@ -369,7 +369,7 @@ class _LinkedBooking extends StatelessWidget {
         children: [
           Text(
             AppLocalizations.of(context).uiPaidFor,
-            style: GoogleFonts.manrope(
+            style: AppFonts.body(
               fontSize: 15,
               fontWeight: FontWeight.w800,
               color: AppColor.textPrimary,
@@ -396,7 +396,7 @@ class _LinkedBooking extends StatelessWidget {
                 Expanded(
                   child: Text(
                     AppLocalizations.of(context).uiCouldNotLoadBooking,
-                    style: GoogleFonts.manrope(
+                    style: AppFonts.body(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
                       color: AppColor.textSecondary,
@@ -407,7 +407,7 @@ class _LinkedBooking extends StatelessWidget {
                   onPressed: onRetry,
                   child: Text(
                     AppLocalizations.of(context).uiRetry,
-                    style: GoogleFonts.manrope(
+                    style: AppFonts.body(
                       fontWeight: FontWeight.w800,
                       color: AppColor.primary,
                     ),
@@ -433,7 +433,7 @@ class _LinkedBooking extends StatelessWidget {
                         b.serviceName,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.manrope(
+                        style: AppFonts.body(
                           fontSize: 14.5,
                           fontWeight: FontWeight.w800,
                           color: AppColor.textPrimary,
@@ -446,7 +446,7 @@ class _LinkedBooking extends StatelessWidget {
                             : 'With ${b.counterparty.name}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.manrope(
+                        style: AppFonts.body(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w600,
                           color: AppColor.textSecondary,
@@ -475,7 +475,7 @@ class _LinkedBooking extends StatelessWidget {
                 icon: const Icon(Icons.open_in_new_rounded, size: 16),
                 label: Text(
                   AppLocalizations.of(context).uiViewTask,
-                  style: GoogleFonts.manrope(fontWeight: FontWeight.w800),
+                  style: AppFonts.body(fontWeight: FontWeight.w800),
                 ),
                 style: TextButton.styleFrom(foregroundColor: AppColor.primary),
               ),
@@ -519,7 +519,7 @@ class _Note extends StatelessWidget {
         Expanded(
           child: Text(
             message,
-            style: GoogleFonts.manrope(
+            style: AppFonts.body(
               fontSize: 12.5,
               height: 1.45,
               fontWeight: FontWeight.w600,

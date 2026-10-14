@@ -1,7 +1,7 @@
+import 'package:latache/Utils/app_fonts.dart';
 import 'package:flutter/material.dart';
 import 'package:latache/core/locale/status_labels.dart';
 import 'package:latache/l10n/app_localizations.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:latache/Disputes/model/dispute.dart';
@@ -127,7 +127,7 @@ class _DisputeBodyState extends State<_DisputeBody> {
         backgroundColor: Colors.white,
         title: Text(
           AppLocalizations.of(context).uiAppealDecision,
-          style: GoogleFonts.manrope(fontWeight: FontWeight.w800),
+          style: AppFonts.body(fontWeight: FontWeight.w800),
         ),
         content: TextField(
           controller: reason,
@@ -256,7 +256,7 @@ class _DisputeBodyState extends State<_DisputeBody> {
                 proposal.myResponse == 'accept_proposal'
                     ? AppLocalizations.of(context).uiYouAcceptedResolution
                     : AppLocalizations.of(context).uiYouDeclinedResolution,
-                style: GoogleFonts.manrope(
+                style: AppFonts.body(
                   fontWeight: FontWeight.w700,
                   color: AppColor.textSecondary,
                 ),
@@ -322,7 +322,7 @@ class _DisputeBodyState extends State<_DisputeBody> {
             const SizedBox(height: 10),
             Text(
               dispute.description,
-              style: GoogleFonts.manrope(
+              style: AppFonts.body(
                 fontSize: 13.5,
                 height: 1.5,
                 color: AppColor.textPrimary,
@@ -373,7 +373,7 @@ class _DisputeBodyState extends State<_DisputeBody> {
                 dispute.satisfactionRating > 0
                     ? AppLocalizations.of(context).uiYourRatingOfHandling
                     : AppLocalizations.of(context).uiHowDidWeHandle,
-                style: GoogleFonts.manrope(
+                style: AppFonts.body(
                   fontSize: 15,
                   fontWeight: FontWeight.w800,
                   color: AppColor.textPrimary,
@@ -434,7 +434,7 @@ class _StatusCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   dispute.category.localizedLabel(context),
-                  style: GoogleFonts.manrope(
+                  style: AppFonts.body(
                     fontSize: 17,
                     fontWeight: FontWeight.w800,
                     color: AppColor.textPrimary,
@@ -449,7 +449,7 @@ class _StatusCard extends StatelessWidget {
                     AppLocalizations.of(context),
                     dispute.status,
                   ),
-                  style: GoogleFonts.manrope(
+                  style: AppFonts.body(
                     fontSize: 11.5,
                     fontWeight: FontWeight.w800,
                     color: color,
@@ -465,7 +465,7 @@ class _StatusCard extends StatelessWidget {
               if (dispute.createdAt != null)
                 'Reported ${DateFormat('d MMM yyyy').format(dispute.createdAt!)}',
             ].join(' · '),
-            style: GoogleFonts.manrope(
+            style: AppFonts.body(
               fontSize: 12.5,
               fontWeight: FontWeight.w600,
               color: AppColor.textSecondary,
@@ -477,7 +477,7 @@ class _StatusCard extends StatelessWidget {
               AppLocalizations.of(context).uiSupportRespondBy(
                 DateFormat("d MMM 'at' h:mm a").format(dispute.slaDueAt!),
               ),
-              style: GoogleFonts.manrope(
+              style: AppFonts.body(
                 fontSize: 12.5,
                 fontWeight: FontWeight.w700,
                 color: AppColor.primaryDark,
@@ -515,7 +515,7 @@ class _CommentsCard extends StatelessWidget {
         if (dispute.comments.isEmpty)
           Text(
             AppLocalizations.of(context).uiNoComments,
-            style: GoogleFonts.manrope(color: AppColor.textSecondary),
+            style: AppFonts.body(color: AppColor.textSecondary),
           ),
         for (final DisputeComment comment in dispute.comments)
           Align(
@@ -536,7 +536,7 @@ class _CommentsCard extends StatelessWidget {
                       comment.authorName.isEmpty
                           ? comment.authorRole
                           : comment.authorName,
-                      style: GoogleFonts.manrope(
+                      style: AppFonts.body(
                         fontSize: 11,
                         fontWeight: FontWeight.w800,
                         color: AppColor.primary,
@@ -544,7 +544,7 @@ class _CommentsCard extends StatelessWidget {
                     ),
                   Text(
                     comment.body,
-                    style: GoogleFonts.manrope(
+                    style: AppFonts.body(
                       fontSize: 13.5,
                       color: comment.mine ? Colors.white : AppColor.textPrimary,
                     ),
@@ -563,7 +563,7 @@ class _CommentsCard extends StatelessWidget {
                   minLines: 1,
                   maxLines: 4,
                   textCapitalization: TextCapitalization.sentences,
-                  style: GoogleFonts.manrope(fontSize: 14),
+                  style: AppFonts.body(fontSize: 14),
                   decoration: InputDecoration(
                     hintText: AppLocalizations.of(context).disputeAddComment,
                     isDense: true,

@@ -1,10 +1,10 @@
+import 'package:latache/Utils/app_fonts.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:latache/Utils/colors.dart';
 
 /// The app-wide [ThemeData].
 ///
-/// Every screen paints its own colours and type from [AppColor] and Manrope,
+/// Every screen paints its own colours and type from [AppColor] and [AppFonts],
 /// so this is not where the app gets its look — it is where the *Material
 /// defaults* stop contradicting it. Without a theme, `MaterialApp` falls back
 /// to stock Material, whose seed colour is purple: the text cursor, the
@@ -32,9 +32,9 @@ class AppTheme {
 
     return ThemeData(
       colorScheme: scheme,
-      // Manrope is what the screens ask for by name; setting it here covers
+      // Sarabun and DM Serif Display are what screens ask for; setting them covers
       // the text the framework builds itself, dialog buttons included.
-      textTheme: GoogleFonts.manropeTextTheme(),
+      textTheme: AppFonts.textTheme(),
 
       // The purple in the screenshot: the caret and the teardrop handle either
       // side of a selection.

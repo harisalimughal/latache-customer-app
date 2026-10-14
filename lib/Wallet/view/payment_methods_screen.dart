@@ -1,6 +1,6 @@
+import 'package:latache/Utils/app_fonts.dart';
 import 'package:flutter/material.dart';
 import 'package:latache/l10n/app_localizations.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:latache/Authentications/base/contract.dart';
 import 'package:latache/Home/widgets/brand_top_bar.dart';
 import 'package:latache/Profile/widgets/profile_widgets.dart';
@@ -62,7 +62,7 @@ class _PaymentMethodsScreenState extends State<PaymentMethodsScreen>
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Text(
           AppLocalizations.of(context).uiRemoveCard,
-          style: GoogleFonts.manrope(
+          style: AppFonts.body(
             fontSize: 18,
             fontWeight: FontWeight.w800,
             color: AppColor.textPrimary,
@@ -70,7 +70,7 @@ class _PaymentMethodsScreenState extends State<PaymentMethodsScreen>
         ),
         content: Text(
           '${card.label} will no longer be available at checkout.',
-          style: GoogleFonts.manrope(
+          style: AppFonts.body(
             fontSize: 13.5,
             height: 1.45,
             color: AppColor.textSecondary,
@@ -81,7 +81,7 @@ class _PaymentMethodsScreenState extends State<PaymentMethodsScreen>
             onPressed: () => Navigator.of(dialogContext).pop(false),
             child: Text(
               AppLocalizations.of(context).uiKeep,
-              style: GoogleFonts.manrope(
+              style: AppFonts.body(
                 fontWeight: FontWeight.w700,
                 color: AppColor.textSecondary,
               ),
@@ -91,7 +91,7 @@ class _PaymentMethodsScreenState extends State<PaymentMethodsScreen>
             onPressed: () => Navigator.of(dialogContext).pop(true),
             child: Text(
               AppLocalizations.of(context).uiRemove,
-              style: GoogleFonts.manrope(
+              style: AppFonts.body(
                 fontWeight: FontWeight.w800,
                 color: AppColor.danger,
               ),

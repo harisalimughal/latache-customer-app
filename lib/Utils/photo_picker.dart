@@ -1,7 +1,7 @@
+import 'package:latache/Utils/app_fonts.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:latache/l10n/app_localizations.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:latache/Utils/app_surfaces.dart';
 import 'package:latache/Utils/colors.dart';
@@ -166,7 +166,7 @@ class PhotoSourceSheet extends StatelessWidget {
               const SizedBox(height: 18),
               Text(
                 title ?? text.uiProfilePhoto,
-                style: GoogleFonts.manrope(
+                style: AppFonts.body(
                   fontSize: 19,
                   fontWeight: FontWeight.w800,
                   letterSpacing: -0.3,
@@ -176,7 +176,7 @@ class PhotoSourceSheet extends StatelessWidget {
               const SizedBox(height: 4),
               Text(
                 subtitle ?? text.uiTaskersSeeItOnBookings,
-                style: GoogleFonts.manrope(
+                style: AppFonts.body(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w600,
                   color: AppColor.textSecondary,
@@ -232,7 +232,7 @@ class _SourceRow extends StatelessWidget {
           Expanded(
             child: Text(
               label,
-              style: GoogleFonts.manrope(
+              style: AppFonts.body(
                 fontSize: 14.5,
                 fontWeight: FontWeight.w700,
                 color: AppColor.textPrimary,

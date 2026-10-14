@@ -1,7 +1,7 @@
+import 'package:latache/Utils/app_fonts.dart';
 import 'package:flutter/material.dart';
 import 'package:latache/l10n/app_localizations.dart';
 import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:latache/Utils/colors.dart';
 import 'package:latache/Utils/textfield.dart';
 
@@ -120,7 +120,7 @@ class _PhoneFieldState extends State<PhoneField> {
                 const SizedBox(width: 6),
                 Text(
                   _country.dialCode,
-                  style: GoogleFonts.manrope(
+                  style: AppFonts.body(
                     fontSize: 14.5,
                     fontWeight: FontWeight.w700,
                     color: AppColor.textPrimary,
@@ -216,7 +216,7 @@ class _CountryPickerSheetState extends State<_CountryPickerSheet> {
                   children: [
                     Text(
                       AppLocalizations.of(context).uiSelectCountry,
-                      style: GoogleFonts.playfairDisplay(
+                      style: AppFonts.heading(
                         fontSize: 20,
                         fontWeight: FontWeight.w700,
                         color: AppColor.primaryDark,
@@ -248,7 +248,7 @@ class _CountryPickerSheetState extends State<_CountryPickerSheet> {
                       leading: Text(country.flag, style: const TextStyle(fontSize: 24)),
                       title: Text(
                         country.name,
-                        style: GoogleFonts.manrope(
+                        style: AppFonts.body(
                           fontSize: 14.5,
                           fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                           color: AppColor.textPrimary,
@@ -256,7 +256,7 @@ class _CountryPickerSheetState extends State<_CountryPickerSheet> {
                       ),
                       trailing: Text(
                         country.dialCode,
-                        style: GoogleFonts.manrope(
+                        style: AppFonts.body(
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
                           color: selected ? AppColor.primary : AppColor.textSecondary,

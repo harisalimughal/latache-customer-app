@@ -1,5 +1,5 @@
+import 'package:latache/Utils/app_fonts.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:latache/Authentications/base/contract.dart';
 import 'package:latache/Home/model/user_location.dart';
 import 'package:latache/Home/view/home_screen.dart';
@@ -199,7 +199,7 @@ class _DashboardScreenState extends State<DashboardScreen>
         // Becomes the pill behind the selected tab: a warm terracotta wash
         // that stays legible on the white bar.
         activeColorSecondary: AppColor.primary.withValues(alpha: 0.10),
-        textStyle: GoogleFonts.manrope(
+        textStyle: AppFonts.body(
           fontSize: 11,
           height: 1.1,
           letterSpacing: 0.1,

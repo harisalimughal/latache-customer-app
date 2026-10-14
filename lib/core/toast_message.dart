@@ -1,6 +1,6 @@
+import 'package:latache/Utils/app_fonts.dart';
 import 'package:flutter/material.dart';
 import 'package:fluttertoast/fluttertoast.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 
 class ToastMessages {
@@ -35,7 +35,7 @@ class ToastMessages {
           leading: icon,
           title: Text(
             '$text',
-            style: GoogleFonts.poppins(fontSize: fontSize, color: Colors.white),
+            style: AppFonts.body(fontSize: fontSize, color: Colors.white),
           ),
         ),
       ),

@@ -1,9 +1,9 @@
+import 'package:latache/Utils/app_fonts.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:latache/l10n/app_localizations.dart';
 import 'package:flutter_map/flutter_map.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:latache/Messages/widgets/chat_photo_widgets.dart';
 import 'package:latache/Tasker/model/booking.dart';
 import 'package:latache/Tasker/model/task_live.dart';
@@ -146,7 +146,7 @@ class TaskProgressSteps extends StatelessWidget {
                   steps[i].$1,
                   textAlign: TextAlign.center,
                   maxLines: 2,
-                  style: GoogleFonts.manrope(
+                  style: AppFonts.body(
                     fontSize: 9.5,
                     height: 1.15,
                     fontWeight: i == reached ? FontWeight.w800 : FontWeight.w600,
@@ -204,7 +204,7 @@ class StageCard extends StatelessWidget {
                 children: [
                   Text(
                     title,
-                    style: GoogleFonts.manrope(
+                    style: AppFonts.body(
                       fontSize: 15.5,
                       fontWeight: FontWeight.w800,
                       height: 1.25,
@@ -215,7 +215,7 @@ class StageCard extends StatelessWidget {
                     const SizedBox(height: 4),
                     Text(
                       message!,
-                      style: GoogleFonts.manrope(
+                      style: AppFonts.body(
                         fontSize: 13,
                         height: 1.45,
                         color: AppColor.textSecondary,
@@ -292,7 +292,7 @@ class OutlineAction extends StatelessWidget {
                           label,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.manrope(
+                          style: AppFonts.body(
                             fontSize: 14,
                             fontWeight: FontWeight.w800,
                             color: color,
@@ -450,7 +450,7 @@ class _TaskerPin extends StatelessWidget {
     alignment: Alignment.center,
     child: Text(
       initials,
-      style: GoogleFonts.manrope(
+      style: AppFonts.body(
         fontSize: 13,
         fontWeight: FontWeight.w800,
         color: Colors.white,
@@ -488,7 +488,7 @@ class TaskTimerPanel extends StatelessWidget {
               Text(
                 clockLabel(elapsed),
                 key: const ValueKey('task-timer-clock'),
-                style: GoogleFonts.manrope(
+                style: AppFonts.body(
                   fontSize: 34,
                   fontWeight: FontWeight.w800,
                   letterSpacing: -0.5,
@@ -523,7 +523,7 @@ class TaskTimerPanel extends StatelessWidget {
                   : AppLocalizations.of(
                       context,
                     ).uiMinutesAuthorised(minutesLabel(authorised)),
-              style: GoogleFonts.manrope(
+              style: AppFonts.body(
                 fontSize: 12.5,
                 height: 1.4,
                 fontWeight: FontWeight.w600,
@@ -565,7 +565,7 @@ class _TimerStatusChip extends StatelessWidget {
           const SizedBox(width: 6),
           Text(
             label,
-            style: GoogleFonts.manrope(
+            style: AppFonts.body(
               fontSize: 11.5,
               fontWeight: FontWeight.w800,
               color: color,
@@ -614,7 +614,7 @@ class WorkCodePanel extends StatelessWidget {
               expired
                   ? AppLocalizations.of(context).uiCodeExpired
                   : AppLocalizations.of(context).uiReadCodeTo(taskerName),
-              style: GoogleFonts.manrope(
+              style: AppFonts.body(
                 fontSize: 12.5,
                 fontWeight: FontWeight.w700,
                 color: AppColor.textSecondary,
@@ -640,7 +640,7 @@ class WorkCodePanel extends StatelessWidget {
                       ),
                       child: Text(
                         code.code[i],
-                        style: GoogleFonts.manrope(
+                        style: AppFonts.body(
                           fontSize: 26,
                           fontWeight: FontWeight.w800,
                           color: expired
@@ -666,7 +666,7 @@ class WorkCodePanel extends StatelessWidget {
                 AppLocalizations.of(
                   context,
                 ).uiExpiresIn(clockLabel(code.remainingAt(now))),
-                style: GoogleFonts.manrope(
+                style: AppFonts.body(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w700,
                   fontFeatures: const [FontFeature.tabularFigures()],
@@ -723,7 +723,7 @@ class ProofPhoto extends StatelessWidget {
                       caption,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.manrope(
+                      style: AppFonts.body(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
                         color: Colors.white,

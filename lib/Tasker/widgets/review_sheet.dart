@@ -1,6 +1,6 @@
+import 'package:latache/Utils/app_fonts.dart';
 import 'package:flutter/material.dart';
 import 'package:latache/l10n/app_localizations.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:latache/Utils/colors.dart';
 import 'package:latache/Utils/primary_button.dart';
 import 'package:latache/Utils/responsive.dart';
@@ -138,7 +138,7 @@ class _ReviewSheetState extends State<ReviewSheet> {
                     context,
                   ).uiHowDidNameDo(widget.taskerName),
                   textAlign: TextAlign.center,
-                  style: GoogleFonts.manrope(
+                  style: AppFonts.body(
                     fontSize: 19,
                     fontWeight: FontWeight.w800,
                     color: AppColor.textPrimary,
@@ -148,7 +148,7 @@ class _ReviewSheetState extends State<ReviewSheet> {
                 Text(
                   AppLocalizations.of(context).uiReviewHelps(widget.taskerName),
                   textAlign: TextAlign.center,
-                  style: GoogleFonts.manrope(
+                  style: AppFonts.body(
                     fontSize: 12.5,
                     color: AppColor.textSecondary,
                   ),
@@ -164,7 +164,7 @@ class _ReviewSheetState extends State<ReviewSheet> {
                 Text(
                   _words(AppLocalizations.of(context))[_rating],
                   textAlign: TextAlign.center,
-                  style: GoogleFonts.manrope(
+                  style: AppFonts.body(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w800,
                     color: AppColor.primary,
@@ -176,10 +176,10 @@ class _ReviewSheetState extends State<ReviewSheet> {
                   maxLines: 4,
                   maxLength: 2000,
                   textCapitalization: TextCapitalization.sentences,
-                  style: GoogleFonts.manrope(fontSize: 14),
+                  style: AppFonts.body(fontSize: 14),
                   decoration: InputDecoration(
                     hintText: AppLocalizations.of(context).taskReviewHint,
-                    hintStyle: GoogleFonts.manrope(color: AppColor.textSecondary),
+                    hintStyle: AppFonts.body(color: AppColor.textSecondary),
                     filled: true,
                     fillColor: AppColor.fieldFill,
                     border: OutlineInputBorder(

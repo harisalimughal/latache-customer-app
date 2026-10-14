@@ -1,7 +1,7 @@
+import 'package:latache/Utils/app_fonts.dart';
 import 'package:flutter/material.dart';
 import 'package:latache/l10n/app_localizations.dart';
 import 'package:flutter_stripe/flutter_stripe.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:latache/Authentications/base/contract.dart';
 import 'package:latache/Home/widgets/brand_top_bar.dart';
 import 'package:latache/Profile/widgets/profile_widgets.dart';
@@ -76,7 +76,7 @@ class _AddPaymentMethodScreenState extends State<AddPaymentMethodScreen>
                               AppLocalizations.of(context).uiCreditDebitCard,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.manrope(
+                              style: AppFonts.body(
                                 fontSize: 18,
                                 fontWeight: FontWeight.w800,
                                 letterSpacing: -0.3,
@@ -119,7 +119,7 @@ class _AddPaymentMethodScreenState extends State<AddPaymentMethodScreen>
                         numberHintText: '0000 0000 0000 0000',
                         expirationHintText: 'MM/YY',
                         cvcHintText: 'CVC',
-                        style: GoogleFonts.manrope(
+                        style: AppFonts.body(
                           fontSize: 15,
                           fontWeight: FontWeight.w500,
                           color: AppColor.textPrimary,
@@ -132,7 +132,7 @@ class _AddPaymentMethodScreenState extends State<AddPaymentMethodScreen>
                             vertical: 14,
                             horizontal: 16,
                           ),
-                          hintStyle: GoogleFonts.manrope(
+                          hintStyle: AppFonts.body(
                             fontSize: 14.5,
                             fontWeight: FontWeight.w400,
                             color: AppColor.textSecondary,

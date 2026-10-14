@@ -1,10 +1,10 @@
+import 'package:latache/Utils/app_fonts.dart';
 import 'package:latache/Authentications/VerifyAccount/screen/verify_account_screen.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:latache/l10n/app_localizations.dart';
 import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:latache/Authentications/SignIn/viewmodel/signin_viewmodel.dart';
 import 'package:latache/Authentications/base/contract.dart';
 import 'package:latache/Navigation/Navigation_service.dart';
@@ -164,7 +164,7 @@ class _LoginState extends State<Login> implements LoginView {
                               index: 1,
                               child: Text(
                                 AppLocalizations.of(context).uiWelcome,
-                                style: GoogleFonts.playfairDisplay(
+                                style: AppFonts.heading(
                                   fontSize: titleSize,
                                   fontWeight: FontWeight.w700,
                                   color: AppColor.primary,
@@ -235,7 +235,7 @@ class _LoginState extends State<Login> implements LoginView {
                                     AppLocalizations.of(
                                       context,
                                     ).uiForgotPasswordLower,
-                                    style: GoogleFonts.manrope(
+                                    style: AppFonts.body(
                                       fontSize: 13.5,
                                       fontWeight: FontWeight.w500,
                                       color: AppColor.link,
@@ -269,7 +269,7 @@ class _LoginState extends State<Login> implements LoginView {
                                     children: [
                                       Text(
                                         AppLocalizations.of(context).uiNotAMember,
-                                        style: GoogleFonts.manrope(
+                                        style: AppFonts.body(
                                           fontSize: 13.5,
                                           color: AppColor.textSecondary,
                                         ),
@@ -278,7 +278,7 @@ class _LoginState extends State<Login> implements LoginView {
                                         onTap: _goToRegister,
                                         child: Text(
                                           AppLocalizations.of(context).uiRegisterNow,
-                                          style: GoogleFonts.manrope(
+                                          style: AppFonts.body(
                                             fontSize: 13.5,
                                             fontWeight: FontWeight.w700,
                                             color: AppColor.link,
@@ -296,7 +296,7 @@ class _LoginState extends State<Login> implements LoginView {
                                     onPressed: _browseAsGuest,
                                     child: Text(
                                       AppLocalizations.of(context).uiContinueAsGuest,
-                                      style: GoogleFonts.manrope(
+                                      style: AppFonts.body(
                                         fontSize: 13.5,
                                         fontWeight: FontWeight.w700,
                                         color: AppColor.textSecondary,
@@ -325,7 +325,7 @@ class _LoginState extends State<Login> implements LoginView {
                                     child: Text(
                                       AppLocalizations.of(context).uiOrContinueWith,
                                       textAlign: TextAlign.center,
-                                      style: GoogleFonts.manrope(
+                                      style: AppFonts.body(
                                         fontSize: 13,
                                         color: AppColor.textSecondary,
                                       ),

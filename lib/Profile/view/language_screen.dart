@@ -1,5 +1,5 @@
+import 'package:latache/Utils/app_fonts.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:latache/Home/widgets/brand_top_bar.dart';
 import 'package:latache/Utils/app_surfaces.dart';
 import 'package:latache/Utils/colors.dart';
@@ -94,7 +94,7 @@ class _LanguageRow extends StatelessWidget {
                     textDirection: locale.isRightToLeft
                         ? TextDirection.rtl
                         : TextDirection.ltr,
-                    style: GoogleFonts.manrope(
+                    style: AppFonts.body(
                       fontSize: 15.5,
                       fontWeight: FontWeight.w800,
                       color: AppColor.textPrimary,
@@ -104,7 +104,7 @@ class _LanguageRow extends StatelessWidget {
                   Text(
                     locale.englishName,
                     textDirection: TextDirection.ltr,
-                    style: GoogleFonts.manrope(
+                    style: AppFonts.body(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w600,
                       color: AppColor.textSecondary,

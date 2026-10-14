@@ -1,6 +1,6 @@
+import 'package:latache/Utils/app_fonts.dart';
 import 'package:flutter/material.dart';
 import 'package:latache/l10n/app_localizations.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:latache/Home/model/tasker.dart';
 import 'package:latache/Home/widgets/tasker_widgets.dart';
 import 'package:latache/Utils/app_surfaces.dart';
@@ -172,7 +172,7 @@ class _SavedIdentity extends StatelessWidget {
               tasker.name,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: GoogleFonts.manrope(
+              style: AppFonts.body(
                 fontSize: 15.5,
                 fontWeight: FontWeight.w800,
                 letterSpacing: -0.2,
@@ -188,7 +188,7 @@ class _SavedIdentity extends StatelessWidget {
             _trade,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: GoogleFonts.manrope(
+            style: AppFonts.body(
               fontSize: 12.5,
               fontWeight: FontWeight.w700,
               color: AppColor.primary,
@@ -315,7 +315,7 @@ class _CardButton extends StatelessWidget {
                 label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.manrope(
+                style: AppFonts.body(
                   fontSize: 14,
                   fontWeight: FontWeight.w700,
                   color: foreground,
@@ -360,7 +360,7 @@ class _RemovedBar extends StatelessWidget {
                 : AppLocalizations.of(context).uiNameRemovedFromSaved(name),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: GoogleFonts.manrope(
+            style: AppFonts.body(
               fontSize: 13,
               fontWeight: FontWeight.w600,
               color: AppColor.textSecondary,
@@ -376,7 +376,7 @@ class _RemovedBar extends StatelessWidget {
           ),
           child: Text(
             AppLocalizations.of(context).uiUndo,
-            style: GoogleFonts.manrope(
+            style: AppFonts.body(
               fontSize: 13.5,
               fontWeight: FontWeight.w800,
               color: AppColor.primary,
@@ -510,7 +510,7 @@ class SavedTaskerRailCard extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.center,
-                    style: GoogleFonts.manrope(
+                    style: AppFonts.body(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w800,
                       color: AppColor.textPrimary,
@@ -533,7 +533,7 @@ class SavedTaskerRailCard extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
-              style: GoogleFonts.manrope(
+              style: AppFonts.body(
                 fontSize: 11.5,
                 fontWeight: FontWeight.w600,
                 color: AppColor.textSecondary,
@@ -551,7 +551,7 @@ class SavedTaskerRailCard extends StatelessWidget {
                 const SizedBox(width: 2),
                 Text(
                   tasker.rating > 0 ? tasker.rating.toStringAsFixed(1) : 'New',
-                  style: GoogleFonts.manrope(
+                  style: AppFonts.body(
                     fontSize: 12,
                     fontWeight: FontWeight.w800,
                     color: AppColor.textPrimary,
@@ -574,7 +574,7 @@ class SavedTaskerRailCard extends StatelessWidget {
                       '${tasker.rateLabel}/hr',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.manrope(
+                      style: AppFonts.body(
                         fontSize: 12,
                         fontWeight: FontWeight.w800,
                         color: AppColor.primary,

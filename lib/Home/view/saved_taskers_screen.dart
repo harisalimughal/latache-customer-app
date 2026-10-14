@@ -1,6 +1,6 @@
+import 'package:latache/Utils/app_fonts.dart';
 import 'package:flutter/material.dart';
 import 'package:latache/l10n/app_localizations.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:latache/Authentications/base/contract.dart';
 import 'package:latache/Home/model/tasker.dart';
 import 'package:latache/Home/view/booking_schedule_screen.dart';
@@ -219,7 +219,7 @@ class _Summary extends StatelessWidget {
           children: [
             Text(
               count == 1 ? '1 saved tasker' : '$count saved taskers',
-              style: GoogleFonts.manrope(
+              style: AppFonts.body(
                 fontSize: 16,
                 fontWeight: FontWeight.w800,
                 letterSpacing: -0.2,
@@ -229,7 +229,7 @@ class _Summary extends StatelessWidget {
             const SizedBox(height: 2),
             Text(
               AppLocalizations.of(context).uiTrustedPeople,
-              style: GoogleFonts.manrope(
+              style: AppFonts.body(
                 fontSize: 12.5,
                 fontWeight: FontWeight.w600,
                 color: AppColor.textSecondary,
@@ -280,7 +280,7 @@ class _NoneSaved extends StatelessWidget {
           Text(
             AppLocalizations.of(context).uiNoSavedTaskers,
             textAlign: TextAlign.center,
-            style: GoogleFonts.manrope(
+            style: AppFonts.body(
               fontSize: 19,
               fontWeight: FontWeight.w800,
               letterSpacing: -0.3,
@@ -293,7 +293,7 @@ class _NoneSaved extends StatelessWidget {
             child: Text(
               AppLocalizations.of(context).uiSavedTaskersHint,
               textAlign: TextAlign.center,
-              style: GoogleFonts.manrope(
+              style: AppFonts.body(
                 fontSize: 13.5,
                 height: 1.45,
                 fontWeight: FontWeight.w600,
@@ -332,7 +332,7 @@ class _LoadFailed extends StatelessWidget {
         icon: const Icon(Icons.refresh_rounded, size: 18),
         label: Text(
           AppLocalizations.of(context).uiTryAgain,
-          style: GoogleFonts.manrope(fontWeight: FontWeight.w800),
+          style: AppFonts.body(fontWeight: FontWeight.w800),
         ),
         style: OutlinedButton.styleFrom(
           foregroundColor: AppColor.primary,

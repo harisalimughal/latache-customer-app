@@ -1,5 +1,5 @@
+import 'package:latache/Utils/app_fonts.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:latache/Utils/colors.dart';
 
 /// Shell used by the tabs whose feature work has not started yet, so the nav
@@ -25,7 +25,7 @@ class TabPlaceholderScreen extends StatelessWidget {
       centerTitle: false,
       title: Text(
         title,
-        style: GoogleFonts.manrope(
+        style: AppFonts.body(
           fontSize: 20,
           fontWeight: FontWeight.w800,
           color: AppColor.textPrimary,
@@ -51,7 +51,7 @@ class TabPlaceholderScreen extends StatelessWidget {
             Text(
               message,
               textAlign: TextAlign.center,
-              style: GoogleFonts.manrope(
+              style: AppFonts.body(
                 fontSize: 14,
                 height: 1.5,
                 color: AppColor.textSecondary,

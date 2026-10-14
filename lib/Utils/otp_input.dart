@@ -1,6 +1,6 @@
+import 'package:latache/Utils/app_fonts.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:latache/Utils/colors.dart';
 
 /// Six-box verification code input.
@@ -187,7 +187,7 @@ class OtpInputState extends State<OtpInput> with SingleTickerProviderStateMixin 
             inputFormatters: [FilteringTextInputFormatter.digitsOnly],
             showCursor: false,
             autofillHints: index == 0 ? const [AutofillHints.oneTimeCode] : null,
-            style: GoogleFonts.manrope(
+            style: AppFonts.body(
               fontSize: 22,
               fontWeight: FontWeight.w700,
               color: _invalid ? AppColor.danger : AppColor.textPrimary,

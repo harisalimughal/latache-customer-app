@@ -1,6 +1,6 @@
+import 'package:latache/Utils/app_fonts.dart';
 import 'package:flutter/material.dart';
 import 'package:latache/l10n/app_localizations.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:latache/Authentications/base/contract.dart';
 import 'package:latache/Home/widgets/brand_top_bar.dart';
 import 'package:latache/Profile/view_model/profile_view_model.dart';
@@ -147,7 +147,7 @@ class _PersonalInformationScreenState extends State<PersonalInformationScreen>
                                     : AppLocalizations.of(
                                         context,
                                       ).uiChangeProfilePhoto,
-                                style: GoogleFonts.manrope(
+                                style: AppFonts.body(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w700,
                                   color: AppColor.primary,
@@ -223,7 +223,7 @@ class _PersonalInformationScreenState extends State<PersonalInformationScreen>
                           onPressed: () => Navigator.of(context).maybePop(),
                           child: Text(
                             AppLocalizations.of(context).actionCancel,
-                            style: GoogleFonts.manrope(
+                            style: AppFonts.body(
                               fontSize: 14,
                               fontWeight: FontWeight.w700,
                               color: AppColor.textSecondary,
@@ -328,7 +328,7 @@ class _DateField extends StatelessWidget {
                   : label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: GoogleFonts.manrope(
+              style: AppFonts.body(
                 fontSize: 14.5,
                 fontWeight: label.isEmpty ? FontWeight.w400 : FontWeight.w600,
                 color: label.isEmpty

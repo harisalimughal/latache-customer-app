@@ -1,9 +1,9 @@
+import 'package:latache/Utils/app_fonts.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:latache/l10n/app_localizations.dart';
 import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:latache/Navigation/Navigation_service.dart';
 import 'package:latache/Utils/auth_backdrop.dart';
 import 'package:latache/Utils/brand_logo.dart';
@@ -225,7 +225,7 @@ class _VerifyAccountScreenState extends State<VerifyAccountScreen> {
                               const SizedBox(height: 18),
                               Text(
                                 AppLocalizations.of(context).uiVerifyAccount,
-                                style: GoogleFonts.playfairDisplay(
+                                style: AppFonts.heading(
                                   fontSize: 25,
                                   fontWeight: FontWeight.w700,
                                   color: AppColor.primaryDark,
@@ -235,7 +235,7 @@ class _VerifyAccountScreenState extends State<VerifyAccountScreen> {
                               Text(
                                 "We've sent a 6-digit verification code to",
                                 textAlign: TextAlign.center,
-                                style: GoogleFonts.manrope(
+                                style: AppFonts.body(
                                     fontSize: 13.5, color: AppColor.textSecondary),
                               ),
                               const SizedBox(height: 4),
@@ -244,7 +244,7 @@ class _VerifyAccountScreenState extends State<VerifyAccountScreen> {
                                     ? AppLocalizations.of(context).uiYourInbox
                                     : widget.email,
                                 textAlign: TextAlign.center,
-                                style: GoogleFonts.manrope(
+                                style: AppFonts.body(
                                   fontSize: 14,
                                   fontWeight: FontWeight.w800,
                                   color: AppColor.primary,
@@ -255,7 +255,7 @@ class _VerifyAccountScreenState extends State<VerifyAccountScreen> {
                                 alignment: Alignment.centerLeft,
                                 child: Text(
                                   AppLocalizations.of(context).uiEnterCode,
-                                  style: GoogleFonts.manrope(
+                                  style: AppFonts.body(
                                     fontSize: 11,
                                     fontWeight: FontWeight.w800,
                                     color: AppColor.textSecondary,
@@ -287,7 +287,7 @@ class _VerifyAccountScreenState extends State<VerifyAccountScreen> {
                                 onPressed: () => _navigationService.goBack(),
                                 child: Text(
                                   AppLocalizations.of(context).uiUseDifferentEmail,
-                                  style: GoogleFonts.manrope(
+                                  style: AppFonts.body(
                                     fontSize: 13,
                                     fontWeight: FontWeight.w700,
                                     color: AppColor.textSecondary,
@@ -331,7 +331,7 @@ class _ResendRow extends StatelessWidget {
           const SizedBox(width: 6),
           Text(
             AppLocalizations.of(context).uiResendCodeIn(timerLabel),
-            style: GoogleFonts.manrope(fontSize: 12.5, color: AppColor.textSecondary),
+            style: AppFonts.body(fontSize: 12.5, color: AppColor.textSecondary),
           ),
         ],
       );
@@ -341,13 +341,13 @@ class _ResendRow extends StatelessWidget {
       children: [
         Text(
           "Didn't receive the code? ",
-          style: GoogleFonts.manrope(fontSize: 12.5, color: AppColor.textSecondary),
+          style: AppFonts.body(fontSize: 12.5, color: AppColor.textSecondary),
         ),
         GestureDetector(
           onTap: onResend,
           child: Text(
             AppLocalizations.of(context).uiResendCode,
-            style: GoogleFonts.manrope(
+            style: AppFonts.body(
               fontSize: 12.5,
               fontWeight: FontWeight.w800,
               color: AppColor.primary,

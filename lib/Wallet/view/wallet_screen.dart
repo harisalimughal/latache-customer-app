@@ -1,6 +1,6 @@
+import 'package:latache/Utils/app_fonts.dart';
 import 'package:flutter/material.dart';
 import 'package:latache/l10n/app_localizations.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:latache/Authentications/base/contract.dart';
 import 'package:latache/Home/widgets/brand_top_bar.dart';
 import 'package:latache/Utils/app_surfaces.dart';
@@ -285,7 +285,7 @@ class _SectionRow extends StatelessWidget {
           title,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: GoogleFonts.manrope(
+          style: AppFonts.body(
             fontSize: 17,
             fontWeight: FontWeight.w800,
             letterSpacing: -0.3,
@@ -302,7 +302,7 @@ class _SectionRow extends StatelessWidget {
             child: Text(
               actionLabel,
               maxLines: 1,
-              style: GoogleFonts.manrope(
+              style: AppFonts.body(
                 fontSize: 13,
                 fontWeight: FontWeight.w800,
                 color: AppColor.primary,
@@ -332,7 +332,7 @@ class _ManageCardsLink extends StatelessWidget {
             AppLocalizations.of(context).uiManagePaymentMethods,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: GoogleFonts.manrope(
+            style: AppFonts.body(
               fontSize: 13,
               fontWeight: FontWeight.w700,
               color: AppColor.primary,
@@ -366,7 +366,7 @@ class _PaymentHistoryLink extends StatelessWidget {
               AppLocalizations.of(context).paymentHistoryTitle,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: GoogleFonts.manrope(
+              style: AppFonts.body(
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
                 color: AppColor.primary,

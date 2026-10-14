@@ -1,6 +1,6 @@
+import 'package:latache/Utils/app_fonts.dart';
 import 'package:flutter/material.dart';
 import 'package:latache/l10n/app_localizations.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:latache/Authentications/base/contract.dart';
 import 'package:latache/Home/model/user_location.dart';
 import 'package:latache/Home/view/location_picker_sheet.dart';
@@ -88,7 +88,7 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen>
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Text(
           'Remove ${address.label}?',
-          style: GoogleFonts.manrope(
+          style: AppFonts.body(
             fontSize: 18,
             fontWeight: FontWeight.w800,
             color: AppColor.textPrimary,
@@ -96,7 +96,7 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen>
         ),
         content: Text(
           address.fullAddress,
-          style: GoogleFonts.manrope(
+          style: AppFonts.body(
             fontSize: 13.5,
             height: 1.45,
             color: AppColor.textSecondary,
@@ -107,7 +107,7 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen>
             onPressed: () => Navigator.of(dialogContext).pop(false),
             child: Text(
               AppLocalizations.of(context).uiKeep,
-              style: GoogleFonts.manrope(
+              style: AppFonts.body(
                 fontWeight: FontWeight.w700,
                 color: AppColor.textSecondary,
               ),
@@ -117,7 +117,7 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen>
             onPressed: () => Navigator.of(dialogContext).pop(true),
             child: Text(
               AppLocalizations.of(context).uiRemove,
-              style: GoogleFonts.manrope(
+              style: AppFonts.body(
                 fontWeight: FontWeight.w800,
                 color: AppColor.danger,
               ),
@@ -323,7 +323,7 @@ class _AddressCard extends StatelessWidget {
                       address.label,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.manrope(
+                      style: AppFonts.body(
                         fontSize: 15.5,
                         fontWeight: FontWeight.w800,
                         letterSpacing: -0.2,
@@ -338,7 +338,7 @@ class _AddressCard extends StatelessWidget {
                   address.address,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.manrope(
+                  style: AppFonts.body(
                     fontSize: 13,
                     height: 1.35,
                     fontWeight: FontWeight.w600,
@@ -350,7 +350,7 @@ class _AddressCard extends StatelessWidget {
                     address.city,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.manrope(
+                    style: AppFonts.body(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w600,
                       color: AppColor.textSecondary,
@@ -394,7 +394,7 @@ class _DefaultBadge extends StatelessWidget {
     child: Text(
       'DEFAULT',
       maxLines: 1,
-      style: GoogleFonts.manrope(
+      style: AppFonts.body(
         fontSize: 9.5,
         fontWeight: FontWeight.w800,
         letterSpacing: 0.5,
@@ -487,7 +487,7 @@ class _RenameAddressDialogState extends State<_RenameAddressDialog> {
         Expanded(
           child: Text(
             AppLocalizations.of(context).uiRenameAddress,
-            style: GoogleFonts.manrope(
+            style: AppFonts.body(
               fontSize: 17.5,
               fontWeight: FontWeight.w800,
               letterSpacing: -0.3,
@@ -505,7 +505,7 @@ class _RenameAddressDialogState extends State<_RenameAddressDialog> {
           widget.address.fullAddress,
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
-          style: GoogleFonts.manrope(
+          style: AppFonts.body(
             fontSize: 12.5,
             height: 1.4,
             fontWeight: FontWeight.w600,
@@ -520,7 +520,7 @@ class _RenameAddressDialogState extends State<_RenameAddressDialog> {
           textInputAction: TextInputAction.done,
           onSubmitted: (_) => _save(),
           cursorColor: AppColor.primary,
-          style: GoogleFonts.manrope(
+          style: AppFonts.body(
             fontSize: 15,
             fontWeight: FontWeight.w700,
             color: AppColor.textPrimary,
@@ -534,7 +534,7 @@ class _RenameAddressDialogState extends State<_RenameAddressDialog> {
               horizontal: 16,
             ),
             hintText: AppLocalizations.of(context).uiAddressLabelHint,
-            hintStyle: GoogleFonts.manrope(
+            hintStyle: AppFonts.body(
               fontSize: 14.5,
               fontWeight: FontWeight.w500,
               color: AppColor.textSecondary,
@@ -551,7 +551,7 @@ class _RenameAddressDialogState extends State<_RenameAddressDialog> {
         onPressed: () => Navigator.of(context).pop(),
         child: Text(
           AppLocalizations.of(context).actionCancel,
-          style: GoogleFonts.manrope(
+          style: AppFonts.body(
             fontSize: 14,
             fontWeight: FontWeight.w700,
             color: AppColor.textSecondary,
@@ -570,7 +570,7 @@ class _RenameAddressDialogState extends State<_RenameAddressDialog> {
         ),
         child: Text(
           AppLocalizations.of(context).actionSave,
-          style: GoogleFonts.manrope(
+          style: AppFonts.body(
             fontSize: 14,
             fontWeight: FontWeight.w800,
             color: Colors.white,

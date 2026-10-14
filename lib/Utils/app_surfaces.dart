@@ -1,5 +1,5 @@
+import 'package:latache/Utils/app_fonts.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:latache/Utils/colors.dart';
 import 'package:latache/Utils/responsive.dart';
 
@@ -141,7 +141,7 @@ class PageHeading extends StatelessWidget {
     children: [
       Text(
         title,
-        style: GoogleFonts.playfairDisplay(
+        style: AppFonts.heading(
           fontSize: 23,
           fontWeight: FontWeight.w700,
           height: 1.25,
@@ -152,7 +152,7 @@ class PageHeading extends StatelessWidget {
         const SizedBox(height: 8),
         Text(
           subtitle!,
-          style: GoogleFonts.manrope(
+          style: AppFonts.body(
             fontSize: 14,
             height: 1.4,
             fontWeight: FontWeight.w500,
@@ -201,7 +201,7 @@ class SectionHeading extends StatelessWidget {
           children: [
             Text(
               title,
-              style: GoogleFonts.manrope(
+              style: AppFonts.body(
                 fontSize: 17.5,
                 fontWeight: FontWeight.w800,
                 height: 1.15,
@@ -213,7 +213,7 @@ class SectionHeading extends StatelessWidget {
               const SizedBox(height: 3),
               Text(
                 subtitle!,
-                style: GoogleFonts.manrope(
+                style: AppFonts.body(
                   fontSize: 12.5,
                   height: 1.25,
                   color: AppColor.textSecondary,
@@ -247,7 +247,7 @@ class GhostPill extends StatelessWidget {
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: GoogleFonts.manrope(
+            style: AppFonts.body(
               fontSize: 12.5,
               fontWeight: FontWeight.w800,
               color: AppColor.primary,
@@ -295,7 +295,7 @@ class MetaChip extends StatelessWidget {
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: GoogleFonts.manrope(
+            style: AppFonts.body(
               fontSize: 11.5,
               height: 1.2,
               fontWeight: bold ? FontWeight.w700 : FontWeight.w600,
@@ -398,7 +398,7 @@ class EmptyStateBox extends StatelessWidget {
           Text(
             message,
             textAlign: TextAlign.center,
-            style: GoogleFonts.manrope(
+            style: AppFonts.body(
               fontSize: 13.5,
               height: 1.4,
               fontWeight: FontWeight.w600,

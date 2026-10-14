@@ -1,9 +1,9 @@
+import 'package:latache/Utils/app_fonts.dart';
 import 'dart:typed_data';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:latache/l10n/app_localizations.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:latache/Home/widgets/brand_top_bar.dart';
 import 'package:latache/Profile/model/user_profile.dart';
 import 'package:latache/Utils/app_surfaces.dart';
@@ -172,7 +172,7 @@ class ProfileHeader extends StatelessWidget {
                     const SizedBox(height: 18),
                     Text(
                       AppLocalizations.of(context).navProfile,
-                      style: GoogleFonts.manrope(
+                      style: AppFonts.body(
                         fontSize: 25,
                         fontWeight: FontWeight.w800,
                         height: 1.15,
@@ -222,7 +222,7 @@ class _Identity extends StatelessWidget {
                   profile.name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.manrope(
+                  style: AppFonts.body(
                     fontSize: 19,
                     fontWeight: FontWeight.w800,
                     letterSpacing: -0.3,
@@ -267,7 +267,7 @@ class _ContactLine extends StatelessWidget {
           text,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: GoogleFonts.manrope(
+          style: AppFonts.body(
             fontSize: 12.5,
             fontWeight: FontWeight.w600,
             color: Colors.white.withValues(alpha: 0.88),
@@ -333,7 +333,7 @@ class _StatTile extends StatelessWidget {
           child: Text(
             value,
             maxLines: 1,
-            style: GoogleFonts.manrope(
+            style: AppFonts.body(
               fontSize: 21,
               fontWeight: FontWeight.w800,
               height: 1.1,
@@ -348,7 +348,7 @@ class _StatTile extends StatelessWidget {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           textAlign: TextAlign.center,
-          style: GoogleFonts.manrope(
+          style: AppFonts.body(
             fontSize: 10.5,
             fontWeight: FontWeight.w700,
             color: Colors.white.withValues(alpha: 0.80),
@@ -406,7 +406,7 @@ class MemberCard extends StatelessWidget {
                 AppLocalizations.of(context).uiLatacheMember,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.manrope(
+                style: AppFonts.body(
                   fontSize: 15,
                   fontWeight: FontWeight.w800,
                   letterSpacing: -0.2,
@@ -418,7 +418,7 @@ class MemberCard extends StatelessWidget {
                 since,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.manrope(
+                style: AppFonts.body(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
                   color: AppColor.textSecondary,
@@ -438,7 +438,7 @@ class MemberCard extends StatelessWidget {
           child: Text(
             tier,
             maxLines: 1,
-            style: GoogleFonts.manrope(
+            style: AppFonts.body(
               fontSize: 11.5,
               fontWeight: FontWeight.w800,
               color: AppColor.primary,
@@ -461,7 +461,7 @@ class GroupLabel extends StatelessWidget {
     padding: const EdgeInsetsDirectional.only(start: 4, bottom: 10),
     child: Text(
       label.toUpperCase(),
-      style: GoogleFonts.manrope(
+      style: AppFonts.body(
         fontSize: 11,
         fontWeight: FontWeight.w800,
         letterSpacing: 1.1,
@@ -519,7 +519,7 @@ class SettingsRow extends StatelessWidget {
                     title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.manrope(
+                    style: AppFonts.body(
                       fontSize: 14.5,
                       fontWeight: FontWeight.w800,
                       letterSpacing: -0.1,
@@ -532,7 +532,7 @@ class SettingsRow extends StatelessWidget {
                       subtitle,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.manrope(
+                      style: AppFonts.body(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
                         color: AppColor.textSecondary,
@@ -585,7 +585,7 @@ class InfoNote extends StatelessWidget {
         Expanded(
           child: Text(
             message,
-            style: GoogleFonts.manrope(
+            style: AppFonts.body(
               fontSize: 12.5,
               height: 1.5,
               fontWeight: FontWeight.w600,
@@ -633,7 +633,7 @@ class DashedAddTile extends StatelessWidget {
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: GoogleFonts.manrope(
+            style: AppFonts.body(
               fontSize: 14,
               fontWeight: FontWeight.w800,
               color: AppColor.primary,
@@ -656,7 +656,7 @@ class FieldLabel extends StatelessWidget {
     padding: const EdgeInsets.only(bottom: 8),
     child: Text(
       label,
-      style: GoogleFonts.manrope(
+      style: AppFonts.body(
         fontSize: 13,
         fontWeight: FontWeight.w700,
         color: AppColor.textPrimary,
@@ -754,7 +754,7 @@ class _DetailRow extends StatelessWidget {
             children: [
               Text(
                 label,
-                style: GoogleFonts.manrope(
+                style: AppFonts.body(
                   fontSize: 11,
                   fontWeight: FontWeight.w700,
                   letterSpacing: 0.3,
@@ -766,7 +766,7 @@ class _DetailRow extends StatelessWidget {
                 value,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.manrope(
+                style: AppFonts.body(
                   fontSize: 13.5,
                   fontWeight: FontWeight.w700,
                   color: AppColor.textPrimary,
@@ -799,7 +799,7 @@ class _VerifiedPill extends StatelessWidget {
         const SizedBox(width: 4),
         Text(
           AppLocalizations.of(context).uiVerified,
-          style: GoogleFonts.manrope(
+          style: AppFonts.body(
             fontSize: 10.5,
             fontWeight: FontWeight.w800,
             color: AppColor.success,

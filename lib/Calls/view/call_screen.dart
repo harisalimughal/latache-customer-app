@@ -1,9 +1,9 @@
+import 'package:latache/Utils/app_fonts.dart';
 import 'dart:async';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:latache/l10n/app_localizations.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:latache/Calls/call_media.dart';
 import 'package:latache/Calls/model/call.dart';
 import 'package:latache/Calls/view_model/call_view_model.dart';
@@ -189,7 +189,7 @@ class _Heading extends StatelessWidget {
               ? AppLocalizations.of(context).uiYourTasker
               : model.args.party.name,
           textAlign: TextAlign.center,
-          style: GoogleFonts.manrope(
+          style: AppFonts.body(
             fontSize: compact ? 18 : 26,
             fontWeight: FontWeight.w800,
             letterSpacing: -0.3,
@@ -224,7 +224,7 @@ class _Heading extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             model.args.serviceName,
-            style: GoogleFonts.manrope(
+            style: AppFonts.body(
               fontSize: 13,
               fontWeight: FontWeight.w600,
               color: Colors.white.withValues(alpha: 0.6),
@@ -235,7 +235,7 @@ class _Heading extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             '${model.args.party.firstName} is muted',
-            style: GoogleFonts.manrope(
+            style: AppFonts.body(
               fontSize: 12.5,
               fontWeight: FontWeight.w700,
               color: AppColor.sandLight,
@@ -246,7 +246,7 @@ class _Heading extends StatelessWidget {
     ),
   );
 
-  TextStyle get _subtitleStyle => GoogleFonts.manrope(
+  TextStyle get _subtitleStyle => AppFonts.body(
     fontSize: 15,
     fontWeight: FontWeight.w600,
     fontFeatures: const [FontFeature.tabularFigures()],
@@ -308,7 +308,7 @@ class _PartyAvatarState extends State<_PartyAvatar>
       child: widget.party.avatar.isEmpty
           ? Text(
               widget.party.initials,
-              style: GoogleFonts.manrope(
+              style: AppFonts.body(
                 fontSize: 40,
                 fontWeight: FontWeight.w800,
                 color: Colors.white,
@@ -321,7 +321,7 @@ class _PartyAvatarState extends State<_PartyAvatar>
               height: size,
               errorWidget: (_, _, _) => Text(
                 widget.party.initials,
-                style: GoogleFonts.manrope(
+                style: AppFonts.body(
                   fontSize: 40,
                   fontWeight: FontWeight.w800,
                   color: Colors.white,
@@ -509,7 +509,7 @@ class _RoundButton extends StatelessWidget {
             const SizedBox(height: 7),
             Text(
               label,
-              style: GoogleFonts.manrope(
+              style: AppFonts.body(
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
                 color: Colors.white.withValues(alpha: 0.85),

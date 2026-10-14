@@ -1,9 +1,9 @@
+import 'package:latache/Utils/app_fonts.dart';
 import 'package:latache/Authentications/VerifyAccount/screen/verify_account_screen.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:latache/l10n/app_localizations.dart';
 import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:latache/Authentications/base/contract.dart';
 import 'package:latache/Authentications/signup/model/signup_request.dart';
 import 'package:latache/Authentications/signup/view_model/signup_view_model.dart';
@@ -219,7 +219,7 @@ class _SignupState extends State<Signup> implements HomeView {
                               Text(
                                 AppLocalizations.of(context).uiCreateAnAccount,
                                 textAlign: TextAlign.center,
-                                style: GoogleFonts.playfairDisplay(
+                                style: AppFonts.heading(
                                   fontSize: 25,
                                   fontWeight: FontWeight.w700,
                                   color: AppColor.primaryDark,
@@ -229,7 +229,7 @@ class _SignupState extends State<Signup> implements HomeView {
                               Text(
                                 AppLocalizations.of(context).uiEnterDetails,
                                 textAlign: TextAlign.center,
-                                style: GoogleFonts.manrope(
+                                style: AppFonts.body(
                                     fontSize: 13.5, color: AppColor.textSecondary),
                               ),
                               const SizedBox(height: 24),
@@ -382,14 +382,14 @@ class _SignupState extends State<Signup> implements HomeView {
                                 children: [
                                   Text(
                                     AppLocalizations.of(context).uiAlreadyHaveAccount,
-                                    style: GoogleFonts.manrope(
+                                    style: AppFonts.body(
                                         fontSize: 13.5, color: AppColor.textSecondary),
                                   ),
                                   GestureDetector(
                                     onTap: _goToLogin,
                                     child: Text(
                                       AppLocalizations.of(context).uiSignIn,
-                                      style: GoogleFonts.manrope(
+                                      style: AppFonts.body(
                                         fontSize: 13.5,
                                         fontWeight: FontWeight.w800,
                                         color: AppColor.primary,
@@ -484,13 +484,13 @@ class _TermsCheckbox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final linkStyle = GoogleFonts.manrope(
+    final linkStyle = AppFonts.body(
       fontSize: 12.5,
       height: 1.45,
       fontWeight: FontWeight.w800,
       color: AppColor.primary,
     );
-    final bodyStyle = GoogleFonts.manrope(
+    final bodyStyle = AppFonts.body(
       fontSize: 12.5,
       height: 1.45,
       color: AppColor.textSecondary,

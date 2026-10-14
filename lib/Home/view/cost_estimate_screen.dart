@@ -1,7 +1,7 @@
+import 'package:latache/Utils/app_fonts.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:latache/l10n/app_localizations.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:latache/Authentications/base/contract.dart';
 import 'package:latache/Home/model/booking_confirmation.dart';
 import 'package:latache/Home/model/booking_draft.dart';
@@ -183,7 +183,7 @@ class _SummaryCard extends StatelessWidget {
       children: [
         Text(
           AppLocalizations.of(context).uiBookingSummary,
-          style: GoogleFonts.manrope(
+          style: AppFonts.body(
             fontSize: 16,
             fontWeight: FontWeight.w800,
             letterSpacing: -0.2,
@@ -223,7 +223,7 @@ class _SummaryPhotos extends StatelessWidget {
           flex: 5,
           child: Text(
             AppLocalizations.of(context).disputePhotos,
-            style: GoogleFonts.manrope(
+            style: AppFonts.body(
               fontSize: 13.5,
               height: 1.4,
               fontWeight: FontWeight.w600,
@@ -288,7 +288,7 @@ class _SummaryRow extends StatelessWidget {
           flex: 5,
           child: Text(
             label,
-            style: GoogleFonts.manrope(
+            style: AppFonts.body(
               fontSize: 13.5,
               height: 1.4,
               fontWeight: FontWeight.w600,
@@ -302,7 +302,7 @@ class _SummaryRow extends StatelessWidget {
           child: Text(
             value,
             textAlign: TextAlign.end,
-            style: GoogleFonts.manrope(
+            style: AppFonts.body(
               fontSize: 13.5,
               height: 1.4,
               fontWeight: FontWeight.w800,
@@ -335,7 +335,7 @@ class _BreakdownCard extends StatelessWidget {
       children: [
         Text(
           AppLocalizations.of(context).uiCostBreakdown,
-          style: GoogleFonts.manrope(
+          style: AppFonts.body(
             fontSize: 16,
             fontWeight: FontWeight.w800,
             letterSpacing: -0.2,
@@ -370,7 +370,7 @@ class _BreakdownCard extends StatelessWidget {
             Flexible(
               child: Text(
                 AppLocalizations.of(context).uiTotalAmount,
-                style: GoogleFonts.manrope(
+                style: AppFonts.body(
                   fontSize: 15.5,
                   fontWeight: FontWeight.w800,
                   color: AppColor.textPrimary,
@@ -385,7 +385,7 @@ class _BreakdownCard extends StatelessWidget {
                 child: Text(
                   _money(estimate.total),
                   maxLines: 1,
-                  style: GoogleFonts.manrope(
+                  style: AppFonts.body(
                     fontSize: 21,
                     fontWeight: FontWeight.w800,
                     letterSpacing: -0.5,
@@ -402,7 +402,7 @@ class _BreakdownCard extends StatelessWidget {
           const SizedBox(height: 10),
           Text(
             AppLocalizations.of(context).uiMinimumCallout(estimate.timeLabel),
-            style: GoogleFonts.manrope(
+            style: AppFonts.body(
               fontSize: 11.5,
               height: 1.4,
               fontWeight: FontWeight.w600,
@@ -446,7 +446,7 @@ class _NoticeBox extends StatelessWidget {
           Expanded(
             child: Text(
               message,
-              style: GoogleFonts.manrope(
+              style: AppFonts.body(
                 fontSize: 12,
                 height: 1.45,
                 fontWeight: FontWeight.w600,
@@ -532,7 +532,7 @@ class _HowYouPayNote extends StatelessWidget {
         Expanded(
           child: RichText(
             text: TextSpan(
-              style: GoogleFonts.manrope(
+              style: AppFonts.body(
                 fontSize: 12.5,
                 height: 1.5,
                 fontWeight: FontWeight.w600,
@@ -541,7 +541,7 @@ class _HowYouPayNote extends StatelessWidget {
               children: [
                 TextSpan(
                   text: AppLocalizations.of(context).uiNoPaymentNow,
-                  style: const TextStyle(fontWeight: FontWeight.w800),
+                  style: AppFonts.body(fontWeight: FontWeight.w800),
                 ),
                 TextSpan(
                   text: AppLocalizations.of(context).uiOnceAcceptsChoosePay(
