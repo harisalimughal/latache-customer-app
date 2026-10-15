@@ -119,7 +119,9 @@ class ChatMessage {
       bookingId: asText(json['bookingId']),
       senderId: asText(json['senderId']),
       body: asText(json['body']),
-      isMine: json.containsKey('isMine') ? json['isMine'] == true : (mine ?? false),
+      isMine: json.containsKey('isMine')
+          ? json['isMine'] == true
+          : (mine ?? false),
       attachments: [
         if (files is List)
           for (final entry in files)

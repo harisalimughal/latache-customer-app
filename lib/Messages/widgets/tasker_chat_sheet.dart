@@ -81,7 +81,8 @@ class _TaskerChatSheetState extends State<TaskerChatSheet>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!_scrollController.hasClients) return;
       _scrollController.animateTo(
-        _scrollController.position.maxScrollExtent,
+        // The thread is drawn bottom-up, so the newest message is at 0.
+        0,
         duration: const Duration(milliseconds: 250),
         curve: Curves.easeOut,
       );
@@ -232,7 +233,11 @@ class _SheetHeader extends StatelessWidget {
           IconButton(
             onPressed: () => Navigator.of(context).maybePop(),
             splashRadius: 20,
-            icon: const Icon(Icons.close_rounded, color: Colors.white, size: 22),
+            icon: const Icon(
+              Icons.close_rounded,
+              color: Colors.white,
+              size: 22,
+            ),
           ),
         ],
       ),
@@ -243,7 +248,11 @@ class _SheetHeader extends StatelessWidget {
 /// The floating "your tasker is here" nudge that sits above the booking CTA.
 /// Tapping it opens [TaskerChatSheet].
 class ChatPromptBubble extends StatelessWidget {
-  const ChatPromptBubble({super.key, required this.tasker, required this.onTap});
+  const ChatPromptBubble({
+    super.key,
+    required this.tasker,
+    required this.onTap,
+  });
 
   final Tasker tasker;
   final VoidCallback onTap;

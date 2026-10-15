@@ -215,6 +215,51 @@ void main() {
     chat.dispose();
   });
 
+  test('a tasker already online before the app started is not shown offline',
+      () async {
+    // No push will ever announce them, so the list response's own
+    // `otherParty.lastSeenAt` / `isOnline` is what the app goes on.
+    final FakeDio dio = homeDio();
+    final Map<String, dynamic> item = Map<String, dynamic>.from(
+      (conversationsBody['items'] as List).single as Map,
+    );
+    item['otherParty'] = {
+      ...item['otherParty'] as Map,
+      'lastSeenAt': '2026-09-18T08:59:30.000Z',
+      'isOnline': true,
+    };
+    dio.stub('api/conversations', {
+      ...conversationsBody,
+      'items': [item],
+    });
+
+    final RealtimeService realtime = _realtime();
+    final ChatViewModel chat = _chat(dio, realtime);
+    await chat.load();
+    chat.openConversationId(chatConversationId, tasker: _marcus);
+    expect(chat.isOnline(chat.conversations.single), isTrue);
+    expect(
+      chat.taskerLastSeen,
+      DateTime.parse('2026-09-18T08:59:30.000Z').toLocal(),
+    );
+
+    // A push is newer than the list: once one says offline, a later reload
+    // of the list does not put them back online.
+    realtime.debugReceive('presence:offline', {
+      'userId': '42',
+      'status': 'offline',
+      'lastSeenAt': '2026-09-18T09:00:00.000Z',
+    });
+    await Future<void>.delayed(Duration.zero);
+    await chat.refresh();
+    expect(chat.isOnline(chat.conversations.single), isFalse);
+    expect(
+      chat.taskerLastSeen,
+      DateTime.parse('2026-09-18T09:00:00.000Z').toLocal(),
+    );
+    chat.dispose();
+  });
+
   test('a stalled "typing" clears on its own', () {
     TestWidgetsFlutterBinding.ensureInitialized();
     final RealtimeService realtime = _realtime();

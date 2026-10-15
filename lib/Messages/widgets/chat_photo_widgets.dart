@@ -1,4 +1,5 @@
 import 'package:latache/Utils/app_fonts.dart';
+
 import 'dart:typed_data';
 
 import 'package:cached_network_image/cached_network_image.dart';
@@ -43,7 +44,10 @@ class ChatPhoto {
 }
 
 List<ChatPhoto> _photosOf(ChatMessage message) => message.localImages.isNotEmpty
-    ? [for (final Uint8List bytes in message.localImages) ChatPhoto(bytes: bytes)]
+    ? [
+        for (final Uint8List bytes in message.localImages)
+          ChatPhoto(bytes: bytes),
+      ]
     : [
         for (final BookingAttachment file in message.attachments)
           if (file.isImage) ChatPhoto(url: file.url),
@@ -178,7 +182,9 @@ class _ChatPhotoViewerState extends State<ChatPhotoViewer> {
           onPageChanged: (index) => setState(() => _index = index),
           itemBuilder: (context, index) => InteractiveViewer(
             maxScale: 4,
-            child: Center(child: widget.photos[index].build(fit: BoxFit.contain)),
+            child: Center(
+              child: widget.photos[index].build(fit: BoxFit.contain),
+            ),
           ),
         ),
         SafeArea(
@@ -361,9 +367,8 @@ class ChatPhotoTray extends StatelessWidget {
                     right: -6,
                     child: Semantics(
                       button: true,
-                      label: AppLocalizations.of(
-                        context,
-                      ).uiRemovePhotoNumber(index + 1),
+                      label: AppLocalizations.of(context)
+                          .uiRemovePhotoNumber(index + 1),
                       child: GestureDetector(
                         onTap: () => onRemove(index),
                         child: Container(

@@ -53,7 +53,10 @@ class _MessagesScreenState extends State<MessagesScreen>
       backgroundColor: AppColor.cream,
       body: Column(
         children: [
-          BrandTopBar(title: AppLocalizations.of(context).msgTitle, showBack: false),
+          BrandTopBar(
+            title: AppLocalizations.of(context).msgTitle,
+            showBack: false,
+          ),
           Expanded(
             child: RefreshIndicator(
               color: AppColor.primary,
@@ -75,8 +78,8 @@ class _MessagesScreenState extends State<MessagesScreen>
                         if (model.conversations.isEmpty && !model.loading)
                           EmptyStateBox(
                             icon: Icons.chat_bubble_outline_rounded,
-                            message:
-                                AppLocalizations.of(context).uiNoConversations,
+                            message: AppLocalizations.of(context)
+                                .uiNoConversations,
                           ),
                       ],
                     ),

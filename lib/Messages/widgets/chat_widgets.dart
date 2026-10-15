@@ -1,4 +1,5 @@
 import 'package:latache/Utils/app_fonts.dart';
+
 import 'dart:typed_data';
 
 import 'package:cached_network_image/cached_network_image.dart';
@@ -128,14 +129,28 @@ class ChatThread extends StatelessWidget {
     // rather than floating over the last message.
     final int rowCount = messages.length + (typing ? 1 : 0);
 
+    // Drawn bottom-up (`reverse`), as chats are: the thread opens on the
+    // newest message rather than the first one ever sent, and a reply that
+    // arrives while the user is at the bottom stays in view. Row 0 is the
+    // bottom of the screen — the typing bubble when there is one, then the
+    // newest message.
     return ListView.builder(
       controller: controller,
-      padding: padding,
+      reverse: true,
+      // [padding] is given top-to-bottom; reversed, the list applies it
+      // bottom-to-top, so the two ends are swapped back here.
+      padding: EdgeInsets.fromLTRB(
+        padding.left,
+        padding.bottom,
+        padding.right,
+        padding.top,
+      ),
       itemCount: rowCount,
-      itemBuilder: (context, index) {
-        if (index >= messages.length) {
+      itemBuilder: (context, row) {
+        if (typing && row == 0) {
           return TypingBubble(conversation: conversation);
         }
+        final int index = messages.length - 1 - (row - (typing ? 1 : 0));
 
         final ChatMessage message = messages[index];
         // A separator goes in wherever the day changes — and above the first
@@ -294,12 +309,20 @@ class ChatBubble extends StatelessWidget {
                                       hasPhotos ? 6 : 0,
                                       6,
                                     ),
-                                    child: AttachmentChip(file: file, mine: mine),
+                                    child: AttachmentChip(
+                                      file: file,
+                                      mine: mine,
+                                    ),
                                   ),
                                 if (hasText)
                                   Padding(
                                     padding: hasPhotos
-                                        ? const EdgeInsets.fromLTRB(10, 8, 10, 6)
+                                        ? const EdgeInsets.fromLTRB(
+                                            10,
+                                            8,
+                                            10,
+                                            6,
+                                          )
                                         : EdgeInsets.zero,
                                     child: Text(message.text, style: textStyle),
                                   ),
@@ -571,9 +594,7 @@ class ChatComposer extends StatelessWidget {
                           ),
                           hintText: photos.isEmpty
                               ? (hintText ??
-                                    AppLocalizations.of(
-                                      context,
-                                    ).uiTypeAMessage)
+                                    AppLocalizations.of(context).uiTypeAMessage)
                               : AppLocalizations.of(context).uiAddACaption,
                           hintStyle: AppFonts.body(
                             fontSize: 13.5,
@@ -620,11 +641,7 @@ class ChatComposer extends StatelessWidget {
 }
 
 class _ComposerIcon extends StatelessWidget {
-  const _ComposerIcon({
-    required this.icon,
-    required this.onTap,
-    this.tooltip,
-  });
+  const _ComposerIcon({required this.icon, required this.onTap, this.tooltip});
 
   final IconData icon;
   final VoidCallback onTap;

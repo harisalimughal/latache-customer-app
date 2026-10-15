@@ -1,5 +1,6 @@
 import 'package:latache/Utils/app_fonts.dart';
 import 'package:flutter/material.dart';
+import 'package:fluttertoast/fluttertoast.dart' show ToastGravity;
 import 'package:latache/l10n/app_localizations.dart';
 import 'package:latache/Authentications/base/contract.dart';
 import 'package:image_picker/image_picker.dart';
@@ -58,7 +59,8 @@ class _ChatScreenState extends State<ChatScreen> implements HomeScreenView {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!_scrollController.hasClients) return;
       _scrollController.animateTo(
-        _scrollController.position.maxScrollExtent,
+        // The thread is drawn bottom-up, so the newest message is at 0.
+        0,
         duration: const Duration(milliseconds: 250),
         curve: Curves.easeOut,
       );
@@ -76,9 +78,8 @@ class _ChatScreenState extends State<ChatScreen> implements HomeScreenView {
     final int room = _provider.photoSlotsLeft;
     if (room <= 0) {
       showError(
-        AppLocalizations.of(
-          context,
-        ).uiUpToPhotosPerMessage(ChatViewModel.maxPhotosPerMessage),
+        AppLocalizations.of(context)
+            .uiUpToPhotosPerMessage(ChatViewModel.maxPhotosPerMessage),
       );
       return;
     }
@@ -164,6 +165,9 @@ class _ChatScreenState extends State<ChatScreen> implements HomeScreenView {
       bgColor: AppColor.danger,
       icon: const Icon(Icons.error_outline, color: Colors.white),
       text: msg,
+      // At the top: the newest bubble — and its "Tap to retry" — sits at the
+      // bottom, where a toast would cover it.
+      gravity: ToastGravity.TOP,
     );
   }
 
@@ -175,6 +179,7 @@ class _ChatScreenState extends State<ChatScreen> implements HomeScreenView {
       bgColor: AppColor.toastSuccess,
       icon: const Icon(Icons.check_circle_outline, color: Colors.white),
       text: msg,
+      gravity: ToastGravity.TOP,
     );
   }
 }

@@ -1,4 +1,5 @@
 import 'package:latache/core/locale/app_text.dart';
+
 import 'dart:async';
 import 'dart:developer';
 
@@ -116,18 +117,48 @@ class ChatViewModel extends ChangeNotifier with AccountBoot {
     }
   }
 
+  /// People whose status the socket has reported since the app started. A push
+  /// is newer than any list response, so a response never overrides one.
+  final Set<String> _heardLive = {};
+
+  /// The status the conversation responses carry for the other party.
+  ///
+  /// Pushes only arrive when someone connects or disconnects, so a tasker who
+  /// was already online when this app started is never announced. The REST
+  /// `otherParty.lastSeenAt` (refreshed every minute while they are connected)
+  /// fills that gap with "last seen …", and `otherParty.isOnline` — once the
+  /// backend sends it — with the dot itself.
+  void _seedPresence(Iterable<ChatParticipant> people) {
+    for (final ChatParticipant person in people) {
+      if (person.id.isEmpty) continue;
+      final DateTime? at = person.lastSeenAt;
+      if (at != null) {
+        final DateTime? known = _lastSeen[person.id];
+        if (known == null || at.isAfter(known)) _lastSeen[person.id] = at;
+      }
+      final bool? online = person.isOnline;
+      if (online != null && !_heardLive.contains(person.id)) {
+        if (online) {
+          _onlineUsers.add(person.id);
+        } else {
+          _onlineUsers.remove(person.id);
+        }
+      }
+    }
+  }
+
   /// Who is online right now, and when the rest were last seen. The server
   /// pushes this for the people the customer has bookings with.
   void _receivePresence(RealtimeEvent event) {
     final String userId = asText(event.data['userId']);
     if (userId.isEmpty) return;
+    _heardLive.add(userId);
     if (event.name == RealtimeServerEvent.presenceOnline) {
       _onlineUsers.add(userId);
     } else {
       _onlineUsers.remove(userId);
-      final DateTime? at = DateTime.tryParse(
-        asText(event.data['lastSeenAt']),
-      )?.toLocal();
+      final DateTime? at = DateTime.tryParse(asText(event.data['lastSeenAt']))
+          ?.toLocal();
       if (at != null) _lastSeen[userId] = at;
     }
     notifyListeners();
@@ -169,7 +200,9 @@ class ChatViewModel extends ChangeNotifier with AccountBoot {
               ? c.copyWith(
                   lastMessage: message,
                   lastMessageAt: message.createdAt,
-                  unreadCount: mine || reading ? c.unreadCount : c.unreadCount + 1,
+                  unreadCount: mine || reading
+                      ? c.unreadCount
+                      : c.unreadCount + 1,
                 )
               : c,
         )
@@ -251,14 +284,17 @@ class ChatViewModel extends ChangeNotifier with AccountBoot {
     try {
       final ConversationPage page = await _api.conversations(search: _search);
       _conversations = page.conversations;
+      _seedPresence(page.conversations.map((c) => c.otherParty));
       _page = page.page;
       _totalPages = page.totalPages;
       await refreshUnreadCount();
       _syncRooms();
       notifyListeners();
     } catch (e) {
-      log(ApiError.from(e).displayMessage,
-          name: '_reloadListQuietly | ChatViewModel');
+      log(
+        ApiError.from(e).displayMessage,
+        name: '_reloadListQuietly | ChatViewModel',
+      );
     }
   }
 
@@ -280,7 +316,8 @@ class ChatViewModel extends ChangeNotifier with AccountBoot {
       return;
     }
     final DateTime now = DateTime.now();
-    if (_typingSentAt == null || now.difference(_typingSentAt!) >= _typingRepeat) {
+    if (_typingSentAt == null ||
+        now.difference(_typingSentAt!) >= _typingRepeat) {
       _realtime.sendTyping(conversationId: conversation.id, isTyping: true);
       _typingSentAt = now;
     }
@@ -327,8 +364,10 @@ class ChatViewModel extends ChangeNotifier with AccountBoot {
   /// and the screen's fallback when it did not.
   void _showApiError(Object error, String fallback) {
     final ApiError apiError = ApiError.from(error);
-    log('${apiError.statusCode} ${apiError.displayMessage}',
-        name: 'ChatViewModel');
+    log(
+      '${apiError.statusCode} ${apiError.displayMessage}',
+      name: 'ChatViewModel',
+    );
     _showError(
       apiError.displayMessage.isEmpty ? fallback : apiError.displayMessage,
     );
@@ -396,6 +435,7 @@ class ChatViewModel extends ChangeNotifier with AccountBoot {
     try {
       final ConversationPage page = await _api.conversations(search: _search);
       _conversations = page.conversations;
+      _seedPresence(page.conversations.map((c) => c.otherParty));
       _page = page.page;
       _totalPages = page.totalPages;
       _syncRooms();
@@ -413,8 +453,10 @@ class ChatViewModel extends ChangeNotifier with AccountBoot {
       _reportedUnread = await _api.unreadCount();
     } catch (e) {
       // The badge is not worth a toast; the count stays as it was.
-      log(ApiError.from(e).displayMessage,
-          name: 'refreshUnreadCount | catch | ChatViewModel');
+      log(
+        ApiError.from(e).displayMessage,
+        name: 'refreshUnreadCount | catch | ChatViewModel',
+      );
     }
   }
 
@@ -442,6 +484,7 @@ class ChatViewModel extends ChangeNotifier with AccountBoot {
         page: _page + 1,
       );
       _conversations = [..._conversations, ...page.conversations];
+      _seedPresence(page.conversations.map((c) => c.otherParty));
       _page = page.page;
       _totalPages = page.totalPages;
     } catch (e) {
@@ -465,9 +508,8 @@ class ChatViewModel extends ChangeNotifier with AccountBoot {
   Conversation? _active;
   Conversation? get active => _active;
 
-  List<ChatMessage> get messages => _active == null
-      ? const []
-      : (_threads[_active!.threadKey] ?? const []);
+  List<ChatMessage> get messages =>
+      _active == null ? const [] : (_threads[_active!.threadKey] ?? const []);
 
   bool _threadLoading = false;
   bool get threadLoading => _threadLoading;
@@ -495,12 +537,12 @@ class ChatViewModel extends ChangeNotifier with AccountBoot {
 
   /// Whether to show the "…" bubble: the other party in the open thread is
   /// typing, as the socket reports it.
-  bool get taskerTyping =>
-      _active != null && _typingIn.contains(_active!.id);
+  bool get taskerTyping => _active != null && _typingIn.contains(_active!.id);
 
   final TextEditingController inputController = TextEditingController();
 
   bool _canSend = false;
+
   /// Something to send: typed text, or photos waiting in the tray (a photo
   /// needs no caption).
   bool get canSend => (_canSend || _draftPhotos.isNotEmpty) && _active != null;
@@ -597,7 +639,10 @@ class ChatViewModel extends ChangeNotifier with AccountBoot {
   /// header, and clears its unread badge — opening a chat is reading it.
   void _activate(Conversation conversation) {
     if (_active?.threadKey != conversation.threadKey) _sendStoppedTyping();
-    _active = conversation;
+    // Read from here on. The active copy is written back over the list row
+    // when the thread loads, so it must carry the cleared count too — or the
+    // badge returns the moment the messages arrive.
+    _active = conversation.copyWith(unreadCount: 0);
     _threadLoading = !_threads.containsKey(conversation.threadKey);
     _threadCursor = '';
     _threadHasMore = false;
@@ -656,6 +701,7 @@ class ChatViewModel extends ChangeNotifier with AccountBoot {
         _threads.remove(conversation.threadKey);
       }
       _threads[loaded.threadKey] = page.messages;
+      _seedPresence([page.otherParty]);
       _threadCursor = page.nextCursor;
       _threadHasMore = page.canLoadMore;
       _replaceActive(loaded, previousKey: conversation.threadKey);
@@ -719,8 +765,10 @@ class ChatViewModel extends ChangeNotifier with AccountBoot {
       await _api.markRead(conversation.id, throughMessageId: newestId);
       await refreshUnreadCount();
     } catch (e) {
-      log(ApiError.from(e).displayMessage,
-          name: '_markThreadRead | catch | ChatViewModel');
+      log(
+        ApiError.from(e).displayMessage,
+        name: '_markThreadRead | catch | ChatViewModel',
+      );
     }
   }
 
@@ -863,10 +911,7 @@ class ChatViewModel extends ChangeNotifier with AccountBoot {
   }
 
   void _appendLocally(String threadKey, ChatMessage message) {
-    _threads[threadKey] = [
-      ...(_threads[threadKey] ?? const []),
-      message,
-    ];
+    _threads[threadKey] = [...(_threads[threadKey] ?? const []), message];
     _touchConversation(threadKey, message);
     notifyListeners();
   }
@@ -907,7 +952,9 @@ class ChatViewModel extends ChangeNotifier with AccountBoot {
   /// is found in the list.
   void _replaceActive(Conversation conversation, {String previousKey = ''}) {
     _active = conversation;
-    final String was = previousKey.isEmpty ? conversation.threadKey : previousKey;
+    final String was = previousKey.isEmpty
+        ? conversation.threadKey
+        : previousKey;
     _conversations = _conversations
         .map((c) => c.threadKey == was ? conversation : c)
         .toList();
@@ -923,7 +970,6 @@ class ChatViewModel extends ChangeNotifier with AccountBoot {
     if (key.isEmpty) return;
     _appendLocally(key, message);
   }
-
 
   @override
   void dispose() {

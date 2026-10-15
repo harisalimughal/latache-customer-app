@@ -19,6 +19,8 @@ class ChatParticipant {
     this.role = '',
     this.phoneCountryCode = '',
     this.phoneNumber = '',
+    this.lastSeenAt,
+    this.isOnline,
   });
 
   final String id;
@@ -30,10 +32,18 @@ class ChatParticipant {
   final String phoneCountryCode;
   final String phoneNumber;
 
+  /// When they were last connected, as `otherParty.lastSeenAt` states it —
+  /// refreshed by the server every minute while they are online. Null if
+  /// they have never connected, or the response did not say.
+  final DateTime? lastSeenAt;
+
+  /// `otherParty.isOnline`, once the backend sends it; null until then, which
+  /// means "unknown" rather than "offline".
+  final bool? isOnline;
+
   bool get hasPhone => phoneNumber.trim().isNotEmpty;
 
-  String get fullPhoneNumber =>
-      hasPhone ? '$phoneCountryCode$phoneNumber' : '';
+  String get fullPhoneNumber => hasPhone ? '$phoneCountryCode$phoneNumber' : '';
 
   String get firstName {
     final String trimmed = name.trim();
@@ -58,6 +68,8 @@ class ChatParticipant {
         role: asText(json['role']),
         phoneCountryCode: asText(json['phoneCountryCode']),
         phoneNumber: asText(json['phoneNumber']),
+        lastSeenAt: DateTime.tryParse(asText(json['lastSeenAt']))?.toLocal(),
+        isOnline: json['isOnline'] is bool ? json['isOnline'] as bool : null,
       );
 
   static ChatParticipant read(Object? value) => value is Map
