@@ -6381,6 +6381,384 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Filters ({count})'**
   String uiFiltersCount(int count);
+
+  /// No description provided for @manualRowTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'User Guide'**
+  String get manualRowTitle;
+
+  /// No description provided for @manualRowSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How to use Latache, step by step'**
+  String get manualRowSubtitle;
+
+  /// No description provided for @manualTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'User Guide'**
+  String get manualTitle;
+
+  /// No description provided for @manualSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything you need to book and manage tasks with Latache.'**
+  String get manualSubtitle;
+
+  /// No description provided for @manualTipLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Tip'**
+  String get manualTipLabel;
+
+  /// No description provided for @manualHelpTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Still need help?'**
+  String get manualHelpTitle;
+
+  /// No description provided for @manualHelpBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Our support team is happy to help with anything this guide does not cover.'**
+  String get manualHelpBody;
+
+  /// No description provided for @manualHelpAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact support'**
+  String get manualHelpAction;
+
+  /// No description provided for @manualS1Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Create your account'**
+  String get manualS1Title;
+
+  /// No description provided for @manualS1Summary.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign up, verify your email and sign in.'**
+  String get manualS1Summary;
+
+  /// No description provided for @manualS1Steps.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap Sign Up and enter your name, email, phone number and a password.\nWe email you a 6-digit code. Enter it on the verification screen to confirm your account.\nSign in with your email and password. If you forget the password, tap Forgot Password and follow the code we email you.\nYou can browse taskers as a guest, but you need an account to book, save taskers or send messages.'**
+  String get manualS1Steps;
+
+  /// No description provided for @manualS1Tip.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot find the code? Check your spam folder, or tap Resend Code.'**
+  String get manualS1Tip;
+
+  /// No description provided for @manualS2Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Find the right tasker'**
+  String get manualS2Title;
+
+  /// No description provided for @manualS2Summary.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse trades, compare taskers and save your favourites.'**
+  String get manualS2Summary;
+
+  /// No description provided for @manualS2Steps.
+  ///
+  /// In en, this message translates to:
+  /// **'On the Home tab, pick a trade such as Electrician or Plumbing, or type what you need in the search box.\nThe list shows each tasker\'s rating, distance and hourly price. Sort by Nearest or Top Rated, show Elite taskers only, or open the filter button for price and more.\nTap View Profile to read about the tasker, see their skills, photos of past work and reviews from other customers. Tap a work photo to see it full screen.\nTap the heart to save a tasker. Your saved taskers appear on the Home tab and under Profile, Saved Taskers.'**
+  String get manualS2Steps;
+
+  /// No description provided for @manualS2Tip.
+  ///
+  /// In en, this message translates to:
+  /// **'Elite taskers carry a gold badge for a proven track record on Latache.'**
+  String get manualS2Tip;
+
+  /// No description provided for @manualS3Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Set your location'**
+  String get manualS3Title;
+
+  /// No description provided for @manualS3Summary.
+  ///
+  /// In en, this message translates to:
+  /// **'Taskers near you are shown first.'**
+  String get manualS3Summary;
+
+  /// No description provided for @manualS3Steps.
+  ///
+  /// In en, this message translates to:
+  /// **'Latache uses your service location to show taskers near you and to tell the tasker where to go.\nOn the date and time screen, tap Change to book somewhere other than your saved location. It applies to that booking only.\nAdd and manage your addresses under Profile, Saved Addresses.'**
+  String get manualS3Steps;
+
+  /// No description provided for @manualS3Tip.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the address before you send a request: the tasker travels to exactly this place.'**
+  String get manualS3Tip;
+
+  /// No description provided for @manualS4Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Book a task'**
+  String get manualS4Title;
+
+  /// No description provided for @manualS4Summary.
+  ///
+  /// In en, this message translates to:
+  /// **'A few short steps from choosing a time to sending your request.'**
+  String get manualS4Summary;
+
+  /// No description provided for @manualS4Steps.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap Book Now on a tasker you like.\nSelect Date and Time: check the service location, choose how urgent the job is (Normal, Same Day or Emergency), pick a date and tap one of the tasker\'s time slots. If no slot suits you, tap Need a different time? and ask for your own. The tasker has to agree to it.\nTask Details: describe the job and add up to 5 photos. Both are optional, but they help the tasker prepare.\nCost Estimate: review your booking summary and the price breakdown, then tap Send Request.\nNothing is charged when you send the request.'**
+  String get manualS4Steps;
+
+  /// No description provided for @manualS4Tip.
+  ///
+  /// In en, this message translates to:
+  /// **'Same Day and Emergency jobs can only be booked for today.'**
+  String get manualS4Tip;
+
+  /// No description provided for @manualS5Title.
+  ///
+  /// In en, this message translates to:
+  /// **'After you send a request'**
+  String get manualS5Title;
+
+  /// No description provided for @manualS5Summary.
+  ///
+  /// In en, this message translates to:
+  /// **'The tasker accepts, then you pay to confirm.'**
+  String get manualS5Summary;
+
+  /// No description provided for @manualS5Steps.
+  ///
+  /// In en, this message translates to:
+  /// **'Your request goes to the tasker, and the Request Sent screen shows where it stands. While you wait you can message the tasker or withdraw the request.\nWhen the tasker accepts, you get a notification and the booking moves to Payment Due.\nChoose how to pay: your Latache wallet, a saved card, or cash to the tasker in person. Paying confirms the booking.\nIf you do not pay in time, the booking is cancelled and you are not charged.'**
+  String get manualS5Steps;
+
+  /// No description provided for @manualS5Tip.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep notifications on so you know the moment a tasker replies.'**
+  String get manualS5Tip;
+
+  /// No description provided for @manualS6Title.
+  ///
+  /// In en, this message translates to:
+  /// **'On the day of the job'**
+  String get manualS6Title;
+
+  /// No description provided for @manualS6Summary.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow your tasker, start the timer and approve the work.'**
+  String get manualS6Summary;
+
+  /// No description provided for @manualS6Steps.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the task from the Tasks tab to see its live status, including when the tasker is on the way and when they have arrived.\nOn arrival the tasker photographs your front door. Check the photo, then create the start code and give it to them. The timer starts only when they enter it.\nNeed more time? Tap Add Time. If the job runs past what you authorised, you approve the extra time before it is charged.\nWhen the work is done the timer stops. Check the result, approve it and give the tasker the completion code. The final charge is made at that point.'**
+  String get manualS6Steps;
+
+  /// No description provided for @manualS6Tip.
+  ///
+  /// In en, this message translates to:
+  /// **'Only share a code when you are happy: the codes start and end the paid time.'**
+  String get manualS6Tip;
+
+  /// No description provided for @manualS7Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Payments and wallet'**
+  String get manualS7Title;
+
+  /// No description provided for @manualS7Summary.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay with your wallet, a card or cash.'**
+  String get manualS7Summary;
+
+  /// No description provided for @manualS7Steps.
+  ///
+  /// In en, this message translates to:
+  /// **'The Wallet tab shows your balance, the money in and out this month and your recent transactions.\nTap Add Funds, enter an amount and pay by card to top up your wallet.\nSave cards under Payment Methods. Your primary card is offered first.\nEvery payment and refund is listed in Payment History, with its status and amount.\nPrices and balances are shown in the local currency.'**
+  String get manualS7Steps;
+
+  /// No description provided for @manualS7Tip.
+  ///
+  /// In en, this message translates to:
+  /// **'Paying from the wallet is the quickest way to confirm a booking.'**
+  String get manualS7Tip;
+
+  /// No description provided for @manualS8Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage your tasks'**
+  String get manualS8Title;
+
+  /// No description provided for @manualS8Summary.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything about your bookings, in one tab.'**
+  String get manualS8Summary;
+
+  /// No description provided for @manualS8Steps.
+  ///
+  /// In en, this message translates to:
+  /// **'The Tasks tab opens with your figures: active bookings, the ratings you have given and your completion rate.\nYour next task appears as a card, and you can swipe through several. From it you can message the tasker, track the task or send a reminder.\nUse Booked Tasks, History and Reviews to switch between upcoming jobs, past jobs and the reviews you have written.\nOpen any task to see its details, ask for a new time with Reschedule, or cancel it.'**
+  String get manualS8Steps;
+
+  /// No description provided for @manualS8Tip.
+  ///
+  /// In en, this message translates to:
+  /// **'A reminder can be sent to the tasker once every 15 minutes.'**
+  String get manualS8Tip;
+
+  /// No description provided for @manualS9Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages and calls'**
+  String get manualS9Title;
+
+  /// No description provided for @manualS9Summary.
+  ///
+  /// In en, this message translates to:
+  /// **'Talk to your tasker before, during and after the job.'**
+  String get manualS9Summary;
+
+  /// No description provided for @manualS9Steps.
+  ///
+  /// In en, this message translates to:
+  /// **'The Messages tab lists your conversations. A number shows how many messages you have not read yet.\nIn a chat you can send text and photos. You can see when the tasker is online or was last seen, and when they are typing.\nTap the phone icon in a chat to call the tasker inside the app.\nCalls made for a booking are listed on its task screen under Call History.'**
+  String get manualS9Steps;
+
+  /// No description provided for @manualS9Tip.
+  ///
+  /// In en, this message translates to:
+  /// **'Your booking details are sent to the chat automatically when you send a request.'**
+  String get manualS9Tip;
+
+  /// No description provided for @manualS10Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Rate and review'**
+  String get manualS10Title;
+
+  /// No description provided for @manualS10Summary.
+  ///
+  /// In en, this message translates to:
+  /// **'Your feedback helps other customers choose.'**
+  String get manualS10Summary;
+
+  /// No description provided for @manualS10Steps.
+  ///
+  /// In en, this message translates to:
+  /// **'When a job is complete, rate your tasker from one to five stars and write a comment.\nYou can edit a review from Tasks, Reviews, for as long as editing is allowed.\nThe ratings on a tasker\'s profile come from real customers. Your own rating and review count are on your Profile.'**
+  String get manualS10Steps;
+
+  /// No description provided for @manualS10Tip.
+  ///
+  /// In en, this message translates to:
+  /// **'Specific comments, such as what went well, help the most.'**
+  String get manualS10Tip;
+
+  /// No description provided for @manualS11Title.
+  ///
+  /// In en, this message translates to:
+  /// **'If something goes wrong'**
+  String get manualS11Title;
+
+  /// No description provided for @manualS11Summary.
+  ///
+  /// In en, this message translates to:
+  /// **'Report a problem and get help.'**
+  String get manualS11Summary;
+
+  /// No description provided for @manualS11Steps.
+  ///
+  /// In en, this message translates to:
+  /// **'On a task, tap Report a Problem, describe what happened and attach photos. Support reviews it, and the payment for that booking is held while they do.\nYou can withdraw a dispute at any time. The hold on the payment is then released.\nFor anything else, go to Profile, Help and Support to start a request and follow the replies.\nRefunds are listed in Payment History.'**
+  String get manualS11Steps;
+
+  /// No description provided for @manualS11Tip.
+  ///
+  /// In en, this message translates to:
+  /// **'Add photos and details early: it helps support decide faster.'**
+  String get manualS11Tip;
+
+  /// No description provided for @manualS12Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Your profile and settings'**
+  String get manualS12Title;
+
+  /// No description provided for @manualS12Summary.
+  ///
+  /// In en, this message translates to:
+  /// **'Make Latache work your way.'**
+  String get manualS12Summary;
+
+  /// No description provided for @manualS12Steps.
+  ///
+  /// In en, this message translates to:
+  /// **'Personal Information: change your name, phone number and photo.\nSaved Addresses and Saved Taskers: keep the places and people you use most.\nLanguage: choose English, Arabic (Al-Fuṣḥā), Moroccan Darija, French or Spanish. Notifications and emails follow your choice too.\nPrivacy and Security: change your password, see the devices that are signed in and sign out of one or all of them.\nInvite Friends: share your referral code and earn rewards when friends join.\nRate the App and Log Out are at the bottom of the Profile tab.'**
+  String get manualS12Steps;
+
+  /// No description provided for @manualS12Tip.
+  ///
+  /// In en, this message translates to:
+  /// **'After changing your password you are signed out on every device.'**
+  String get manualS12Tip;
+
+  /// No description provided for @manualS13Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick answers'**
+  String get manualS13Title;
+
+  /// No description provided for @manualS13Summary.
+  ///
+  /// In en, this message translates to:
+  /// **'The questions customers ask most.'**
+  String get manualS13Summary;
+
+  /// No description provided for @manualS13Steps.
+  ///
+  /// In en, this message translates to:
+  /// **'Am I charged when I send a request? || No. You only pay after the tasker accepts, and you choose how.\nWhat if the tasker does not reply? || Message them from the Request Sent screen, send a reminder from the Tasks tab, or withdraw the request and book someone else.\nCan I change the time? || Yes. Open the task and tap Reschedule to ask for a new time.\nHow do I add money to my wallet? || Wallet tab, Add Funds, then enter an amount and pay by card.\nWhere do I find my past jobs? || Tasks tab, History.\nHow do I change the app language? || Profile, Language.'**
+  String get manualS13Steps;
+
+  /// No description provided for @manualS13Tip.
+  ///
+  /// In en, this message translates to:
+  /// **'Still stuck? Contact support from Profile, Help and Support.'**
+  String get manualS13Tip;
+
+  /// No description provided for @uiMapAway.
+  ///
+  /// In en, this message translates to:
+  /// **'{distance} away'**
+  String uiMapAway(String distance);
+
+  /// No description provided for @uiMapAtAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'At your address'**
+  String get uiMapAtAddress;
+
+  /// No description provided for @uiMapRecenter.
+  ///
+  /// In en, this message translates to:
+  /// **'Show both locations'**
+  String get uiMapRecenter;
 }
 
 class _AppLocalizationsDelegate

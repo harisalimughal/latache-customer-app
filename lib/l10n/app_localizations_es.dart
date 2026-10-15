@@ -3654,4 +3654,230 @@ class AppLocalizationsEs extends AppLocalizations {
   String uiFiltersCount(int count) {
     return 'Filtros ($count)';
   }
+
+  @override
+  String get manualRowTitle => 'Guía de uso';
+
+  @override
+  String get manualRowSubtitle => 'Cómo usar Latache, paso a paso';
+
+  @override
+  String get manualTitle => 'Guía de uso';
+
+  @override
+  String get manualSubtitle =>
+      'Todo lo que necesitas para reservar y gestionar tareas con Latache.';
+
+  @override
+  String get manualTipLabel => 'Consejo';
+
+  @override
+  String get manualHelpTitle => '¿Necesitas más ayuda?';
+
+  @override
+  String get manualHelpBody =>
+      'Nuestro equipo de asistencia te ayuda con todo lo que esta guía no cubre.';
+
+  @override
+  String get manualHelpAction => 'Contactar con asistencia';
+
+  @override
+  String get manualS1Title => 'Crea tu cuenta';
+
+  @override
+  String get manualS1Summary =>
+      'Regístrate, verifica tu correo e inicia sesión.';
+
+  @override
+  String get manualS1Steps =>
+      'Toca Registrarse e introduce tu nombre, correo, teléfono y una contraseña.\nTe enviamos un código de 6 dígitos por correo. Introdúcelo en la pantalla de verificación para confirmar tu cuenta.\nInicia sesión con tu correo y contraseña. Si olvidas la contraseña, toca ¿Olvidaste tu contraseña? y sigue el código que te enviamos.\nPuedes ver a los profesionales como invitado, pero necesitas una cuenta para reservar, guardar profesionales o enviar mensajes.';
+
+  @override
+  String get manualS1Tip =>
+      '¿No encuentras el código? Mira en la carpeta de spam o toca Reenviar código.';
+
+  @override
+  String get manualS2Title => 'Encuentra al profesional adecuado';
+
+  @override
+  String get manualS2Summary =>
+      'Explora oficios, compara y guarda tus favoritos.';
+
+  @override
+  String get manualS2Steps =>
+      'En la pestaña Inicio, elige un oficio como Electricista o Fontanería, o escribe lo que necesitas en el buscador.\nLa lista muestra la valoración, la distancia y el precio por hora de cada profesional. Ordena por Más cercano o Mejor valorado, muestra solo profesionales Elite o abre el botón de filtros para precio y más.\nToca Ver perfil para leer sobre el profesional, ver sus habilidades, fotos de trabajos anteriores y reseñas de otros clientes. Toca una foto para verla a pantalla completa.\nToca el corazón para guardar a un profesional. Tus guardados aparecen en la pestaña Inicio y en Perfil, Profesionales guardados.';
+
+  @override
+  String get manualS2Tip =>
+      'Los profesionales Elite llevan una insignia dorada por su trayectoria demostrada en Latache.';
+
+  @override
+  String get manualS3Title => 'Define tu ubicación';
+
+  @override
+  String get manualS3Summary => 'Los profesionales cercanos aparecen primero.';
+
+  @override
+  String get manualS3Steps =>
+      'Latache usa tu lugar de servicio para mostrar profesionales cercanos y decirle al profesional adónde ir.\nEn la pantalla de fecha y hora, toca Cambiar para reservar en un lugar distinto al guardado. Solo vale para esa reserva.\nAñade y gestiona tus direcciones en Perfil, Direcciones guardadas.';
+
+  @override
+  String get manualS3Tip =>
+      'Revisa la dirección antes de enviar la solicitud: el profesional irá exactamente a ese lugar.';
+
+  @override
+  String get manualS4Title => 'Reserva una tarea';
+
+  @override
+  String get manualS4Summary =>
+      'Unos pocos pasos, desde elegir la hora hasta enviar tu solicitud.';
+
+  @override
+  String get manualS4Steps =>
+      'Toca Reservar en el profesional que te guste.\nSelecciona fecha y hora: revisa el lugar del servicio, elige la urgencia (Normal, Mismo día o Emergencia), escoge una fecha y toca uno de los horarios del profesional. Si ninguno te conviene, toca ¿Necesitas otro horario? y propón el tuyo. El profesional tiene que aceptarlo.\nDetalles de la tarea: describe el trabajo y añade hasta 5 fotos. Es opcional, pero ayuda al profesional a prepararse.\nEstimación del coste: revisa el resumen y el desglose del precio y toca Enviar solicitud.\nNo se cobra nada al enviar la solicitud.';
+
+  @override
+  String get manualS4Tip =>
+      'Los trabajos Mismo día y Emergencia solo se pueden reservar para hoy.';
+
+  @override
+  String get manualS5Title => 'Después de enviar la solicitud';
+
+  @override
+  String get manualS5Summary =>
+      'El profesional acepta y tú pagas para confirmar.';
+
+  @override
+  String get manualS5Steps =>
+      'Tu solicitud llega al profesional y la pantalla Solicitud enviada muestra cómo va. Mientras esperas puedes escribirle o retirar la solicitud.\nCuando el profesional acepta, recibes una notificación y la reserva pasa a Pago pendiente.\nElige cómo pagar: tu cartera de Latache, una tarjeta guardada o efectivo al profesional en persona. Al pagar, la reserva queda confirmada.\nSi no pagas a tiempo, la reserva se cancela y no se te cobra.';
+
+  @override
+  String get manualS5Tip =>
+      'Deja las notificaciones activadas para saber en cuanto responda el profesional.';
+
+  @override
+  String get manualS6Title => 'El día del trabajo';
+
+  @override
+  String get manualS6Summary =>
+      'Sigue al profesional, inicia el cronómetro y aprueba el trabajo.';
+
+  @override
+  String get manualS6Steps =>
+      'Abre la tarea desde la pestaña Tareas para ver su estado en directo, incluido cuándo el profesional va de camino y cuándo ha llegado.\nAl llegar, el profesional fotografía tu puerta. Comprueba la foto, crea el código de inicio y dáselo. El cronómetro solo arranca cuando lo introduce.\n¿Necesitas más tiempo? Toca Añadir tiempo. Si el trabajo supera lo que autorizaste, apruebas el tiempo extra antes de que se cobre.\nCuando termina el trabajo, el cronómetro se detiene. Revisa el resultado, apruébalo y dale al profesional el código de finalización. El cobro final se hace en ese momento.';
+
+  @override
+  String get manualS6Tip =>
+      'Da un código solo si estás conforme: los códigos inician y cierran el tiempo facturado.';
+
+  @override
+  String get manualS7Title => 'Pagos y cartera';
+
+  @override
+  String get manualS7Summary => 'Paga con tu cartera, una tarjeta o efectivo.';
+
+  @override
+  String get manualS7Steps =>
+      'La pestaña Cartera muestra tu saldo, el dinero que entra y sale este mes y tus últimas transacciones.\nToca Añadir fondos, introduce un importe y paga con tarjeta para recargar tu cartera.\nGuarda tus tarjetas en Métodos de pago. Tu tarjeta principal se ofrece primero.\nCada pago y reembolso aparece en el Historial de pagos, con su estado e importe.\nLos precios y saldos se muestran en la moneda local.';
+
+  @override
+  String get manualS7Tip =>
+      'Pagar con el cartera es la forma más rápida de confirmar una reserva.';
+
+  @override
+  String get manualS8Title => 'Gestiona tus tareas';
+
+  @override
+  String get manualS8Summary => 'Todo sobre tus reservas, en una pestaña.';
+
+  @override
+  String get manualS8Steps =>
+      'La pestaña Tareas se abre con tus cifras: reservas activas, las valoraciones que has dado y tu tasa de finalización.\nTu próxima tarea aparece como una tarjeta, y puedes deslizar entre varias. Desde ahí puedes escribir al profesional, seguir la tarea o enviar un recordatorio.\nUsa Tareas reservadas, Historial y Reseñas para pasar de los trabajos próximos a los pasados y a las reseñas que has escrito.\nAbre cualquier tarea para ver sus detalles, pedir otra hora con Reprogramar o cancelarla.';
+
+  @override
+  String get manualS8Tip =>
+      'Se puede enviar un recordatorio al profesional una vez cada 15 minutos.';
+
+  @override
+  String get manualS9Title => 'Mensajes y llamadas';
+
+  @override
+  String get manualS9Summary =>
+      'Habla con el profesional antes, durante y después del trabajo.';
+
+  @override
+  String get manualS9Steps =>
+      'La pestaña Mensajes lista tus conversaciones. Un número indica cuántos mensajes no has leído.\nEn un chat puedes enviar texto y fotos. Ves cuándo el profesional está en línea o su última conexión, y cuándo está escribiendo.\nToca el icono del teléfono en un chat para llamar al profesional dentro de la app.\nLas llamadas de una reserva aparecen en la pantalla de la tarea, en Historial de llamadas.';
+
+  @override
+  String get manualS9Tip =>
+      'Los detalles de tu reserva se envían al chat automáticamente al enviar la solicitud.';
+
+  @override
+  String get manualS10Title => 'Valora y opina';
+
+  @override
+  String get manualS10Summary => 'Tu opinión ayuda a otros clientes a elegir.';
+
+  @override
+  String get manualS10Steps =>
+      'Cuando termina un trabajo, valora al profesional de una a cinco estrellas y escribe un comentario.\nPuedes editar una reseña desde Tareas, Reseñas, mientras se permita editarla.\nLas valoraciones del perfil de un profesional vienen de clientes reales. Tu propia valoración y el número de reseñas están en tu Perfil.';
+
+  @override
+  String get manualS10Tip =>
+      'Los comentarios concretos, como qué salió bien, son los más útiles.';
+
+  @override
+  String get manualS11Title => 'Si algo sale mal';
+
+  @override
+  String get manualS11Summary => 'Informa de un problema y recibe ayuda.';
+
+  @override
+  String get manualS11Steps =>
+      'En una tarea, toca Informar de un problema, cuenta lo ocurrido y adjunta fotos. Asistencia lo revisa y, mientras tanto, el pago de esa reserva queda retenido.\nPuedes retirar una disputa en cualquier momento. La retención del pago se libera entonces.\nPara cualquier otra cosa, ve a Perfil, Ayuda y asistencia para abrir una solicitud y seguir las respuestas.\nLos reembolsos aparecen en el Historial de pagos.';
+
+  @override
+  String get manualS11Tip =>
+      'Añade fotos y detalles pronto: ayuda a que asistencia decida antes.';
+
+  @override
+  String get manualS12Title => 'Tu perfil y ajustes';
+
+  @override
+  String get manualS12Summary => 'Haz que Latache funcione a tu manera.';
+
+  @override
+  String get manualS12Steps =>
+      'Información personal: cambia tu nombre, teléfono y foto.\nDirecciones guardadas y Profesionales guardados: guarda los lugares y personas que más usas.\nIdioma: elige inglés, árabe (Al-Fuṣḥā), darija marroquí, francés o español. Las notificaciones y los correos también siguen tu elección.\nPrivacidad y seguridad: cambia tu contraseña, mira los dispositivos conectados y cierra sesión en uno o en todos.\nInvita a tus amigos: comparte tu código de invitación y gana recompensas cuando se unan tus amigos.\nValorar la aplicación y Cerrar sesión están al final de la pestaña Perfil.';
+
+  @override
+  String get manualS12Tip =>
+      'Al cambiar la contraseña se cierra la sesión en todos tus dispositivos.';
+
+  @override
+  String get manualS13Title => 'Respuestas rápidas';
+
+  @override
+  String get manualS13Summary =>
+      'Las preguntas más habituales de los clientes.';
+
+  @override
+  String get manualS13Steps =>
+      '¿Se me cobra al enviar una solicitud? || No. Solo pagas cuando el profesional acepta, y tú eliges cómo.\n¿Y si el profesional no responde? || Escríbele desde la pantalla Solicitud enviada, envía un recordatorio desde la pestaña Tareas o retira la solicitud y reserva a otra persona.\n¿Puedo cambiar la hora? || Sí. Abre la tarea y toca Reprogramar para pedir otra hora.\n¿Cómo añado dinero al cartera? || Pestaña Cartera, Añadir fondos, introduce un importe y paga con tarjeta.\n¿Dónde veo mis trabajos pasados? || Pestaña Tareas, Historial.\n¿Cómo cambio el idioma de la app? || Perfil, Idioma.';
+
+  @override
+  String get manualS13Tip =>
+      '¿Sigues atascado? Contacta con asistencia desde Perfil, Ayuda y asistencia.';
+
+  @override
+  String uiMapAway(String distance) {
+    return 'a $distance';
+  }
+
+  @override
+  String get uiMapAtAddress => 'En tu dirección';
+
+  @override
+  String get uiMapRecenter => 'Ver ambas ubicaciones';
 }

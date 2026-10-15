@@ -304,7 +304,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('Tasks shimmers its tiles until the metrics are known', (
+    testWidgets('Tasks shimmers its figures until the metrics are known', (
       tester,
     ) async {
       tester.view.physicalSize = const Size(390, 932);
@@ -321,10 +321,11 @@ void main() {
       );
       await tester.pump();
 
-      expect(find.byType(BalanceCardSkeleton), findsOneWidget);
-      expect(find.byType(StatsRowSkeleton), findsOneWidget);
-      // Neither the seeded balance nor a derived tile is shown first.
+      // The wallet balance is Home's, not this tab's: no card, no balance.
+      expect(find.byType(BalanceCardSkeleton), findsNothing);
       expect(find.textContaining('1,245.50'), findsNothing);
+      expect(find.byType(StatsRowSkeleton), findsOneWidget);
+      // No derived tile is shown first either.
       expect(find.text('50%'), findsNothing);
       // Let the held responses land before the tree goes away.
       await tester.pump(const Duration(milliseconds: 400));
@@ -346,6 +347,49 @@ void main() {
 
       expect(find.textContaining('Sarah'), findsOneWidget);
       expect(find.text('\$1,245.50'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('the balance card on Home has a View button for the Wallet tab', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(390, 932);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      final HomeViewModel home = homeModel(homeDio());
+      final List<int> asked = [];
+      home.tabGuard = (index) {
+        asked.add(index);
+        return false;
+      };
+      await tester.pumpWidget(_host(const HomeScreen(), home: home));
+      await _settle(tester);
+
+      expect(find.text('View'), findsOneWidget);
+      await tester.tap(find.text('View'));
+      await tester.pump();
+      // The Wallet is the fourth tab.
+      expect(asked, [3]);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('Tasks no longer shows the wallet', (tester) async {
+      tester.view.physicalSize = const Size(390, 932);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      final FakeDio dio = homeDio();
+      final HomeViewModel home = homeModel(dio);
+      await home.refreshOverview();
+      await tester.pumpWidget(
+        _host(const TaskerScreen(), home: home, tasker: taskerModel(dio)),
+      );
+      await _settle(tester);
+
+      expect(find.text('Current Balance'), findsNothing);
+      expect(find.textContaining('1,245.50'), findsNothing);
+      expect(find.text('View'), findsNothing);
       expect(tester.takeException(), isNull);
     });
 

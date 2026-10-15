@@ -327,23 +327,32 @@ class OutlineAction extends StatelessWidget {
 
 /// Where the tasker is, and where they are going.
 ///
-/// OpenStreetMap tiles through `flutter_map`, so there is no key to provision.
-/// The camera follows the tasker as `booking:location` moves them. No route
-/// line or ETA is drawn: the backend has no routing provider and says so, and
-/// a straight line labelled as a route would be a guess.
+/// OpenStreetMap tiles through
+/// `flutter_map`, so there is no key to provision. The tasker is a large
+/// pulsing avatar pin and the customer's address a house pin, with a dotted
+/// line between them and the straight-line distance on a chip.
+///
+/// The line is a pointer, not a route, and the distance is as the crow flies:
+/// the backend has no routing provider and says so, so no ETA is shown and
+/// nothing here pretends to know the roads.
+///
+/// The camera keeps both pins in view as `booking:location` moves the tasker,
+/// until the customer drags or zooms the map themselves; the "show both" button
+/// then brings it back.
 class LiveTrackingMap extends StatefulWidget {
   const LiveTrackingMap({
     super.key,
     required this.navigation,
     required this.taskerInitials,
     this.showTiles = true,
-    this.height = 220,
+    this.height = 300,
   });
 
   final BookingNavigation navigation;
   final String taskerInitials;
 
-  /// Off in tests, which have no network to fetch tiles from.
+  /// Off in tests, which have no network to fetch tiles from — and no pulsing
+  /// pin either, which would keep `pumpAndSettle` from ever settling.
   final bool showTiles;
   final double height;
 
@@ -352,8 +361,16 @@ class LiveTrackingMap extends StatefulWidget {
 }
 
 class _LiveTrackingMapState extends State<LiveTrackingMap> {
+  /// Closer than this the tasker is, for all purposes, at the door.
+  static const double _atAddressMetres = 50;
+
+  static const EdgeInsets _fitPadding = EdgeInsets.fromLTRB(64, 72, 64, 64);
+
   final MapController _controller = MapController();
   bool _ready = false;
+
+  /// True until the customer moves the map; then the camera stops chasing.
+  bool _following = true;
 
   LatLng? get _tasker {
     final TaskerPosition? position = widget.navigation.tasker;
@@ -369,80 +386,188 @@ class _LiveTrackingMapState extends State<LiveTrackingMap> {
         )
       : null;
 
-  @override
-  void didUpdateWidget(LiveTrackingMap oldWidget) {
-    super.didUpdateWidget(oldWidget);
+  double? get _metres {
     final LatLng? tasker = _tasker;
-    if (_ready &&
-        tasker != null &&
-        oldWidget.navigation.tasker != widget.navigation.tasker) {
-      _controller.move(tasker, _controller.camera.zoom);
+    final LatLng? destination = _destination;
+    if (tasker == null || destination == null) return null;
+    return const Distance().as(LengthUnit.Meter, tasker, destination);
+  }
+
+  /// Both pins in view, or the one there is.
+  void _showBoth() {
+    final LatLng? tasker = _tasker;
+    final LatLng? destination = _destination;
+    if (tasker != null && destination != null) {
+      _controller.fitCamera(
+        CameraFit.coordinates(
+          coordinates: [tasker, destination],
+          padding: _fitPadding,
+          maxZoom: 17,
+        ),
+      );
+    } else if (tasker ?? destination case final LatLng only) {
+      _controller.move(only, 16);
     }
   }
 
   @override
+  void didUpdateWidget(LiveTrackingMap oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (_ready &&
+        _following &&
+        oldWidget.navigation.tasker != widget.navigation.tasker) {
+      _showBoth();
+    }
+  }
+
+  void _zoom(double by) {
+    _following = false;
+    final MapCamera camera = _controller.camera;
+    _controller.move(camera.center, (camera.zoom + by).clamp(3, 19));
+    setState(() {});
+  }
+
+  String _distanceLabel(AppLocalizations text, double metres) {
+    if (metres < _atAddressMetres) return text.uiMapAtAddress;
+    final String distance = metres < 1000
+        ? '${(metres / 10).round() * 10} m'
+        : '${(metres / 1000).toStringAsFixed(1)} km';
+    return text.uiMapAway(distance);
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final AppLocalizations text = AppLocalizations.of(context);
     final LatLng? tasker = _tasker;
     final LatLng? destination = _destination;
     final LatLng center = tasker ?? destination ?? const LatLng(0, 0);
     final bool both =
         tasker != null && destination != null && tasker != destination;
+    final double? metres = _metres;
+    final bool atAddress = metres != null && metres < _atAddressMetres;
 
     return ClipRRect(
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(20),
       child: SizedBox(
         height: widget.height,
-        child: FlutterMap(
-          mapController: _controller,
-          options: MapOptions(
-            initialCenter: center,
-            initialZoom: 15,
-            initialCameraFit: both
-                ? CameraFit.coordinates(
-                    coordinates: [tasker, destination],
-                    padding: const EdgeInsets.all(48),
-                    maxZoom: 16,
-                  )
-                : null,
-            backgroundColor: AppColor.fieldFill,
-            onMapReady: () => _ready = true,
-            interactionOptions: const InteractionOptions(
-              flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
-            ),
-          ),
+        child: Stack(
           children: [
-            if (widget.showTiles)
-              TileLayer(
-                urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                userAgentPackageName: 'com.example.latache',
+            FlutterMap(
+              mapController: _controller,
+              options: MapOptions(
+                initialCenter: center,
+                initialZoom: 16,
+                initialCameraFit: both
+                    ? CameraFit.coordinates(
+                        coordinates: [tasker, destination],
+                        padding: _fitPadding,
+                        maxZoom: 17,
+                      )
+                    : null,
+                backgroundColor: const Color(0xFFEFE9E1),
+                onMapReady: () => _ready = true,
+                onPositionChanged: (camera, hasGesture) {
+                  // The customer took the map: stop moving it for them.
+                  if (hasGesture && _following) {
+                    setState(() => _following = false);
+                  }
+                },
+                interactionOptions: const InteractionOptions(
+                  flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
+                ),
               ),
-            MarkerLayer(
-              markers: [
-                if (destination != null)
-                  Marker(
-                    point: destination,
-                    width: 44,
-                    height: 44,
-                    alignment: Alignment.topCenter,
-                    child: const Icon(
-                      Icons.location_on_rounded,
-                      size: 44,
-                      color: AppColor.primary,
-                    ),
+              children: [
+                if (widget.showTiles)
+                  TileLayer(
+                    urlTemplate:
+                        'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                    userAgentPackageName: 'com.example.latache',
                   ),
-                if (tasker != null)
-                  Marker(
-                    point: tasker,
-                    width: 46,
-                    height: 46,
-                    child: _TaskerPin(initials: widget.taskerInitials),
+                if (both)
+                  PolylineLayer(
+                    polylines: [
+                      Polyline(
+                        points: [tasker, destination],
+                        strokeWidth: 4,
+                        color: AppColor.primary.withValues(alpha: 0.75),
+                        borderStrokeWidth: 2,
+                        borderColor: Colors.white,
+                        pattern: const StrokePattern.dotted(),
+                      ),
+                    ],
+                  ),
+                MarkerLayer(
+                  markers: [
+                    if (destination != null)
+                      Marker(
+                        point: destination,
+                        width: 54,
+                        height: 58,
+                        alignment: Alignment.topCenter,
+                        child: const _DestinationPin(),
+                      ),
+                    if (tasker != null)
+                      Marker(
+                        point: tasker,
+                        width: 84,
+                        height: 84,
+                        // At the door the two would sit on top of each other,
+                        // so the tasker rides above the house pin.
+                        alignment: atAddress
+                            ? const Alignment(0, -1.55)
+                            : Alignment.center,
+                        child: _TaskerPin(
+                          initials: widget.taskerInitials,
+                          pulse: widget.showTiles,
+                        ),
+                      ),
+                  ],
+                ),
+                if (widget.showTiles)
+                  // The text bar is gone. OpenStreetMap's licence still needs the
+                  // credit to be reachable, so it sits behind a small "i" in the
+                  // corner that opens it on a tap — and flutter_map's own tag,
+                  // which nothing requires, is left off.
+                  RichAttributionWidget(
+                    showFlutterMapAttribution: false,
+                    alignment: AttributionAlignment.bottomLeft,
+                    attributions: [
+                      TextSourceAttribution('OpenStreetMap contributors'),
+                    ],
                   ),
               ],
             ),
-            if (widget.showTiles)
-              const SimpleAttributionWidget(
-                source: Text('OpenStreetMap contributors'),
+            if (metres != null)
+              PositionedDirectional(
+                top: 12,
+                start: 12,
+                child: _DistanceChip(label: _distanceLabel(text, metres)),
               ),
+            PositionedDirectional(
+              end: 12,
+              bottom: 36,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _MapButton(icon: Icons.add_rounded, onTap: () => _zoom(1)),
+                  const SizedBox(height: 8),
+                  _MapButton(
+                    icon: Icons.remove_rounded,
+                    onTap: () => _zoom(-1),
+                  ),
+                  const SizedBox(height: 8),
+                  _MapButton(
+                    icon: Icons.my_location_rounded,
+                    tooltip: text.uiMapRecenter,
+                    highlighted: !_following,
+                    onTap: () {
+                      setState(() => _following = true);
+                      _showBoth();
+                    },
+                  ),
+                ],
+              ),
+            ),
           ],
         ),
       ),
@@ -450,28 +575,196 @@ class _LiveTrackingMapState extends State<LiveTrackingMap> {
   }
 }
 
-class _TaskerPin extends StatelessWidget {
-  const _TaskerPin({required this.initials});
+/// A round white button floating over the map.
+class _MapButton extends StatelessWidget {
+  const _MapButton({
+    required this.icon,
+    required this.onTap,
+    this.tooltip,
+    this.highlighted = false,
+  });
 
-  final String initials;
+  final IconData icon;
+  final VoidCallback onTap;
+  final String? tooltip;
+
+  /// The camera has been let go of; this is the way back.
+  final bool highlighted;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    label: tooltip,
+    child: GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: Container(
+        height: 40,
+        width: 40,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: highlighted ? AppColor.primary : Colors.white,
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x33000000),
+              blurRadius: 8,
+              offset: Offset(0, 3),
+            ),
+          ],
+        ),
+        child: Icon(
+          icon,
+          size: 21,
+          color: highlighted ? Colors.white : AppColor.primary,
+        ),
+      ),
+    ),
+  );
+}
+
+/// How far the tasker is, in a pill on the map's corner.
+class _DistanceChip extends StatelessWidget {
+  const _DistanceChip({required this.label});
+
+  final String label;
 
   @override
   Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
     decoration: BoxDecoration(
-      shape: BoxShape.circle,
-      gradient: AppColor.primaryGradient,
-      border: Border.all(color: Colors.white, width: 3),
-      boxShadow: AppShadows.primary,
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(20),
+      boxShadow: const [
+        BoxShadow(
+          color: Color(0x33000000),
+          blurRadius: 10,
+          offset: Offset(0, 3),
+        ),
+      ],
     ),
-    alignment: Alignment.center,
-    child: Text(
-      initials,
-      style: AppFonts.body(
-        fontSize: 13,
-        fontWeight: FontWeight.w800,
-        color: Colors.white,
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const Icon(Icons.near_me_rounded, size: 16, color: AppColor.primary),
+        const SizedBox(width: 6),
+        Text(
+          label,
+          style: AppFonts.body(
+            fontSize: 13,
+            fontWeight: FontWeight.w800,
+            color: AppColor.textPrimary,
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+/// The customer's address: a deep terracotta pin with a house on it.
+class _DestinationPin extends StatelessWidget {
+  const _DestinationPin();
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    alignment: Alignment.topCenter,
+    children: [
+      const Icon(
+        Icons.location_on_rounded,
+        size: 58,
+        color: AppColor.primaryDark,
+        shadows: [
+          Shadow(color: Color(0x55000000), blurRadius: 8, offset: Offset(0, 3)),
+        ],
       ),
-    ),
+      Padding(
+        padding: const EdgeInsets.only(top: 11),
+        child: Container(
+          height: 24,
+          width: 24,
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            shape: BoxShape.circle,
+          ),
+          child: const Icon(
+            Icons.home_rounded,
+            size: 16,
+            color: AppColor.primaryDark,
+          ),
+        ),
+      ),
+    ],
+  );
+}
+
+/// The tasker: their initials in a large terracotta disc, ringed in white, with
+/// a soft pulse spreading from it while the map is live.
+class _TaskerPin extends StatefulWidget {
+  const _TaskerPin({required this.initials, this.pulse = true});
+
+  final String initials;
+  final bool pulse;
+
+  @override
+  State<_TaskerPin> createState() => _TaskerPinState();
+}
+
+class _TaskerPinState extends State<_TaskerPin>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _pulse = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1800),
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.pulse) _pulse.repeat();
+  }
+
+  @override
+  void dispose() {
+    _pulse.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    alignment: Alignment.center,
+    children: [
+      if (widget.pulse)
+        AnimatedBuilder(
+          animation: _pulse,
+          builder: (context, child) => Container(
+            height: 84 * (0.55 + 0.45 * _pulse.value),
+            width: 84 * (0.55 + 0.45 * _pulse.value),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: AppColor.primary.withValues(
+                alpha: 0.28 * (1 - _pulse.value),
+              ),
+            ),
+          ),
+        ),
+      Container(
+        height: 56,
+        width: 56,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          gradient: AppColor.primaryGradient,
+          border: Border.all(color: Colors.white, width: 4),
+          boxShadow: AppShadows.primary,
+        ),
+        alignment: Alignment.center,
+        child: Text(
+          widget.initials,
+          style: AppFonts.body(
+            fontSize: 16,
+            fontWeight: FontWeight.w800,
+            color: Colors.white,
+          ),
+        ),
+      ),
+    ],
   );
 }
 

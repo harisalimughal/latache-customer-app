@@ -1,12 +1,9 @@
 import 'package:latache/Utils/app_fonts.dart';
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:latache/Authentications/base/contract.dart';
 import 'package:latache/Home/view/tab_placeholder_screen.dart';
 import 'package:latache/Home/view_model/home_view_model.dart';
 import 'package:latache/Home/widgets/brand_top_bar.dart';
-import 'package:latache/Home/widgets/home_skeletons.dart';
 import 'package:latache/Home/widgets/tasker_widgets.dart';
 import 'package:latache/Messages/model/conversation.dart';
 import 'package:latache/Messages/view/chat_screen.dart';
@@ -26,7 +23,6 @@ import 'package:latache/l10n/app_localizations.dart';
 import 'package:latache/core/locale/status_labels.dart';
 import 'package:latache/Tasker/widgets/task_skeletons.dart';
 import 'package:latache/Utils/responsive.dart';
-import 'package:latache/Wallet/view_model/wallet_view_model.dart';
 import 'package:latache/core/toast_message.dart';
 import 'package:persistent_bottom_nav_bar_v2/persistent_bottom_nav_bar_v2.dart';
 import 'package:provider/provider.dart';
@@ -35,9 +31,6 @@ import 'package:provider/provider.dart';
 /// needs attention is the darkest block on the cream page.
 const Color _reminderTop = Color(0xFF7A331F);
 const Color _reminderBottom = Color(0xFFA44A2C);
-
-/// Position of the Wallet tab in the dashboard's nav bar.
-const int _walletTabIndex = 3;
 
 /// Second tab of the dashboard: booking stats, the next task reminder, the
 /// booked / history / reviews segments and the previously-hired taskers.
@@ -110,11 +103,9 @@ class _TaskerScreenState extends State<TaskerScreen> implements TaskerView {
     // Every booking still ahead — requests waiting on a tasker and bookings
     // they accepted — one swipeable card each.
     final List<Booking> upcoming = model.upcomingBookings;
-    // The dashboard overview is app-wide, so this header and Home's read the
-    // same greeting, balance and metrics from the one place.
+    // The dashboard overview is app-wide, so the figures here and on Home come
+    // from the one place.
     final HomeViewModel home = context.watch<HomeViewModel>();
-    // Stands in for the balance until that endpoint answers.
-    final WalletViewModel wallet = context.watch<WalletViewModel>();
 
     return Scaffold(
       backgroundColor: AppColor.cream,
@@ -125,16 +116,7 @@ class _TaskerScreenState extends State<TaskerScreen> implements TaskerView {
           padding: EdgeInsets.zero,
           physics: const AlwaysScrollableScrollPhysics(),
           children: [
-            _TasksHero(
-              loading: home.overviewLoading,
-              // Read from the shared `HomeViewModel` for the same reason Home
-              // does: one balance, stated once.
-              balance: home.walletBalance ?? wallet.balance,
-              balanceLabel: home.walletBalanceLabel,
-              // The Wallet tab owns the balance detail, so "View" hands off
-              // there instead of pushing another screen inside Tasks.
-              onViewBalance: () => home.goToTab(_walletTabIndex),
-            ),
+            const _TasksHero(),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
               child: MaxWidthBox(
@@ -284,24 +266,13 @@ class _TaskerScreenState extends State<TaskerScreen> implements TaskerView {
   }
 }
 
-/// The Tasks tab's opening panel: the brand bar, the page title in the display
-/// serif, and the wallet balance on a frosted strip.
+/// The Tasks tab's opening panel: the brand bar and the page title in the
+/// display serif. Short on purpose — the figures sit on the page below it.
 ///
-/// Kept short on purpose. The figures that used to crowd this panel now sit on
-/// the page below it, so the terracotta reads as a banner, not a wall.
+/// No wallet here: the balance is on Home, which is where it is looked at, and
+/// repeating it on this tab only crowded out the bookings.
 class _TasksHero extends StatelessWidget {
-  const _TasksHero({
-    required this.loading,
-    required this.balance,
-    required this.balanceLabel,
-    required this.onViewBalance,
-  });
-
-  /// The dashboard overview is still in flight: the balance holds its shape.
-  final bool loading;
-  final double balance;
-  final String? balanceLabel;
-  final VoidCallback onViewBalance;
+  const _TasksHero();
 
   @override
   Widget build(BuildContext context) => Container(
@@ -340,13 +311,13 @@ class _TasksHero extends StatelessWidget {
           SafeArea(
             bottom: false,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 26),
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
               child: MaxWidthBox(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     const BrandBarRow(),
-                    const SizedBox(height: 22),
+                    const SizedBox(height: 20),
                     Text(
                       AppLocalizations.of(context).navTasks,
                       maxLines: 1,
@@ -357,150 +328,10 @@ class _TasksHero extends StatelessWidget {
                         color: Colors.white,
                       ),
                     ),
-                    const SizedBox(height: 16),
-                    if (loading)
-                      const BalanceCardSkeleton(trailing: true, glass: true)
-                    else
-                      _GlassBalance(
-                        balance: balance,
-                        label: balanceLabel,
-                        onView: onViewBalance,
-                      ),
                   ],
                 ),
               ),
             ),
-          ),
-        ],
-      ),
-    ),
-  );
-}
-
-/// Frosted strip: the wallet, the balance and the way into the Wallet tab.
-class _GlassBalance extends StatelessWidget {
-  const _GlassBalance({
-    required this.balance,
-    required this.label,
-    required this.onView,
-  });
-
-  final double balance;
-  final String? label;
-  final VoidCallback onView;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsetsDirectional.fromSTEB(14, 12, 12, 12),
-    decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(22),
-      gradient: LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [
-          Colors.white.withValues(alpha: 0.22),
-          Colors.white.withValues(alpha: 0.09),
-        ],
-      ),
-      border: Border.all(color: Colors.white.withValues(alpha: 0.30)),
-    ),
-    child: Row(
-      children: [
-        Container(
-          height: 44,
-          width: 44,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            gradient: AppColor.goldGradient,
-            boxShadow: [
-              BoxShadow(
-                color: AppColor.sand.withValues(alpha: 0.35),
-                blurRadius: 12,
-                offset: const Offset(0, 4),
-              ),
-            ],
-          ),
-          child: const Icon(
-            Icons.account_balance_wallet_rounded,
-            size: 21,
-            color: AppColor.primaryDark,
-          ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                AppLocalizations.of(context).uiCurrentBalance,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppFonts.body(
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 0.4,
-                  color: Colors.white.withValues(alpha: 0.80),
-                ),
-              ),
-              const SizedBox(height: 2),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: AlignmentDirectional.centerStart,
-                child: Text(
-                  label ??
-                      NumberFormat.currency(
-                        symbol: '\$',
-                        decimalDigits: 2,
-                      ).format(balance),
-                  maxLines: 1,
-                  style: AppFonts.heading(
-                    fontSize: 28,
-                    height: 1.1,
-                    color: Colors.white,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(width: 8),
-        _ViewBalanceLink(onTap: onView),
-      ],
-    ),
-  );
-}
-
-/// The hand-off from the balance strip into the Wallet tab.
-class _ViewBalanceLink extends StatelessWidget {
-  const _ViewBalanceLink({required this.onTap});
-
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => GestureDetector(
-    onTap: onTap,
-    behavior: HitTestBehavior.opaque,
-    child: Container(
-      padding: const EdgeInsetsDirectional.fromSTEB(13, 8, 8, 8),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            AppLocalizations.of(context).tasksView,
-            style: AppFonts.body(
-              fontSize: 12.5,
-              fontWeight: FontWeight.w800,
-              color: AppColor.primary,
-            ),
-          ),
-          const Icon(
-            Icons.chevron_right_rounded,
-            size: 18,
-            color: AppColor.primary,
           ),
         ],
       ),

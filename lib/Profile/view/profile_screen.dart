@@ -10,6 +10,7 @@ import 'package:latache/Profile/view/privacy_security_screen.dart';
 import 'package:latache/Profile/view/referrals_screen.dart';
 import 'package:latache/core/rate_app.dart';
 import 'package:latache/Profile/view/saved_addresses_screen.dart';
+import 'package:latache/Profile/view/user_manual_screen.dart';
 import 'package:latache/Profile/view_model/profile_view_model.dart';
 import 'package:latache/Profile/widgets/profile_widgets.dart';
 import 'package:latache/Support/view/support_screen.dart';
@@ -241,6 +242,13 @@ class _ProfileScreenState extends State<ProfileScreen>
                     SettingsGroup(
                       label: text.profileSupport,
                       children: [
+                        SettingsRow(
+                          flat: true,
+                          icon: Icons.menu_book_rounded,
+                          title: text.manualRowTitle,
+                          subtitle: text.manualRowSubtitle,
+                          onTap: () => _open(const UserManualScreen()),
+                        ),
                         SettingsRow(
                           flat: true,
                           icon: Icons.star_outline_rounded,

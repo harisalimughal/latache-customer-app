@@ -693,13 +693,6 @@ class _TaskDetailsBodyState extends State<_TaskDetailsBody>
             : navigation?.tasker?.capturedAt == null
             ? AppLocalizations.of(context).uiLivePositionSoon
             : null,
-        trailing: navigation?.tasker?.capturedAt == null
-            ? null
-            : Ticking(
-                active: true,
-                builder: (context, now) =>
-                    _UpdatedAgo(at: navigation!.tasker!.capturedAt!, now: now),
-              ),
         children: [
           if (navigation != null &&
               (navigation.tasker != null || navigation.hasDestination))
@@ -1282,46 +1275,6 @@ class _SmallAction extends StatelessWidget {
             ),
     ),
   );
-}
-
-class _UpdatedAgo extends StatelessWidget {
-  const _UpdatedAgo({required this.at, required this.now});
-
-  final DateTime at;
-  final DateTime now;
-
-  @override
-  Widget build(BuildContext context) {
-    final int seconds = now.difference(at).inSeconds.clamp(0, 1 << 30);
-    final String label = seconds < 60
-        ? '${seconds}s ago'
-        : seconds < 3600
-        ? '${seconds ~/ 60}m ago'
-        : DateFormat('h:mm a').format(at);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: softTint(AppColor.success, radius: 20, alpha: 0.12),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Icon(
-            Icons.gps_fixed_rounded,
-            size: 12,
-            color: AppColor.success,
-          ),
-          const SizedBox(width: 4),
-          Text(
-            label,
-            style: AppFonts.body(
-              fontSize: 11,
-              fontWeight: FontWeight.w800,
-              color: AppColor.success,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 }
 
 class _PaymentChip extends StatelessWidget {

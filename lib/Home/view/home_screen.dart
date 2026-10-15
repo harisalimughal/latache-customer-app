@@ -129,11 +129,16 @@ class _HomeScreenState extends State<HomeScreen> implements HomeScreenView {
                 // rather than printing the wallet's local stand-in as though
                 // it were this account's money.
                 else if (model.overviewLoading)
-                  const BalanceCardSkeleton()
+                  const BalanceCardSkeleton(trailing: true)
                 else
                   BalanceCard(
                     balance: model.walletBalance ?? wallet.balance,
                     label: model.walletBalanceLabel,
+                    // The Wallet tab owns the balance detail, so "View" hands
+                    // off there instead of pushing another screen inside Home.
+                    trailing: _ViewBalanceLink(
+                      onTap: () => model.goToTab(_walletTabIndex),
+                    ),
                   ),
               ],
             ),
@@ -259,6 +264,44 @@ class _HomeScreenState extends State<HomeScreen> implements HomeScreenView {
       text: msg,
     );
   }
+}
+
+/// Position of the Wallet tab in the dashboard's nav bar.
+const int _walletTabIndex = 3;
+
+/// The hand-off from the balance card into the Wallet tab.
+class _ViewBalanceLink extends StatelessWidget {
+  const _ViewBalanceLink({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+    onTap: onTap,
+    behavior: HitTestBehavior.opaque,
+    child: Container(
+      padding: const EdgeInsetsDirectional.fromSTEB(13, 8, 8, 8),
+      decoration: softTint(AppColor.primary, radius: 20, alpha: 0.09),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            AppLocalizations.of(context).tasksView,
+            style: AppFonts.body(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w800,
+              color: AppColor.primary,
+            ),
+          ),
+          const Icon(
+            Icons.chevron_right_rounded,
+            size: 18,
+            color: AppColor.primary,
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 /// Search input, lifted off the page on the same warm shadow as the cards so
