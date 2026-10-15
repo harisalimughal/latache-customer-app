@@ -4,8 +4,10 @@ import 'package:dio/dio.dart' as dio;
 
 class ApiResponse {
   dynamic dioResponse(dio.Response response) {
-
-    log("response.........${response.statusCode}", name: "dioResponse | ApiResponse");
+    log(
+      "response.........${response.statusCode}",
+      name: "dioResponse | ApiResponse",
+    );
     final int status = response.statusCode ?? 0;
 
     /// Any 2xx is a success — the register endpoints answer with 201 Created,
@@ -23,10 +25,12 @@ class ApiResponse {
         throw UnauthorisedException("UnauthorisedException");
       case 500:
         throw FetchDataException(
-            'Error occured while Communication with Server with StatusCode : FetchDataException');
+          'Error occured while Communication with Server with StatusCode : FetchDataException',
+        );
       default:
         throw FetchDataException(
-            'Error occured while Communication with Server with StatusCode : FetchDataException');
+          'Error occured while Communication with Server with StatusCode : FetchDataException',
+        );
     }
   }
 }
@@ -44,7 +48,7 @@ class AppException implements Exception {
 
 class FetchDataException extends AppException {
   FetchDataException([String? message])
-      : super(message??"", "Error During Communication: ");
+    : super(message ?? "", "Error During Communication: ");
 }
 
 class BadRequestException extends AppException {
@@ -56,5 +60,6 @@ class UnauthorisedException extends AppException {
 }
 
 class InvalidInputException extends AppException {
-  InvalidInputException([String? message]) : super(message??"", "Invalid Input: ");
+  InvalidInputException([String? message])
+    : super(message ?? "", "Invalid Input: ");
 }

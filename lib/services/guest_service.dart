@@ -1,4 +1,5 @@
 import 'package:latache/core/locale/app_text.dart';
+
 import 'dart:developer';
 
 import 'package:flutter/foundation.dart';
@@ -38,9 +39,7 @@ class GuestSession {
   bool get isExpired {
     final DateTime? expiry = expiresAt;
     if (expiry == null) return false;
-    return DateTime.now().isAfter(
-      expiry.subtract(const Duration(minutes: 1)),
-    );
+    return DateTime.now().isAfter(expiry.subtract(const Duration(minutes: 1)));
   }
 
   bool get isLive => isUsable && !isExpired;
@@ -86,8 +85,10 @@ class GuestService {
       );
     } catch (e) {
       final ApiError error = ApiError.from(e);
-      log('failed....${error.statusCode} ${error.displayMessage}',
-          name: 'token | catch | GuestService');
+      log(
+        'failed....${error.statusCode} ${error.displayMessage}',
+        name: 'token | catch | GuestService',
+      );
       throw error;
     }
 

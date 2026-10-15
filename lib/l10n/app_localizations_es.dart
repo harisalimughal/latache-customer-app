@@ -3880,4 +3880,32 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get uiMapRecenter => 'Ver ambas ubicaciones';
+
+  @override
+  String get pwdStrengthTitle => 'Seguridad de la contraseña';
+
+  @override
+  String get pwdStrengthWeak => 'Débil';
+
+  @override
+  String get pwdStrengthMedium => 'Media';
+
+  @override
+  String get pwdStrengthStrong => 'Fuerte';
+
+  @override
+  String get pwdRuleLength => '8 car.';
+
+  @override
+  String get pwdRuleLetter => 'Aa';
+
+  @override
+  String get pwdRuleNumber => '123';
+
+  @override
+  String get pwdRuleSpecial => '@#\$';
+
+  @override
+  String get valPasswordRules =>
+      'Usa al menos 8 caracteres con una letra, un número y un carácter especial.';
 }

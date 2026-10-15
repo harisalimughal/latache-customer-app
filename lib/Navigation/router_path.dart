@@ -1,4 +1,3 @@
-
 const String SplashPage = "Splash";
 
 //authentication
@@ -8,9 +7,5 @@ const String VerifyAccount = "verifyaccount";
 const String ForgotPassword = "forgotpassword";
 const String ResetPassword = "resetpassword";
 
-
 //HOME
-const String Homescreen="Homescreen";
-
-
-
+const String Homescreen = "Homescreen";

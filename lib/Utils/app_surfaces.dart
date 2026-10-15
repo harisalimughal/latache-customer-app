@@ -184,7 +184,8 @@ class SectionHeading extends StatelessWidget {
   final bool serif;
 
   @override
-  Widget build(BuildContext context) => serif ? _serifHeading() : _ruledHeading();
+  Widget build(BuildContext context) =>
+      serif ? _serifHeading() : _ruledHeading();
 
   Widget _serifHeading() => Row(
     crossAxisAlignment: CrossAxisAlignment.end,
@@ -450,4 +451,3 @@ class EmptyStateBox extends StatelessWidget {
     ),
   );
 }
-

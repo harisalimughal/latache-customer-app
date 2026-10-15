@@ -17,18 +17,18 @@ class SignupResponse {
   });
 
   factory SignupResponse.fromJson(Map<String, dynamic> json) => SignupResponse(
-        success: json['success'] == true,
-        message: json['message']?.toString() ?? '',
-        data: json['data'] is Map
-            ? SignupData.fromJson(Map<String, dynamic>.from(json['data']))
-            : null,
-      );
+    success: json['success'] == true,
+    message: json['message']?.toString() ?? '',
+    data: json['data'] is Map
+        ? SignupData.fromJson(Map<String, dynamic>.from(json['data']))
+        : null,
+  );
 
   Map<String, dynamic> toJson() => {
-        'success': success,
-        'message': message,
-        if (data != null) 'data': data!.toJson(),
-      };
+    'success': success,
+    'message': message,
+    if (data != null) 'data': data!.toJson(),
+  };
 
   AuthUser? get user => data?.user;
   AuthTokens? get tokens => data?.tokens;
@@ -46,20 +46,20 @@ class SignupData {
   const SignupData({this.user, this.tokens, this.verificationRequired = false});
 
   factory SignupData.fromJson(Map<String, dynamic> json) => SignupData(
-        user: json['user'] is Map
-            ? AuthUser.fromJson(Map<String, dynamic>.from(json['user']))
-            : null,
-        tokens: json['tokens'] is Map
-            ? AuthTokens.fromJson(Map<String, dynamic>.from(json['tokens']))
-            : null,
-        verificationRequired: json['verificationRequired'] == true,
-      );
+    user: json['user'] is Map
+        ? AuthUser.fromJson(Map<String, dynamic>.from(json['user']))
+        : null,
+    tokens: json['tokens'] is Map
+        ? AuthTokens.fromJson(Map<String, dynamic>.from(json['tokens']))
+        : null,
+    verificationRequired: json['verificationRequired'] == true,
+  );
 
   Map<String, dynamic> toJson() => {
-        if (user != null) 'user': user!.toJson(),
-        if (tokens != null) 'tokens': tokens!.toJson(),
-        'verificationRequired': verificationRequired,
-      };
+    if (user != null) 'user': user!.toJson(),
+    if (tokens != null) 'tokens': tokens!.toJson(),
+    'verificationRequired': verificationRequired,
+  };
 }
 
 class AuthTokens {
@@ -74,16 +74,16 @@ class AuthTokens {
   });
 
   factory AuthTokens.fromJson(Map<String, dynamic> json) => AuthTokens(
-        accessToken: json['accessToken']?.toString() ?? '',
-        refreshToken: json['refreshToken']?.toString() ?? '',
-        tokenType: json['tokenType']?.toString() ?? 'Bearer',
-      );
+    accessToken: json['accessToken']?.toString() ?? '',
+    refreshToken: json['refreshToken']?.toString() ?? '',
+    tokenType: json['tokenType']?.toString() ?? 'Bearer',
+  );
 
   Map<String, dynamic> toJson() => {
-        'accessToken': accessToken,
-        'refreshToken': refreshToken,
-        'tokenType': tokenType,
-      };
+    'accessToken': accessToken,
+    'refreshToken': refreshToken,
+    'tokenType': tokenType,
+  };
 }
 
 /// The account the backend hands back. It ships a great many profile and
@@ -140,30 +140,31 @@ class AuthUser {
   });
 
   factory AuthUser.fromJson(Map<String, dynamic> json) => AuthUser(
-        id: json['id'] is int ? json['id'] : int.tryParse('${json['id']}'),
-        firstName: json['firstName']?.toString() ?? '',
-        lastName: json['lastName']?.toString() ?? '',
-        email: json['email']?.toString() ?? '',
-        phoneCountryCode: json['phoneCountryCode']?.toString() ?? '',
-        phoneNumber: json['phoneNumber']?.toString() ?? '',
-        preferredLanguage: json['preferredLanguage']?.toString() ?? '',
-        zipCode: json['zipCode']?.toString() ?? '',
-        profilePicture: json['profilePicture']?.toString() ?? '',
-        role: json['role']?.toString() ?? json['primaryRole']?.toString() ?? '',
-        roles: json['roles'] is List
-            ? (json['roles'] as List).map((r) => r.toString()).toList()
-            : const [],
-        accountStatus: json['accountStatus']?.toString() ?? '',
-        isVerified: json['isVerified'] == true,
-        dateOfBirth: json['dateOfBirth']?.toString() ?? '',
-        /// `rating` comes back as a string ("0"), not a number.
-        rating: double.tryParse('${json['rating']}') ?? 0,
-        reviewsCount: int.tryParse('${json['reviewsCount']}') ?? 0,
-        completedTasks: int.tryParse('${json['completedTasks']}') ?? 0,
-        isElite: json['isElite'] == true,
-        createdAt: DateTime.tryParse('${json['createdAt']}'),
-        raw: json,
-      );
+    id: json['id'] is int ? json['id'] : int.tryParse('${json['id']}'),
+    firstName: json['firstName']?.toString() ?? '',
+    lastName: json['lastName']?.toString() ?? '',
+    email: json['email']?.toString() ?? '',
+    phoneCountryCode: json['phoneCountryCode']?.toString() ?? '',
+    phoneNumber: json['phoneNumber']?.toString() ?? '',
+    preferredLanguage: json['preferredLanguage']?.toString() ?? '',
+    zipCode: json['zipCode']?.toString() ?? '',
+    profilePicture: json['profilePicture']?.toString() ?? '',
+    role: json['role']?.toString() ?? json['primaryRole']?.toString() ?? '',
+    roles: json['roles'] is List
+        ? (json['roles'] as List).map((r) => r.toString()).toList()
+        : const [],
+    accountStatus: json['accountStatus']?.toString() ?? '',
+    isVerified: json['isVerified'] == true,
+    dateOfBirth: json['dateOfBirth']?.toString() ?? '',
+
+    /// `rating` comes back as a string ("0"), not a number.
+    rating: double.tryParse('${json['rating']}') ?? 0,
+    reviewsCount: int.tryParse('${json['reviewsCount']}') ?? 0,
+    completedTasks: int.tryParse('${json['completedTasks']}') ?? 0,
+    isElite: json['isElite'] == true,
+    createdAt: DateTime.tryParse('${json['createdAt']}'),
+    raw: json,
+  );
 
   /// Everything the server sent, so nothing is lost when the account is cached.
   Map<String, dynamic> toJson() => raw.isNotEmpty

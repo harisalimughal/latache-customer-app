@@ -1,4 +1,5 @@
 import 'package:latache/core/locale/app_text.dart';
+
 import 'dart:async';
 import 'dart:developer';
 
@@ -115,7 +116,10 @@ class SupportTicketViewModel extends ChangeNotifier {
       _ticket = await _support.ticket(ticketId);
       _notify();
     } catch (e) {
-      log(ApiError.from(e).displayMessage, name: '_reloadTicket | SupportTicketViewModel');
+      log(
+        ApiError.from(e).displayMessage,
+        name: '_reloadTicket | SupportTicketViewModel',
+      );
     }
   }
 
@@ -151,7 +155,10 @@ class SupportTicketViewModel extends ChangeNotifier {
   void _markRead() {
     if (!_messages.any((m) => m.fromSupport && m.readAt == null)) return;
     _support.markRead(ticketId).catchError((Object e) {
-      log(ApiError.from(e).displayMessage, name: '_markRead | SupportTicketViewModel');
+      log(
+        ApiError.from(e).displayMessage,
+        name: '_markRead | SupportTicketViewModel',
+      );
     });
   }
 
@@ -197,7 +204,9 @@ class SupportTicketViewModel extends ChangeNotifier {
           .toList();
       final ApiError error = ApiError.from(e);
       onMessage?.call(
-        error.displayMessage.isEmpty ? appText.errMessageNotSent : error.displayMessage,
+        error.displayMessage.isEmpty
+            ? appText.errMessageNotSent
+            : error.displayMessage,
         error: true,
       );
       return false;

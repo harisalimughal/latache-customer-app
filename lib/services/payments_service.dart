@@ -1,4 +1,5 @@
 import 'package:latache/core/locale/app_text.dart';
+
 import 'dart:developer';
 
 import 'package:latache/Wallet/model/saved_payment_method.dart';
@@ -29,8 +30,10 @@ class PaymentsService {
       result = await _dio.iGet(PAYMENT_METHODS);
     } catch (e) {
       final ApiError error = ApiError.from(e);
-      log('failed....${error.statusCode} ${error.displayMessage}',
-          name: 'methods | catch | PaymentsService');
+      log(
+        'failed....${error.statusCode} ${error.displayMessage}',
+        name: 'methods | catch | PaymentsService',
+      );
       throw error;
     }
 
@@ -61,8 +64,10 @@ class PaymentsService {
       result = await _dio.iPatch(paymentMethodDefault(id));
     } catch (e) {
       final ApiError error = ApiError.from(e);
-      log('failed....${error.statusCode} ${error.displayMessage}',
-          name: 'makeDefault | catch | PaymentsService');
+      log(
+        'failed....${error.statusCode} ${error.displayMessage}',
+        name: 'makeDefault | catch | PaymentsService',
+      );
       throw error;
     }
 
@@ -78,8 +83,10 @@ class PaymentsService {
       await _dio.iDelete(paymentMethodById(id));
     } catch (e) {
       final ApiError error = ApiError.from(e);
-      log('failed....${error.statusCode} ${error.displayMessage}',
-          name: 'remove | catch | PaymentsService');
+      log(
+        'failed....${error.statusCode} ${error.displayMessage}',
+        name: 'remove | catch | PaymentsService',
+      );
       throw error;
     }
   }
@@ -95,8 +102,10 @@ class PaymentsService {
       result = await _dio.iPost(PAYMENT_SETUP_INTENT);
     } catch (e) {
       final ApiError error = ApiError.from(e);
-      log('failed....${error.statusCode} ${error.displayMessage}',
-          name: 'setupIntent | catch | PaymentsService');
+      log(
+        'failed....${error.statusCode} ${error.displayMessage}',
+        name: 'setupIntent | catch | PaymentsService',
+      );
       throw error;
     }
 
@@ -107,9 +116,7 @@ class PaymentsService {
       Map<String, dynamic>.from(result),
     );
     if (!intent.isUsable) {
-      throw ApiError(
-        message: appText.errCouldNotStartAddingCard,
-      );
+      throw ApiError(message: appText.errCouldNotStartAddingCard);
     }
     return intent;
   }

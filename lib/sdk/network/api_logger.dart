@@ -83,7 +83,10 @@ class ApiLogger extends Interceptor {
   }
 
   @override
-  void onResponse(Response<dynamic> response, ResponseInterceptorHandler handler) {
+  void onResponse(
+    Response<dynamic> response,
+    ResponseInterceptorHandler handler,
+  ) {
     if (kDebugMode) {
       log(
         '◀── ${response.statusCode} ${response.requestOptions.method} '
@@ -151,9 +154,7 @@ class ApiLogger extends Interceptor {
       final Object? masked = _mask(value);
       // FormData and streams are not JSON; they print as themselves.
       if (masked is! Map && masked is! List) return masked.toString();
-      final String encoded = const JsonEncoder.withIndent(
-        '  ',
-      ).convert(masked);
+      final String encoded = const JsonEncoder.withIndent('  ').convert(masked);
       return encoded.length > _maxBodyChars
           ? '${encoded.substring(0, _maxBodyChars)}… (${encoded.length} chars)'
           : encoded;
@@ -170,8 +171,7 @@ class ApiLogger extends Interceptor {
     if (value is Map) {
       return {
         for (final MapEntry<Object?, Object?> entry in value.entries)
-          '${entry.key}':
-              _secretFields.contains('${entry.key}'.toLowerCase())
+          '${entry.key}': _secretFields.contains('${entry.key}'.toLowerCase())
               ? _redacted(entry.value)
               : _mask(entry.value),
       };

@@ -128,8 +128,10 @@ class SessionViewModel extends ChangeNotifier {
       _adoptGuest(session);
       return true;
     } catch (e) {
-      log(ApiError.from(e).displayMessage,
-          name: 'startAsGuest | catch | SessionViewModel');
+      log(
+        ApiError.from(e).displayMessage,
+        name: 'startAsGuest | catch | SessionViewModel',
+      );
       return false;
     }
   }

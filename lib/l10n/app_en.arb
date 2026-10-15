@@ -1291,5 +1291,14 @@
   "uiMapAway": "{distance} away",
   "@uiMapAway": { "placeholders": { "distance": { "type": "String" } } },
   "uiMapAtAddress": "At your address",
-  "uiMapRecenter": "Show both locations"
+  "uiMapRecenter": "Show both locations",
+  "pwdStrengthTitle": "Password strength",
+  "pwdStrengthWeak": "Weak",
+  "pwdStrengthMedium": "Medium",
+  "pwdStrengthStrong": "Strong",
+  "pwdRuleLength": "8 Chars",
+  "pwdRuleLetter": "Aa",
+  "pwdRuleNumber": "123",
+  "pwdRuleSpecial": "@#$",
+  "valPasswordRules": "Use at least 8 characters with a letter, a number and a special character."
 }

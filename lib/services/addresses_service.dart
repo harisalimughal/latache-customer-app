@@ -1,4 +1,5 @@
 import 'package:latache/core/locale/app_text.dart';
+
 import 'dart:developer';
 
 import 'package:latache/Profile/model/saved_address.dart';
@@ -184,8 +185,10 @@ class AddressesService {
 
   ApiError _failed(Object error, String tag) {
     final ApiError apiError = ApiError.from(error);
-    log('failed....${apiError.statusCode} ${apiError.displayMessage}',
-        name: '$tag | catch | AddressesService');
+    log(
+      'failed....${apiError.statusCode} ${apiError.displayMessage}',
+      name: '$tag | catch | AddressesService',
+    );
     return apiError;
   }
 }

@@ -36,20 +36,14 @@ class ProfileAvatar extends StatelessWidget {
                 maxWidthDiskCache: null,
                 imageUrl: imageUrl,
                 fit: BoxFit.fill,
-                placeholder: (context, url) => const Icon(
-                  Icons.person,
-                  size: 30,
-                ),
-                errorWidget: (context, url, error) => const Icon(
-                  Icons.person,
-                  size: 30,
-                ),
+                placeholder: (context, url) =>
+                    const Icon(Icons.person, size: 30),
+                errorWidget: (context, url, error) =>
+                    const Icon(Icons.person, size: 30),
               ),
             ),
           ),
-          const SizedBox(
-            width: 10,
-          ),
+          const SizedBox(width: 10),
         ],
       ),
     );

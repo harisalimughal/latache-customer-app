@@ -1,4 +1,5 @@
 import 'package:latache/core/locale/app_text.dart';
+
 import 'dart:async';
 import 'dart:developer';
 import 'dart:math' show Random;
@@ -126,17 +127,17 @@ class CallViewModel extends ChangeNotifier {
   /// Read from [appText] rather than a context: the label is rebuilt by the
   /// view model as the call moves, and there is no widget tree down here.
   String get statusLabel => switch (_status) {
-    CallStatus.ringing => isIncoming
-        ? (isVideo ? appText.callIncomingVideo : appText.callIncomingVoice)
-        : appText.callRinging,
-    CallStatus.accepted => _remoteMediaFlowing
-        ? appText.callConnected
-        : appText.callConnecting,
+    CallStatus.ringing =>
+      isIncoming
+          ? (isVideo ? appText.callIncomingVideo : appText.callIncomingVoice)
+          : appText.callRinging,
+    CallStatus.accepted =>
+      _remoteMediaFlowing ? appText.callConnected : appText.callConnecting,
     CallStatus.rejected => appText.okCallDeclined,
-    CallStatus.cancelled => isIncoming
-        ? appText.okMissedCall
-        : appText.okCallCancelled,
-    CallStatus.missed => isIncoming ? appText.okMissedCall : appText.callNoAnswer,
+    CallStatus.cancelled =>
+      isIncoming ? appText.okMissedCall : appText.okCallCancelled,
+    CallStatus.missed =>
+      isIncoming ? appText.okMissedCall : appText.callNoAnswer,
     CallStatus.ended => appText.okCallEnded,
     CallStatus.failed => _error.isEmpty ? appText.errCallFailed : _error,
   };
@@ -154,7 +155,11 @@ class CallViewModel extends ChangeNotifier {
       _notify();
     };
     _media.onConnectionLost = () {
-      if (_status.isLive) hangUp(reason: 'connection_lost', failure: appText.errConnectionDropped);
+      if (_status.isLive)
+        hangUp(
+          reason: 'connection_lost',
+          failure: appText.errConnectionDropped,
+        );
     };
 
     if (isIncoming) {
@@ -184,9 +189,7 @@ class CallViewModel extends ChangeNotifier {
       return;
     }
     if (reply == null) {
-      return _fail(
-        _refusal.isEmpty ? appText.errCallNotStarted : _refusal,
-      );
+      return _fail(_refusal.isEmpty ? appText.errCallNotStarted : _refusal);
     }
     _apply(Call.fromJson(reply));
     _startRingTimer(_call?.ringTimeLeftAt(_now()));
@@ -195,11 +198,7 @@ class CallViewModel extends ChangeNotifier {
   Future<bool> _openMedia() async {
     await _media.setSpeaker(_speakerOn);
     if (await _media.open(video: isVideo)) return true;
-    _fail(
-      isVideo
-          ? appText.errAllowCameraMic
-          : appText.errAllowMic,
-    );
+    _fail(isVideo ? appText.errAllowCameraMic : appText.errAllowMic);
     return false;
   }
 
@@ -344,7 +343,8 @@ class CallViewModel extends ChangeNotifier {
 
   void _apply(Call update) {
     _call = update;
-    if (update.status == CallStatus.accepted && _status != CallStatus.accepted) {
+    if (update.status == CallStatus.accepted &&
+        _status != CallStatus.accepted) {
       _ringTimer?.cancel();
       _connectedAt ??= update.answeredAt ?? _now();
     }

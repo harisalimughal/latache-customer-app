@@ -109,11 +109,7 @@ class _ShimmerState extends State<Shimmer> with SingleTickerProviderStateMixin {
         shaderCallback: (Rect bounds) => LinearGradient(
           begin: Alignment.centerLeft,
           end: Alignment.centerRight,
-          colors: [
-            widget.baseColor,
-            widget.highlightColor,
-            widget.baseColor,
-          ],
+          colors: [widget.baseColor, widget.highlightColor, widget.baseColor],
           stops: const [0.25, 0.5, 0.75],
           // Slides a full width to either side, so the highlight enters and
           // leaves off-screen instead of appearing in the middle.
@@ -146,9 +142,7 @@ class _ShimmerScope extends InheritedWidget {
   final Color baseColor;
 
   static Color baseOf(BuildContext context) =>
-      context
-          .dependOnInheritedWidgetOfExactType<_ShimmerScope>()
-          ?.baseColor ??
+      context.dependOnInheritedWidgetOfExactType<_ShimmerScope>()?.baseColor ??
       kSkeletonBase;
 
   @override
@@ -348,10 +342,6 @@ class SkeletonCard extends StatelessWidget {
   final double radius;
 
   @override
-  Widget build(BuildContext context) => SoftCard(
-    padding: padding,
-    margin: margin,
-    radius: radius,
-    child: child,
-  );
+  Widget build(BuildContext context) =>
+      SoftCard(padding: padding, margin: margin, radius: radius, child: child);
 }

@@ -1,4 +1,5 @@
 import 'package:latache/core/locale/app_text.dart';
+
 import 'dart:developer';
 
 import 'package:latache/Tasker/model/task_review.dart';
@@ -115,8 +116,10 @@ class ReviewsService {
 
   ApiError _failed(Object e, String tag) {
     final ApiError error = ApiError.from(e);
-    log('failed....${error.statusCode} ${error.displayMessage}',
-        name: '$tag | catch | ReviewsService');
+    log(
+      'failed....${error.statusCode} ${error.displayMessage}',
+      name: '$tag | catch | ReviewsService',
+    );
     return error;
   }
 }

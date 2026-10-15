@@ -1,4 +1,5 @@
 import 'package:latache/core/locale/app_text.dart';
+
 import 'dart:developer';
 
 import 'package:latache/core/realtime/realtime_models.dart';
@@ -20,8 +21,10 @@ class RealtimeApiService {
       result = await _dio.iGet(REALTIME_SESSION);
     } catch (e) {
       final ApiError error = ApiError.from(e);
-      log('failed....${error.statusCode} ${error.displayMessage}',
-          name: 'session | catch | RealtimeApiService');
+      log(
+        'failed....${error.statusCode} ${error.displayMessage}',
+        name: 'session | catch | RealtimeApiService',
+      );
       throw error;
     }
     if (result is! Map) {

@@ -1,4 +1,3 @@
-
 import 'dart:developer';
 import 'dart:ui' show PlatformDispatcher;
 
@@ -23,6 +22,7 @@ import 'package:provider/provider.dart'; // Import the provider package
 
 import 'Navigation/router.dart' as routes;
 import 'l10n/app_localizations.dart';
+
 import 'package:latache/core/session.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
@@ -37,10 +37,7 @@ import 'package:latache/core/notifications/push_notifications.dart';
 import 'package:latache/core/realtime/realtime_service.dart';
 import 'package:latache/firebase_options.dart';
 
-
 Future<void> main() async {
-
-
   WidgetsFlutterBinding.ensureInitialized();
 
   // Before any screen can present a payment sheet.
@@ -52,9 +49,7 @@ Future<void> main() async {
   // rather than flashing English and switching. Falls back to the phone's own
   // language when they have never chosen one.
   final LocaleController locales = LocaleController();
-  await locales.load(
-    deviceLocale: PlatformDispatcher.instance.locale,
-  );
+  await locales.load(deviceLocale: PlatformDispatcher.instance.locale);
 
   final GlobalKey<NavigatorState> navigatorKey =
       locator<NavigationService>().navigatorKey;
@@ -74,17 +69,13 @@ Future<void> main() async {
 
   // A notification that arrives while the app is open is shown as a banner
   // over whatever the customer is doing.
-  InAppNotificationWatcher(
-    navigatorKey: navigatorKey,
-    router: router,
-  ).start();
+  InAppNotificationWatcher(navigatorKey: navigatorKey, router: router).start();
 
   await _startPushNotifications(router);
 
-
-
   runApp(MyApp(mode: mode, locales: locales));
 }
+
 /// Firebase, and this device's push registration.
 ///
 /// Push is an extra channel — the socket and the notification feed carry the
@@ -128,7 +119,7 @@ Future<void> _onBackgroundPush(RemoteMessage message) async {
   }
 }
 
-Future<ThemeMode>  getThemeMode() async{
+Future<ThemeMode> getThemeMode() async {
   SharedPrefs sharedPrefs = SharedPrefs();
   setupLocator();
   ThemeMode mode = ThemeMode.light;
@@ -159,65 +150,54 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-
     return MultiProvider(
-        providers: [
+      providers: [
+        // Provided first: every gate in the app reads it, and the splash
+        // decides it before anything else is built.
+        ChangeNotifierProvider(create: (_) => SessionViewModel()),
+        ChangeNotifierProvider(create: (_) => SignUpViewModel()),
+        ChangeNotifierProvider(create: (_) => SignInViewModel()),
+        ChangeNotifierProvider(create: (_) => ForgotPasswordViewModel()),
+        ChangeNotifierProvider(create: (_) => StartViewModel()),
+        ChangeNotifierProvider(create: (_) => HomeViewModel()),
+        ChangeNotifierProvider(create: (_) => TaskerViewModel()),
+        ChangeNotifierProvider(create: (_) => ProfileViewModel()),
+        ChangeNotifierProvider(create: (_) => WalletViewModel()),
+        ChangeNotifierProvider(create: (_) => ChatViewModel()),
+      ],
+      child: ChangeNotifierProvider<LocaleController>.value(
+        value: locales,
+        child: Consumer<LocaleController>(
+          builder: (_, model, __) {
+            return MaterialApp(
+              debugShowCheckedModeBanner: false,
+              // Without this the app runs on stock Material defaults, whose
+              // seed colour is purple — see [AppTheme].
+              theme: AppTheme.light,
+              // Android's clamp-and-stretch overscroll on every platform, so
+              // an iPhone cannot drag a list off the scaffold.
+              scrollBehavior: const AppScrollBehavior(),
 
-          // Provided first: every gate in the app reads it, and the splash
-          // decides it before anything else is built.
-          ChangeNotifierProvider(create: (_) => SessionViewModel()),
-          ChangeNotifierProvider(create: (_) => SignUpViewModel()),
-          ChangeNotifierProvider(create: (_) => SignInViewModel()),
-          ChangeNotifierProvider(create: (_) => ForgotPasswordViewModel()),
-          ChangeNotifierProvider(create: (_) =>   StartViewModel()),
-          ChangeNotifierProvider(create: (_) => HomeViewModel()),
-          ChangeNotifierProvider(create: (_) => TaskerViewModel()),
-          ChangeNotifierProvider(create: (_) => ProfileViewModel()),
-          ChangeNotifierProvider(create: (_) => WalletViewModel()),
-          ChangeNotifierProvider(create: (_) => ChatViewModel()),
-
-
-
-
-        ],
-        child:ChangeNotifierProvider<LocaleController>.value(
-            value: locales,
-            child:Consumer<LocaleController>(builder: (_, model, __)  {
-              return  MaterialApp(
-
-                debugShowCheckedModeBanner: false,
-                // Without this the app runs on stock Material defaults, whose
-                // seed colour is purple — see [AppTheme].
-                theme: AppTheme.light,
-                // Android's clamp-and-stretch overscroll on every platform, so
-                // an iPhone cannot drag a list off the scaffold.
-                scrollBehavior: const AppScrollBehavior(),
-
-                locale: model.locale,
-                localizationsDelegates: AppLocalizations.localizationsDelegates,
-                supportedLocales: AppLocale.supportedLocales,
-                // What the phone asks for, resolved against what Latache
-                // offers. Without this a Moroccan phone set to Darija would
-                // fall through to the first supported locale — English.
-                localeResolutionCallback: (device, _) =>
-                    AppLocale.resolve(device).locale,
-                // Re-fetches server-translated content when the language
-                // changes, so the catalogue does not stay in the old one.
-                builder: (_, child) =>
-                    child == null ? const SizedBox.shrink() : LocaleRefresher(child: child),
-                home:  Splashscreen(mode: mode,),
-                navigatorKey: locator<NavigationService>().navigatorKey,
-                onGenerateRoute: routes.generateRoute,
-
-              );
-            },
-
-            )
-
-        )
-
+              locale: model.locale,
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              supportedLocales: AppLocale.supportedLocales,
+              // What the phone asks for, resolved against what Latache
+              // offers. Without this a Moroccan phone set to Darija would
+              // fall through to the first supported locale — English.
+              localeResolutionCallback: (device, _) =>
+                  AppLocale.resolve(device).locale,
+              // Re-fetches server-translated content when the language
+              // changes, so the catalogue does not stay in the old one.
+              builder: (_, child) => child == null
+                  ? const SizedBox.shrink()
+                  : LocaleRefresher(child: child),
+              home: Splashscreen(mode: mode),
+              navigatorKey: locator<NavigationService>().navigatorKey,
+              onGenerateRoute: routes.generateRoute,
+            );
+          },
+        ),
+      ),
     );
   }
 }
-
-

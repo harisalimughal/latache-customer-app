@@ -1,4 +1,5 @@
 import 'package:latache/core/locale/app_text.dart';
+
 import 'dart:developer';
 
 import 'package:latache/Home/model/tasker.dart';
@@ -47,8 +48,10 @@ class FavoritesService {
       );
     } catch (e) {
       final ApiError error = ApiError.from(e);
-      log('failed....${error.statusCode} ${error.displayMessage}',
-          name: 'favorites | catch | FavoritesService');
+      log(
+        'failed....${error.statusCode} ${error.displayMessage}',
+        name: 'favorites | catch | FavoritesService',
+      );
       throw error;
     }
 
@@ -61,9 +64,8 @@ class FavoritesService {
       (item) {
         final Object? tasker = item['tasker'];
         if (tasker is! Map) return null;
-        return Tasker.fromJson(
-          Map<String, dynamic>.from(tasker),
-        ).copyWith(isFavorite: true);
+        return Tasker.fromJson(Map<String, dynamic>.from(tasker))
+            .copyWith(isFavorite: true);
       },
     );
     return PagedResponse<Tasker>(
@@ -84,16 +86,12 @@ class FavoritesService {
   }
 
   /// `POST /api/favorites/taskers/:taskerId`.
-  Future<void> add(String taskerId) => _write(
-    () => _dio.iPost(favoriteTasker(taskerId)),
-    tag: 'add',
-  );
+  Future<void> add(String taskerId) =>
+      _write(() => _dio.iPost(favoriteTasker(taskerId)), tag: 'add');
 
   /// `DELETE /api/favorites/taskers/:taskerId`.
-  Future<void> remove(String taskerId) => _write(
-    () => _dio.iDelete(favoriteTasker(taskerId)),
-    tag: 'remove',
-  );
+  Future<void> remove(String taskerId) =>
+      _write(() => _dio.iDelete(favoriteTasker(taskerId)), tag: 'remove');
 
   /// Both writes answer with a small acknowledgement nothing on screen reads —
   /// the heart has already flipped — so only the failure matters here.
@@ -105,8 +103,10 @@ class FavoritesService {
       await send();
     } catch (e) {
       final ApiError error = ApiError.from(e);
-      log('failed....${error.statusCode} ${error.displayMessage}',
-          name: '$tag | catch | FavoritesService');
+      log(
+        'failed....${error.statusCode} ${error.displayMessage}',
+        name: '$tag | catch | FavoritesService',
+      );
       throw error;
     }
   }

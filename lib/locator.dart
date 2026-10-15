@@ -1,8 +1,5 @@
-
-
 import 'package:get_it/get_it.dart';
 import 'package:latache/Navigation/Navigation_service.dart';
-
 
 GetIt locator = GetIt.instance;
 

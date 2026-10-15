@@ -185,14 +185,16 @@ class WebRtcCallMedia implements CallMedia {
 
   @override
   void setMicrophone(bool enabled) {
-    for (final MediaStreamTrack track in _stream?.getAudioTracks() ?? const []) {
+    for (final MediaStreamTrack track
+        in _stream?.getAudioTracks() ?? const []) {
       track.enabled = enabled;
     }
   }
 
   @override
   void setCamera(bool enabled) {
-    for (final MediaStreamTrack track in _stream?.getVideoTracks() ?? const []) {
+    for (final MediaStreamTrack track
+        in _stream?.getVideoTracks() ?? const []) {
       track.enabled = enabled;
     }
   }

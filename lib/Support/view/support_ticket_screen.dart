@@ -69,10 +69,9 @@ class _TicketBodyState extends State<_TicketBody> {
   @override
   void initState() {
     super.initState();
-    context.read<SupportTicketViewModel>().onMessage = (
-      message, {
-      bool error = false,
-    }) {
+    context
+        .read<SupportTicketViewModel>()
+        .onMessage = (message, {bool error = false}) {
       if (!mounted) return;
       ToastMessages.showToast(
         context: context,
@@ -152,7 +151,8 @@ class _TicketBodyState extends State<_TicketBody> {
 
   @override
   Widget build(BuildContext context) {
-    final SupportTicketViewModel model = context.watch<SupportTicketViewModel>();
+    final SupportTicketViewModel model = context
+        .watch<SupportTicketViewModel>();
     final SupportTicket? ticket = model.ticket;
     _followNewMessages(model.messages.length);
 
@@ -160,12 +160,18 @@ class _TicketBodyState extends State<_TicketBody> {
       backgroundColor: AppColor.cream,
       body: Column(
         children: [
-          BrandTopBar(title: ticket?.reference.isNotEmpty == true ? ticket!.reference : 'Support'),
+          BrandTopBar(
+            title: ticket?.reference.isNotEmpty == true
+                ? ticket!.reference
+                : 'Support',
+          ),
           Expanded(
             child: ticket == null
                 ? Center(
                     child: model.loadError.isEmpty
-                        ? const CircularProgressIndicator(color: AppColor.primary)
+                        ? const CircularProgressIndicator(
+                            color: AppColor.primary,
+                          )
                         : Padding(
                             padding: const EdgeInsets.all(24),
                             child: EmptyStateBox(
@@ -196,14 +202,16 @@ class _TicketBodyState extends State<_TicketBody> {
                                     color: AppColor.textSecondary,
                                   ),
                                 ),
-                              for (final SupportMessage message in model.messages)
+                              for (final SupportMessage message
+                                  in model.messages)
                                 _Bubble(message: message),
                               if (ticket.status.isFinished) ...[
                                 const SizedBox(height: 8),
                                 _FinishedCard(
                                   ticket: ticket,
                                   rating: _rating,
-                                  onRate: (value) => setState(() => _rating = value),
+                                  onRate: (value) =>
+                                      setState(() => _rating = value),
                                   model: model,
                                 ),
                               ] else ...[
@@ -218,7 +226,8 @@ class _TicketBodyState extends State<_TicketBody> {
                                       size: 18,
                                     ),
                                     label: Text(
-                                      AppLocalizations.of(context).uiProblemSolved,
+                                      AppLocalizations.of(context)
+                                          .uiProblemSolved,
                                       style: AppFonts.body(
                                         fontWeight: FontWeight.w700,
                                       ),
@@ -327,8 +336,9 @@ class _Header extends StatelessWidget {
         const SizedBox(height: 10),
         Text(
           switch (ticket.status) {
-            SupportStatus.waiting =>
-              AppLocalizations.of(context).uiSupportWaitingReply,
+            SupportStatus.waiting => AppLocalizations.of(
+              context,
+            ).uiSupportWaitingReply,
             SupportStatus.resolved || SupportStatus.closed =>
               ticket.resolutionSummary.isNotEmpty
                   ? ticket.resolutionSummary
@@ -379,9 +389,8 @@ class _Bubble extends StatelessWidget {
               Text(
                 message.senderName.isEmpty
                     ? AppLocalizations.of(context).uiLatacheSupport
-                    : AppLocalizations.of(
-                        context,
-                      ).uiNameSupport(message.senderName),
+                    : AppLocalizations.of(context)
+                          .uiNameSupport(message.senderName),
                 style: AppFonts.body(
                   fontSize: 11,
                   fontWeight: FontWeight.w800,
@@ -529,7 +538,10 @@ class _Composer extends StatelessWidget {
         IconButton(
           tooltip: AppLocalizations.of(context).msgSendPhotos,
           onPressed: sending ? null : onAttach,
-          icon: const Icon(Icons.add_photo_alternate_outlined, color: AppColor.primary),
+          icon: const Icon(
+            Icons.add_photo_alternate_outlined,
+            color: AppColor.primary,
+          ),
         ),
         Expanded(
           child: TextField(
@@ -559,7 +571,10 @@ class _Composer extends StatelessWidget {
               ? const SizedBox(
                   height: 18,
                   width: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: Colors.white,
+                  ),
                 )
               : const Icon(Icons.send_rounded, color: Colors.white),
         ),

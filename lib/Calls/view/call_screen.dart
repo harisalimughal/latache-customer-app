@@ -1,4 +1,5 @@
 import 'package:latache/Utils/app_fonts.dart';
+
 import 'dart:async';
 
 import 'package:cached_network_image/cached_network_image.dart';
@@ -152,7 +153,10 @@ class _CallBodyState extends State<_CallBody> {
                 ],
               ),
             ),
-            if (model.isVideo && model.cameraOn && !model.status.isOver && !model.awaitingAnswer)
+            if (model.isVideo &&
+                model.cameraOn &&
+                !model.status.isOver &&
+                !model.awaitingAnswer)
               Positioned(
                 top: MediaQuery.paddingOf(context).top + 14,
                 right: 14,
@@ -301,7 +305,10 @@ class _PartyAvatarState extends State<_PartyAvatar>
         gradient: const LinearGradient(
           colors: [AppColor.primaryLight, AppColor.primary],
         ),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.9), width: 3),
+        border: Border.all(
+          color: Colors.white.withValues(alpha: 0.9),
+          width: 3,
+        ),
       ),
       clipBehavior: Clip.antiAlias,
       alignment: Alignment.center,
@@ -406,7 +413,9 @@ class _Controls extends StatelessWidget {
           runSpacing: 14,
           children: [
             _RoundButton(
-              icon: model.microphoneOn ? Icons.mic_rounded : Icons.mic_off_rounded,
+              icon: model.microphoneOn
+                  ? Icons.mic_rounded
+                  : Icons.mic_off_rounded,
               label: model.microphoneOn
                   ? AppLocalizations.of(context).uiMute
                   : AppLocalizations.of(context).uiUnmute,
@@ -477,7 +486,8 @@ class _RoundButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final Color fill =
-        color ?? (selected ? Colors.white : Colors.white.withValues(alpha: 0.16));
+        color ??
+        (selected ? Colors.white : Colors.white.withValues(alpha: 0.16));
     final Color iconColor = color != null
         ? Colors.white
         : (selected ? AppColor.primaryDark : Colors.white);

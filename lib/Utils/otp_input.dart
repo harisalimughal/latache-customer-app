@@ -28,22 +28,30 @@ class OtpInput extends StatefulWidget {
   State<OtpInput> createState() => OtpInputState();
 }
 
-class OtpInputState extends State<OtpInput> with SingleTickerProviderStateMixin {
-  late final List<TextEditingController> _controllers =
-      List.generate(widget.length, (_) => TextEditingController());
-  late final List<FocusNode> _nodes = List.generate(widget.length, (_) => FocusNode());
+class OtpInputState extends State<OtpInput>
+    with SingleTickerProviderStateMixin {
+  late final List<TextEditingController> _controllers = List.generate(
+    widget.length,
+    (_) => TextEditingController(),
+  );
+  late final List<FocusNode> _nodes = List.generate(
+    widget.length,
+    (_) => FocusNode(),
+  );
 
   late final AnimationController _shakeController = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 460),
   );
-  late final Animation<double> _shake = TweenSequence<double>([
-    TweenSequenceItem(tween: Tween(begin: 0, end: 10), weight: 1),
-    TweenSequenceItem(tween: Tween(begin: 10, end: -10), weight: 2),
-    TweenSequenceItem(tween: Tween(begin: -10, end: 6), weight: 2),
-    TweenSequenceItem(tween: Tween(begin: 6, end: -4), weight: 2),
-    TweenSequenceItem(tween: Tween(begin: -4, end: 0), weight: 1),
-  ]).animate(CurvedAnimation(parent: _shakeController, curve: Curves.easeInOut));
+  late final Animation<double> _shake = TweenSequence<double>(
+    [
+      TweenSequenceItem(tween: Tween(begin: 0, end: 10), weight: 1),
+      TweenSequenceItem(tween: Tween(begin: 10, end: -10), weight: 2),
+      TweenSequenceItem(tween: Tween(begin: -10, end: 6), weight: 2),
+      TweenSequenceItem(tween: Tween(begin: 6, end: -4), weight: 2),
+      TweenSequenceItem(tween: Tween(begin: -4, end: 0), weight: 1),
+    ],
+  ).animate(CurvedAnimation(parent: _shakeController, curve: Curves.easeInOut));
 
   bool _invalid = false;
 
@@ -117,7 +125,9 @@ class OtpInputState extends State<OtpInput> with SingleTickerProviderStateMixin 
     }
 
     _controllers[index].text = digits;
-    _controllers[index].selection = TextSelection.collapsed(offset: digits.length);
+    _controllers[index].selection = TextSelection.collapsed(
+      offset: digits.length,
+    );
 
     if (digits.isNotEmpty && index < widget.length - 1) {
       _nodes[index + 1].requestFocus();
@@ -127,7 +137,8 @@ class OtpInputState extends State<OtpInput> with SingleTickerProviderStateMixin 
   }
 
   KeyEventResult _onKey(FocusNode _, KeyEvent event) {
-    if (event is! KeyDownEvent || event.logicalKey != LogicalKeyboardKey.backspace) {
+    if (event is! KeyDownEvent ||
+        event.logicalKey != LogicalKeyboardKey.backspace) {
       return KeyEventResult.ignored;
     }
     final index = _nodes.indexWhere((n) => n.hasFocus);
@@ -148,10 +159,10 @@ class OtpInputState extends State<OtpInput> with SingleTickerProviderStateMixin 
     final Color borderColor = _invalid
         ? AppColor.danger
         : focused
-            ? AppColor.primary
-            : filled
-                ? AppColor.primaryLight
-                : AppColor.fieldBorder;
+        ? AppColor.primary
+        : filled
+        ? AppColor.primaryLight
+        : AppColor.fieldBorder;
 
     return Expanded(
       child: Padding(
@@ -163,10 +174,13 @@ class OtpInputState extends State<OtpInput> with SingleTickerProviderStateMixin 
             color: _invalid
                 ? AppColor.danger.withValues(alpha: 0.06)
                 : focused
-                    ? Colors.white
-                    : AppColor.fieldFill,
+                ? Colors.white
+                : AppColor.fieldFill,
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: borderColor, width: focused || _invalid ? 1.8 : 1.2),
+            border: Border.all(
+              color: borderColor,
+              width: focused || _invalid ? 1.8 : 1.2,
+            ),
             boxShadow: focused
                 ? [
                     BoxShadow(
@@ -186,7 +200,9 @@ class OtpInputState extends State<OtpInput> with SingleTickerProviderStateMixin 
             // Not capped at 1 so a pasted code arrives whole in `onChanged`.
             inputFormatters: [FilteringTextInputFormatter.digitsOnly],
             showCursor: false,
-            autofillHints: index == 0 ? const [AutofillHints.oneTimeCode] : null,
+            autofillHints: index == 0
+                ? const [AutofillHints.oneTimeCode]
+                : null,
             style: AppFonts.body(
               fontSize: 22,
               fontWeight: FontWeight.w700,
@@ -199,8 +215,9 @@ class OtpInputState extends State<OtpInput> with SingleTickerProviderStateMixin 
             ),
             onChanged: (v) => _onDigitChanged(index, v),
             onTap: () {
-              _controllers[index].selection =
-                  TextSelection.collapsed(offset: _controllers[index].text.length);
+              _controllers[index].selection = TextSelection.collapsed(
+                offset: _controllers[index].text.length,
+              );
             },
           ),
         ),
@@ -214,13 +231,9 @@ class OtpInputState extends State<OtpInput> with SingleTickerProviderStateMixin 
       onKeyEvent: _onKey,
       child: AnimatedBuilder(
         animation: _shake,
-        builder: (context, child) => Transform.translate(
-          offset: Offset(_shake.value, 0),
-          child: child,
-        ),
-        child: Row(
-          children: List.generate(widget.length, _box),
-        ),
+        builder: (context, child) =>
+            Transform.translate(offset: Offset(_shake.value, 0), child: child),
+        child: Row(children: List.generate(widget.length, _box)),
       ),
     );
   }

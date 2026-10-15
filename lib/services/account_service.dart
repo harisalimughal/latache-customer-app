@@ -1,4 +1,5 @@
 import 'package:latache/core/locale/app_text.dart';
+
 import 'dart:developer';
 
 import 'package:latache/Authentications/signup/model/Signup_model.dart';
@@ -62,8 +63,10 @@ class AccountService {
       result = await _dio.iGet(AUTH_ME);
     } catch (e) {
       final ApiError error = ApiError.from(e);
-      log('failed....${error.statusCode} ${error.displayMessage}',
-          name: 'me | catch | AccountService');
+      log(
+        'failed....${error.statusCode} ${error.displayMessage}',
+        name: 'me | catch | AccountService',
+      );
       throw error;
     }
     return _readUser(result, fallback: appText.errCouldNotLoadAccount);
@@ -82,8 +85,10 @@ class AccountService {
       result = await _dio.iPatch(AUTH_ME, data: request.toJson());
     } catch (e) {
       final ApiError error = ApiError.from(e);
-      log('failed....${error.statusCode} ${error.displayMessage}',
-          name: 'updateMe | catch | AccountService');
+      log(
+        'failed....${error.statusCode} ${error.displayMessage}',
+        name: 'updateMe | catch | AccountService',
+      );
       throw error;
     }
     return _readUser(result, fallback: appText.errCouldNotSaveProfileDot);

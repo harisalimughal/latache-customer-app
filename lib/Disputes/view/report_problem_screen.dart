@@ -168,10 +168,10 @@ class _ReportProblemScreenState extends State<ReportProblemScreen> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       PageHeading(
-                        title: AppLocalizations.of(context).disputeWhatWentWrong,
-                        subtitle: AppLocalizations.of(
-                          context,
-                        ).uiReportHoldsPayment(widget.taskerName),
+                        title: AppLocalizations.of(context)
+                            .disputeWhatWentWrong,
+                        subtitle: AppLocalizations.of(context)
+                            .uiReportHoldsPayment(widget.taskerName),
                       ),
                       const SizedBox(height: 20),
                       Wrap(
@@ -188,7 +188,9 @@ class _ReportProblemScreenState extends State<ReportProblemScreen> {
                         ],
                       ),
                       const SizedBox(height: 22),
-                      SectionHeading(title: AppLocalizations.of(context).disputeTellUs),
+                      SectionHeading(
+                        title: AppLocalizations.of(context).disputeTellUs,
+                      ),
                       const SizedBox(height: 10),
                       TextField(
                         controller: _description,
@@ -197,12 +199,13 @@ class _ReportProblemScreenState extends State<ReportProblemScreen> {
                         textCapitalization: TextCapitalization.sentences,
                         style: AppFonts.body(fontSize: 14),
                         decoration: InputDecoration(
-                          hintText:
-                              AppLocalizations.of(context).uiDescribeProblem,
+                          hintText: AppLocalizations.of(context)
+                              .uiDescribeProblem,
                           hintStyle: AppFonts.body(
                             color: AppColor.textSecondary,
                           ),
-                          helperText: length < ReportProblemScreen.minDescription
+                          helperText:
+                              length < ReportProblemScreen.minDescription
                               ? AppLocalizations.of(context).uiAtLeastChars(
                                   ReportProblemScreen.minDescription,
                                 )
@@ -211,11 +214,15 @@ class _ReportProblemScreenState extends State<ReportProblemScreen> {
                           fillColor: Colors.white,
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(14),
-                            borderSide: const BorderSide(color: AppColor.fieldBorder),
+                            borderSide: const BorderSide(
+                              color: AppColor.fieldBorder,
+                            ),
                           ),
                           enabledBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(14),
-                            borderSide: const BorderSide(color: AppColor.fieldBorder),
+                            borderSide: const BorderSide(
+                              color: AppColor.fieldBorder,
+                            ),
                           ),
                         ),
                       ),
@@ -271,7 +278,9 @@ class _ReportProblemScreenState extends State<ReportProblemScreen> {
                                 decoration: BoxDecoration(
                                   color: Colors.white,
                                   borderRadius: BorderRadius.circular(12),
-                                  border: Border.all(color: AppColor.fieldBorder),
+                                  border: Border.all(
+                                    color: AppColor.fieldBorder,
+                                  ),
                                 ),
                                 child: const Icon(
                                   Icons.add_a_photo_outlined,

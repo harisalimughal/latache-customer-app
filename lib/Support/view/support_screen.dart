@@ -57,7 +57,8 @@ class _SupportBody extends StatelessWidget {
 
   Future<void> _push(BuildContext context, Widget page) async {
     final SupportViewModel model = context.read<SupportViewModel>();
-    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
+    await Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => page));
     await model.load();
   }
 
@@ -82,9 +83,9 @@ class _SupportBody extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         PageHeading(
-                          title: AppLocalizations.of(context).supportHowCanWeHelp,
-                          subtitle:
-                              AppLocalizations.of(context).uiSupportIntro,
+                          title: AppLocalizations.of(context)
+                              .supportHowCanWeHelp,
+                          subtitle: AppLocalizations.of(context).uiSupportIntro,
                         ),
                         const SizedBox(height: 16),
                         PrimaryButton(
@@ -101,7 +102,10 @@ class _SupportBody extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 26),
-                        SectionHeading(title: AppLocalizations.of(context).supportYourRequests),
+                        SectionHeading(
+                          title: AppLocalizations.of(context)
+                              .supportYourRequests,
+                        ),
                         const SizedBox(height: 10),
                         if (model.loading)
                           const Padding(
@@ -120,7 +124,8 @@ class _SupportBody extends StatelessWidget {
                         else if (model.tickets.isEmpty)
                           EmptyStateBox(
                             icon: Icons.forum_outlined,
-                            message: AppLocalizations.of(context).supportNoRequests,
+                            message: AppLocalizations.of(context)
+                                .supportNoRequests,
                           )
                         else
                           for (final SupportTicket ticket in model.tickets)
@@ -140,8 +145,10 @@ class _SupportBody extends StatelessWidget {
                         if (model.disputes.isNotEmpty) ...[
                           const SizedBox(height: 22),
                           SectionHeading(
-                            title: AppLocalizations.of(context).supportYourDisputes,
-                            subtitle: AppLocalizations.of(context).supportDisputesSubtitle,
+                            title: AppLocalizations.of(context)
+                                .supportYourDisputes,
+                            subtitle: AppLocalizations.of(context)
+                                .supportDisputesSubtitle,
                           ),
                           const SizedBox(height: 10),
                           for (final Dispute dispute in model.disputes)
@@ -242,7 +249,10 @@ class _RowCard extends StatelessWidget {
                 if (badge > 0) ...[
                   const SizedBox(height: 6),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 7,
+                      vertical: 2,
+                    ),
                     decoration: BoxDecoration(
                       color: AppColor.primary,
                       borderRadius: BorderRadius.circular(10),
@@ -297,7 +307,9 @@ class _DisputeRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Color color = dispute.isActive ? AppColor.danger : AppColor.textSecondary;
+    final Color color = dispute.isActive
+        ? AppColor.danger
+        : AppColor.textSecondary;
     return _RowCard(
       icon: Icons.flag_outlined,
       title: dispute.category.localizedLabel(context),

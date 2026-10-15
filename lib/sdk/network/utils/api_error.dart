@@ -27,7 +27,8 @@ class ApiError {
     this.fieldErrors = const {},
   });
 
-  bool get isValidationError => code == 'VALIDATION_ERROR' || fieldErrors.isNotEmpty;
+  bool get isValidationError =>
+      code == 'VALIDATION_ERROR' || fieldErrors.isNotEmpty;
 
   /// The message to put in front of the user: the first field-level complaint
   /// when there is one (it is far more actionable than "Validation failed"),
@@ -91,9 +92,7 @@ class ApiError {
             message: appText.errServerTookTooLong,
           );
         case DioExceptionType.connectionError:
-          return ApiError(
-            message: appText.errNoInternet,
-          );
+          return ApiError(message: appText.errNoInternet);
         default:
           return ApiError(
             statusCode: error.response?.statusCode,
@@ -104,10 +103,10 @@ class ApiError {
 
     final text = error.toString();
     if (text.contains('SocketException')) {
-      return ApiError(
-        message: appText.errNoInternet,
-      );
+      return ApiError(message: appText.errNoInternet);
     }
-    return ApiError(message: text.isEmpty ? appText.errSomethingWentWrong : text);
+    return ApiError(
+      message: text.isEmpty ? appText.errSomethingWentWrong : text,
+    );
   }
 }

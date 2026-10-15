@@ -11,7 +11,10 @@ abstract class TokenStore {
   Future<String> accessToken();
   Future<String> refreshToken();
   Future<bool> isGuest();
-  Future<void> save({required String accessToken, required String refreshToken});
+  Future<void> save({
+    required String accessToken,
+    required String refreshToken,
+  });
   Future<void> saveGuestToken(String accessToken);
 }
 

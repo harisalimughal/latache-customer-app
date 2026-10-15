@@ -65,7 +65,9 @@ class _PrimaryButtonState extends State<PrimaryButton> {
               boxShadow: _enabled && widget.shadow
                   ? [
                       BoxShadow(
-                        color: AppColor.primary.withValues(alpha: _pressed ? 0.18 : 0.32),
+                        color: AppColor.primary.withValues(
+                          alpha: _pressed ? 0.18 : 0.32,
+                        ),
                         blurRadius: _pressed ? 10 : 20,
                         offset: Offset(0, _pressed ? 4 : 10),
                       ),
@@ -79,7 +81,10 @@ class _PrimaryButtonState extends State<PrimaryButton> {
                       key: ValueKey('loading'),
                       height: 22,
                       width: 22,
-                      child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.4),
+                      child: CircularProgressIndicator(
+                        color: Colors.white,
+                        strokeWidth: 2.4,
+                      ),
                     )
                   : Row(
                       key: const ValueKey('label'),
@@ -167,8 +172,9 @@ class SocialButton extends StatelessWidget {
         style: OutlinedButton.styleFrom(
           backgroundColor: backgroundColor,
           side: BorderSide(color: borderColor ?? Colors.transparent),
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(borderRadius)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(borderRadius),
+          ),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,

@@ -1,4 +1,5 @@
 import 'package:latache/core/locale/app_text.dart';
+
 import 'dart:developer';
 
 import 'package:flutter/material.dart';
@@ -13,7 +14,9 @@ import 'package:latache/services/signupapi_service.dart';
 class SignUpViewModel extends ChangeNotifier {
   late HomeView homeView;
 
-  late final SignupApiService _signupApiService = SignupApiService(FlutterDio());
+  late final SignupApiService _signupApiService = SignupApiService(
+    FlutterDio(),
+  );
   final SharedPrefs _sharedPrefs = SharedPrefs();
 
   //
@@ -74,8 +77,10 @@ class SignUpViewModel extends ChangeNotifier {
       setSignupLoading(false);
 
       final error = ApiError.from(e);
-      log("signup failed....${error.statusCode} ${error.code}",
-          name: "doSignup | SignUpViewModel");
+      log(
+        "signup failed....${error.statusCode} ${error.code}",
+        name: "doSignup | SignUpViewModel",
+      );
 
       if (error.fieldErrors.isNotEmpty) {
         _fieldErrors = {

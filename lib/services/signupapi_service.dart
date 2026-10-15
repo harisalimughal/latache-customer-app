@@ -1,4 +1,5 @@
 import 'package:latache/core/locale/app_text.dart';
+
 import 'dart:developer';
 
 import 'package:latache/Authentications/signup/model/Signup_model.dart';
@@ -18,15 +19,20 @@ class SignupApiService {
   /// a duplicate email (409), a rejected field (400) or a dead connection —
   /// so the caller has one message it can show the user.
   Future<SignupResponse> signup({required SignupRequest request}) async {
-    log("body....${request.toRedactedJson()}", name: "signup | SignupApiService");
+    log(
+      "body....${request.toRedactedJson()}",
+      name: "signup | SignupApiService",
+    );
 
     dynamic result;
     try {
       result = await _dio.iSignup(SIGN_UP, data: request.toJson());
     } catch (e) {
       final error = ApiError.from(e);
-      log("failed....${error.statusCode} ${error.displayMessage}",
-          name: "signup | catch | SignupApiService");
+      log(
+        "failed....${error.statusCode} ${error.displayMessage}",
+        name: "signup | catch | SignupApiService",
+      );
       throw error;
     }
 

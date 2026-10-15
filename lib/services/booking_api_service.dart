@@ -1,4 +1,5 @@
 import 'package:latache/core/locale/app_text.dart';
+
 import 'dart:developer';
 
 import 'dart:math' as math;
@@ -39,9 +40,7 @@ class BookingApiService {
   /// blank prices.
   Future<BookingQuote> quote(BookingQuoteRequest request) async {
     if (!request.isValid) {
-      throw ApiError(
-        message: appText.errPickDateTimeToPrice,
-      );
+      throw ApiError(message: appText.errPickDateTimeToPrice);
     }
     log('body....${request.toJson()}', name: 'quote | BookingApiService');
 
@@ -50,8 +49,10 @@ class BookingApiService {
       result = await _dio.iPost(BOOKING_QUOTE, data: request.toJson());
     } catch (e) {
       final ApiError error = ApiError.from(e);
-      log('failed....${error.statusCode} ${error.displayMessage}',
-          name: 'quote | catch | BookingApiService');
+      log(
+        'failed....${error.statusCode} ${error.displayMessage}',
+        name: 'quote | catch | BookingApiService',
+      );
       throw error;
     }
 
@@ -65,9 +66,7 @@ class BookingApiService {
     // A quote with no money in it is not something to put a "Confirm & Pay"
     // button under, so it is treated as a failure rather than shown as zero.
     if (quote.isEmpty) {
-      throw ApiError(
-        message: appText.errCouldNotPriceTrySlot,
-      );
+      throw ApiError(message: appText.errCouldNotPriceTrySlot);
     }
     return quote;
   }
@@ -88,9 +87,7 @@ class BookingApiService {
     String? idempotencyKey,
   }) async {
     if (!request.isValid) {
-      throw ApiError(
-        message: appText.errPickDateTimeToSend,
-      );
+      throw ApiError(message: appText.errPickDateTimeToSend);
     }
 
     dynamic result;
@@ -102,8 +99,10 @@ class BookingApiService {
       );
     } catch (e) {
       final ApiError error = ApiError.from(e);
-      log('failed....${error.statusCode} ${error.displayMessage}',
-          name: 'create | catch | BookingApiService');
+      log(
+        'failed....${error.statusCode} ${error.displayMessage}',
+        name: 'create | catch | BookingApiService',
+      );
       throw error;
     }
 
@@ -118,9 +117,7 @@ class BookingApiService {
     // Without an id there is no chat, no status to poll and nothing to cancel,
     // so a body that carries none is a failure however healthy its status code.
     if (booking.bookingId.isEmpty) {
-      throw ApiError(
-        message: appText.errBookingNotCreated,
-      );
+      throw ApiError(message: appText.errBookingNotCreated);
     }
     return booking;
   }
@@ -133,8 +130,10 @@ class BookingApiService {
       result = await _dio.iGet(bookingById(bookingId));
     } catch (e) {
       final ApiError error = ApiError.from(e);
-      log('failed....${error.statusCode} ${error.displayMessage}',
-          name: 'status | catch | BookingApiService');
+      log(
+        'failed....${error.statusCode} ${error.displayMessage}',
+        name: 'status | catch | BookingApiService',
+      );
       throw error;
     }
 
@@ -156,8 +155,10 @@ class BookingApiService {
       result = await _dio.iGet(bookingById(bookingId));
     } catch (e) {
       final ApiError error = ApiError.from(e);
-      log('failed....${error.statusCode} ${error.displayMessage}',
-          name: 'booking | catch | BookingApiService');
+      log(
+        'failed....${error.statusCode} ${error.displayMessage}',
+        name: 'booking | catch | BookingApiService',
+      );
       throw error;
     }
 
@@ -186,8 +187,10 @@ class BookingApiService {
       );
     } catch (e) {
       final ApiError error = ApiError.from(e);
-      log('failed....${error.statusCode} ${error.displayMessage}',
-          name: 'cancel | catch | BookingApiService');
+      log(
+        'failed....${error.statusCode} ${error.displayMessage}',
+        name: 'cancel | catch | BookingApiService',
+      );
       throw error;
     }
   }

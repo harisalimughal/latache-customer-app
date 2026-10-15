@@ -66,7 +66,9 @@ class _CallHistoryCardState extends State<CallHistoryCard> {
   Future<void> _load() async {
     if (widget.bookingId.isEmpty) return;
     try {
-      final List<CallRecord> calls = await _service.callHistory(widget.bookingId);
+      final List<CallRecord> calls = await _service.callHistory(
+        widget.bookingId,
+      );
       if (mounted) setState(() => _calls = calls);
     } catch (_) {
       // Left as it was: a history that will not load is not worth a message.
@@ -102,14 +104,15 @@ class _CallRow extends StatelessWidget {
 
   /// What happened, from this customer's side of it.
   String _outcome(AppLocalizations text) => switch (call.status) {
-    CallStatus.ended => call.durationSeconds > 0
-        ? '${text.okCallEnded} · ${call.durationLabel}'
-        : text.okCallEnded,
+    CallStatus.ended =>
+      call.durationSeconds > 0
+          ? '${text.okCallEnded} · ${call.durationLabel}'
+          : text.okCallEnded,
     CallStatus.rejected => text.okCallDeclined,
-    CallStatus.cancelled => call.isInitiator
-        ? text.okCallCancelled
-        : text.okMissedCall,
-    CallStatus.missed => call.isInitiator ? text.callNoAnswer : text.okMissedCall,
+    CallStatus.cancelled =>
+      call.isInitiator ? text.okCallCancelled : text.okMissedCall,
+    CallStatus.missed =>
+      call.isInitiator ? text.callNoAnswer : text.okMissedCall,
     CallStatus.failed => text.errCallFailed,
     CallStatus.ringing => text.callRinging,
     CallStatus.accepted => text.callConnected,
@@ -163,7 +166,9 @@ class _CallRow extends StatelessWidget {
                   style: AppFonts.body(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
-                    color: _unanswered ? AppColor.danger : AppColor.textSecondary,
+                    color: _unanswered
+                        ? AppColor.danger
+                        : AppColor.textSecondary,
                   ),
                 ),
               ],

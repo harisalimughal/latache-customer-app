@@ -33,8 +33,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
   late final NavigationService _navigationService;
   late final ForgotPasswordViewModel _provider;
 
-  late final TextEditingController _emailController =
-      TextEditingController(text: widget.email);
+  late final TextEditingController _emailController = TextEditingController(
+    text: widget.email,
+  );
   final _formKey = GlobalKey<FormState>();
 
   @override
@@ -85,8 +86,10 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
                       padding: const EdgeInsetsDirectional.only(start: 8),
                       child: IconButton(
                         onPressed: () => _navigationService.goBack(),
-                        icon: const Icon(Icons.arrow_back_rounded,
-                            color: Colors.white),
+                        icon: const Icon(
+                          Icons.arrow_back_rounded,
+                          color: Colors.white,
+                        ),
                         tooltip: AppLocalizations.of(context).uiBack,
                       ),
                     ),
@@ -121,12 +124,16 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
                                   width: 58,
                                   height: 58,
                                   decoration: BoxDecoration(
-                                    color:
-                                        AppColor.primary.withValues(alpha: 0.08),
+                                    color: AppColor.primary.withValues(
+                                      alpha: 0.08,
+                                    ),
                                     shape: BoxShape.circle,
                                   ),
-                                  child: const Icon(Icons.lock_reset_rounded,
-                                      color: AppColor.primary, size: 28),
+                                  child: const Icon(
+                                    Icons.lock_reset_rounded,
+                                    color: AppColor.primary,
+                                    size: 28,
+                                  ),
                                 ),
                                 const SizedBox(height: 18),
                                 Text(
@@ -150,7 +157,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
                                 const SizedBox(height: 26),
                                 AppTextField(
                                   controller: _emailController,
-                                  hintText: AppLocalizations.of(context).authEmail,
+                                  hintText: AppLocalizations.of(context)
+                                      .authEmail,
                                   icon: Icons.mail_outline_rounded,
                                   keyboardType: TextInputType.emailAddress,
                                   textInputAction: TextInputAction.done,
@@ -159,11 +167,13 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
                                   validator: (value) {
                                     final email = value?.trim() ?? '';
                                     if (email.isEmpty) {
-                                      return AppLocalizations.of(context).valEnterEmail;
+                                      return AppLocalizations.of(context)
+                                          .valEnterEmail;
                                     }
                                     if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
                                         .hasMatch(email)) {
-                                      return AppLocalizations.of(context).valValidEmail;
+                                      return AppLocalizations.of(context)
+                                          .valValidEmail;
                                     }
                                     return null;
                                   },
@@ -172,10 +182,11 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
                                 Consumer<ForgotPasswordViewModel>(
                                   builder: (context, provider, _) =>
                                       PrimaryButton(
-                                    label: AppLocalizations.of(context).authSendResetCode,
-                                    loading: provider.sendingOtp,
-                                    onPressed: _sendCode,
-                                  ),
+                                        label: AppLocalizations.of(context)
+                                            .authSendResetCode,
+                                        loading: provider.sendingOtp,
+                                        onPressed: _sendCode,
+                                      ),
                                 ),
                                 const SizedBox(height: 14),
                                 TextButton(

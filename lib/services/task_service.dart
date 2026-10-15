@@ -1,4 +1,5 @@
 import 'package:latache/core/locale/app_text.dart';
+
 import 'dart:developer';
 
 import 'package:latache/Tasker/model/booking.dart';
@@ -166,7 +167,9 @@ class TaskService {
     await _post(
       bookingCancel(bookingId),
       'cancel',
-      data: {'reason': reason.trim().length < 3 ? 'Changed my mind.' : reason.trim()},
+      data: {
+        'reason': reason.trim().length < 3 ? 'Changed my mind.' : reason.trim(),
+      },
     );
   }
 
@@ -270,8 +273,10 @@ class TaskService {
 
   ApiError _failed(Object e, String tag) {
     final ApiError error = ApiError.from(e);
-    log('failed....${error.statusCode} ${error.displayMessage}',
-        name: '$tag | catch | TaskService');
+    log(
+      'failed....${error.statusCode} ${error.displayMessage}',
+      name: '$tag | catch | TaskService',
+    );
     return error;
   }
 }

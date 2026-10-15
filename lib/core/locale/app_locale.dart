@@ -70,10 +70,10 @@ enum AppLocale {
   /// (`ar_MA`, `fr-CA`). Unknown values — including the `hi` and `ur` this app
   /// once offered, which the API rejects — come back as English.
   static AppLocale parse(String? value) {
-    final String normalized = (value ?? '')
-        .trim()
-        .toLowerCase()
-        .replaceAll('_', '-');
+    final String normalized = (value ?? '').trim().toLowerCase().replaceAll(
+      '_',
+      '-',
+    );
     if (normalized.isEmpty) return fallback;
     for (final AppLocale locale in AppLocale.values) {
       if (locale.code == normalized) return locale;

@@ -1,4 +1,5 @@
 import 'package:latache/Utils/app_fonts.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -139,10 +140,10 @@ class _NotificationBannerState extends State<_NotificationBanner>
     left: 12,
     right: 12,
     child: SlideTransition(
-      position: Tween<Offset>(
-        begin: const Offset(0, -1.2),
-        end: Offset.zero,
-      ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic)),
+      position: Tween<Offset>(begin: const Offset(0, -1.2), end: Offset.zero)
+          .animate(
+            CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic),
+          ),
       child: Material(
         color: Colors.transparent,
         child: MaxWidthBox(

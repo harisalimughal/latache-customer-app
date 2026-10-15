@@ -1,4 +1,5 @@
 import 'package:latache/core/locale/app_text.dart';
+
 import 'dart:developer';
 
 import 'package:latache/Home/model/currency.dart';
@@ -47,7 +48,10 @@ class TaskerApiService {
   /// A nearby search that comes back empty is retried once at
   /// [WIDE_SEARCH_RADIUS_KM], per the API guide: an empty first page usually
   /// means the radius was too tight, not that nobody does this job.
-  Future<TaskerPage> taskers(TaskerQuery query, {bool widenIfEmpty = true}) async {
+  Future<TaskerPage> taskers(
+    TaskerQuery query, {
+    bool widenIfEmpty = true,
+  }) async {
     final TaskerPage page = await _taskerPage(query);
     if (!widenIfEmpty ||
         page.taskers.isNotEmpty ||
@@ -55,8 +59,10 @@ class TaskerApiService {
         query.radiusKm >= WIDE_SEARCH_RADIUS_KM) {
       return page;
     }
-    log('empty at ${query.radiusKm}km, retrying at ${WIDE_SEARCH_RADIUS_KM}km',
-        name: 'taskers | TaskerApiService');
+    log(
+      'empty at ${query.radiusKm}km, retrying at ${WIDE_SEARCH_RADIUS_KM}km',
+      name: 'taskers | TaskerApiService',
+    );
     return _taskerPage(query.copyWith(radiusKm: WIDE_SEARCH_RADIUS_KM));
   }
 
@@ -83,8 +89,9 @@ class TaskerApiService {
     // The rating range the design offers is not a parameter this endpoint
     // supports, so it is the one filter applied here rather than by the
     // backend. Everything else in [query] came back already narrowed.
-    final List<Tasker> matching =
-        paged.items.where(query.matches).toList(growable: false);
+    final List<Tasker> matching = paged.items
+        .where(query.matches)
+        .toList(growable: false);
 
     return TaskerPage(
       taskers: matching,
@@ -100,11 +107,9 @@ class TaskerApiService {
   /// [serviceSlug] picks which of the tasker's trades is shown as the primary
   /// one, so a profile opened from a cleaning search is priced as a cleaner.
   Future<Tasker> tasker(String id, {String serviceSlug = ''}) async {
-    final Map<String, dynamic> body = await _get(
-      taskerById(id),
-      {if (serviceSlug.isNotEmpty) 'serviceSlug': serviceSlug},
-      tag: 'tasker',
-    );
+    final Map<String, dynamic> body = await _get(taskerById(id), {
+      if (serviceSlug.isNotEmpty) 'serviceSlug': serviceSlug,
+    }, tag: 'tasker');
     return Tasker.fromJson(body, serviceSlug: serviceSlug);
   }
 
@@ -151,8 +156,10 @@ class TaskerApiService {
       result = await _dio.iGet(url, queryParameters: query);
     } catch (e) {
       final ApiError error = ApiError.from(e);
-      log('failed....${error.statusCode} ${error.displayMessage}',
-          name: '$tag | catch | TaskerApiService');
+      log(
+        'failed....${error.statusCode} ${error.displayMessage}',
+        name: '$tag | catch | TaskerApiService',
+      );
       throw error;
     }
 

@@ -64,7 +64,9 @@ class _DisputeBodyState extends State<_DisputeBody> {
   @override
   void initState() {
     super.initState();
-    context.read<DisputeViewModel>().onMessage = (message, {bool error = false}) {
+    context
+        .read<DisputeViewModel>()
+        .onMessage = (message, {bool error = false}) {
       if (!mounted) return;
       ToastMessages.showToast(
         context: context,
@@ -110,8 +112,7 @@ class _DisputeBodyState extends State<_DisputeBody> {
     final bool sure = await showConfirmDialog(
       context,
       title: AppLocalizations.of(context).uiWithdrawDisputeQ,
-      message:
-          AppLocalizations.of(context).uiWithdrawDisputeHint,
+      message: AppLocalizations.of(context).uiWithdrawDisputeHint,
       confirmLabel: AppLocalizations.of(context).uiWithdraw,
       icon: Icons.undo_rounded,
       destructive: true,
@@ -166,7 +167,9 @@ class _DisputeBodyState extends State<_DisputeBody> {
             child: dispute == null
                 ? Center(
                     child: model.loadError.isEmpty
-                        ? const CircularProgressIndicator(color: AppColor.primary)
+                        ? const CircularProgressIndicator(
+                            color: AppColor.primary,
+                          )
                         : Padding(
                             padding: const EdgeInsets.all(24),
                             child: EmptyStateBox(
@@ -207,9 +210,7 @@ class _DisputeBodyState extends State<_DisputeBody> {
         StageCard(
           icon: Icons.handshake_outlined,
           color: const Color(0xFF9A6B21),
-          title: AppLocalizations.of(
-            context,
-          ).uiProposedResolution(
+          title: AppLocalizations.of(context).uiProposedResolution(
             localizedDisputeOutcome(
               AppLocalizations.of(context),
               proposal.type,
@@ -267,9 +268,7 @@ class _DisputeBodyState extends State<_DisputeBody> {
         StageCard(
           icon: Icons.gavel_rounded,
           color: AppColor.success,
-          title: AppLocalizations.of(
-            context,
-          ).uiDecisionLabel(
+          title: AppLocalizations.of(context).uiDecisionLabel(
             localizedDisputeOutcome(
               AppLocalizations.of(context),
               resolution.type,
@@ -318,7 +317,9 @@ class _DisputeBodyState extends State<_DisputeBody> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            SectionHeading(title: AppLocalizations.of(context).disputeWhatYouReported),
+            SectionHeading(
+              title: AppLocalizations.of(context).disputeWhatYouReported,
+            ),
             const SizedBox(height: 10),
             Text(
               dispute.description,
@@ -345,7 +346,8 @@ class _DisputeBodyState extends State<_DisputeBody> {
                         child: SizedBox(
                           width: 64,
                           height: 64,
-                          child: ChatPhoto(url: dispute.myEvidence[i].url).build(),
+                          child: ChatPhoto(url: dispute.myEvidence[i].url)
+                              .build(),
                         ),
                       ),
                     ),
@@ -442,7 +444,10 @@ class _StatusCard extends StatelessWidget {
                 ),
               ),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
                 decoration: softTint(color, radius: 20, alpha: 0.12),
                 child: Text(
                   localizedDisputeStatus(
@@ -519,7 +524,9 @@ class _CommentsCard extends StatelessWidget {
           ),
         for (final DisputeComment comment in dispute.comments)
           Align(
-            alignment: comment.mine ? Alignment.centerRight : Alignment.centerLeft,
+            alignment: comment.mine
+                ? Alignment.centerRight
+                : Alignment.centerLeft,
             child: Container(
               margin: const EdgeInsets.only(bottom: 8),
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),

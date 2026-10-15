@@ -1,4 +1,5 @@
 import 'package:latache/core/locale/app_text.dart';
+
 import 'dart:developer';
 import 'dart:math' as math;
 
@@ -49,11 +50,10 @@ class WalletService {
     int page = 1,
     int limit = FEED_PAGE_LIMIT,
   }) async {
-    final Map<String, dynamic> body = await _get(
-      WALLET_TRANSACTIONS,
-      {'page': page, 'limit': limit},
-      tag: 'transactions',
-    );
+    final Map<String, dynamic> body = await _get(WALLET_TRANSACTIONS, {
+      'page': page,
+      'limit': limit,
+    }, tag: 'transactions');
 
     final PagedResponse<WalletTransaction> paged = PagedResponse.fromJson(
       body,
@@ -104,8 +104,10 @@ class WalletService {
       );
     } catch (e) {
       final ApiError error = ApiError.from(e);
-      log('failed....${error.statusCode} ${error.displayMessage}',
-          name: 'topUp | catch | WalletService');
+      log(
+        'failed....${error.statusCode} ${error.displayMessage}',
+        name: 'topUp | catch | WalletService',
+      );
       throw error;
     }
 
@@ -134,8 +136,10 @@ class WalletService {
       result = await _dio.iGet(url, queryParameters: query);
     } catch (e) {
       final ApiError error = ApiError.from(e);
-      log('failed....${error.statusCode} ${error.displayMessage}',
-          name: '$tag | catch | WalletService');
+      log(
+        'failed....${error.statusCode} ${error.displayMessage}',
+        name: '$tag | catch | WalletService',
+      );
       throw error;
     }
 

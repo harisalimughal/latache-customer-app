@@ -5,7 +5,11 @@ import 'package:latache/sdk/network/utils/paged_response.dart';
 /// only a tasker has a use for (verification, elite, appeal).
 enum SupportCategory {
   booking('booking', 'A booking', Icons.event_note_rounded),
-  payment('payment', 'Payments & wallet', Icons.account_balance_wallet_outlined),
+  payment(
+    'payment',
+    'Payments & wallet',
+    Icons.account_balance_wallet_outlined,
+  ),
   account('account', 'My account', Icons.person_outline_rounded),
   profile('profile', 'My profile', Icons.badge_outlined),
   technical('technical', 'App not working', Icons.build_outlined),
@@ -17,8 +21,11 @@ enum SupportCategory {
   final String label;
   final IconData icon;
 
-  static SupportCategory parse(String value) => SupportCategory.values
-      .firstWhere((c) => c.apiValue == value, orElse: () => SupportCategory.other);
+  static SupportCategory parse(String value) =>
+      SupportCategory.values.firstWhere(
+        (c) => c.apiValue == value,
+        orElse: () => SupportCategory.other,
+      );
 }
 
 /// Where a request stands, as `status` names it.
@@ -40,8 +47,10 @@ enum SupportStatus {
   /// Resolved or closed: replying needs a reopen first.
   bool get isFinished => this == resolved || this == closed;
 
-  static SupportStatus parse(String value) => SupportStatus.values
-      .firstWhere((s) => s.apiValue == value, orElse: () => SupportStatus.open);
+  static SupportStatus parse(String value) => SupportStatus.values.firstWhere(
+    (s) => s.apiValue == value,
+    orElse: () => SupportStatus.open,
+  );
 }
 
 DateTime? _date(Object? value) => DateTime.tryParse(asText(value))?.toLocal();

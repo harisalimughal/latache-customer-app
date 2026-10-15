@@ -1,4 +1,5 @@
 import 'package:latache/core/locale/app_text.dart';
+
 import 'dart:developer';
 
 import 'package:latache/Authentications/ForgotPassword/model/auth_message_response.dart';
@@ -21,7 +22,10 @@ class PasswordResetService {
   Future<AuthMessageResponse> forgotPassword({
     required ForgotPasswordRequest request,
   }) async {
-    log("body....${request.toJson()}", name: "forgotPassword | PasswordResetService");
+    log(
+      "body....${request.toJson()}",
+      name: "forgotPassword | PasswordResetService",
+    );
     return _post(
       () => _dio.iForgetPassword(FORGOT_PASSWORD, data: request.toJson()),
       fallback: appText.errResetCodeNotSent,
@@ -33,7 +37,10 @@ class PasswordResetService {
   Future<AuthMessageResponse> resetPassword({
     required ResetPasswordRequest request,
   }) async {
-    log("body....${request.toRedactedJson()}", name: "resetPassword | PasswordResetService");
+    log(
+      "body....${request.toRedactedJson()}",
+      name: "resetPassword | PasswordResetService",
+    );
     return _post(
       () => _dio.iResetPassword(RESET_PASSWORD, data: request.toJson()),
       fallback: appText.errPasswordNotReset,
@@ -53,8 +60,10 @@ class PasswordResetService {
       result = await send();
     } catch (e) {
       final error = ApiError.from(e);
-      log("failed....${error.statusCode} ${error.displayMessage}",
-          name: "$tag | catch | PasswordResetService");
+      log(
+        "failed....${error.statusCode} ${error.displayMessage}",
+        name: "$tag | catch | PasswordResetService",
+      );
       throw error;
     }
 
@@ -62,8 +71,9 @@ class PasswordResetService {
       throw ApiError(message: appText.errUnexpectedResponse);
     }
 
-    final response =
-        AuthMessageResponse.fromJson(Map<String, dynamic>.from(result));
+    final response = AuthMessageResponse.fromJson(
+      Map<String, dynamic>.from(result),
+    );
     if (!response.success) {
       throw ApiError(
         message: response.message.isEmpty ? fallback : response.message,

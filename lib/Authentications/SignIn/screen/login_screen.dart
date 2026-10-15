@@ -1,5 +1,6 @@
 import 'package:latache/Utils/app_fonts.dart';
 import 'package:latache/Authentications/VerifyAccount/screen/verify_account_screen.dart';
+
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -48,6 +49,9 @@ class _LoginState extends State<Login> implements LoginView {
 
   @override
   void dispose() {
+    // Off the view model as it closes, so a login finishing later is told to a
+    // screen that is still open rather than this one.
+    _provider.detach(this);
     _emailController.dispose();
     _passwordController.dispose();
     _passwordFocus.dispose();
@@ -68,14 +72,12 @@ class _LoginState extends State<Login> implements LoginView {
 
   void _goToRegister() => _navigationService.navigateTo(router.Signup);
 
-
-
   /// Carries whatever is already in the email field so the reset flow does not
   /// ask for the address a second time.
   void _forgotPassword() => _navigationService.navigateTo(
-        router.ForgotPassword,
-        arguments: _emailController.text.trim(),
-      );
+    router.ForgotPassword,
+    arguments: _emailController.text.trim(),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -87,8 +89,10 @@ class _LoginState extends State<Login> implements LoginView {
     // proportions from small phones up to tablets and landscape.
     final contentWidth = math.min(size.width, _kMaxContentWidth);
     final hPadding = (size.width * 0.055).clamp(20.0, 36.0);
-    final headerHeight =
-        (size.height * (isTablet ? 0.24 : 0.20)).clamp(130.0, 280.0);
+    final headerHeight = (size.height * (isTablet ? 0.24 : 0.20)).clamp(
+      130.0,
+      280.0,
+    );
     final camelSize = (contentWidth * 0.135).clamp(68.0, 118.0);
     final titleSize = (contentWidth * 0.077).clamp(24.0, 36.0);
     final buttonHeight = (size.height * 0.028).clamp(52.0, 62.0);
@@ -136,7 +140,9 @@ class _LoginState extends State<Login> implements LoginView {
               ),
               Center(
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: _kMaxContentWidth),
+                  constraints: const BoxConstraints(
+                    maxWidth: _kMaxContentWidth,
+                  ),
                   child: Padding(
                     padding: EdgeInsets.fromLTRB(hPadding, 0, hPadding, 24),
                     child: AutofillGroup(
@@ -176,7 +182,8 @@ class _LoginState extends State<Login> implements LoginView {
                               index: 2,
                               child: AppTextField(
                                 controller: _emailController,
-                                hintText: AppLocalizations.of(context).authEmail,
+                                hintText: AppLocalizations.of(context)
+                                    .authEmail,
                                 borderRadius: fieldRadius,
                                 fillColor: Colors.white,
                                 fontSize: 16,
@@ -187,11 +194,13 @@ class _LoginState extends State<Login> implements LoginView {
                                     _passwordFocus.requestFocus(),
                                 validator: (value) {
                                   if (value == null || value.trim().isEmpty) {
-                                    return AppLocalizations.of(context).valEnterEmail;
+                                    return AppLocalizations.of(context)
+                                        .valEnterEmail;
                                   }
                                   if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
                                       .hasMatch(value.trim())) {
-                                    return AppLocalizations.of(context).valValidEmail;
+                                    return AppLocalizations.of(context)
+                                        .valValidEmail;
                                   }
                                   return null;
                                 },
@@ -203,7 +212,8 @@ class _LoginState extends State<Login> implements LoginView {
                               child: AppTextField(
                                 controller: _passwordController,
                                 focusNode: _passwordFocus,
-                                hintText: AppLocalizations.of(context).authPassword,
+                                hintText: AppLocalizations.of(context)
+                                    .authPassword,
                                 borderRadius: fieldRadius,
                                 fillColor: Colors.white,
                                 fontSize: 16,
@@ -214,10 +224,12 @@ class _LoginState extends State<Login> implements LoginView {
                                 onFieldSubmitted: (_) => _onLoginPressed(),
                                 validator: (value) {
                                   if (value == null || value.isEmpty) {
-                                    return AppLocalizations.of(context).valEnterPassword;
+                                    return AppLocalizations.of(context)
+                                        .valEnterPassword;
                                   }
                                   if (value.length < 8) {
-                                    return AppLocalizations.of(context).valPasswordMin8;
+                                    return AppLocalizations.of(context)
+                                        .valPasswordMin8;
                                   }
                                   return null;
                                 },
@@ -232,9 +244,8 @@ class _LoginState extends State<Login> implements LoginView {
                                   behavior: HitTestBehavior.opaque,
                                   onTap: _forgotPassword,
                                   child: Text(
-                                    AppLocalizations.of(
-                                      context,
-                                    ).uiForgotPasswordLower,
+                                    AppLocalizations.of(context)
+                                        .uiForgotPasswordLower,
                                     style: AppFonts.body(
                                       fontSize: 13.5,
                                       fontWeight: FontWeight.w500,
@@ -248,15 +259,17 @@ class _LoginState extends State<Login> implements LoginView {
                             FadeSlideIn.staggered(
                               index: 5,
                               child: Consumer<SignInViewModel>(
-                                builder: (context, provider, _) => PrimaryButton(
-                                  label: AppLocalizations.of(context).authLogin,
-                                  height: buttonHeight,
-                                  borderRadius: fieldRadius,
-                                  color: AppColor.primary,
-                                  shadow: false,
-                                  loading: provider.getLoadingLogin,
-                                  onPressed: _onLoginPressed,
-                                ),
+                                builder: (context, provider, _) =>
+                                    PrimaryButton(
+                                      label: AppLocalizations.of(context)
+                                          .authLogin,
+                                      height: buttonHeight,
+                                      borderRadius: fieldRadius,
+                                      color: AppColor.primary,
+                                      shadow: false,
+                                      loading: provider.getLoadingLogin,
+                                      onPressed: _onLoginPressed,
+                                    ),
                               ),
                             ),
                             const SizedBox(height: 20),
@@ -268,7 +281,8 @@ class _LoginState extends State<Login> implements LoginView {
                                     mainAxisAlignment: MainAxisAlignment.center,
                                     children: [
                                       Text(
-                                        AppLocalizations.of(context).uiNotAMember,
+                                        AppLocalizations.of(context)
+                                            .uiNotAMember,
                                         style: AppFonts.body(
                                           fontSize: 13.5,
                                           color: AppColor.textSecondary,
@@ -277,7 +291,8 @@ class _LoginState extends State<Login> implements LoginView {
                                       GestureDetector(
                                         onTap: _goToRegister,
                                         child: Text(
-                                          AppLocalizations.of(context).uiRegisterNow,
+                                          AppLocalizations.of(context)
+                                              .uiRegisterNow,
                                           style: AppFonts.body(
                                             fontSize: 13.5,
                                             fontWeight: FontWeight.w700,
@@ -295,7 +310,8 @@ class _LoginState extends State<Login> implements LoginView {
                                   TextButton(
                                     onPressed: _browseAsGuest,
                                     child: Text(
-                                      AppLocalizations.of(context).uiContinueAsGuest,
+                                      AppLocalizations.of(context)
+                                          .uiContinueAsGuest,
                                       style: AppFonts.body(
                                         fontSize: 13.5,
                                         fontWeight: FontWeight.w700,
@@ -323,7 +339,8 @@ class _LoginState extends State<Login> implements LoginView {
                                       horizontal: 12,
                                     ),
                                     child: Text(
-                                      AppLocalizations.of(context).uiOrContinueWith,
+                                      AppLocalizations.of(context)
+                                          .uiOrContinueWith,
                                       textAlign: TextAlign.center,
                                       style: AppFonts.body(
                                         fontSize: 13,
@@ -346,7 +363,8 @@ class _LoginState extends State<Login> implements LoginView {
                               index: 8,
                               child: SocialButton(
                                 onTap: () => _provider.googleSignIn(),
-                                label: AppLocalizations.of(context).authContinueGoogle,
+                                label: AppLocalizations.of(context)
+                                    .authContinueGoogle,
                                 height: buttonHeight,
                                 borderRadius: fieldRadius,
                                 labelSize: 16,
@@ -363,7 +381,8 @@ class _LoginState extends State<Login> implements LoginView {
                                 backgroundColor: Colors.black,
                                 textColor: Colors.white,
                                 borderColor: Colors.black,
-                                label: AppLocalizations.of(context).authContinueApple,
+                                label: AppLocalizations.of(context)
+                                    .authContinueApple,
                                 height: buttonHeight,
                                 borderRadius: fieldRadius,
                                 labelSize: 16,
@@ -407,7 +426,7 @@ class _LoginState extends State<Login> implements LoginView {
       final String email = _provider.emailToVerify.isNotEmpty
           ? _provider.emailToVerify
           : (_provider.loginResponse?.user?.email ??
-              _emailController.text.trim());
+                _emailController.text.trim());
       // Login never sent a code, so the screen asks for one on arrival.
       _navigationService.navigatePushReplace(
         router.VerifyAccount,
@@ -429,14 +448,16 @@ class _LoginState extends State<Login> implements LoginView {
   /// `GlobalKey<ScaffoldState>` off each, which Flutter rejects. Popping back
   /// to the one that is already there is also simply what should happen: it
   /// listens to the session and re-reads the account the moment it changes.
+  ///
+  /// Back past *every* screen above the dashboard, not just this one: sign-up
+  /// and email verification can leave a second Login on top of the first, and
+  /// popping once only uncovered the other Login — a successful sign-in that
+  /// looked like it had not happened.
   void _goHome() {
     final NavigatorState navigator = Navigator.of(context, rootNavigator: true);
-    if (navigator.canPop()) {
-      navigator.pop();
-      return;
-    }
-    // Login is the root — reached from the splash, or after logging out — so
-    // there is no dashboard to go back to.
+    if (NavigationService.popBackTo(navigator, router.Homescreen)) return;
+    // No dashboard underneath — Login was reached from the splash, or after
+    // logging out — so one is opened in its place.
     _navigationService.navigateAndClearStack(router.Homescreen);
   }
 

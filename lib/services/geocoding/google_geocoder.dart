@@ -69,12 +69,16 @@ class GoogleGeocoder implements Geocoder {
     if (prediction is! Map) return null;
 
     final String placeId = (prediction['placeId'] ?? '').toString();
-    final String main = _text(prediction['structuredFormat'] is Map
-        ? (prediction['structuredFormat'] as Map)['mainText']
-        : null);
-    final String secondary = _text(prediction['structuredFormat'] is Map
-        ? (prediction['structuredFormat'] as Map)['secondaryText']
-        : null);
+    final String main = _text(
+      prediction['structuredFormat'] is Map
+          ? (prediction['structuredFormat'] as Map)['mainText']
+          : null,
+    );
+    final String secondary = _text(
+      prediction['structuredFormat'] is Map
+          ? (prediction['structuredFormat'] as Map)['secondaryText']
+          : null,
+    );
     final String full = _text(prediction['text']);
 
     if (placeId.isEmpty && full.isEmpty) return null;

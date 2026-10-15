@@ -27,8 +27,10 @@ typedef PhotoPicker = Future<PickedPhoto?> Function(ImageSource source);
 
 /// Picks up to `limit` photos from `source` — several at once from the
 /// library, one from the camera. Injectable for the same reason.
-typedef PhotosPicker =
-    Future<List<PickedPhoto>> Function(ImageSource source, int limit);
+typedef PhotosPicker = Future<List<PickedPhoto>> Function(
+  ImageSource source,
+  int limit,
+);
 
 /// The longest side a profile photo is kept at. It is shown at under 100
 /// logical pixels, so 1024 is sharp on any screen — and it keeps a 12-megapixel
@@ -140,64 +142,64 @@ class PhotoSourceSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final AppLocalizations text = AppLocalizations.of(context);
     return Container(
-    decoration: const BoxDecoration(
-      color: Colors.white,
-      borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
-    ),
-    child: SafeArea(
-      top: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
-        child: MaxWidthBox(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  height: 4,
-                  width: 42,
-                  decoration: BoxDecoration(
-                    color: AppColor.fieldBorder,
-                    borderRadius: BorderRadius.circular(2),
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+          child: MaxWidthBox(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    height: 4,
+                    width: 42,
+                    decoration: BoxDecoration(
+                      color: AppColor.fieldBorder,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 18),
-              Text(
-                title ?? text.uiProfilePhoto,
-                style: AppFonts.body(
-                  fontSize: 19,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -0.3,
-                  color: AppColor.textPrimary,
+                const SizedBox(height: 18),
+                Text(
+                  title ?? text.uiProfilePhoto,
+                  style: AppFonts.body(
+                    fontSize: 19,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.3,
+                    color: AppColor.textPrimary,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                subtitle ?? text.uiTaskersSeeItOnBookings,
-                style: AppFonts.body(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w600,
-                  color: AppColor.textSecondary,
+                const SizedBox(height: 4),
+                Text(
+                  subtitle ?? text.uiTaskersSeeItOnBookings,
+                  style: AppFonts.body(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: AppColor.textSecondary,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 16),
-              _SourceRow(
-                icon: Icons.photo_camera_outlined,
-                label: text.utilsTakePhoto,
-                onTap: () => Navigator.of(context).pop(ImageSource.camera),
-              ),
-              _SourceRow(
-                icon: Icons.photo_library_outlined,
-                label: libraryLabel ?? text.uiChooseFromLibrary,
-                onTap: () => Navigator.of(context).pop(ImageSource.gallery),
-              ),
-            ],
+                const SizedBox(height: 16),
+                _SourceRow(
+                  icon: Icons.photo_camera_outlined,
+                  label: text.utilsTakePhoto,
+                  onTap: () => Navigator.of(context).pop(ImageSource.camera),
+                ),
+                _SourceRow(
+                  icon: Icons.photo_library_outlined,
+                  label: libraryLabel ?? text.uiChooseFromLibrary,
+                  onTap: () => Navigator.of(context).pop(ImageSource.gallery),
+                ),
+              ],
+            ),
           ),
         ),
       ),
-    ),
     );
   }
 }

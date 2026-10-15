@@ -25,6 +25,7 @@ class AppTextField extends StatefulWidget {
   final List<TextInputFormatter>? inputFormatters;
   final Iterable<String>? autofillHints;
   final bool enabled;
+
   /// Resting fill. Defaults to the warm cream used on the register/verify
   /// cards; the login screen passes white for its flat, outlined look.
   final Color? fillColor;
@@ -97,7 +98,8 @@ class _AppTextFieldState extends State<AppTextField> {
   Widget build(BuildContext context) {
     final Color fill = widget.fillColor ?? AppColor.fieldFill;
     final Color borderColor = widget.borderColor ?? AppColor.fieldBorder;
-    final Widget? prefix = widget.prefix ??
+    final Widget? prefix =
+        widget.prefix ??
         (widget.icon == null
             ? null
             : Padding(
@@ -143,7 +145,8 @@ class _AppTextFieldState extends State<AppTextField> {
         ),
         decoration: InputDecoration(
           isDense: true,
-          contentPadding: widget.contentPadding ??
+          contentPadding:
+              widget.contentPadding ??
               const EdgeInsets.symmetric(vertical: 17, horizontal: 18),
           filled: true,
           fillColor: _focused ? Colors.white : fill,
@@ -162,7 +165,9 @@ class _AppTextFieldState extends State<AppTextField> {
               ? IconButton(
                   splashRadius: 20,
                   icon: Icon(
-                    _obscure ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+                    _obscure
+                        ? Icons.visibility_off_outlined
+                        : Icons.visibility_outlined,
                     color: AppColor.textSecondary,
                     size: 20,
                   ),

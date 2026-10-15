@@ -97,7 +97,9 @@ class LocationService {
   @visibleForTesting
   static String labelFor(String address) {
     final String first = address.split(',').first.trim();
-    return RegExp(r'[A-Za-z]').hasMatch(first) ? first : appText.uiCurrentLocation;
+    return RegExp(r'[A-Za-z]').hasMatch(first)
+        ? first
+        : appText.uiCurrentLocation;
   }
 
   /// Coordinates to a street address. Falls back to the raw coordinates rather

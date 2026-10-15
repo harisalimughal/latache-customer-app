@@ -1,4 +1,5 @@
 import 'package:latache/core/locale/app_text.dart';
+
 import 'dart:developer';
 
 import 'package:dio/dio.dart';
@@ -12,6 +13,7 @@ import 'package:latache/sdk/patterns/interface/iDio.dart';
 /// against the account's role, so a customer may only use the customer ones.
 enum UploadFolder {
   customerProfiles('customer-profiles'),
+
   /// Photos of the job, sent with a booking request.
   bookingAttachments('booking-attachments'),
 
@@ -147,8 +149,10 @@ class UploadsService {
       result = await _dio.iPost(UPLOADS_SINGLE, data: form);
     } catch (e) {
       final ApiError error = ApiError.from(e);
-      log('failed....${error.statusCode} ${error.displayMessage}',
-          name: 'uploadSingle | catch | UploadsService');
+      log(
+        'failed....${error.statusCode} ${error.displayMessage}',
+        name: 'uploadSingle | catch | UploadsService',
+      );
       throw ApiError(
         statusCode: error.statusCode,
         message: switch (error.statusCode) {
@@ -156,9 +160,10 @@ class UploadsService {
           // ("MIME type is not allowed for the selected folder").
           413 => appText.errPhotoTooLarge,
           415 => appText.errFileTypeUnsupported,
-          _ => error.displayMessage.isEmpty
-              ? appText.errPhotoNotUploadedDot
-              : error.displayMessage,
+          _ =>
+            error.displayMessage.isEmpty
+                ? appText.errPhotoNotUploadedDot
+                : error.displayMessage,
         },
       );
     }

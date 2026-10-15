@@ -1,4 +1,5 @@
 import 'package:latache/core/locale/app_text.dart';
+
 import 'dart:developer';
 import 'dart:math' as math;
 
@@ -22,9 +23,8 @@ class DisputesService {
 
   final IDio _dio;
 
-  Future<List<Dispute>> forBooking(String bookingId) => _list({
-    'bookingId': int.tryParse(bookingId) ?? bookingId,
-  }, 'forBooking');
+  Future<List<Dispute>> forBooking(String bookingId) =>
+      _list({'bookingId': int.tryParse(bookingId) ?? bookingId}, 'forBooking');
 
   /// Every dispute the customer has opened, on any booking.
   Future<List<Dispute>> mine() => _list(const {}, 'mine');
@@ -118,11 +118,8 @@ class DisputesService {
         ],
       });
 
-  Future<Dispute> comment(String id, String message) => _action(
-    id,
-    'comment',
-    message: message,
-  );
+  Future<Dispute> comment(String id, String message) =>
+      _action(id, 'comment', message: message);
 
   Future<Dispute> withdraw(String id) => _action(id, 'withdraw');
 
@@ -141,7 +138,11 @@ class DisputesService {
   Future<Dispute> appeal(String id, String message) =>
       _action(id, 'appeal', message: message);
 
-  Future<void> rate(String id, {required int rating, String comment = ''}) async {
+  Future<void> rate(
+    String id, {
+    required int rating,
+    String comment = '',
+  }) async {
     try {
       await _dio.iPost(
         disputeSatisfaction(id),
@@ -166,7 +167,11 @@ class DisputesService {
     if (message.trim().isNotEmpty) 'message': message.trim(),
   });
 
-  Future<Dispute> _post(String url, String tag, Map<String, dynamic> data) async {
+  Future<Dispute> _post(
+    String url,
+    String tag,
+    Map<String, dynamic> data,
+  ) async {
     dynamic result;
     try {
       result = await _dio.iPost(url, data: data);
@@ -191,8 +196,10 @@ class DisputesService {
 
   ApiError _failed(Object e, String tag) {
     final ApiError error = ApiError.from(e);
-    log('failed....${error.statusCode} ${error.displayMessage}',
-        name: '$tag | catch | DisputesService');
+    log(
+      'failed....${error.statusCode} ${error.displayMessage}',
+      name: '$tag | catch | DisputesService',
+    );
     return error;
   }
 }

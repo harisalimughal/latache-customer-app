@@ -10,12 +10,8 @@ import 'token_refresher.dart';
 /// [ApiLogger], so requests, responses and failures are logged in one place
 /// rather than by each method.
 class FlutterDio implements IDio {
-
   @override
-  Future iGet(
-    String url, {
-    Map<String, dynamic>? queryParameters,
-  }) async {
+  Future iGet(String url, {Map<String, dynamic>? queryParameters}) async {
     var res = await withFreshToken(
       (token) => dioInstance(token).get(url, queryParameters: queryParameters),
     );
@@ -31,8 +27,7 @@ class FlutterDio implements IDio {
     Map<String, dynamic>? queryParameters,
     Map<String, String>? headers,
   }) async {
-
-    try{
+    try {
       var res = await withFreshToken(
         (token) => dioInstance(token).post(
           url,
@@ -90,54 +85,64 @@ class FlutterDio implements IDio {
 
   @override
   Future iPut(
-      String url, {
-        Map<String, dynamic>? data,
-        Map<String, dynamic>? queryParameters
-      }) async {
+    String url, {
+    Map<String, dynamic>? data,
+    Map<String, dynamic>? queryParameters,
+  }) async {
     var res = await withFreshToken(
-      (token) => dioInstance(token).put(
-        url,
-        data: data,
-        queryParameters: queryParameters,
-      ),
+      (token) =>
+          dioInstance(token)
+              .put(url, data: data, queryParameters: queryParameters),
     );
     var result = ApiResponse().dioResponse(res);
     return result;
   }
 
   @override
-  Future iDelete(String url,
-      {Map<String, dynamic>? data, Map<String, dynamic>? queryParameters}) async {
+  Future iDelete(
+    String url, {
+    Map<String, dynamic>? data,
+    Map<String, dynamic>? queryParameters,
+  }) async {
     var res = await withFreshToken(
-      (token) => dioInstance(token).delete(
-        url,
-        data: data,
-        queryParameters: queryParameters,
-      ),
+      (token) =>
+          dioInstance(token)
+              .delete(url, data: data, queryParameters: queryParameters),
     );
     var result = ApiResponse().dioResponse(res);
     return result;
   }
 
   @override
-  Future iSignup(String url, {data, Map<String, dynamic>? queryParameters}) async{
+  Future iSignup(
+    String url, {
+    data,
+    Map<String, dynamic>? queryParameters,
+  }) async {
     var res = await signupDioInstance().post(url, data: data);
     var result = ApiResponse().dioResponse(res);
     return result;
   }
 
   @override
-  Future iResetPassword(String url, {data, Map<String, dynamic>? queryParameters}) async{
+  Future iResetPassword(
+    String url, {
+    data,
+    Map<String, dynamic>? queryParameters,
+  }) async {
     var res = await forgetPassDioInstance().post(url, data: data);
     var result = ApiResponse().dioResponse(res);
     return result;
   }
 
   @override
-  Future iForgetPassword(String url, {data, Map<String, dynamic>? queryParameters}) async{
+  Future iForgetPassword(
+    String url, {
+    data,
+    Map<String, dynamic>? queryParameters,
+  }) async {
     var res = await forgetPassDioInstance().post(url, data: data);
     var result = ApiResponse().dioResponse(res);
     return result;
-
   }
 }

@@ -55,7 +55,8 @@ class RoundedIconContainer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector( // Use GestureDetector for the onTap functionality
+    return GestureDetector(
+      // Use GestureDetector for the onTap functionality
       onTap: onTap, // Assign the onTap callback
       child: Container(
         height: height,

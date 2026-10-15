@@ -1,4 +1,5 @@
 import 'package:latache/core/locale/app_text.dart';
+
 import 'dart:developer';
 
 import 'package:latache/Authentications/SignIn/Model/LoginResponse.dart';
@@ -19,15 +20,20 @@ class SignInApiService {
   /// (403), a locked account or a dead connection — so the caller has one
   /// message it can show the user.
   Future<LoginResponse> login({required LoginRequest request}) async {
-    log("body....${request.toRedactedJson()}", name: "login | SignInApiService");
+    log(
+      "body....${request.toRedactedJson()}",
+      name: "login | SignInApiService",
+    );
 
     dynamic result;
     try {
       result = await _dio.iLogin(Login, data: request.toJson());
     } catch (e) {
       final error = ApiError.from(e);
-      log("failed....${error.statusCode} ${error.displayMessage}",
-          name: "login | catch | SignInApiService");
+      log(
+        "failed....${error.statusCode} ${error.displayMessage}",
+        name: "login | catch | SignInApiService",
+      );
       throw error;
     }
 

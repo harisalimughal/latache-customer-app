@@ -1,25 +1,26 @@
-
-
-
 import 'dart:developer';
 
 import 'package:flutter/material.dart';
 import 'package:latache/Authentications/SignIn/screen/login_screen.dart';
-
-
+import 'package:latache/Navigation/router_path.dart' as routes;
 
 class NavigationService {
   final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 
   Future<dynamic>? navigateTo(String routeName, {dynamic arguments}) {
-    return navigatorKey.currentState
-        ?.pushNamed(routeName, arguments: arguments);
+    return navigatorKey.currentState?.pushNamed(
+      routeName,
+      arguments: arguments,
+    );
   }
 
   Future<dynamic>? navigatePushReplace(String routeName, {dynamic arguments}) {
-    return navigatorKey.currentState
-        ?.pushReplacementNamed(routeName, arguments: arguments);
+    return navigatorKey.currentState?.pushReplacementNamed(
+      routeName,
+      arguments: arguments,
+    );
   }
+
   /// Makes [routeName] the only route in the stack.
   ///
   /// This is what the dashboard needs. `pushReplacementNamed` only replaces the
@@ -27,7 +28,10 @@ class NavigationService {
   /// dashboard — would leave the guest's dashboard underneath. Two
   /// `PersistentTabView`s alive at once share the nav bar package's
   /// `GlobalKey<ScaffoldState>`, and Flutter throws on the duplicate.
-  Future<dynamic>? navigateAndClearStack(String routeName, {dynamic arguments}) {
+  Future<dynamic>? navigateAndClearStack(
+    String routeName, {
+    dynamic arguments,
+  }) {
     return navigatorKey.currentState?.pushNamedAndRemoveUntil(
       routeName,
       (route) => false,
@@ -48,22 +52,21 @@ class NavigationService {
   //   }
   // }
   Future<dynamic> pushNamedAndRemoveUntil(
-      String til,
-      String routName,
-      {Map<String, dynamic>? arguments}
-      ) {
+    String til,
+    String routName, {
+    Map<String, dynamic>? arguments,
+  }) {
     try {
       var a = navigatorKey.currentState!.pushNamedAndRemoveUntil(
         til,
         ModalRoute.withName(routName),
-        arguments: arguments,  // Pass arguments here
+        arguments: arguments, // Pass arguments here
       );
       return a;
     } catch (e) {
       throw e;
     }
   }
-
 
   void popUntil(String routName) {
     log('1234');
@@ -91,14 +94,30 @@ class NavigationService {
   }
 
   bool canGoBack() {
-
     return navigatorKey.currentState!.canPop();
   }
 
   pushAndRemoveUntil() {
     navigatorKey.currentState!.pushAndRemoveUntil(
-      MaterialPageRoute(builder: (BuildContext context) =>  const Login()),
+      MaterialPageRoute(
+        settings: const RouteSettings(name: routes.Login),
+        builder: (BuildContext context) => const Login(),
+      ),
       ModalRoute.withName('/'),
     );
+  }
+
+  /// Pops back to the route named [routeName], past however many screens sit
+  /// on top of it. True when it was found; false when the stack ran out first,
+  /// in which case only the first route is left and the caller decides what
+  /// to open.
+  static bool popBackTo(NavigatorState navigator, String routeName) {
+    String? landedOn;
+    navigator.popUntil((route) {
+      final bool stop = route.settings.name == routeName || route.isFirst;
+      if (stop) landedOn = route.settings.name;
+      return stop;
+    });
+    return landedOn == routeName;
   }
 }

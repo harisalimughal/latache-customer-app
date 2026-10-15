@@ -1,22 +1,20 @@
-
-const String BASE_URL             = 'https://api.xn--latche-yta.com/';
+const String BASE_URL = 'https://api.xn--latche-yta.com/';
 String ChatBASE_URL = "https://api.openai.com/v1";
 
-const String Apikey               = '';
-const String AiKey               ='';
+const String Apikey = '';
+const String AiKey = '';
 
 // signup and login
-const String SIGN_UP   ='api/auth/customers/register';
-const String Login ='api/auth/login';
+const String SIGN_UP = 'api/auth/customers/register';
+const String Login = 'api/auth/login';
 
 // password reset
-const String FORGOT_PASSWORD ='api/auth/forgot-password';
-const String RESET_PASSWORD  ='api/auth/reset-password';
+const String FORGOT_PASSWORD = 'api/auth/forgot-password';
+const String RESET_PASSWORD = 'api/auth/reset-password';
 
 // email verification — the six-digit code sent after signup
-const String VERIFY_EMAIL ='api/auth/verify-email';
-const String RESEND_VERIFICATION ='api/auth/resend-verification-email';
-
+const String VERIFY_EMAIL = 'api/auth/verify-email';
+const String RESEND_VERIFICATION = 'api/auth/resend-verification-email';
 
 // the customer's dashboard: greeting, wallet, headline metrics and next task
 const String DASHBOARD_OVERVIEW = 'api/dashboard/overview';
@@ -216,25 +214,21 @@ String favoriteTasker(String taskerId) => '$FAVORITE_TASKERS/$taskerId';
 /// with coordinates yet. These are the coordinates the API guide tests
 /// against, so a fresh install still comes back with results instead of an
 /// empty list.
-const double FALLBACK_LATITUDE  = 33.56977786588841;
+const double FALLBACK_LATITUDE = 33.56977786588841;
 const double FALLBACK_LONGITUDE = 73.15366804582803;
 
 /// The search radius, in kilometres. `/api/taskers` is retried at
 /// [WIDE_SEARCH_RADIUS_KM] when the first pass at [DEFAULT_SEARCH_RADIUS_KM]
 /// finds nobody, which is the fallback the API guide prescribes.
 const int DEFAULT_SEARCH_RADIUS_KM = 15;
-const int WIDE_SEARCH_RADIUS_KM    = 25;
+const int WIDE_SEARCH_RADIUS_KM = 25;
 
 /// The Home grid shows the first nine active categories.
 const int HOME_CATEGORY_LIMIT = 9;
-const int TASKER_PAGE_LIMIT   = 9;
+const int TASKER_PAGE_LIMIT = 9;
 // Featured Taskers on Home: a short list, with "View All" paging through the
 // rest in pages of [TASKER_PAGE_LIMIT].
 const int HOME_FEATURED_LIMIT = 5;
-
-
-
-
 
 // reviews the customer has written, and writing one after a finished job
 const String REVIEWS = 'api/reviews';

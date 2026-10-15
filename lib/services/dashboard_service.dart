@@ -1,4 +1,5 @@
 import 'package:latache/core/locale/app_text.dart';
+
 import 'dart:developer';
 
 import 'package:latache/Home/model/dashboard_overview.dart';
@@ -23,8 +24,10 @@ class DashboardService {
       result = await _dio.iGet(DASHBOARD_OVERVIEW);
     } catch (e) {
       final ApiError error = ApiError.from(e);
-      log('failed....${error.statusCode} ${error.displayMessage}',
-          name: 'overview | catch | DashboardService');
+      log(
+        'failed....${error.statusCode} ${error.displayMessage}',
+        name: 'overview | catch | DashboardService',
+      );
       throw error;
     }
 

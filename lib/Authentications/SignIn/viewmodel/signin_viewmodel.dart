@@ -1,4 +1,5 @@
 import 'package:latache/core/locale/app_text.dart';
+
 import 'dart:async';
 import 'dart:developer';
 
@@ -16,7 +17,22 @@ import 'package:latache/services/sign_in_service.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 
 class SignInViewModel extends ChangeNotifier implements BaseLoginViewModel {
-  late LoginView _loginView;
+  /// Every screen that has attached and not yet gone, newest last.
+  ///
+  /// This view model lives for the whole app, but the screens that drive it
+  /// come and go — the splash, and more than one Login when sign-up and email
+  /// verification bring the user back to sign in. Holding only the latest left
+  /// it pointing at a screen that had since closed, so a successful login had
+  /// nowhere to go and the user sat on the login screen. Screens now detach
+  /// when they close, and the newest one still open is the one told.
+  final List<LoginView> _views = [];
+
+  /// The screen to tell about the login. Throws when none is open, which
+  /// [_tellView] catches.
+  LoginView get _loginView => _views.last;
+
+  /// Called by a screen as it closes.
+  void detach(LoginView view) => _views.remove(view);
 
   late SignInApiService _signInApiService;
   final GoogleSignIn _googlesignin = GoogleSignIn.instance;
@@ -30,7 +46,9 @@ class SignInViewModel extends ChangeNotifier implements BaseLoginViewModel {
   /// [service] is for tests; the app builds one on the shared network layer.
   init({required LoginView loginView, SignInApiService? service}) {
     loginView.setViewModel(this);
-    _loginView = loginView;
+    _views
+      ..remove(loginView)
+      ..add(loginView);
     _signInApiService = service ?? SignInApiService(FlutterDio());
   }
 
@@ -57,7 +75,6 @@ class SignInViewModel extends ChangeNotifier implements BaseLoginViewModel {
   @override
   appleSignIn() async {
     try {
-
       setgoogleSignupLoading(true);
       var result = await SignInWithApple.getAppleIDCredential(
         scopes: [
@@ -66,35 +83,32 @@ class SignInViewModel extends ChangeNotifier implements BaseLoginViewModel {
         ],
       );
       log('this is result ${result.identityToken}');
-      _loginView.gotoScreen('languagescreen','l');
+      _loginView.gotoScreen('languagescreen', 'l');
       setgoogleSignupLoading(false);
       // // _sharedPrefs.saveRoleID(_signInResponseModel.message!.role.toString()??"");
-      _sharedPrefs. saveUserSignInName( signInUser: result.familyName ??"");
+      _sharedPrefs.saveUserSignInName(signInUser: result.familyName ?? "");
       _sharedPrefs.saveEmail(result.email!);
 
-      _sharedPrefs.savePassword( password:"applesignin");
-
+      _sharedPrefs.savePassword(password: "applesignin");
 
       _sharedPrefs.isLogoutOk(isOK: false);
-      _loginView.showSuccess( 'login successfull');
-
+      _loginView.showSuccess('login successfull');
     } on TimeoutException {
-      log("",
-          name: "sendSocialCredential | TimeoutException | SignInViewModel");
-
+      log(
+        "",
+        name: "sendSocialCredential | TimeoutException | SignInViewModel",
+      );
 
       //_loginView.showError(TIMEOUT_ERROR);
     } catch (e) {
       setgoogleSignupLoading(false);
 
-      log(e.toString(),
-          name: "sendSocialCredential | catch | SignInViewModel");
+      log(e.toString(), name: "sendSocialCredential | catch | SignInViewModel");
 
       if (e.toString().contains('SocketException')) {
         setgoogleSignupLoading(false);
         //_loginView.showError(SOCKET_ERROR);
       } else {
-
         setgoogleSignupLoading(false);
         // _loginView.showError('Exception occurred ${e.toString()}');
       }
@@ -138,8 +152,10 @@ class SignInViewModel extends ChangeNotifier implements BaseLoginViewModel {
       setSignupLoading(false);
 
       final error = ApiError.from(e);
-      log("login failed....${error.statusCode} ${error.code}",
-          name: "doLogin | SignInViewModel");
+      log(
+        "login failed....${error.statusCode} ${error.code}",
+        name: "doLogin | SignInViewModel",
+      );
 
       // A bad connection is not a rejected login. Treating it as one wiped the
       // stored session, so the next launch opened as a guest — which is why the
@@ -193,7 +209,9 @@ class SignInViewModel extends ChangeNotifier implements BaseLoginViewModel {
     /// first; everyone else lands on the dashboard.
     _tellView(
       () => _loginView.gotoScreen(
-        response.verificationRequired ? router.VerifyAccount : router.Homescreen,
+        response.verificationRequired
+            ? router.VerifyAccount
+            : router.Homescreen,
         type,
       ),
     );
@@ -218,7 +236,10 @@ class SignInViewModel extends ChangeNotifier implements BaseLoginViewModel {
   /// Caches the session so the app starts signed in: the tokens authenticate
   /// every later call, and the email/password pair is what the splash screen
   /// replays to refresh them.
-  Future<void> _cacheSession(LoginResponse response, {required String password}) async {
+  Future<void> _cacheSession(
+    LoginResponse response, {
+    required String password,
+  }) async {
     final tokens = response.tokens;
     if (tokens != null) {
       await _sharedPrefs.saveAccessCode(tokens.accessToken);
@@ -249,6 +270,7 @@ class SignInViewModel extends ChangeNotifier implements BaseLoginViewModel {
     // TODO: implement facebookSignIn
     throw UnimplementedError();
   }
+
   bool _googleloadingLogin = false;
 
   bool get getgoogleLoadingLogin => _googleloadingLogin;
@@ -257,42 +279,39 @@ class SignInViewModel extends ChangeNotifier implements BaseLoginViewModel {
     _googleloadingLogin = loading;
     notifyListeners();
   }
+
   @override
   googleSignIn() async {
     try {
-
       setgoogleSignupLoading(true);
 
       var result = await _googlesignin.authenticate();
       log('this is result ${result!}');
       setgoogleSignupLoading(false);
       // _sharedPrefs.saveRoleID(_signInResponseModel.message!.role.toString()??"");
-      _sharedPrefs. saveUserSignInName( signInUser: result.displayName ??"");
+      _sharedPrefs.saveUserSignInName(signInUser: result.displayName ?? "");
       _sharedPrefs.saveEmail(result.email);
 
-      _sharedPrefs.savePassword( password:"googlesigin");
-
+      _sharedPrefs.savePassword(password: "googlesigin");
 
       _sharedPrefs.isLogoutOk(isOK: false);
-      _loginView.showSuccess( 'login successfull');
-
+      _loginView.showSuccess('login successfull');
     } on TimeoutException {
-      log("",
-          name: "sendSocialCredential | TimeoutException | SignInViewModel");
-
+      log(
+        "",
+        name: "sendSocialCredential | TimeoutException | SignInViewModel",
+      );
 
       //_loginView.showError(TIMEOUT_ERROR);
     } catch (e) {
       setgoogleSignupLoading(false);
 
-      log(e.toString(),
-          name: "sendSocialCredential | catch | SignInViewModel");
+      log(e.toString(), name: "sendSocialCredential | catch | SignInViewModel");
 
       if (e.toString().contains('SocketException')) {
         setgoogleSignupLoading(false);
         //_loginView.showError(SOCKET_ERROR);
       } else {
-
         setgoogleSignupLoading(false);
         // _loginView.showError('Exception occurred ${e.toString()}');
       }
@@ -306,7 +325,14 @@ class SignInViewModel extends ChangeNotifier implements BaseLoginViewModel {
   }
 
   @override
-  sendSocialCredential({required String id, required String firstName, required String lastName, required String email, required String signupType, required String firebaseToken}) {
+  sendSocialCredential({
+    required String id,
+    required String firstName,
+    required String lastName,
+    required String email,
+    required String signupType,
+    required String firebaseToken,
+  }) {
     // TODO: implement sendSocialCredential
     throw UnimplementedError();
   }

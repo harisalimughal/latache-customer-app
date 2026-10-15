@@ -31,9 +31,16 @@ class EmailVerificationService {
       'otp': otp,
       'device': deviceLabel(),
     };
-    log('verify for ${body['email']}', name: 'verifyEmail | EmailVerificationService');
+    log(
+      'verify for ${body['email']}',
+      name: 'verifyEmail | EmailVerificationService',
+    );
 
-    final Map<String, dynamic> json = await _post(VERIFY_EMAIL, body, 'verifyEmail');
+    final Map<String, dynamic> json = await _post(
+      VERIFY_EMAIL,
+      body,
+      'verifyEmail',
+    );
     final SignupResponse response = SignupResponse.fromJson(json);
     if (!response.success) {
       throw ApiError(
@@ -48,13 +55,18 @@ class EmailVerificationService {
   /// `POST api/auth/resend-verification-email` — sends a new code. The reply
   /// is deliberately the same for every address, so it says nothing about
   /// whether the account exists; callers should not claim it did.
-  Future<AuthMessageResponse> resendVerification({required String email}) async {
+  Future<AuthMessageResponse> resendVerification({
+    required String email,
+  }) async {
     final Map<String, dynamic> body = {
       'email': email.trim(),
       'device': deviceLabel(),
     };
-    final Map<String, dynamic> json =
-        await _post(RESEND_VERIFICATION, body, 'resendVerification');
+    final Map<String, dynamic> json = await _post(
+      RESEND_VERIFICATION,
+      body,
+      'resendVerification',
+    );
     final AuthMessageResponse response = AuthMessageResponse.fromJson(json);
     if (!response.success) {
       throw ApiError(
@@ -76,8 +88,10 @@ class EmailVerificationService {
       result = await _dio.iForgetPassword(url, data: body);
     } catch (e) {
       final ApiError error = ApiError.from(e);
-      log('failed....${error.statusCode} ${error.displayMessage}',
-          name: '$tag | catch | EmailVerificationService');
+      log(
+        'failed....${error.statusCode} ${error.displayMessage}',
+        name: '$tag | catch | EmailVerificationService',
+      );
       throw error;
     }
     if (result is! Map) {

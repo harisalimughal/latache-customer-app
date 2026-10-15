@@ -1,4 +1,5 @@
 import 'package:latache/core/locale/app_text.dart';
+
 import 'dart:developer';
 
 import 'package:flutter/foundation.dart';
@@ -77,7 +78,10 @@ class DisputeViewModel extends ChangeNotifier {
       return true;
     } catch (e) {
       final ApiError error = ApiError.from(e);
-      log('${error.statusCode} ${error.displayMessage}', name: 'DisputeViewModel');
+      log(
+        '${error.statusCode} ${error.displayMessage}',
+        name: 'DisputeViewModel',
+      );
       onMessage?.call(
         error.displayMessage.isEmpty ? fallback : error.displayMessage,
         error: true,
@@ -116,7 +120,9 @@ class DisputeViewModel extends ChangeNotifier {
         accept: accept,
       ),
       fallback: appText.errCouldNotSendAnswer,
-      success: accept ? appText.okResolutionAccepted : appText.okResolutionDeclined,
+      success: accept
+          ? appText.okResolutionAccepted
+          : appText.okResolutionDeclined,
     );
   }
 
@@ -130,18 +136,23 @@ class DisputeViewModel extends ChangeNotifier {
   /// Uploads [photos] and attaches them as evidence.
   Future<bool> addEvidence(List<PickedPhoto> photos) {
     if (photos.isEmpty) return Future.value(false);
-    return _run(DisputeAction.evidence, () async {
-      final List<UploadedFile> files = await Future.wait([
-        for (final PickedPhoto photo in photos)
-          _uploads.uploadSingle(
-            bytes: photo.bytes,
-            filename: photo.filename,
-            mimeType: photo.mimeType,
-            folder: UploadFolder.bookingAttachments,
-          ),
-      ]);
-      _dispute = await _api.addEvidence(disputeId, files);
-    }, fallback: appText.errCouldNotAddPhotos, success: appText.okEvidenceAdded);
+    return _run(
+      DisputeAction.evidence,
+      () async {
+        final List<UploadedFile> files = await Future.wait([
+          for (final PickedPhoto photo in photos)
+            _uploads.uploadSingle(
+              bytes: photo.bytes,
+              filename: photo.filename,
+              mimeType: photo.mimeType,
+              folder: UploadFolder.bookingAttachments,
+            ),
+        ]);
+        _dispute = await _api.addEvidence(disputeId, files);
+      },
+      fallback: appText.errCouldNotAddPhotos,
+      success: appText.okEvidenceAdded,
+    );
   }
 
   Future<bool> rate(int rating, {String comment = ''}) => _run(

@@ -1,4 +1,5 @@
 import 'package:latache/Utils/app_fonts.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -47,14 +48,14 @@ class VerifyAccountScreen extends StatefulWidget {
 class _VerifyAccountScreenState extends State<VerifyAccountScreen> {
   static const int _resendCooldown = 45;
 
-
   late final NavigationService _navigationService;
   final GlobalKey<OtpInputState> _otpKey = GlobalKey<OtpInputState>();
 
   Timer? _timer;
   int _secondsLeft = _resendCooldown;
-  late final EmailVerificationService _service =
-      EmailVerificationService(FlutterDio());
+  late final EmailVerificationService _service = EmailVerificationService(
+    FlutterDio(),
+  );
   bool _verifying = false;
   bool _resending = false;
   String _code = '';
@@ -65,7 +66,9 @@ class _VerifyAccountScreenState extends State<VerifyAccountScreen> {
     _navigationService = locator<NavigationService>();
     _startTimer();
     if (widget.sendCodeOnOpen) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => _sendCode(initial: true));
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => _sendCode(initial: true),
+      );
     }
   }
 
@@ -129,17 +132,37 @@ class _VerifyAccountScreenState extends State<VerifyAccountScreen> {
       icon: const Icon(Icons.check_circle_outline, color: Colors.white),
       text: AppLocalizations.of(context).uiAccountVerified,
     );
-    _navigationService.navigatePushReplace(router.Login);
+    _backToLogin();
+  }
+
+  /// Back to the Login the user came from, instead of a new one on top of it.
+  ///
+  /// Sign-up is opened from Login, so after verification that Login is usually
+  /// still underneath, and pushing another left two of them in the stack — the
+  /// back button then showed the same login screen again. When there is none
+  /// (verification reached straight from a refused login, or as the first
+  /// screen), one is opened: in this screen's place if it is the only route,
+  /// otherwise on top of whatever is left, such as a guest's dashboard.
+  void _backToLogin() {
+    final NavigatorState navigator =
+        _navigationService.navigatorKey.currentState!;
+    final bool alone = ModalRoute.of(context)?.isFirst ?? false;
+    if (NavigationService.popBackTo(navigator, router.Login)) return;
+    if (alone) {
+      _navigationService.navigatePushReplace(router.Login);
+    } else {
+      _navigationService.navigateTo(router.Login);
+    }
   }
 
   void _resend() => _sendCode();
 
   void _toastError(String message) => ToastMessages.showToast(
-        context: context,
-        bgColor: AppColor.danger,
-        icon: const Icon(Icons.error_outline, color: Colors.white),
-        text: message,
-      );
+    context: context,
+    bgColor: AppColor.danger,
+    icon: const Icon(Icons.error_outline, color: Colors.white),
+    text: message,
+  );
 
   /// Asks the server to email a fresh code. [initial] is the automatic send on
   /// arrival, which has no cooldown to respect and is quieter about success.
@@ -183,7 +206,10 @@ class _VerifyAccountScreenState extends State<VerifyAccountScreen> {
                       padding: const EdgeInsetsDirectional.only(start: 8),
                       child: IconButton(
                         onPressed: () => _navigationService.goBack(),
-                        icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
+                        icon: const Icon(
+                          Icons.arrow_back_rounded,
+                          color: Colors.white,
+                        ),
                         tooltip: AppLocalizations.of(context).uiBack,
                       ),
                     ),
@@ -216,11 +242,16 @@ class _VerifyAccountScreenState extends State<VerifyAccountScreen> {
                                 width: 58,
                                 height: 58,
                                 decoration: BoxDecoration(
-                                  color: AppColor.primary.withValues(alpha: 0.08),
+                                  color: AppColor.primary.withValues(
+                                    alpha: 0.08,
+                                  ),
                                   shape: BoxShape.circle,
                                 ),
-                                child: const Icon(Icons.mark_email_unread_outlined,
-                                    color: AppColor.primary, size: 27),
+                                child: const Icon(
+                                  Icons.mark_email_unread_outlined,
+                                  color: AppColor.primary,
+                                  size: 27,
+                                ),
                               ),
                               const SizedBox(height: 18),
                               Text(
@@ -236,7 +267,9 @@ class _VerifyAccountScreenState extends State<VerifyAccountScreen> {
                                 "We've sent a 6-digit verification code to",
                                 textAlign: TextAlign.center,
                                 style: AppFonts.body(
-                                    fontSize: 13.5, color: AppColor.textSecondary),
+                                  fontSize: 13.5,
+                                  color: AppColor.textSecondary,
+                                ),
                               ),
                               const SizedBox(height: 4),
                               Text(
@@ -272,7 +305,8 @@ class _VerifyAccountScreenState extends State<VerifyAccountScreen> {
                               ),
                               const SizedBox(height: 26),
                               PrimaryButton(
-                                label: AppLocalizations.of(context).authVerifyContinue,
+                                label: AppLocalizations.of(context)
+                                    .authVerifyContinue,
                                 loading: _verifying,
                                 onPressed: _code.length == 6 ? _verify : null,
                               ),
@@ -286,7 +320,8 @@ class _VerifyAccountScreenState extends State<VerifyAccountScreen> {
                               TextButton(
                                 onPressed: () => _navigationService.goBack(),
                                 child: Text(
-                                  AppLocalizations.of(context).uiUseDifferentEmail,
+                                  AppLocalizations.of(context)
+                                      .uiUseDifferentEmail,
                                   style: AppFonts.body(
                                     fontSize: 13,
                                     fontWeight: FontWeight.w700,
@@ -327,7 +362,11 @@ class _ResendRow extends StatelessWidget {
       return Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const Icon(Icons.timer_outlined, size: 15, color: AppColor.textSecondary),
+          const Icon(
+            Icons.timer_outlined,
+            size: 15,
+            color: AppColor.textSecondary,
+          ),
           const SizedBox(width: 6),
           Text(
             AppLocalizations.of(context).uiResendCodeIn(timerLabel),

@@ -1,5 +1,3 @@
-
-
 import 'package:flutter/material.dart';
 import 'package:latache/Authentications/SignIn/screen/login_screen.dart';
 import 'package:latache/Authentications/ForgotPassword/screen/forgot_password_screen.dart';
@@ -14,23 +12,21 @@ import 'router_path.dart' as routes;
 
 Route<dynamic> generateRoute(RouteSettings settings) {
   switch (settings.name) {
-
     case routes.Signup:
       return PageTransition(
         settings: settings,
         duration: const Duration(milliseconds: 500),
         type: PageTransitionType.rightToLeft,
 
-        child: const Signup()
+        child: const Signup(),
       );
 
     case routes.Login:
       return PageTransition(
-          settings: settings,
-          duration: const Duration(milliseconds: 500),
-          type: PageTransitionType.rightToLeft,
-          child:
-               const Login()
+        settings: settings,
+        duration: const Duration(milliseconds: 500),
+        type: PageTransitionType.rightToLeft,
+        child: const Login(),
       );
 
     case routes.Homescreen:
@@ -74,21 +70,10 @@ Route<dynamic> generateRoute(RouteSettings settings) {
         ),
       );
 
-
-
-
-
-
-
-
-
     default:
       return MaterialPageRoute(
-        builder: (context) => Scaffold(
-          body: Center(
-            child: Text('No path for ${settings.name}'),
-          ),
-        ),
+        builder: (context) =>
+            Scaffold(body: Center(child: Text('No path for ${settings.name}'))),
       );
   }
 }

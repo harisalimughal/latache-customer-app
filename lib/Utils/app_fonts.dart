@@ -116,9 +116,7 @@ class AppFonts {
       decorationColor: decorationColor,
       decorationStyle: decorationStyle,
       decorationThickness: decorationThickness,
-    ).copyWith(
-      fontFamilyFallback: _arabicFallback(FontWeight.w700, fontStyle),
-    );
+    ).copyWith(fontFamilyFallback: _arabicFallback(FontWeight.w700, fontStyle));
   }
 
   /// The theme's text styles — what Material widgets draw with when a screen
@@ -128,10 +126,9 @@ class AppFonts {
     final String arabic = GoogleFonts.ibmPlexSansArabic().fontFamily!;
     TextStyle? display(TextStyle? style) => style == null
         ? null
-        : GoogleFonts.dmSerifDisplay(textStyle: style).copyWith(
-            fontWeight: FontWeight.w400,
-            fontFamilyFallback: [arabic],
-          );
+        : GoogleFonts.dmSerifDisplay(
+            textStyle: style,
+          ).copyWith(fontWeight: FontWeight.w400, fontFamilyFallback: [arabic]);
     return body
         .copyWith(
           displayLarge: display(body.displayLarge),

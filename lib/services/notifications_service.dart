@@ -1,4 +1,5 @@
 import 'package:latache/core/locale/app_text.dart';
+
 import 'dart:developer';
 
 import 'package:latache/Profile/model/app_notification.dart';
@@ -63,8 +64,10 @@ class NotificationsService {
       result = await _dio.iPatch(notificationRead(id));
     } catch (e) {
       final ApiError error = ApiError.from(e);
-      log('failed....${error.statusCode} ${error.displayMessage}',
-          name: 'markRead | catch | NotificationsService');
+      log(
+        'failed....${error.statusCode} ${error.displayMessage}',
+        name: 'markRead | catch | NotificationsService',
+      );
       throw error;
     }
 
@@ -81,8 +84,10 @@ class NotificationsService {
       result = await _dio.iPost(NOTIFICATIONS_READ_ALL);
     } catch (e) {
       final ApiError error = ApiError.from(e);
-      log('failed....${error.statusCode} ${error.displayMessage}',
-          name: 'markAllRead | catch | NotificationsService');
+      log(
+        'failed....${error.statusCode} ${error.displayMessage}',
+        name: 'markAllRead | catch | NotificationsService',
+      );
       throw error;
     }
     return result is Map ? asInt(result['updated']) : 0;
@@ -107,8 +112,10 @@ class NotificationsService {
       );
     } catch (e) {
       final ApiError error = ApiError.from(e);
-      log('failed....${error.statusCode} ${error.displayMessage}',
-          name: 'registerPushToken | catch | NotificationsService');
+      log(
+        'failed....${error.statusCode} ${error.displayMessage}',
+        name: 'registerPushToken | catch | NotificationsService',
+      );
       throw error;
     }
   }
@@ -120,8 +127,10 @@ class NotificationsService {
       await _dio.iDelete(NOTIFICATIONS_PUSH_TOKENS, data: {'token': token});
     } catch (e) {
       final ApiError error = ApiError.from(e);
-      log('failed....${error.statusCode} ${error.displayMessage}',
-          name: 'removePushToken | catch | NotificationsService');
+      log(
+        'failed....${error.statusCode} ${error.displayMessage}',
+        name: 'removePushToken | catch | NotificationsService',
+      );
       throw error;
     }
   }
@@ -136,8 +145,10 @@ class NotificationsService {
       result = await _dio.iGet(url, queryParameters: query);
     } catch (e) {
       final ApiError error = ApiError.from(e);
-      log('failed....${error.statusCode} ${error.displayMessage}',
-          name: '$tag | catch | NotificationsService');
+      log(
+        'failed....${error.statusCode} ${error.displayMessage}',
+        name: '$tag | catch | NotificationsService',
+      );
       throw error;
     }
 

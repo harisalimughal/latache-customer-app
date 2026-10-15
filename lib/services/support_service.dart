@@ -1,4 +1,5 @@
 import 'package:latache/core/locale/app_text.dart';
+
 import 'dart:developer';
 import 'dart:math' as math;
 
@@ -112,7 +113,11 @@ class SupportService {
     await _post(supportTicketActions(id), 'reopen', {'action': 'reopen'}),
   );
 
-  Future<void> rate(String id, {required int score, String comment = ''}) async {
+  Future<void> rate(
+    String id, {
+    required int score,
+    String comment = '',
+  }) async {
     await _post(supportTicketFeedback(id), 'rate', {
       'score': score,
       if (comment.trim().isNotEmpty) 'comment': comment.trim(),
@@ -166,8 +171,10 @@ class SupportService {
 
   ApiError _failed(Object e, String tag) {
     final ApiError error = ApiError.from(e);
-    log('failed....${error.statusCode} ${error.displayMessage}',
-        name: '$tag | catch | SupportService');
+    log(
+      'failed....${error.statusCode} ${error.displayMessage}',
+      name: '$tag | catch | SupportService',
+    );
     return error;
   }
 }

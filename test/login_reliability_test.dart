@@ -35,8 +35,13 @@ class _ScriptedDio implements IDio {
   int calls = 0;
 
   @override
-  Future iLogin(String url, {data, Map<String, dynamic>? queryParameters}) async {
-    final Object next = script[calls < script.length ? calls : script.length - 1];
+  Future iLogin(
+    String url, {
+    data,
+    Map<String, dynamic>? queryParameters,
+  }) async {
+    final Object next =
+        script[calls < script.length ? calls : script.length - 1];
     calls++;
     if (next is Map) return next;
     throw next;
@@ -83,7 +88,9 @@ DioException _http(int status, [Map<String, dynamic>? body]) {
     response: Response(
       requestOptions: options,
       statusCode: status,
-      data: body ?? {'statusCode': status, 'message': 'Invalid email or password'},
+      data:
+          body ??
+          {'statusCode': status, 'message': 'Invalid email or password'},
     ),
   );
 }
@@ -108,8 +115,10 @@ void main() {
 
   test('refused credentials end the stored session', () async {
     final _View view = _View();
-    await _model(_ScriptedDio([_http(401)]), view)
-        .doLogin(userEmail: 'a@b.co', userPass: 'wrong', type: 'm');
+    await _model(
+      _ScriptedDio([_http(401)]),
+      view,
+    ).doLogin(userEmail: 'a@b.co', userPass: 'wrong', type: 'm');
     expect(view.errors, isNotEmpty);
     expect(await SharedPrefs().getLogoutOk(), isTrue);
   });
@@ -117,28 +126,37 @@ void main() {
   test('a dropped connection does not end the stored session', () async {
     final _View view = _View();
     await SharedPrefs().isLogoutOk(isOK: false);
-    await _model(_ScriptedDio([_offline]), view)
-        .doLogin(userEmail: 'a@b.co', userPass: 'pw', type: 'm');
+    await _model(
+      _ScriptedDio([_offline]),
+      view,
+    ).doLogin(userEmail: 'a@b.co', userPass: 'pw', type: 'm');
     expect(view.errors, isNotEmpty);
     // Still signed in as far as the next launch is concerned.
     expect(await SharedPrefs().getLogoutOk(), isFalse);
   });
 
-  test('a silent re-login that hits a bad connection tries once more', () async {
-    final _View view = _View();
-    final _ScriptedDio dio = _ScriptedDio([_offline, _ok]);
-    await _model(dio, view)
-        .doLogin(userEmail: 'a@b.co', userPass: 'pw', type: 's');
-    expect(dio.calls, 2);
-    expect(view.errors, isEmpty);
-    expect(view.screens, isNotEmpty);
-  });
+  test(
+    'a silent re-login that hits a bad connection tries once more',
+    () async {
+      final _View view = _View();
+      final _ScriptedDio dio = _ScriptedDio([_offline, _ok]);
+      await _model(
+        dio,
+        view,
+      ).doLogin(userEmail: 'a@b.co', userPass: 'pw', type: 's');
+      expect(dio.calls, 2);
+      expect(view.errors, isEmpty);
+      expect(view.screens, isNotEmpty);
+    },
+  );
 
   test('a silent re-login does not retry forever', () async {
     final _View view = _View();
     final _ScriptedDio dio = _ScriptedDio([_offline]);
-    await _model(dio, view)
-        .doLogin(userEmail: 'a@b.co', userPass: 'pw', type: 's');
+    await _model(
+      dio,
+      view,
+    ).doLogin(userEmail: 'a@b.co', userPass: 'pw', type: 's');
     expect(dio.calls, 2);
     expect(view.errors, hasLength(1));
   });
@@ -147,44 +165,56 @@ void main() {
     // Retrying a wrong password would only count toward the account lockout.
     final _View view = _View();
     final _ScriptedDio dio = _ScriptedDio([_http(401)]);
-    await _model(dio, view)
-        .doLogin(userEmail: 'a@b.co', userPass: 'stale', type: 's');
+    await _model(
+      dio,
+      view,
+    ).doLogin(userEmail: 'a@b.co', userPass: 'stale', type: 's');
     expect(dio.calls, 1);
     expect(await SharedPrefs().getLogoutOk(), isTrue);
   });
 
-  test('being rate limited says to wait, in the customer\'s language', () async {
-    final _View view = _View();
-    await _model(
-      _ScriptedDio([
-        _http(429, {
-          'statusCode': 429,
-          'code': 'RATE_LIMITED',
-          'message': 'ThrottlerException: Too Many Requests',
-        }),
-      ]),
-      view,
-    ).doLogin(userEmail: 'a@b.co', userPass: 'pw', type: 'm');
-    expect(view.errors.single, appText.errTooManyAttempts);
-    expect(view.errors.single, isNot(contains('Throttler')));
-  });
+  test(
+    'being rate limited says to wait, in the customer\'s language',
+    () async {
+      final _View view = _View();
+      await _model(
+        _ScriptedDio([
+          _http(429, {
+            'statusCode': 429,
+            'code': 'RATE_LIMITED',
+            'message': 'ThrottlerException: Too Many Requests',
+          }),
+        ]),
+        view,
+      ).doLogin(userEmail: 'a@b.co', userPass: 'pw', type: 'm');
+      expect(view.errors.single, appText.errTooManyAttempts);
+      expect(view.errors.single, isNot(contains('Throttler')));
+    },
+  );
 
-  test('a screen that has closed does not turn a good login into a failure', () async {
-    final _View view = _View()..gone = true;
-    await SharedPrefs().isLogoutOk(isOK: false);
+  test(
+    'a screen that has closed does not turn a good login into a failure',
+    () async {
+      final _View view = _View()..gone = true;
+      await SharedPrefs().isLogoutOk(isOK: false);
 
-    // Must neither throw nor treat the answered login as refused.
-    await _model(_ScriptedDio([_ok]), view)
-        .doLogin(userEmail: 'a@b.co', userPass: 'pw', type: 'm');
+      // Must neither throw nor treat the answered login as refused.
+      await _model(
+        _ScriptedDio([_ok]),
+        view,
+      ).doLogin(userEmail: 'a@b.co', userPass: 'pw', type: 'm');
 
-    expect(await SharedPrefs().getLogoutOk(), isFalse);
-    expect(view.errors, isEmpty);
-  });
+      expect(await SharedPrefs().getLogoutOk(), isFalse);
+      expect(view.errors, isEmpty);
+    },
+  );
 
   test('a closed screen cannot break the error report either', () async {
     final _View view = _View()..gone = true;
-    await _model(_ScriptedDio([_http(401)]), view)
-        .doLogin(userEmail: 'a@b.co', userPass: 'bad', type: 'm');
+    await _model(
+      _ScriptedDio([_http(401)]),
+      view,
+    ).doLogin(userEmail: 'a@b.co', userPass: 'bad', type: 'm');
     expect(await SharedPrefs().getLogoutOk(), isTrue);
   });
 
@@ -193,5 +223,56 @@ void main() {
     await SharedPrefs().clearSharedPreData();
     expect(await SharedPrefs().getLangCode(), 'fr');
     expect(await SharedPrefs().getLogoutOk(), isTrue);
+  });
+
+  // Sign-up and email verification can bring the user back to a second Login
+  // on top of the first. The view model used to keep only the newest screen,
+  // so once that one closed a successful login was told to a dead screen and
+  // the user stayed on the login screen.
+  group('more than one login screen', () {
+    test('when the newer screen closes, the older one is told', () async {
+      final _View first = _View();
+      final _View second = _View();
+      final SignInViewModel model = _model(_ScriptedDio([_ok]), first);
+      model.init(
+        loginView: second,
+        service: SignInApiService(_ScriptedDio([_ok])),
+      );
+
+      second.gone = true;
+      model.detach(second);
+
+      await model.doLogin(userEmail: 'a@b.co', userPass: 'pw', type: 'm');
+      expect(first.screens, ['Homescreen']);
+      expect(second.screens, isEmpty);
+    });
+
+    test('the newest open screen is the one told', () async {
+      final _View first = _View();
+      final _View second = _View();
+      final SignInViewModel model = _model(_ScriptedDio([_ok]), first);
+      model.init(
+        loginView: second,
+        service: SignInApiService(_ScriptedDio([_ok])),
+      );
+
+      await model.doLogin(userEmail: 'a@b.co', userPass: 'pw', type: 'm');
+      expect(second.screens, ['Homescreen']);
+      expect(first.screens, isEmpty);
+    });
+
+    test('a screen that attaches twice is still only one', () async {
+      final _View view = _View();
+      final SignInViewModel model = _model(_ScriptedDio([_ok]), view);
+      model.init(
+        loginView: view,
+        service: SignInApiService(_ScriptedDio([_ok])),
+      );
+      model.detach(view);
+
+      // Gone after a single detach: nothing left to tell, and no throw.
+      await model.doLogin(userEmail: 'a@b.co', userPass: 'pw', type: 'm');
+      expect(view.screens, isEmpty);
+    });
   });
 }

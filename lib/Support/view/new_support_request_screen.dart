@@ -195,14 +195,18 @@ class _NewSupportRequestScreenState extends State<NewSupportRequestScreen> {
                     children: [
                       PageHeading(
                         title: AppLocalizations.of(context).supportHowCanWeHelp,
-                        subtitle:
-                            AppLocalizations.of(context).uiSupportFormIntro,
+                        subtitle: AppLocalizations.of(context)
+                            .uiSupportFormIntro,
                       ),
                       if (widget.bookingLabel.isNotEmpty) ...[
                         const SizedBox(height: 14),
                         Container(
                           padding: const EdgeInsets.all(12),
-                          decoration: softTint(AppColor.primary, radius: 12, alpha: 0.08),
+                          decoration: softTint(
+                            AppColor.primary,
+                            radius: 12,
+                            alpha: 0.08,
+                          ),
                           child: Row(
                             children: [
                               const Icon(
@@ -213,9 +217,8 @@ class _NewSupportRequestScreenState extends State<NewSupportRequestScreen> {
                               const SizedBox(width: 8),
                               Expanded(
                                 child: Text(
-                                  AppLocalizations.of(
-                                    context,
-                                  ).uiAboutYourBooking(widget.bookingLabel),
+                                  AppLocalizations.of(context)
+                                      .uiAboutYourBooking(widget.bookingLabel),
                                   style: AppFonts.body(
                                     fontSize: 13,
                                     fontWeight: FontWeight.w700,
@@ -228,7 +231,10 @@ class _NewSupportRequestScreenState extends State<NewSupportRequestScreen> {
                         ),
                       ],
                       const SizedBox(height: 20),
-                      SectionHeading(title: AppLocalizations.of(context).supportWhatIsItAbout),
+                      SectionHeading(
+                        title: AppLocalizations.of(context)
+                            .supportWhatIsItAbout,
+                      ),
                       const SizedBox(height: 10),
                       Wrap(
                         spacing: 8,
@@ -244,7 +250,9 @@ class _NewSupportRequestScreenState extends State<NewSupportRequestScreen> {
                         ],
                       ),
                       const SizedBox(height: 22),
-                      SectionHeading(title: AppLocalizations.of(context).supportSubject),
+                      SectionHeading(
+                        title: AppLocalizations.of(context).supportSubject,
+                      ),
                       const SizedBox(height: 10),
                       TextField(
                         controller: _subject,
@@ -254,7 +262,9 @@ class _NewSupportRequestScreenState extends State<NewSupportRequestScreen> {
                         decoration: _field('e.g. I was charged twice'),
                       ),
                       const SizedBox(height: 10),
-                      SectionHeading(title: AppLocalizations.of(context).supportTellUsMore),
+                      SectionHeading(
+                        title: AppLocalizations.of(context).supportTellUsMore,
+                      ),
                       const SizedBox(height: 10),
                       TextField(
                         controller: _description,
@@ -264,7 +274,8 @@ class _NewSupportRequestScreenState extends State<NewSupportRequestScreen> {
                         style: AppFonts.body(fontSize: 14),
                         decoration: _field(
                           AppLocalizations.of(context).uiWhatHappenedHint,
-                          helper: length < NewSupportRequestScreen.minDescription
+                          helper:
+                              length < NewSupportRequestScreen.minDescription
                               ? AppLocalizations.of(context).uiAtLeastChars(
                                   NewSupportRequestScreen.minDescription,
                                 )
@@ -314,7 +325,8 @@ class _NewSupportRequestScreenState extends State<NewSupportRequestScreen> {
                                 ),
                               ],
                             ),
-                          if (_photos.length < NewSupportRequestScreen.maxPhotos)
+                          if (_photos.length <
+                              NewSupportRequestScreen.maxPhotos)
                             GestureDetector(
                               onTap: _addPhotos,
                               child: Container(
@@ -323,7 +335,9 @@ class _NewSupportRequestScreenState extends State<NewSupportRequestScreen> {
                                 decoration: BoxDecoration(
                                   color: Colors.white,
                                   borderRadius: BorderRadius.circular(12),
-                                  border: Border.all(color: AppColor.fieldBorder),
+                                  border: Border.all(
+                                    color: AppColor.fieldBorder,
+                                  ),
                                 ),
                                 child: const Icon(
                                   Icons.add_a_photo_outlined,
@@ -335,7 +349,8 @@ class _NewSupportRequestScreenState extends State<NewSupportRequestScreen> {
                       ),
                       const SizedBox(height: 26),
                       PrimaryButton(
-                        label: AppLocalizations.of(context).supportSendToSupport,
+                        label: AppLocalizations.of(context)
+                            .supportSendToSupport,
                         icon: Icons.send_rounded,
                         loading: _sending,
                         onPressed: _valid ? _submit : null,

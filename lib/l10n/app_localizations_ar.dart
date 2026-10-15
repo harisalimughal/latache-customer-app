@@ -3841,6 +3841,34 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get uiMapRecenter => 'إظهار الموقعين';
+
+  @override
+  String get pwdStrengthTitle => 'قوة كلمة المرور';
+
+  @override
+  String get pwdStrengthWeak => 'ضعيفة';
+
+  @override
+  String get pwdStrengthMedium => 'متوسطة';
+
+  @override
+  String get pwdStrengthStrong => 'قوية';
+
+  @override
+  String get pwdRuleLength => '8 أحرف';
+
+  @override
+  String get pwdRuleLetter => 'Aa';
+
+  @override
+  String get pwdRuleNumber => '123';
+
+  @override
+  String get pwdRuleSpecial => '@#\$';
+
+  @override
+  String get valPasswordRules =>
+      'استخدم 8 أحرف على الأقل مع حرف ورقم ورمز خاص.';
 }
 
 /// The translations for Arabic, as used in Morocco (`ar_MA`).
@@ -7666,4 +7694,32 @@ class AppLocalizationsArMa extends AppLocalizationsAr {
 
   @override
   String get uiMapRecenter => 'بين المكانين';
+
+  @override
+  String get pwdStrengthTitle => 'قوة كلمة السر';
+
+  @override
+  String get pwdStrengthWeak => 'ضعيفة';
+
+  @override
+  String get pwdStrengthMedium => 'متوسطة';
+
+  @override
+  String get pwdStrengthStrong => 'قوية';
+
+  @override
+  String get pwdRuleLength => '8 حروف';
+
+  @override
+  String get pwdRuleLetter => 'Aa';
+
+  @override
+  String get pwdRuleNumber => '123';
+
+  @override
+  String get pwdRuleSpecial => '@#\$';
+
+  @override
+  String get valPasswordRules =>
+      'استعمل 8 حروف على الأقل فيها حرف، رقم ورمز خاص.';
 }

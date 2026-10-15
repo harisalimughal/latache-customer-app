@@ -1,4 +1,5 @@
 import 'package:latache/core/locale/app_text.dart';
+
 import 'dart:async';
 import 'dart:developer';
 
@@ -55,7 +56,10 @@ class SupportViewModel extends ChangeNotifier {
       final List<Object> results = await Future.wait<Object>([
         _support.tickets(),
         _disputes.mine().catchError((Object e) {
-          log(ApiError.from(e).displayMessage, name: 'disputes | SupportViewModel');
+          log(
+            ApiError.from(e).displayMessage,
+            name: 'disputes | SupportViewModel',
+          );
           return _disputeList;
         }),
       ]);

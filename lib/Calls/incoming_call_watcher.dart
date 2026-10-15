@@ -13,10 +13,7 @@ import 'package:latache/core/realtime/realtime_service.dart';
 /// Started once, at launch. It rings only while the app is open and signed in:
 /// the socket is the only delivery, and push notifications are not wired yet.
 class IncomingCallWatcher {
-  IncomingCallWatcher({
-    required this._realtime,
-    required this._navigatorKey,
-  });
+  IncomingCallWatcher({required this._realtime, required this._navigatorKey});
 
   final RealtimeService _realtime;
   final GlobalKey<NavigatorState> _navigatorKey;

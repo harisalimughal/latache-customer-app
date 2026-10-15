@@ -1,4 +1,5 @@
 import 'package:latache/core/locale/app_text.dart';
+
 import 'dart:developer';
 import 'dart:math' as math;
 
@@ -170,8 +171,10 @@ class ConversationsService {
       );
     } catch (e) {
       final ApiError error = ApiError.from(e);
-      log('failed....${error.statusCode} ${error.displayMessage}',
-          name: 'send | catch | ConversationsService');
+      log(
+        'failed....${error.statusCode} ${error.displayMessage}',
+        name: 'send | catch | ConversationsService',
+      );
       throw error;
     }
 
@@ -195,8 +198,10 @@ class ConversationsService {
       );
     } catch (e) {
       final ApiError error = ApiError.from(e);
-      log('failed....${error.statusCode} ${error.displayMessage}',
-          name: 'markRead | catch | ConversationsService');
+      log(
+        'failed....${error.statusCode} ${error.displayMessage}',
+        name: 'markRead | catch | ConversationsService',
+      );
       throw error;
     }
     return result is Map ? asInt(result['updated']) : 0;
@@ -236,8 +241,10 @@ class ConversationsService {
       );
     } catch (e) {
       final ApiError error = ApiError.from(e);
-      log('failed....${error.statusCode} ${error.displayMessage}',
-          name: 'rejectCall | catch | ConversationsService');
+      log(
+        'failed....${error.statusCode} ${error.displayMessage}',
+        name: 'rejectCall | catch | ConversationsService',
+      );
       throw error;
     }
   }
@@ -263,8 +270,10 @@ class ConversationsService {
       result = await _dio.iGet(url, queryParameters: query);
     } catch (e) {
       final ApiError error = ApiError.from(e);
-      log('failed....${error.statusCode} ${error.displayMessage}',
-          name: '$tag | catch | ConversationsService');
+      log(
+        'failed....${error.statusCode} ${error.displayMessage}',
+        name: '$tag | catch | ConversationsService',
+      );
       throw error;
     }
 

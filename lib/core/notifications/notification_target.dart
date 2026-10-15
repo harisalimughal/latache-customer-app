@@ -43,13 +43,16 @@ sealed class NotificationTarget {
         // conversations lands here too; the task has a way into the chat.)
         return bookingId.isEmpty ? const FeedTarget() : TaskTarget(bookingId);
       case 'payment_transaction' || 'customer_wallet' || 'customer':
-        return bookingId.isNotEmpty ? TaskTarget(bookingId) : const WalletTarget();
+        return bookingId.isNotEmpty
+            ? TaskTarget(bookingId)
+            : const WalletTarget();
       case 'review':
         return bookingId.isNotEmpty
             ? TaskTarget(bookingId)
             : const FeedTarget();
     }
-    if (type.startsWith('wallet_') || notification.category == NotificationCategory.wallet) {
+    if (type.startsWith('wallet_') ||
+        notification.category == NotificationCategory.wallet) {
       return const WalletTarget();
     }
     if (bookingId.isNotEmpty && asText(meta['bookingId']).isNotEmpty) {
@@ -94,7 +97,9 @@ final class CallTarget extends NotificationTarget {
 
   @override
   bool operator ==(Object other) =>
-      other is CallTarget && other.bookingId == bookingId && other.callId == callId;
+      other is CallTarget &&
+      other.bookingId == bookingId &&
+      other.callId == callId;
   @override
   int get hashCode => Object.hash(bookingId, callId);
 }

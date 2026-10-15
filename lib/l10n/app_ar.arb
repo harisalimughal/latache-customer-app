@@ -1120,5 +1120,14 @@
   "manualS13Tip": "ما زلت عالقًا؟ تواصل مع الدعم من حسابي، المساعدة والدعم.",
   "uiMapAway": "على بعد {distance}",
   "uiMapAtAddress": "عند عنوانك",
-  "uiMapRecenter": "إظهار الموقعين"
+  "uiMapRecenter": "إظهار الموقعين",
+  "pwdStrengthTitle": "قوة كلمة المرور",
+  "pwdStrengthWeak": "ضعيفة",
+  "pwdStrengthMedium": "متوسطة",
+  "pwdStrengthStrong": "قوية",
+  "pwdRuleLength": "8 أحرف",
+  "pwdRuleLetter": "Aa",
+  "pwdRuleNumber": "123",
+  "pwdRuleSpecial": "@#$",
+  "valPasswordRules": "استخدم 8 أحرف على الأقل مع حرف ورقم ورمز خاص."
 }

@@ -1,4 +1,5 @@
 import 'package:latache/core/locale/app_text.dart';
+
 import 'dart:developer';
 
 import 'package:flutter/material.dart';
@@ -91,9 +92,11 @@ class ForgotPasswordViewModel extends ChangeNotifier {
 
       _setSendingOtp(false);
       if (!silent) {
-        _showSuccess(response.message.isEmpty
-            ? appText.okResetCodeOnWay
-            : response.message);
+        _showSuccess(
+          response.message.isEmpty
+              ? appText.okResetCodeOnWay
+              : response.message,
+        );
       }
       return true;
     } catch (e) {
@@ -123,9 +126,9 @@ class ForgotPasswordViewModel extends ChangeNotifier {
       );
 
       _setResetting(false);
-      _showSuccess(response.message.isEmpty
-          ? appText.okPasswordReset
-          : response.message);
+      _showSuccess(
+        response.message.isEmpty ? appText.okPasswordReset : response.message,
+      );
       return true;
     } catch (e) {
       _setResetting(false);
@@ -143,8 +146,10 @@ class ForgotPasswordViewModel extends ChangeNotifier {
 
   void _handle(Object e, {required String tag}) {
     final error = ApiError.from(e);
-    log("failed....${error.statusCode} ${error.code}",
-        name: "$tag | ForgotPasswordViewModel");
+    log(
+      "failed....${error.statusCode} ${error.code}",
+      name: "$tag | ForgotPasswordViewModel",
+    );
 
     if (error.fieldErrors.isNotEmpty) {
       _fieldErrors = {

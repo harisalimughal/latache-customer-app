@@ -6759,6 +6759,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Show both locations'**
   String get uiMapRecenter;
+
+  /// No description provided for @pwdStrengthTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Password strength'**
+  String get pwdStrengthTitle;
+
+  /// No description provided for @pwdStrengthWeak.
+  ///
+  /// In en, this message translates to:
+  /// **'Weak'**
+  String get pwdStrengthWeak;
+
+  /// No description provided for @pwdStrengthMedium.
+  ///
+  /// In en, this message translates to:
+  /// **'Medium'**
+  String get pwdStrengthMedium;
+
+  /// No description provided for @pwdStrengthStrong.
+  ///
+  /// In en, this message translates to:
+  /// **'Strong'**
+  String get pwdStrengthStrong;
+
+  /// No description provided for @pwdRuleLength.
+  ///
+  /// In en, this message translates to:
+  /// **'8 Chars'**
+  String get pwdRuleLength;
+
+  /// No description provided for @pwdRuleLetter.
+  ///
+  /// In en, this message translates to:
+  /// **'Aa'**
+  String get pwdRuleLetter;
+
+  /// No description provided for @pwdRuleNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'123'**
+  String get pwdRuleNumber;
+
+  /// No description provided for @pwdRuleSpecial.
+  ///
+  /// In en, this message translates to:
+  /// **'@#\$'**
+  String get pwdRuleSpecial;
+
+  /// No description provided for @valPasswordRules.
+  ///
+  /// In en, this message translates to:
+  /// **'Use at least 8 characters with a letter, a number and a special character.'**
+  String get valPasswordRules;
 }
 
 class _AppLocalizationsDelegate

@@ -1,3 +1,5 @@
+import 'package:latache/Utils/password_rules.dart';
+import 'package:latache/Utils/password_strength_meter.dart';
 import 'package:latache/Utils/app_fonts.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -230,9 +232,11 @@ class _PrivacyBodyState extends State<_PrivacyBody> {
                   }
                   if (v == null || v.isEmpty) return text.valEnterNewPassword;
                   if (v == _current.text) return text.errSamePassword;
+                  if (!PasswordRules.valid(v)) return text.valPasswordRules;
                   return null;
                 },
               ),
+              PasswordStrengthMeter(controller: _new, focusNode: _newFocus),
               const SizedBox(height: 16),
               FieldLabel(text.authConfirmNewPassword),
               AppTextField(

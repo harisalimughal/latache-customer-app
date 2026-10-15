@@ -24,8 +24,10 @@ abstract class RealtimeTransport {
 }
 
 /// Opens a transport for [session], authenticated with [token].
-typedef RealtimeTransportFactory =
-    RealtimeTransport Function(RealtimeSession session, String token);
+typedef RealtimeTransportFactory = RealtimeTransport Function(
+  RealtimeSession session,
+  String token,
+);
 
 /// The real connection.
 class SocketIoTransport implements RealtimeTransport {
@@ -59,7 +61,8 @@ class SocketIoTransport implements RealtimeTransport {
   }
 
   @override
-  void onConnect(void Function() handler) => _socket.onConnect((_) => handler());
+  void onConnect(void Function() handler) =>
+      _socket.onConnect((_) => handler());
 
   @override
   void onDisconnect(void Function(String reason) handler) =>

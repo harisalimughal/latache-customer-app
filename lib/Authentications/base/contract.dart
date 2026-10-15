@@ -1,50 +1,49 @@
-
-
 import 'package:latache/Authentications/base/base_view.dart';
 
-abstract class SignupView extends BaseView{
+abstract class SignupView extends BaseView {
   showError(String msg); //called when the is an error to display
   showSuccess(String msg); //message displayed when login is successful
   gotoScreen(String goto);
 }
 
-
-
-abstract class HomeView extends BaseView{
+abstract class HomeView extends BaseView {
   onError({required String errorMsg});
-  onSuccess({required String msg, });
+  onSuccess({required String msg});
 
   goto({required String screen});
-
-
-
-
-
-
 }
-abstract class BaseLoginViewModel  {
-  sendSocialCredential({required String id,required String firstName,required String lastName,required String email,required String signupType,required String firebaseToken});
+
+abstract class BaseLoginViewModel {
+  sendSocialCredential({
+    required String id,
+    required String firstName,
+    required String lastName,
+    required String email,
+    required String signupType,
+    required String firebaseToken,
+  });
   appleSignIn();
   facebookSignIn();
   googleSignIn();
   faceIdOrFingerSignIn();
-  Future doLogin({required String userEmail, required String userPass, required String type});
+  Future doLogin({
+    required String userEmail,
+    required String userPass,
+    required String type,
+  });
   setLoading(bool loading);
   initialize({required LoginView loginView});
-
 }
+
 abstract class BaseSignupViewModel extends HomeView {
-
   initialize({required HomeView homeView});
-
 }
 
-abstract class LoginView extends BaseView{
+abstract class LoginView extends BaseView {
   showError(String msg); //called when the is an error to display
   showSuccess(String msg); //message displayed when login is successful
-  gotoScreen(String goto,String routeType, );
+  gotoScreen(String goto, String routeType);
 }
-
 
 /// Shared by every screen backed by the app-wide `HomeViewModel` — the
 /// dashboard shell, the Home tab, the category results, the tasker profile

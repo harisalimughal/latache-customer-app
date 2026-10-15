@@ -1,4 +1,6 @@
 import 'package:latache/Utils/app_fonts.dart';
+import 'package:latache/Utils/password_rules.dart';
+import 'package:latache/Utils/password_strength_meter.dart';
 import 'package:latache/Authentications/VerifyAccount/screen/verify_account_screen.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -72,7 +74,8 @@ class _SignupState extends State<Signup> implements HomeView {
     _provider.initialize(homeView: this);
 
     _termsTap = TapGestureRecognizer()..onTap = () => _openPolicy(terms: true);
-    _privacyTap = TapGestureRecognizer()..onTap = () => _openPolicy(terms: false);
+    _privacyTap = TapGestureRecognizer()
+      ..onTap = () => _openPolicy(terms: false);
   }
 
   @override
@@ -88,7 +91,14 @@ class _SignupState extends State<Signup> implements HomeView {
     ]) {
       c.dispose();
     }
-    for (final f in [_lastNameFocus, _emailFocus, _phoneFocus, _passwordFocus, _confirmFocus, _zipFocus]) {
+    for (final f in [
+      _lastNameFocus,
+      _emailFocus,
+      _phoneFocus,
+      _passwordFocus,
+      _confirmFocus,
+      _zipFocus,
+    ]) {
       f.dispose();
     }
     _termsTap.dispose();
@@ -108,7 +118,9 @@ class _SignupState extends State<Signup> implements HomeView {
 
   void _openPolicy({required bool terms}) {
     final AppLocalizations text = AppLocalizations.of(context);
-    final String which = terms ? text.uiTermsAndConditions : text.uiPrivacyPolicy;
+    final String which = terms
+        ? text.uiTermsAndConditions
+        : text.uiPrivacyPolicy;
     ToastMessages.showToast(
       context: context,
       bgColor: AppColor.primary,
@@ -185,7 +197,10 @@ class _SignupState extends State<Signup> implements HomeView {
                   padding: const EdgeInsetsDirectional.only(start: 8),
                   child: IconButton(
                     onPressed: () => _navigationService.goBack(),
-                    icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
+                    icon: const Icon(
+                      Icons.arrow_back_rounded,
+                      color: Colors.white,
+                    ),
                     tooltip: AppLocalizations.of(context).uiBack,
                   ),
                 ),
@@ -230,7 +245,9 @@ class _SignupState extends State<Signup> implements HomeView {
                                 AppLocalizations.of(context).uiEnterDetails,
                                 textAlign: TextAlign.center,
                                 style: AppFonts.body(
-                                    fontSize: 13.5, color: AppColor.textSecondary),
+                                  fontSize: 13.5,
+                                  color: AppColor.textSecondary,
+                                ),
                               ),
                               const SizedBox(height: 24),
                               Row(
@@ -239,14 +256,23 @@ class _SignupState extends State<Signup> implements HomeView {
                                   Expanded(
                                     child: AppTextField(
                                       controller: _firstNameController,
-                                      hintText: AppLocalizations.of(context).authFirstName,
+                                      hintText: AppLocalizations.of(context)
+                                          .authFirstName,
                                       icon: Icons.person_outline_rounded,
-                                      textCapitalization: TextCapitalization.words,
-                                      autofillHints: const [AutofillHints.givenName],
-                                      onFieldSubmitted: (_) => _lastNameFocus.requestFocus(),
+                                      textCapitalization:
+                                          TextCapitalization.words,
+                                      autofillHints: const [
+                                        AutofillHints.givenName,
+                                      ],
+                                      onFieldSubmitted: (_) =>
+                                          _lastNameFocus.requestFocus(),
                                       validator: (v) =>
                                           _serverError('firstName', v) ??
-                                          _required(v, AppLocalizations.of(context).valEnterFirstName),
+                                          _required(
+                                            v,
+                                            AppLocalizations.of(context)
+                                                .valEnterFirstName,
+                                          ),
                                     ),
                                   ),
                                   const SizedBox(width: 10),
@@ -254,13 +280,22 @@ class _SignupState extends State<Signup> implements HomeView {
                                     child: AppTextField(
                                       controller: _lastNameController,
                                       focusNode: _lastNameFocus,
-                                      hintText: AppLocalizations.of(context).authLastName,
-                                      textCapitalization: TextCapitalization.words,
-                                      autofillHints: const [AutofillHints.familyName],
-                                      onFieldSubmitted: (_) => _emailFocus.requestFocus(),
+                                      hintText: AppLocalizations.of(context)
+                                          .authLastName,
+                                      textCapitalization:
+                                          TextCapitalization.words,
+                                      autofillHints: const [
+                                        AutofillHints.familyName,
+                                      ],
+                                      onFieldSubmitted: (_) =>
+                                          _emailFocus.requestFocus(),
                                       validator: (v) =>
                                           _serverError('lastName', v) ??
-                                          _required(v, AppLocalizations.of(context).valEnterLastName),
+                                          _required(
+                                            v,
+                                            AppLocalizations.of(context)
+                                                .valEnterLastName,
+                                          ),
                                     ),
                                   ),
                                 ],
@@ -269,20 +304,27 @@ class _SignupState extends State<Signup> implements HomeView {
                               AppTextField(
                                 controller: _emailController,
                                 focusNode: _emailFocus,
-                                hintText: AppLocalizations.of(context).authEmail,
+                                hintText: AppLocalizations.of(context)
+                                    .authEmail,
                                 icon: Icons.mail_outline_rounded,
                                 keyboardType: TextInputType.emailAddress,
                                 autofillHints: const [AutofillHints.email],
-                                onFieldSubmitted: (_) => _phoneFocus.requestFocus(),
+                                onFieldSubmitted: (_) =>
+                                    _phoneFocus.requestFocus(),
                                 validator: (value) {
-                                  final serverError = _serverError('email', value);
+                                  final serverError = _serverError(
+                                    'email',
+                                    value,
+                                  );
                                   if (serverError != null) return serverError;
                                   if (value == null || value.trim().isEmpty) {
-                                    return AppLocalizations.of(context).valEnterEmail;
+                                    return AppLocalizations.of(context)
+                                        .valEnterEmail;
                                   }
                                   if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
                                       .hasMatch(value.trim())) {
-                                    return AppLocalizations.of(context).valValidEmail;
+                                    return AppLocalizations.of(context)
+                                        .valValidEmail;
                                   }
                                   return null;
                                 },
@@ -291,15 +333,26 @@ class _SignupState extends State<Signup> implements HomeView {
                               PhoneField(
                                 controller: _phoneController,
                                 initialCountry: _country,
-                                onCountryChanged: (c) => setState(() => _country = c),
-                                onFieldSubmitted: (_) => _passwordFocus.requestFocus(),
+                                onCountryChanged: (c) =>
+                                    setState(() => _country = c),
+                                onFieldSubmitted: (_) =>
+                                    _passwordFocus.requestFocus(),
                                 validator: (value) {
-                                  final serverError = _serverError('phoneNumber', value);
+                                  final serverError = _serverError(
+                                    'phoneNumber',
+                                    value,
+                                  );
                                   if (serverError != null) return serverError;
-                                  final digits = (value ?? '').replaceAll(RegExp(r'\D'), '');
-                                  if (digits.isEmpty) return AppLocalizations.of(context).valEnterPhone;
+                                  final digits = (value ?? '').replaceAll(
+                                    RegExp(r'\D'),
+                                    '',
+                                  );
+                                  if (digits.isEmpty)
+                                    return AppLocalizations.of(context)
+                                        .valEnterPhone;
                                   if (digits.length < 6) {
-                                    return AppLocalizations.of(context).valPhoneTooShort;
+                                    return AppLocalizations.of(context)
+                                        .valPhoneTooShort;
                                   }
                                   return null;
                                 },
@@ -308,35 +361,57 @@ class _SignupState extends State<Signup> implements HomeView {
                               AppTextField(
                                 controller: _passwordController,
                                 focusNode: _passwordFocus,
-                                hintText: AppLocalizations.of(context).authPassword,
+                                hintText: AppLocalizations.of(context)
+                                    .authPassword,
                                 icon: Icons.lock_outline_rounded,
                                 isPassword: true,
-                                autofillHints: const [AutofillHints.newPassword],
-                                onFieldSubmitted: (_) => _confirmFocus.requestFocus(),
+                                autofillHints: const [
+                                  AutofillHints.newPassword,
+                                ],
+                                onFieldSubmitted: (_) =>
+                                    _confirmFocus.requestFocus(),
                                 validator: (value) {
-                                  final serverError = _serverError('password', value);
+                                  final serverError = _serverError(
+                                    'password',
+                                    value,
+                                  );
                                   if (serverError != null) return serverError;
                                   if (value == null || value.isEmpty) {
-                                    return AppLocalizations.of(context).valEnterAPassword;
+                                    return AppLocalizations.of(context)
+                                        .valEnterAPassword;
+                                  }
+                                  if (!PasswordRules.valid(value)) {
+                                    return AppLocalizations.of(context)
+                                        .valPasswordRules;
                                   }
                                   return null;
                                 },
+                              ),
+                              PasswordStrengthMeter(
+                                controller: _passwordController,
+                                focusNode: _passwordFocus,
                               ),
                               const SizedBox(height: 12),
                               AppTextField(
                                 controller: _confirmController,
                                 focusNode: _confirmFocus,
-                                hintText: AppLocalizations.of(context).authConfirmPassword,
+                                hintText: AppLocalizations.of(context)
+                                    .authConfirmPassword,
                                 icon: Icons.lock_outline_rounded,
                                 isPassword: true,
-                                autofillHints: const [AutofillHints.newPassword],
-                                onFieldSubmitted: (_) => _zipFocus.requestFocus(),
+                                autofillHints: const [
+                                  AutofillHints.newPassword,
+                                ],
+                                onFieldSubmitted: (_) =>
+                                    _zipFocus.requestFocus(),
                                 validator: (value) {
                                   if (value == null || value.isEmpty) {
-                                    return AppLocalizations.of(context).valConfirmPassword;
+                                    return AppLocalizations.of(context)
+                                        .valConfirmPassword;
                                   }
                                   if (value != _passwordController.text) {
-                                    return AppLocalizations.of(context).valPasswordsMismatch;
+                                    return AppLocalizations.of(context)
+                                        .valPasswordsMismatch;
                                   }
                                   return null;
                                 },
@@ -345,15 +420,23 @@ class _SignupState extends State<Signup> implements HomeView {
                               AppTextField(
                                 controller: _zipController,
                                 focusNode: _zipFocus,
-                                hintText: AppLocalizations.of(context).authZipCode,
+                                hintText: AppLocalizations.of(context)
+                                    .authZipCode,
                                 icon: Icons.location_on_outlined,
                                 keyboardType: TextInputType.streetAddress,
                                 textInputAction: TextInputAction.done,
                                 autofillHints: const [AutofillHints.postalCode],
-                                inputFormatters: [LengthLimitingTextInputFormatter(10)],
+                                inputFormatters: [
+                                  LengthLimitingTextInputFormatter(10),
+                                ],
                                 onFieldSubmitted: (_) => _onCreateAccount(),
                                 validator: (v) =>
-                                    _serverError('zipCode', v) ?? _required(v, AppLocalizations.of(context).valEnterZipCode),
+                                    _serverError('zipCode', v) ??
+                                    _required(
+                                      v,
+                                      AppLocalizations.of(context)
+                                          .valEnterZipCode,
+                                    ),
                               ),
                               const SizedBox(height: 18),
                               _TermsCheckbox(
@@ -368,22 +451,27 @@ class _SignupState extends State<Signup> implements HomeView {
                               ),
                               const SizedBox(height: 22),
                               Consumer<SignUpViewModel>(
-                                builder: (context, provider, _) => PrimaryButton(
-                           height: 50,
-                                  label: AppLocalizations.of(context).authCreateAccount,
-                                  icon: Icons.arrow_forward_rounded,
-                                  loading: provider.getLoadingSignup,
-                                  onPressed: _onCreateAccount,
-                                ),
+                                builder: (context, provider, _) =>
+                                    PrimaryButton(
+                                      height: 50,
+                                      label: AppLocalizations.of(context)
+                                          .authCreateAccount,
+                                      icon: Icons.arrow_forward_rounded,
+                                      loading: provider.getLoadingSignup,
+                                      onPressed: _onCreateAccount,
+                                    ),
                               ),
                               const SizedBox(height: 18),
                               Row(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
                                   Text(
-                                    AppLocalizations.of(context).uiAlreadyHaveAccount,
+                                    AppLocalizations.of(context)
+                                        .uiAlreadyHaveAccount,
                                     style: AppFonts.body(
-                                        fontSize: 13.5, color: AppColor.textSecondary),
+                                      fontSize: 13.5,
+                                      color: AppColor.textSecondary,
+                                    ),
                                   ),
                                   GestureDetector(
                                     onTap: _goToLogin,
@@ -459,8 +547,11 @@ class _SignupState extends State<Signup> implements HomeView {
   @override
   goto({required String screen}) {
     if (!mounted) return;
-    final email = _provider.signupResponse?.user?.email ?? _emailController.text.trim();
-    _navigationService.navigatePushReplace(router.VerifyAccount, arguments: VerifyAccountArgs(email: email),
+    final email =
+        _provider.signupResponse?.user?.email ?? _emailController.text.trim();
+    _navigationService.navigatePushReplace(
+      router.VerifyAccount,
+      arguments: VerifyAccountArgs(email: email),
     );
   }
 
@@ -515,13 +606,17 @@ class _TermsCheckbox extends StatelessWidget {
                   color: value
                       ? AppColor.primary
                       : showError
-                          ? AppColor.danger
-                          : AppColor.fieldBorder,
+                      ? AppColor.danger
+                      : AppColor.fieldBorder,
                   width: 1.6,
                 ),
               ),
               child: value
-                  ? const Icon(Icons.check_rounded, size: 15, color: Colors.white)
+                  ? const Icon(
+                      Icons.check_rounded,
+                      size: 15,
+                      color: Colors.white,
+                    )
                   : null,
             ),
           ),
@@ -530,13 +625,19 @@ class _TermsCheckbox extends StatelessWidget {
           child: Text.rich(
             TextSpan(
               children: [
-                TextSpan(text: AppLocalizations.of(context).uiIAgreeToThe, style: bodyStyle),
+                TextSpan(
+                  text: AppLocalizations.of(context).uiIAgreeToThe,
+                  style: bodyStyle,
+                ),
                 TextSpan(
                   text: AppLocalizations.of(context).uiTermsAndConditions,
                   style: linkStyle,
                   recognizer: termsTap,
                 ),
-                TextSpan(text: AppLocalizations.of(context).uiAndHaveReviewedThe, style: bodyStyle),
+                TextSpan(
+                  text: AppLocalizations.of(context).uiAndHaveReviewedThe,
+                  style: bodyStyle,
+                ),
                 TextSpan(
                   text: AppLocalizations.of(context).uiPrivacyPolicy,
                   style: linkStyle,

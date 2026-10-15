@@ -129,7 +129,10 @@ class NotificationRouter {
         MaterialPageRoute<void>(
           fullscreenDialog: true,
           builder: (_) => CallScreen(
-            args: CallArgs.incoming(call!, myUserId: realtime.session?.userId ?? ''),
+            args: CallArgs.incoming(
+              call!,
+              myUserId: realtime.session?.userId ?? '',
+            ),
             realtime: realtime,
             autoAccept: answer,
           ),

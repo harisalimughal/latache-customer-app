@@ -50,13 +50,19 @@ class _LocaleRefresherState extends State<LocaleRefresher> {
   void _refetch() {
     if (!mounted) return;
     _quietly('home', () => context.read<HomeViewModel?>()?.load());
-    _quietly('overview', () => context.read<HomeViewModel?>()?.refreshOverview());
+    _quietly(
+      'overview',
+      () => context.read<HomeViewModel?>()?.refreshOverview(),
+    );
     _quietly('tasks', () => context.read<TaskerViewModel?>()?.refresh());
     _quietly('chat', () => context.read<ChatViewModel?>()?.load());
     _quietly('wallet', () => context.read<WalletViewModel?>()?.load());
     // The feed is rendered per locale by the server on every read, so it comes
     // back in the new language too.
-    _quietly('profile', () => context.read<ProfileViewModel?>()?.refreshNotifications());
+    _quietly(
+      'profile',
+      () => context.read<ProfileViewModel?>()?.refreshNotifications(),
+    );
   }
 
   void _quietly(String what, void Function() run) {

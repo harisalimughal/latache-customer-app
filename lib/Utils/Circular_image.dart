@@ -31,20 +31,13 @@ class CustomCircleContainer extends StatelessWidget {
           BoxShadow(color: Colors.white70, blurRadius: 0, spreadRadius: 0),
         ],
         gradient: gradientColors != null
-            ? LinearGradient(
-          colors: gradientColors!,
-        )
+            ? LinearGradient(colors: gradientColors!)
             : LinearGradient(
-          colors: [AppColor.buttoncolor, AppColor.buttonColor1],
-        ),
+                colors: [AppColor.buttoncolor, AppColor.buttonColor1],
+              ),
       ),
       child: Center(
-        child:    Image.asset(
-          imagePath,
-          height: imageHeight,
-          width: imageWidth,
-
-        ),
+        child: Image.asset(imagePath, height: imageHeight, width: imageWidth),
       ),
     );
   }

@@ -1,11 +1,8 @@
 abstract class IDio {
-  Future<dynamic> iGet(
-    String url, {
-    Map<String, dynamic>? queryParameters,
-  });
+  Future<dynamic> iGet(String url, {Map<String, dynamic>? queryParameters});
   Future<dynamic> iPost(
     String url, {
-   dynamic data,
+    dynamic data,
     Map<String, dynamic>? queryParameters,
     Map<String, String>? headers,
   });
@@ -24,22 +21,22 @@ abstract class IDio {
     Map<String, dynamic>? queryParameters,
   });
   Future<dynamic> iSignup(
-      String url, {
-        dynamic data,
-        Map<String, dynamic>? queryParameters,
-      });
+    String url, {
+    dynamic data,
+    Map<String, dynamic>? queryParameters,
+  });
 
   Future<dynamic> iForgetPassword(
-      String url, {
-       dynamic data,
-        Map<String, dynamic>? queryParameters,
-      });
+    String url, {
+    dynamic data,
+    Map<String, dynamic>? queryParameters,
+  });
 
   Future<dynamic> iResetPassword(
-      String url, {
-        dynamic data,
-        Map<String, dynamic>? queryParameters,
-      });
+    String url, {
+    dynamic data,
+    Map<String, dynamic>? queryParameters,
+  });
 
   Future<dynamic> iPut(
     String url, {

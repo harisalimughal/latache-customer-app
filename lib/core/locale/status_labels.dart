@@ -21,7 +21,8 @@ extension LocalizedBookingStatus on BookingStatus {
   String labelIn(AppLocalizations text) => switch (this) {
     BookingStatus.pending => text.bookingStatusPending,
     BookingStatus.awaitingPayment => text.bookingStatusPaymentDue,
-    BookingStatus.confirmed || BookingStatus.unknown => text.bookingStatusBooked,
+    BookingStatus.confirmed ||
+    BookingStatus.unknown => text.bookingStatusBooked,
     BookingStatus.enRoute => text.bookingStatusOnTheWay,
     BookingStatus.arrived => text.bookingStatusArrived,
     BookingStatus.inProgress => text.bookingStatusInProgress,

@@ -33,8 +33,10 @@ class PaymentHistoryService {
       );
     } catch (e) {
       final ApiError error = ApiError.from(e);
-      log('failed....${error.statusCode} ${error.displayMessage}',
-          name: 'records | catch | PaymentHistoryService');
+      log(
+        'failed....${error.statusCode} ${error.displayMessage}',
+        name: 'records | catch | PaymentHistoryService',
+      );
       throw error;
     }
     if (result is! Map) {

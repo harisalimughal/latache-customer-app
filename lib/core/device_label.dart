@@ -8,14 +8,14 @@ String deviceLabel() {
     final platform = Platform.isAndroid
         ? 'Android'
         : Platform.isIOS
-            ? 'iOS'
-            : Platform.isMacOS
-                ? 'macOS'
-                : Platform.isWindows
-                    ? 'Windows'
-                    : Platform.isLinux
-                        ? 'Linux'
-                        : Platform.operatingSystem;
+        ? 'iOS'
+        : Platform.isMacOS
+        ? 'macOS'
+        : Platform.isWindows
+        ? 'Windows'
+        : Platform.isLinux
+        ? 'Linux'
+        : Platform.operatingSystem;
 
     final version = _shortVersion(Platform.operatingSystemVersion);
     final label = version.isEmpty ? platform : '$platform $version';

@@ -82,11 +82,7 @@ class PhotonGeocoder implements Geocoder {
     try {
       final Response<dynamic> response = await _dio.get<dynamic>(
         '$host/reverse',
-        queryParameters: {
-          'lat': latitude,
-          'lon': longitude,
-          'lang': _language,
-        },
+        queryParameters: {'lat': latitude, 'lon': longitude, 'lang': _language},
         options: _options,
       );
 
@@ -186,7 +182,9 @@ class PhotonGeocoder implements Geocoder {
   /// other place this app handles a pair — hence reading them by index here
   /// once rather than at each call site.
   ({double? latitude, double? longitude}) _pointOf(Object? geometry) {
-    final Object? coordinates = geometry is Map ? geometry['coordinates'] : null;
+    final Object? coordinates = geometry is Map
+        ? geometry['coordinates']
+        : null;
     if (coordinates is! List || coordinates.length < 2) {
       return (latitude: null, longitude: null);
     }

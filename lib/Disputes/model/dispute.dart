@@ -20,12 +20,14 @@ enum DisputeCategory {
   final String apiValue;
   final String label;
 
-  static DisputeCategory parse(String value) => DisputeCategory.values
-      .firstWhere((c) => c.apiValue == value, orElse: () => DisputeCategory.other);
+  static DisputeCategory parse(String value) =>
+      DisputeCategory.values.firstWhere(
+        (c) => c.apiValue == value,
+        orElse: () => DisputeCategory.other,
+      );
 }
 
-DateTime? _date(Object? value) =>
-    DateTime.tryParse(asText(value))?.toLocal();
+DateTime? _date(Object? value) => DateTime.tryParse(asText(value))?.toLocal();
 
 Map<String, dynamic> _map(Object? value) =>
     value is Map ? Map<String, dynamic>.from(value) : const {};
@@ -233,7 +235,9 @@ class Dispute {
   final DateTime? resolvedAt;
 
   bool get isActive =>
-      status == 'open' || status == 'under_investigation' || status == 'escalated';
+      status == 'open' ||
+      status == 'under_investigation' ||
+      status == 'escalated';
 
   bool can(String action) => actions.contains(action);
 

@@ -14,7 +14,9 @@ class Country {
 
   /// Flags are derived from the ISO code (regional indicator symbols) so no
   /// flag assets have to ship with the app.
-  String get flag => iso.toUpperCase().codeUnits
+  String get flag => iso
+      .toUpperCase()
+      .codeUnits
       .map((c) => String.fromCharCode(c - 0x41 + 0x1F1E6))
       .join();
 }
@@ -126,8 +128,11 @@ class _PhoneFieldState extends State<PhoneField> {
                     color: AppColor.textPrimary,
                   ),
                 ),
-                const Icon(Icons.keyboard_arrow_down_rounded,
-                    size: 20, color: AppColor.textSecondary),
+                const Icon(
+                  Icons.keyboard_arrow_down_rounded,
+                  size: 20,
+                  color: AppColor.textSecondary,
+                ),
               ],
             ),
           ),
@@ -178,11 +183,13 @@ class _CountryPickerSheetState extends State<_CountryPickerSheet> {
       _results = q.isEmpty
           ? kCountries
           : kCountries
-              .where((c) =>
-                  c.name.toLowerCase().contains(q) ||
-                  c.dialCode.contains(q) ||
-                  c.iso.toLowerCase() == q)
-              .toList();
+                .where(
+                  (c) =>
+                      c.name.toLowerCase().contains(q) ||
+                      c.dialCode.contains(q) ||
+                      c.iso.toLowerCase() == q,
+                )
+                .toList();
     });
   }
 
@@ -238,19 +245,28 @@ class _CountryPickerSheetState extends State<_CountryPickerSheet> {
                   controller: scrollController,
                   padding: const EdgeInsets.only(bottom: 24),
                   itemCount: _results.length,
-                  separatorBuilder: (_, __) =>
-                      const Divider(height: 1, color: AppColor.fieldBorder, indent: 20, endIndent: 20),
+                  separatorBuilder: (_, __) => const Divider(
+                    height: 1,
+                    color: AppColor.fieldBorder,
+                    indent: 20,
+                    endIndent: 20,
+                  ),
                   itemBuilder: (context, i) {
                     final country = _results[i];
                     final selected = country.iso == widget.selected.iso;
                     return ListTile(
                       onTap: () => Navigator.pop(context, country),
-                      leading: Text(country.flag, style: const TextStyle(fontSize: 24)),
+                      leading: Text(
+                        country.flag,
+                        style: const TextStyle(fontSize: 24),
+                      ),
                       title: Text(
                         country.name,
                         style: AppFonts.body(
                           fontSize: 14.5,
-                          fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                          fontWeight: selected
+                              ? FontWeight.w700
+                              : FontWeight.w500,
                           color: AppColor.textPrimary,
                         ),
                       ),
@@ -259,7 +275,9 @@ class _CountryPickerSheetState extends State<_CountryPickerSheet> {
                         style: AppFonts.body(
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
-                          color: selected ? AppColor.primary : AppColor.textSecondary,
+                          color: selected
+                              ? AppColor.primary
+                              : AppColor.textSecondary,
                         ),
                       ),
                     );

@@ -1,4 +1,5 @@
 import 'package:latache/Authentications/VerifyAccount/screen/verify_account_screen.dart';
+
 import 'dart:developer';
 import 'dart:ui' as ui;
 
@@ -26,7 +27,9 @@ class Splashscreen extends StatefulWidget {
   State<Splashscreen> createState() => _SplashscreenState();
 }
 
-class _SplashscreenState extends State<Splashscreen> with TickerProviderStateMixin implements LoginView {
+class _SplashscreenState extends State<Splashscreen>
+    with TickerProviderStateMixin
+    implements LoginView {
   late NavigationService _navigationService;
   late SharedPrefs _sharedPrefs;
   late SignInViewModel signInViewModel;
@@ -62,19 +65,21 @@ class _SplashscreenState extends State<Splashscreen> with TickerProviderStateMix
     parent: _entrance,
     curve: const Interval(0.42, 0.88, curve: Curves.easeOut),
   );
-  late final Animation<Offset> _textSlide = Tween(
-    begin: const Offset(-0.18, 0),
-    end: Offset.zero,
-  ).animate(CurvedAnimation(
-    parent: _entrance,
-    curve: const Interval(0.42, 1.0, curve: Curves.easeOutCubic),
-  ));
-  late final Animation<double> _glowPulse = Tween(begin: 0.88, end: 1.12).animate(
-    CurvedAnimation(parent: _glow, curve: Curves.easeInOut),
-  );
-  late final Animation<double> _glowOpacity = Tween(begin: 0.55, end: 1.0).animate(
-    CurvedAnimation(parent: _glow, curve: Curves.easeInOut),
-  );
+  late final Animation<Offset> _textSlide =
+      Tween(begin: const Offset(-0.18, 0), end: Offset.zero).animate(
+        CurvedAnimation(
+          parent: _entrance,
+          curve: const Interval(0.42, 1.0, curve: Curves.easeOutCubic),
+        ),
+      );
+  late final Animation<double> _glowPulse = Tween(
+    begin: 0.88,
+    end: 1.12,
+  ).animate(CurvedAnimation(parent: _glow, curve: Curves.easeInOut));
+  late final Animation<double> _glowOpacity = Tween(
+    begin: 0.55,
+    end: 1.0,
+  ).animate(CurvedAnimation(parent: _glow, curve: Curves.easeInOut));
 
   @override
   void initState() {
@@ -92,6 +97,7 @@ class _SplashscreenState extends State<Splashscreen> with TickerProviderStateMix
 
   @override
   void dispose() {
+    signInViewModel.detach(this);
     _entrance.dispose();
     _glow.dispose();
     super.dispose();
@@ -106,14 +112,19 @@ class _SplashscreenState extends State<Splashscreen> with TickerProviderStateMix
 
     log("n..........$userName...p..........$userPass....isOK...$isOk");
 
-    final bool hasStoredSession = isOk == false &&
+    final bool hasStoredSession =
+        isOk == false &&
         userName != null &&
         userName.isNotEmpty &&
         userPass != null &&
         userPass.isNotEmpty;
 
     if (hasStoredSession) {
-      signInViewModel.doLogin(userEmail: userName, userPass: userPass, type: 's');
+      signInViewModel.doLogin(
+        userEmail: userName,
+        userPass: userPass,
+        type: 's',
+      );
       return;
     }
 
@@ -137,6 +148,8 @@ class _SplashscreenState extends State<Splashscreen> with TickerProviderStateMix
     Navigator.pushReplacement(
       context,
       PageTransition(
+        // Named, so a later screen can find this Login and go back to it.
+        settings: const RouteSettings(name: routes.Login),
         duration: const Duration(milliseconds: 500),
         type: PageTransitionType.fade,
         child: const Login(),
@@ -183,7 +196,10 @@ class _SplashscreenState extends State<Splashscreen> with TickerProviderStateMix
                     alignment: Alignment.center,
                     children: [
                       ImageFiltered(
-                        imageFilter: ui.ImageFilter.blur(sigmaX: 46, sigmaY: 46),
+                        imageFilter: ui.ImageFilter.blur(
+                          sigmaX: 46,
+                          sigmaY: 46,
+                        ),
                         child: Container(
                           width: 260,
                           height: 260,
@@ -194,7 +210,10 @@ class _SplashscreenState extends State<Splashscreen> with TickerProviderStateMix
                         ),
                       ),
                       ImageFiltered(
-                        imageFilter: ui.ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+                        imageFilter: ui.ImageFilter.blur(
+                          sigmaX: 18,
+                          sigmaY: 18,
+                        ),
                         child: Container(
                           width: 150,
                           height: 150,

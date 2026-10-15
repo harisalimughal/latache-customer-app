@@ -1,4 +1,5 @@
 import 'package:latache/core/locale/app_text.dart';
+
 import 'dart:developer';
 
 import 'package:latache/Tasker/model/booking.dart';
@@ -64,8 +65,10 @@ class BookingsService {
       result = await _dio.iGet(BOOKINGS, queryParameters: query);
     } catch (e) {
       final ApiError error = ApiError.from(e);
-      log('failed....${error.statusCode} ${error.displayMessage}',
-          name: 'bookings | catch | BookingsService');
+      log(
+        'failed....${error.statusCode} ${error.displayMessage}',
+        name: 'bookings | catch | BookingsService',
+      );
       throw error;
     }
 
@@ -98,8 +101,7 @@ class BookingsService {
       await _dio.iPost(bookingReminder(bookingId));
     } catch (e) {
       final ApiError error = ApiError.from(e);
-      log('failed.... ',
-          name: 'sendReminder | catch | BookingsService');
+      log('failed.... ', name: 'sendReminder | catch | BookingsService');
       throw error;
     }
   }
@@ -119,8 +121,10 @@ class BookingsService {
         log('no next booking', name: 'nextBooking | BookingsService');
         return null;
       }
-      log('failed....${error.statusCode} ${error.displayMessage}',
-          name: 'nextBooking | catch | BookingsService');
+      log(
+        'failed....${error.statusCode} ${error.displayMessage}',
+        name: 'nextBooking | catch | BookingsService',
+      );
       throw error;
     }
 

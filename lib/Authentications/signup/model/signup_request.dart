@@ -33,17 +33,17 @@ class SignupRequest {
   });
 
   Map<String, dynamic> toJson() => {
-        'firstName': firstName,
-        'lastName': lastName,
-        'email': email,
-        'phoneCountryCode': phoneCountryCode,
-        'phoneNumber': phoneNumber,
-        'password': password,
-        'zipCode': zipCode,
-        'acceptedTermsAndPrivacyPolicy': acceptedTermsAndPrivacyPolicy,
-        'device': device,
-        'preferredLanguage': preferredLanguage,
-      };
+    'firstName': firstName,
+    'lastName': lastName,
+    'email': email,
+    'phoneCountryCode': phoneCountryCode,
+    'phoneNumber': phoneNumber,
+    'password': password,
+    'zipCode': zipCode,
+    'acceptedTermsAndPrivacyPolicy': acceptedTermsAndPrivacyPolicy,
+    'device': device,
+    'preferredLanguage': preferredLanguage,
+  };
 
   /// Same as [toJson] minus the password, for logging.
   Map<String, dynamic> toRedactedJson() => toJson()..remove('password');

@@ -1,4 +1,6 @@
 import 'package:latache/Utils/app_fonts.dart';
+import 'package:latache/Utils/password_rules.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -49,7 +51,6 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen>
   Timer? _timer;
   int _secondsLeft = _resendCooldown;
   String _code = '';
-  String _password = '';
 
   /// The server's complaint about a field, paired with the value that earned
   /// it, so the message clears the moment the user edits that field.
@@ -168,8 +169,10 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen>
                       padding: const EdgeInsetsDirectional.only(start: 8),
                       child: IconButton(
                         onPressed: () => _navigationService.goBack(),
-                        icon: const Icon(Icons.arrow_back_rounded,
-                            color: Colors.white),
+                        icon: const Icon(
+                          Icons.arrow_back_rounded,
+                          color: Colors.white,
+                        ),
                         tooltip: AppLocalizations.of(context).uiBack,
                       ),
                     ),
@@ -202,12 +205,16 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen>
                                 width: 58,
                                 height: 58,
                                 decoration: BoxDecoration(
-                                  color:
-                                      AppColor.primary.withValues(alpha: 0.08),
+                                  color: AppColor.primary.withValues(
+                                    alpha: 0.08,
+                                  ),
                                   shape: BoxShape.circle,
                                 ),
-                                child: const Icon(Icons.password_rounded,
-                                    color: AppColor.primary, size: 27),
+                                child: const Icon(
+                                  Icons.password_rounded,
+                                  color: AppColor.primary,
+                                  size: 27,
+                                ),
                               ),
                               const SizedBox(height: 18),
                               Text(
@@ -223,8 +230,9 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen>
                                 AppLocalizations.of(context).uiCodeSentTo,
                                 textAlign: TextAlign.center,
                                 style: AppFonts.body(
-                                    fontSize: 13.5,
-                                    color: AppColor.textSecondary),
+                                  fontSize: 13.5,
+                                  color: AppColor.textSecondary,
+                                ),
                               ),
                               const SizedBox(height: 4),
                               Text(
@@ -240,7 +248,8 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen>
                               ),
                               const SizedBox(height: 24),
                               _FieldLabel(
-                                AppLocalizations.of(context).uiEnterSixDigitCode,
+                                AppLocalizations.of(context)
+                                    .uiEnterSixDigitCode,
                               ),
                               const SizedBox(height: 12),
                               Consumer<ForgotPasswordViewModel>(
@@ -261,44 +270,48 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen>
                                 child: Column(
                                   children: [
                                     _FieldLabel(
-                                      AppLocalizations.of(
-                                        context,
-                                      ).uiNewPasswordLabel,
+                                      AppLocalizations.of(context)
+                                          .uiNewPasswordLabel,
                                     ),
                                     const SizedBox(height: 12),
                                     AppTextField(
                                       controller: _passwordController,
                                       focusNode: _passwordFocus,
-                                      hintText: AppLocalizations.of(context).authNewPassword,
+                                      hintText: AppLocalizations.of(context)
+                                          .authNewPassword,
                                       icon: Icons.lock_outline_rounded,
                                       isPassword: true,
                                       autofillHints: const [
-                                        AutofillHints.newPassword
+                                        AutofillHints.newPassword,
                                       ],
-                                      onChanged: (v) =>
-                                          setState(() => _password = v),
                                       onFieldSubmitted: (_) =>
                                           _confirmFocus.requestFocus(),
                                       validator: (value) =>
                                           _serverError('newPassword', value) ??
                                           _validatePassword(value),
                                     ),
-                                    PasswordStrengthMeter(password: _password),
+                                    PasswordStrengthMeter(
+                                      controller: _passwordController,
+                                      focusNode: _passwordFocus,
+                                    ),
                                     const SizedBox(height: 12),
                                     AppTextField(
                                       controller: _confirmController,
                                       focusNode: _confirmFocus,
-                                      hintText: AppLocalizations.of(context).authConfirmNewPassword,
+                                      hintText: AppLocalizations.of(context)
+                                          .authConfirmNewPassword,
                                       icon: Icons.lock_outline_rounded,
                                       isPassword: true,
                                       textInputAction: TextInputAction.done,
                                       onFieldSubmitted: (_) => _submit(),
                                       validator: (value) {
                                         if (value == null || value.isEmpty) {
-                                          return AppLocalizations.of(context).valConfirmPassword;
+                                          return AppLocalizations.of(context)
+                                              .valConfirmPassword;
                                         }
                                         if (value != _passwordController.text) {
-                                          return AppLocalizations.of(context).valPasswordsMismatch;
+                                          return AppLocalizations.of(context)
+                                              .valPasswordsMismatch;
                                         }
                                         return null;
                                       },
@@ -310,10 +323,13 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen>
                               Consumer<ForgotPasswordViewModel>(
                                 builder: (context, provider, _) =>
                                     PrimaryButton(
-                                  label: AppLocalizations.of(context).authResetPassword,
-                                  loading: provider.resetting,
-                                  onPressed: _code.length == 6 ? _submit : null,
-                                ),
+                                      label: AppLocalizations.of(context)
+                                          .authResetPassword,
+                                      loading: provider.resetting,
+                                      onPressed: _code.length == 6
+                                          ? _submit
+                                          : null,
+                                    ),
                               ),
                               const SizedBox(height: 20),
                               _ResendRow(
@@ -353,12 +369,11 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen>
   /// rather than after a round trip.
   String? _validatePassword(String? value) {
     final password = value ?? '';
-    if (password.isEmpty) return AppLocalizations.of(context).valEnterNewPassword;
+    if (password.isEmpty)
+      return AppLocalizations.of(context).valEnterNewPassword;
     if (password.length < 8) return AppLocalizations.of(context).valUseAtLeast8;
-    final hasLetter = RegExp(r'[A-Za-z]').hasMatch(password);
-    final hasNumber = RegExp(r'\d').hasMatch(password);
-    final hasSpecial = RegExp(r'[^A-Za-z0-9]').hasMatch(password);
-    if (!hasLetter || !hasNumber || !hasSpecial) {
+    // The server's own rule — a space is not a special character to it.
+    if (!PasswordRules.valid(password)) {
       return AppLocalizations.of(context).valIncludeLetterNumberSpecial;
     }
     return null;
@@ -444,13 +459,15 @@ class _ResendRow extends StatelessWidget {
       return Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const Icon(Icons.timer_outlined,
-              size: 15, color: AppColor.textSecondary),
+          const Icon(
+            Icons.timer_outlined,
+            size: 15,
+            color: AppColor.textSecondary,
+          ),
           const SizedBox(width: 6),
           Text(
             AppLocalizations.of(context).uiResendCodeIn(timerLabel),
-            style: AppFonts.body(
-                fontSize: 12.5, color: AppColor.textSecondary),
+            style: AppFonts.body(fontSize: 12.5, color: AppColor.textSecondary),
           ),
         ],
       );
@@ -460,8 +477,7 @@ class _ResendRow extends StatelessWidget {
       children: [
         Text(
           "Didn't receive the code? ",
-          style: AppFonts.body(
-              fontSize: 12.5, color: AppColor.textSecondary),
+          style: AppFonts.body(fontSize: 12.5, color: AppColor.textSecondary),
         ),
         GestureDetector(
           onTap: onResend,

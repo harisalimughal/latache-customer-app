@@ -1120,5 +1120,14 @@
   "manualS13Tip": "Toujours bloqué ? Contactez l'assistance depuis Profil, Aide et assistance.",
   "uiMapAway": "à {distance}",
   "uiMapAtAddress": "À votre adresse",
-  "uiMapRecenter": "Afficher les deux positions"
+  "uiMapRecenter": "Afficher les deux positions",
+  "pwdStrengthTitle": "Solidité du mot de passe",
+  "pwdStrengthWeak": "Faible",
+  "pwdStrengthMedium": "Moyen",
+  "pwdStrengthStrong": "Fort",
+  "pwdRuleLength": "8 car.",
+  "pwdRuleLetter": "Aa",
+  "pwdRuleNumber": "123",
+  "pwdRuleSpecial": "@#$",
+  "valPasswordRules": "Utilisez au moins 8 caractères avec une lettre, un chiffre et un caractère spécial."
 }

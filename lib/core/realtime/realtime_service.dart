@@ -101,7 +101,8 @@ class RealtimeService {
   /// Every `call:*` push.
   Stream<RealtimeEvent> get callEvents => events.where((event) => event.isCall);
 
-  final StreamController<void> _reconnected = StreamController<void>.broadcast();
+  final StreamController<void> _reconnected =
+      StreamController<void>.broadcast();
 
   /// Fires when the socket comes back after dropping. Anything pushed while
   /// it was down is gone, so listeners refetch rather than trust what they
@@ -218,7 +219,10 @@ class RealtimeService {
       _stableTimer = Timer(_stableAfter, () => _retryAttempt = 0);
       // Rooms do not survive a reconnect, so each is joined again.
       for (final String bookingId in _bookings.keys) {
-        transport.emit(RealtimeClientEvent.bookingSubscribe, _bookingBody(bookingId));
+        transport.emit(
+          RealtimeClientEvent.bookingSubscribe,
+          _bookingBody(bookingId),
+        );
       }
       for (final String conversationId in _conversations.keys) {
         transport.emit(RealtimeClientEvent.conversationSubscribe, {
@@ -375,7 +379,10 @@ class RealtimeService {
     final int watchers = _bookings[bookingId] ?? 0;
     _bookings[bookingId] = watchers + 1;
     if (watchers == 0) {
-      _transport?.emit(RealtimeClientEvent.bookingSubscribe, _bookingBody(bookingId));
+      _transport?.emit(
+        RealtimeClientEvent.bookingSubscribe,
+        _bookingBody(bookingId),
+      );
     }
   }
 
@@ -387,7 +394,10 @@ class RealtimeService {
       return;
     }
     _bookings.remove(bookingId);
-    _transport?.emit(RealtimeClientEvent.bookingUnsubscribe, _bookingBody(bookingId));
+    _transport?.emit(
+      RealtimeClientEvent.bookingUnsubscribe,
+      _bookingBody(bookingId),
+    );
   }
 
   /// The server validates a positive integer; it is sent as one when it reads

@@ -1,4 +1,5 @@
 import 'package:latache/core/locale/app_text.dart';
+
 import 'dart:developer';
 
 import 'package:flutter/material.dart';
@@ -94,8 +95,7 @@ class StripeCheckout {
         PaymentIntentsStatus.RequiresCapture => PaymentOutcome.paid,
         // Back to needing a card means this one was refused.
         PaymentIntentsStatus.RequiresPaymentMethod => throw ApiError(
-          message:
-              appText.errCardDeclinedTryAnotherOrAdd,
+          message: appText.errCardDeclinedTryAnotherOrAdd,
         ),
         _ => throw ApiError(message: fallback),
       };
@@ -214,8 +214,7 @@ class StripeCheckout {
   /// Stripe's own wording when it has any — "Your card was declined." says
   /// more than any sentence written here could.
   String _message(StripeException e, String fallback) {
-    final String stripes =
-        e.error.localizedMessage ?? e.error.message ?? '';
+    final String stripes = e.error.localizedMessage ?? e.error.message ?? '';
     return stripes.isEmpty ? fallback : stripes;
   }
 }

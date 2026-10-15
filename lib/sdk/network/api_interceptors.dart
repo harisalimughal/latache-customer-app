@@ -1,16 +1,16 @@
 import 'dart:async';
 import 'dart:developer';
 import 'dart:io';
+
 import 'package:latache/Utils/constants.dart';
 import 'package:dio/dio.dart';
+
 import 'dio_connectivity_request_retrier.dart';
 
 class AppInterceptors extends Interceptor {
   final DioConnectivityRequestRetrier requestRetrier;
 
-  AppInterceptors({
-    required this.requestRetrier,
-  });
+  AppInterceptors({required this.requestRetrier});
 
   @override
   Future onError(DioError err, ErrorInterceptorHandler handler) async {
@@ -30,6 +30,7 @@ class AppInterceptors extends Interceptor {
         err.type == DioErrorType.receiveTimeout) {
       throw TimeoutException(NO_DATA_RESPONSE);
     }
+
     /// Let the error pass through if it's not the error we're looking for
     return err;
   }

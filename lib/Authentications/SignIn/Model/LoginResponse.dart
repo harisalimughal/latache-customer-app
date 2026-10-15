@@ -24,18 +24,18 @@ class LoginResponse {
   });
 
   factory LoginResponse.fromJson(Map<String, dynamic> json) => LoginResponse(
-        success: json['success'] == true,
-        message: json['message']?.toString() ?? '',
-        data: json['data'] is Map
-            ? LoginData.fromJson(Map<String, dynamic>.from(json['data']))
-            : null,
-      );
+    success: json['success'] == true,
+    message: json['message']?.toString() ?? '',
+    data: json['data'] is Map
+        ? LoginData.fromJson(Map<String, dynamic>.from(json['data']))
+        : null,
+  );
 
   Map<String, dynamic> toJson() => {
-        'success': success,
-        'message': message,
-        if (data != null) 'data': data!.toJson(),
-      };
+    'success': success,
+    'message': message,
+    if (data != null) 'data': data!.toJson(),
+  };
 
   AuthUser? get user => data?.user;
   AuthTokens? get tokens => data?.tokens;
@@ -61,16 +61,16 @@ class LoginData {
   const LoginData({this.user, this.tokens});
 
   factory LoginData.fromJson(Map<String, dynamic> json) => LoginData(
-        user: json['user'] is Map
-            ? AuthUser.fromJson(Map<String, dynamic>.from(json['user']))
-            : null,
-        tokens: json['tokens'] is Map
-            ? AuthTokens.fromJson(Map<String, dynamic>.from(json['tokens']))
-            : null,
-      );
+    user: json['user'] is Map
+        ? AuthUser.fromJson(Map<String, dynamic>.from(json['user']))
+        : null,
+    tokens: json['tokens'] is Map
+        ? AuthTokens.fromJson(Map<String, dynamic>.from(json['tokens']))
+        : null,
+  );
 
   Map<String, dynamic> toJson() => {
-        if (user != null) 'user': user!.toJson(),
-        if (tokens != null) 'tokens': tokens!.toJson(),
-      };
+    if (user != null) 'user': user!.toJson(),
+    if (tokens != null) 'tokens': tokens!.toJson(),
+  };
 }

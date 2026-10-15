@@ -60,7 +60,9 @@ abstract class PushMessaging {
 /// not, and a message that arrives while the socket is down would otherwise
 /// go unseen.
 abstract class LocalNotifier {
-  Future<void> prepare({required void Function(Map<String, dynamic> data) onTap});
+  Future<void> prepare({
+    required void Function(Map<String, dynamic> data) onTap,
+  });
   Future<void> show({
     required String title,
     required String body,
@@ -262,11 +264,12 @@ class FirebasePushMessaging implements PushMessaging {
     // iOS shows a push while the app is open only if asked to; the app draws
     // its own banner instead, so notifications are left to the system only
     // when it is in the background.
-    await FirebaseMessaging.instance.setForegroundNotificationPresentationOptions(
-      alert: false,
-      badge: true,
-      sound: false,
-    );
+    await FirebaseMessaging.instance
+        .setForegroundNotificationPresentationOptions(
+          alert: false,
+          badge: true,
+          sound: false,
+        );
     return settings.authorizationStatus == AuthorizationStatus.authorized ||
         settings.authorizationStatus == AuthorizationStatus.provisional;
   }
@@ -283,7 +286,8 @@ class FirebasePushMessaging implements PushMessaging {
   }
 
   @override
-  Stream<String> get tokenRefreshes => FirebaseMessaging.instance.onTokenRefresh;
+  Stream<String> get tokenRefreshes =>
+      FirebaseMessaging.instance.onTokenRefresh;
 
   @override
   Stream<PushMessage> get foregroundMessages =>

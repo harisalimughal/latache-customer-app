@@ -107,7 +107,9 @@ class CallNotifications {
         await _ring(data, title: title, body: body);
         return;
       }
-      final String heading = title.isNotEmpty ? title : '${data['title'] ?? ''}';
+      final String heading = title.isNotEmpty
+          ? title
+          : '${data['title'] ?? ''}';
       final String message = body.isNotEmpty ? body : '${data['body'] ?? ''}';
       if (heading.isEmpty && message.isEmpty) return;
       await _plugin.show(

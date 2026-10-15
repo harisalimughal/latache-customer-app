@@ -17,10 +17,10 @@ class ResetPasswordRequest {
   });
 
   Map<String, dynamic> toJson() => {
-        'email': email,
-        'otp': otp,
-        'newPassword': newPassword,
-      };
+    'email': email,
+    'otp': otp,
+    'newPassword': newPassword,
+  };
 
   /// Same as [toJson] minus the password, for logging.
   Map<String, dynamic> toRedactedJson() => toJson()..remove('newPassword');

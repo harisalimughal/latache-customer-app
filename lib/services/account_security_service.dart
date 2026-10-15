@@ -74,8 +74,10 @@ class AccountSecurityService {
       return await call();
     } catch (e) {
       final ApiError error = ApiError.from(e);
-      log('failed....${error.statusCode} ${error.displayMessage}',
-          name: '$tag | catch | AccountSecurityService');
+      log(
+        'failed....${error.statusCode} ${error.displayMessage}',
+        name: '$tag | catch | AccountSecurityService',
+      );
       throw error;
     }
   }

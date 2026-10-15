@@ -20,11 +20,11 @@ class LoginRequest {
   });
 
   Map<String, dynamic> toJson() => {
-        'email': email,
-        'password': password,
-        'expectedRole': expectedRole,
-        'device': device,
-      };
+    'email': email,
+    'password': password,
+    'expectedRole': expectedRole,
+    'device': device,
+  };
 
   /// Same as [toJson] minus the password, for logging.
   Map<String, dynamic> toRedactedJson() => toJson()..remove('password');

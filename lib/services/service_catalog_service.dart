@@ -1,4 +1,5 @@
 import 'package:latache/core/locale/app_text.dart';
+
 import 'dart:developer';
 
 import 'package:latache/Home/model/service_category.dart';
@@ -37,8 +38,10 @@ class ServiceCatalogService {
       result = await _dio.iGet(SERVICES, queryParameters: query);
     } catch (e) {
       final ApiError error = ApiError.from(e);
-      log('failed....${error.statusCode} ${error.displayMessage}',
-          name: 'services | catch | ServiceCatalogService');
+      log(
+        'failed....${error.statusCode} ${error.displayMessage}',
+        name: 'services | catch | ServiceCatalogService',
+      );
       throw error;
     }
 

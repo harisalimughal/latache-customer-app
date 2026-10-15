@@ -26,11 +26,16 @@ class ReferralsService {
   /// (unknown code, own code, already invited, program off, limit reached).
   Future<void> claim(String code) async {
     try {
-      await _dio.iPost(REFERRALS_CLAIM, data: {'code': code.trim().toUpperCase()});
+      await _dio.iPost(
+        REFERRALS_CLAIM,
+        data: {'code': code.trim().toUpperCase()},
+      );
     } catch (e) {
       final ApiError error = ApiError.from(e);
-      log('failed....${error.statusCode} ${error.displayMessage}',
-          name: 'claim | catch | ReferralsService');
+      log(
+        'failed....${error.statusCode} ${error.displayMessage}',
+        name: 'claim | catch | ReferralsService',
+      );
       throw error;
     }
   }
@@ -38,14 +43,20 @@ class ReferralsService {
   /// `GET /api/referrals/history?view=invites` — the friends invited.
   Future<PagedResponse<ReferralInvite>> invites({int page = 1}) async =>
       PagedResponse.fromJson(
-        await _get(REFERRALS_HISTORY, {'view': 'invites', 'page': page}, 'invites'),
+        await _get(REFERRALS_HISTORY, {
+          'view': 'invites',
+          'page': page,
+        }, 'invites'),
         ReferralInvite.fromJson,
       );
 
   /// `GET /api/referrals/history?view=rewards` — what has been earned.
   Future<PagedResponse<ReferralReward>> rewards({int page = 1}) async =>
       PagedResponse.fromJson(
-        await _get(REFERRALS_HISTORY, {'view': 'rewards', 'page': page}, 'rewards'),
+        await _get(REFERRALS_HISTORY, {
+          'view': 'rewards',
+          'page': page,
+        }, 'rewards'),
         ReferralReward.fromJson,
       );
 
@@ -81,8 +92,10 @@ class ReferralsService {
       result = await _dio.iGet(url, queryParameters: query);
     } catch (e) {
       final ApiError error = ApiError.from(e);
-      log('failed....${error.statusCode} ${error.displayMessage}',
-          name: '$tag | catch | ReferralsService');
+      log(
+        'failed....${error.statusCode} ${error.displayMessage}',
+        name: '$tag | catch | ReferralsService',
+      );
       throw error;
     }
     if (result is! Map) {
