@@ -105,13 +105,40 @@ class _DashboardScreenState extends State<DashboardScreen>
     // leaving Home to show a zero until those tabs are first opened.
     context.read<WalletViewModel>().boot();
     context.read<ProfileViewModel>().boot();
+    // The Messages tab icon shows an unread sign, so the threads and their
+    // count are loaded now rather than the first time the tab is opened —
+    // which also starts listening for new messages that raise it.
+    context.read<ChatViewModel>().boot();
     // `GET /api/dashboard/overview` carries the greeting, the balance and the
     // stat tiles, and those are read by Home *and* Tasks.
     _provider.bootOverview();
   }
 
   void _onSessionChanged() {
-    if (mounted) _loadAccountData();
+    if (!mounted) return;
+    _loadAccountData();
+    _recoverAccountLocation();
+  }
+
+  /// True while the mandatory location picker is on screen.
+  bool _pickerOpen = false;
+
+  /// The session just became a member: the app moves to the account's default
+  /// address, the same place a fresh launch would start from.
+  ///
+  /// Two cases need it. A guest who picked a place while browsing and then
+  /// signed in kept working from that place — Casablanca, say, while the
+  /// account's address is in Islamabad — until the app was restarted. And a
+  /// dashboard built a moment before sign-in finished had skipped the account
+  /// entirely, found no location and opened the picker; that picker is closed
+  /// once the account's address turns up.
+  Future<void> _recoverAccountLocation() async {
+    if (!_session.isMember) return;
+    await _provider.adoptAccountLocation();
+    if (!mounted || _provider.location == null) return;
+    // `pop`, not `maybePop`: the mandatory sheet refuses a back gesture, and
+    // this is not one. While it is open it is the top route, so this closes it.
+    if (_pickerOpen) Navigator.of(context).pop();
   }
 
   /// First launch has no saved location, so the user is asked for one before
@@ -125,10 +152,15 @@ class _DashboardScreenState extends State<DashboardScreen>
     // an answer.
     while (_provider.needsSelection) {
       if (!mounted) return;
+      _pickerOpen = true;
       final UserLocation? picked = await LocationPickerSheet.show(
         context,
         mandatory: true,
       );
+      _pickerOpen = false;
+      // Closed because the account's address turned up after all — see
+      // [_recoverAccountLocation] — rather than by a choice.
+      if (!_provider.needsSelection) return;
       if (picked == null) continue;
       // First run: this is the customer's only location, so it is kept on the
       // account as their default address rather than only on this device.
@@ -178,7 +210,16 @@ class _DashboardScreenState extends State<DashboardScreen>
 
   /// Keeps the view model's idea of the current tab in step with the tab
   /// view. Only reached for a tab [_mayOpen] allowed.
-  void _onTabChanged(int index) => _provider.setTabIndex(index);
+  void _onTabChanged(int index) {
+    _provider.setTabIndex(index);
+    // Opening Messages clears the unread sign on its icon.
+    context.read<ChatViewModel>().setMessagesTabOpen(
+      index == _messagesTabIndex,
+    );
+  }
+
+  /// Position of the Messages tab in the nav bar.
+  static const int _messagesTabIndex = 2;
 
   /// Every tab gets its own navigator fed by the app's `generateRoute`, so a
   /// `Navigator.of(context).pushNamed(...)` from inside a tab pushes *within*
@@ -188,19 +229,27 @@ class _DashboardScreenState extends State<DashboardScreen>
 
   /// Active tabs use the filled icon, inactive ones the outline — the shape
   /// change reads faster than color alone.
-  ItemConfig _item(IconData activeIcon, IconData inactiveIcon, String title) =>
-      ItemConfig(
-        icon: Icon(activeIcon),
-        inactiveIcon: Icon(inactiveIcon),
-        title: title,
-        iconSize: 24,
-        activeForegroundColor: AppColor.primary,
-        inactiveForegroundColor: AppColor.textSecondary,
-        // Becomes the pill behind the selected tab: a warm terracotta wash
-        // that stays legible on the white bar.
-        activeColorSecondary: AppColor.primary.withValues(alpha: 0.10),
-        textStyle: AppFonts.body(fontSize: 11, height: 1.1, letterSpacing: 0.1),
-      );
+  ItemConfig _item(
+    IconData activeIcon,
+    IconData inactiveIcon,
+    String title, {
+    bool unreadBadge = false,
+  }) => ItemConfig(
+    icon: unreadBadge
+        ? _UnreadBadge(child: Icon(activeIcon))
+        : Icon(activeIcon),
+    inactiveIcon: unreadBadge
+        ? _UnreadBadge(child: Icon(inactiveIcon))
+        : Icon(inactiveIcon),
+    title: title,
+    iconSize: 24,
+    activeForegroundColor: AppColor.primary,
+    inactiveForegroundColor: AppColor.textSecondary,
+    // Becomes the pill behind the selected tab: a warm terracotta wash
+    // that stays legible on the white bar.
+    activeColorSecondary: AppColor.primary.withValues(alpha: 0.10),
+    textStyle: AppFonts.body(fontSize: 11, height: 1.1, letterSpacing: 0.1),
+  );
 
   List<PersistentTabConfig> _tabs(AppLocalizations text) => [
     PersistentTabConfig(
@@ -223,6 +272,7 @@ class _DashboardScreenState extends State<DashboardScreen>
         Icons.chat_bubble_rounded,
         Icons.chat_bubble_outline,
         text.navMessages,
+        unreadBadge: true,
       ),
       navigatorConfig: _navigatorConfig,
     ),
@@ -301,6 +351,30 @@ class _DashboardScreenState extends State<DashboardScreen>
       bgColor: AppColor.toastSuccess,
       icon: const Icon(Icons.check_circle_outline, color: Colors.white),
       text: msg,
+    );
+  }
+}
+
+/// The unread sign on the Messages tab icon: a small red badge with how many
+/// messages have come in since the customer last opened the tab — "9+" past
+/// nine — and nothing at all otherwise.
+class _UnreadBadge extends StatelessWidget {
+  const _UnreadBadge({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    // Optional: a screen built outside the app (a test) may not provide it.
+    final int count = context.watch<ChatViewModel?>()?.tabBadgeCount ?? 0;
+    return Badge(
+      isLabelVisible: count > 0,
+      label: Text(count > 9 ? '9+' : '$count'),
+      backgroundColor: AppColor.danger,
+      textColor: Colors.white,
+      offset: const Offset(6, -4),
+      textStyle: AppFonts.body(fontSize: 10, fontWeight: FontWeight.w800),
+      child: child,
     );
   }
 }

@@ -54,10 +54,21 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen>
 
   /// New addresses come from the same picker the rest of the app uses, so a
   /// saved address always carries a real, resolvable place.
+  ///
+  /// The address just added becomes the default and the app moves to it. It
+  /// used to be saved and nothing more, so the app went on working from the
+  /// old place, and the customer had no way to tell they also had to tap it.
   Future<void> _addAddress() async {
+    final HomeViewModel home = context.read<HomeViewModel>();
     final UserLocation? picked = await LocationPickerSheet.show(context);
     if (picked == null) return;
-    await _provider.addAddress(location: picked);
+    final SavedAddress? saved = await _provider.addAddress(location: picked);
+    if (saved == null) return;
+    // As with a tap, the app only moves once the backend has the new default.
+    final UserLocation? location = saved.isDefault
+        ? saved.toUserLocation()
+        : await _provider.setDefaultAddress(saved);
+    if (location != null) await home.setLocation(location);
   }
 
   /// Tapping a row makes it the default, here and app-wide. The service
@@ -126,31 +137,45 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen>
         ],
       ),
     );
-    if (confirmed != true) return;
+    if (confirmed != true || !mounted) return;
 
     // Whether the app is currently sending taskers here has to be read before
     // the row goes, while there is still something to compare against.
     final HomeViewModel home = context.read<HomeViewModel>();
-    final bool wasServiceLocation = address.matches(home.location);
+    // Read before the row goes. The text comparison alone was not enough: the
+    // first-run location and the saved row can spell the same place
+    // differently, so deleting the only address sometimes went unnoticed and
+    // the app carried on with no saved address and nothing asking for one.
+    final bool wasServiceLocation =
+        address.matches(home.location) || _samePlace(address, home.location);
 
     if (!await _provider.deleteAddress(address)) return;
-    if (!wasServiceLocation) return;
 
-    // The app was pointed at the address just deleted. Left alone it would go
-    // on showing it — and outlive a restart, since `loadLocation()` prefers
-    // the stored copy over the account. Move to whatever is now the default,
-    // or ask again when nothing is left.
-    final SavedAddress? next = _provider.defaultAddress;
-    if (next != null) {
-      await home.setLocation(next.toUserLocation());
+    // Nothing left. The app cannot show taskers, price a job or send anyone
+    // anywhere without a place, so it asks now — whatever the app happened to
+    // be pointed at — rather than carrying on in a state it cannot serve.
+    if (_provider.addresses.isEmpty) {
+      await home.forgetLocation();
+      if (mounted) await _askForLocation(home);
       return;
     }
+    if (!wasServiceLocation) return;
 
-    // Nothing left to fall back to. The app cannot show taskers, price a job
-    // or send anyone anywhere without a location, so it asks now rather than
-    // carrying on in a state it cannot serve.
-    await home.forgetLocation();
-    if (mounted) await _askForLocation(home);
+    // The app was pointed at the address just deleted: move to the new
+    // default, so it does not go on working from a place the customer removed.
+    final SavedAddress? next = _provider.defaultAddress;
+    if (next != null) await home.setLocation(next.toUserLocation());
+  }
+
+  /// Whether [address] is where [location] points, by its pin: within about
+  /// ten metres. The same place is often spelled differently by the picker and
+  /// by the saved row, so the text alone misses it.
+  static bool _samePlace(SavedAddress address, UserLocation? location) {
+    final double? lat = location?.latitude;
+    final double? lng = location?.longitude;
+    if (!address.hasCoordinates || lat == null || lng == null) return false;
+    return (address.latitude! - lat).abs() < 0.0001 &&
+        (address.longitude! - lng).abs() < 0.0001;
   }
 
   /// Asks until there is an answer — the same mandatory loop the dashboard
@@ -168,8 +193,10 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen>
       if (picked == null) continue;
       // Their first address again, so it is kept on the account rather than
       // only on this device — otherwise deleting the last one would quietly
-      // put them back to having none.
-      await home.setLocation(picked, save: true);
+      // put them back to having none. Added through this screen's own list so
+      // it shows up here at once, as the default.
+      final SavedAddress? saved = await _provider.addAddress(location: picked);
+      await home.setLocation(saved?.toUserLocation() ?? picked);
     }
   }
 

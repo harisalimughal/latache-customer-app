@@ -410,6 +410,40 @@ class ChatViewModel extends ChangeNotifier with AccountBoot {
       _reportedUnread ??
       _conversations.fold(0, (sum, c) => sum + c.unreadCount);
 
+  // ---------------------------------------------------------------------------
+  // The badge on the Messages tab icon.
+  //
+  // It says "something new has come in since you last looked", not "this many
+  // threads are unread" — the list itself shows that, row by row. So opening
+  // the tab clears it even before every thread is read, and it comes back
+  // only when another message arrives.
+
+  bool _onMessagesTab = false;
+
+  /// How much of [totalUnread] the customer has already seen on the tab.
+  int _acknowledgedUnread = 0;
+
+  /// The number on the Messages tab icon; 0 hides it.
+  int get tabBadgeCount {
+    final int total = totalUnread;
+    // Reading a thread anywhere lowers the total. Following it down means a
+    // message that arrives afterwards is counted, not swallowed by an old
+    // acknowledgement that is now larger than the total.
+    if (_acknowledgedUnread > total) _acknowledgedUnread = total;
+    if (_onMessagesTab) return 0;
+    return total - _acknowledgedUnread;
+  }
+
+  /// Told by the dashboard as the customer moves between tabs. Opening the
+  /// Messages tab counts as having seen what is waiting; leaving it does too,
+  /// so only what arrives after they leave brings the badge back.
+  void setMessagesTabOpen(bool open) {
+    if (_onMessagesTab == open && _acknowledgedUnread == totalUnread) return;
+    _onMessagesTab = open;
+    _acknowledgedUnread = totalUnread;
+    notifyListeners();
+  }
+
   String _search = '';
   String get search => _search;
 

@@ -192,34 +192,53 @@ class HomeViewModel extends ChangeNotifier {
 
   /// Where the app is centred at launch, in order of authority:
   ///
-  /// 1. **A location the user picked**, from shared preferences. An explicit
-  ///    choice outranks everything else.
-  /// 2. **Their default saved address**, from `GET /api/addresses`. They have
-  ///    already told the app where they want taskers; asking again on a fresh
-  ///    install would be asking a question that is already answered.
+  /// 1. **A signed-in customer's default saved address**, from
+  ///    `GET /api/addresses`. It is what the Saved Addresses screen changes, so
+  ///    it has to win, or a new default would be ignored on the next launch.
+  /// 2. **The location stored on this phone** — what a guest picked, or the
+  ///    last one used when the account could not be read.
   /// 3. Nothing — [needsSelection] goes true and the picker opens.
-  ///
-  /// Step 2 is deliberately **not** written to shared preferences: leaving it
-  /// unstored means the default address stays authoritative, so changing it on
-  /// the Saved Addresses screen moves the whole app on the next launch rather
-  /// than being shadowed by a stale copy.
   Future<void> loadLocation() async {
+    UserLocation? stored;
     try {
       // Bounded so a stalled storage read cannot leave the dashboard waiting
       // on a decision it can make without it.
-      final String? stored = await _sharedPrefs.getServiceLocation().timeout(
-        const Duration(seconds: 5),
+      stored = UserLocation.decode(
+        await _sharedPrefs.getServiceLocation().timeout(
+          const Duration(seconds: 5),
+        ),
       );
-      _location = UserLocation.decode(stored);
     } catch (e) {
       log(e.toString(), name: 'loadLocation | catch | HomeViewModel');
-      _location = null;
     }
 
-    _location ??= await _defaultSavedAddress();
+    // A signed-in customer's default address wins over this phone's copy. The
+    // first-run pick is stored on the phone too, and preferring that copy kept
+    // the app on it after the default changed — on another device, or here
+    // once the copy had gone stale. The phone's copy is the fallback: for a
+    // guest, who has no addresses, and when the account cannot be read.
+    _location = await _defaultSavedAddress() ?? stored;
 
     _locationLoaded = true;
     notifyListeners();
+  }
+
+  /// On signing in: the account's default address replaces whatever was picked
+  /// before, as a guest — the account is where the customer has said they
+  /// want taskers, and a launch already starts there. With no saved address
+  /// the guest's pick is kept; with no location at all, [loadLocation] runs
+  /// as normal (and the picker asks).
+  ///
+  /// Through [setLocation], so Home's nearby taskers follow the move.
+  Future<void> adoptAccountLocation() async {
+    if (!readsAccount) return;
+    final UserLocation? account = await _defaultSavedAddress();
+    if (account != null) {
+      _locationLoaded = true;
+      await setLocation(account);
+      return;
+    }
+    if (_location == null) await loadLocation();
   }
 
   /// The customer's default saved address as a service location, or null when
@@ -272,6 +291,7 @@ class HomeViewModel extends ChangeNotifier {
   /// another district has not asked for a new address book entry, and silently
   /// writing one would move the default out from under their bookings.
   Future<void> setLocation(UserLocation location, {bool save = false}) async {
+    final UserLocation? previous = _location;
     _location = location;
     notifyListeners();
     try {
@@ -280,6 +300,18 @@ class HomeViewModel extends ChangeNotifier {
       log(e.toString(), name: 'setLocation | catch | HomeViewModel');
     }
     if (save) await _saveAsAddress(location);
+
+    // Home's "nearby" list was fetched around the old place. Without this it
+    // went on showing those taskers — and their distances — until a pull to
+    // refresh, so a new address looked as if it had not taken.
+    final bool moved =
+        previous == null ||
+        previous.latitude != location.latitude ||
+        previous.longitude != location.longitude;
+    if (_homeLoaded && moved) {
+      await _loadNearbyTaskers();
+      notifyListeners();
+    }
   }
 
   /// `POST /api/addresses` — keeps a first-run location as the customer's
@@ -527,6 +559,19 @@ class HomeViewModel extends ChangeNotifier {
       _showApiError(e, appText.errCouldNotLoadCategories);
     }
 
+    await _loadNearbyTaskers();
+
+    _loading = false;
+    _homeLoaded = true;
+    notifyListeners();
+  }
+
+  /// Whether [load] has run at least once, so there is a Home list that a
+  /// change of location would leave out of date.
+  bool _homeLoaded = false;
+
+  /// The featured taskers around the current location.
+  Future<void> _loadNearbyTaskers() async {
     try {
       final TaskerPage page = await _taskerApi.taskers(
         TaskerQuery(
@@ -541,9 +586,6 @@ class HomeViewModel extends ChangeNotifier {
     } catch (e) {
       _showApiError(e, appText.errCouldNotLoadTaskersNearby);
     }
-
-    _loading = false;
-    notifyListeners();
   }
 
   /// Pull-to-refresh on the Home tab.

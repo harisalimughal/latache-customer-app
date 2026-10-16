@@ -19,8 +19,9 @@ import 'support/fake_dio.dart';
 import 'support/fake_realtime.dart';
 
 /// The customer is user 12; Marcus, the tasker, is 42.
-RealtimeService _realtime() => RealtimeService.inert()
-  ..debugUseSession(RealtimeSession.fromJson(realtimeSessionBody()));
+RealtimeService _realtime() =>
+    RealtimeService.inert()
+      ..debugUseSession(RealtimeSession.fromJson(realtimeSessionBody()));
 
 ChatViewModel _chat(FakeDio dio, RealtimeService realtime) => ChatViewModel(
   conversations: ConversationsService(dio),
@@ -99,10 +100,7 @@ void main() {
     // Our message in the thread has not been read yet.
     final Map<String, dynamic> unreadThread = {
       ...messagesBody,
-      'items': [
-        messageItem(readAt: null),
-        (messagesBody['items'] as List)[1],
-      ],
+      'items': [messageItem(readAt: null), (messagesBody['items'] as List)[1]],
     };
     // Opened by tasker, so the first read goes through `with/:userId`.
     dio.stub('api/conversations/with/42/messages', unreadThread);
@@ -113,9 +111,10 @@ void main() {
       ChangeNotifierProvider<ChatViewModel>.value(
         value: chat,
         child: MaterialApp(
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocale.supportedLocales,
-      home: const ChatScreen()),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocale.supportedLocales,
+          home: const ChatScreen(),
+        ),
       ),
     );
     chat.openWithTasker(_marcus);
@@ -188,77 +187,84 @@ void main() {
     live.service.stop();
   });
 
-  test('presence says who is online, and when the rest were last seen',
-      () async {
-    final RealtimeService realtime = _realtime();
-    final ChatViewModel chat = _chat(homeDio(), realtime);
-    await chat.load();
-    chat.openConversationId(chatConversationId, tasker: _marcus);
-    expect(chat.taskerOnline, isFalse);
+  test(
+    'presence says who is online, and when the rest were last seen',
+    () async {
+      final RealtimeService realtime = _realtime();
+      final ChatViewModel chat = _chat(homeDio(), realtime);
+      await chat.load();
+      chat.openConversationId(chatConversationId, tasker: _marcus);
+      expect(chat.taskerOnline, isFalse);
 
-    realtime.debugReceive('presence:online', {
-      'userId': '42',
-      'status': 'online',
-    });
-    await Future<void>.delayed(Duration.zero);
-    expect(chat.taskerOnline, isTrue);
-    expect(chat.isOnline(chat.conversations.single), isTrue);
+      realtime.debugReceive('presence:online', {
+        'userId': '42',
+        'status': 'online',
+      });
+      await Future<void>.delayed(Duration.zero);
+      expect(chat.taskerOnline, isTrue);
+      expect(chat.isOnline(chat.conversations.single), isTrue);
 
-    realtime.debugReceive('presence:offline', {
-      'userId': '42',
-      'status': 'offline',
-      'lastSeenAt': '2026-09-18T09:00:00.000Z',
-    });
-    await Future<void>.delayed(Duration.zero);
-    expect(chat.taskerOnline, isFalse);
-    expect(chat.taskerLastSeen, DateTime.parse('2026-09-18T09:00:00.000Z').toLocal());
-    chat.dispose();
-  });
+      realtime.debugReceive('presence:offline', {
+        'userId': '42',
+        'status': 'offline',
+        'lastSeenAt': '2026-09-18T09:00:00.000Z',
+      });
+      await Future<void>.delayed(Duration.zero);
+      expect(chat.taskerOnline, isFalse);
+      expect(
+        chat.taskerLastSeen,
+        DateTime.parse('2026-09-18T09:00:00.000Z').toLocal(),
+      );
+      chat.dispose();
+    },
+  );
 
-  test('a tasker already online before the app started is not shown offline',
-      () async {
-    // No push will ever announce them, so the list response's own
-    // `otherParty.lastSeenAt` / `isOnline` is what the app goes on.
-    final FakeDio dio = homeDio();
-    final Map<String, dynamic> item = Map<String, dynamic>.from(
-      (conversationsBody['items'] as List).single as Map,
-    );
-    item['otherParty'] = {
-      ...item['otherParty'] as Map,
-      'lastSeenAt': '2026-09-18T08:59:30.000Z',
-      'isOnline': true,
-    };
-    dio.stub('api/conversations', {
-      ...conversationsBody,
-      'items': [item],
-    });
+  test(
+    'a tasker already online before the app started is not shown offline',
+    () async {
+      // No push will ever announce them, so the list response's own
+      // `otherParty.lastSeenAt` / `isOnline` is what the app goes on.
+      final FakeDio dio = homeDio();
+      final Map<String, dynamic> item = Map<String, dynamic>.from(
+        (conversationsBody['items'] as List).single as Map,
+      );
+      item['otherParty'] = {
+        ...item['otherParty'] as Map,
+        'lastSeenAt': '2026-09-18T08:59:30.000Z',
+        'isOnline': true,
+      };
+      dio.stub('api/conversations', {
+        ...conversationsBody,
+        'items': [item],
+      });
 
-    final RealtimeService realtime = _realtime();
-    final ChatViewModel chat = _chat(dio, realtime);
-    await chat.load();
-    chat.openConversationId(chatConversationId, tasker: _marcus);
-    expect(chat.isOnline(chat.conversations.single), isTrue);
-    expect(
-      chat.taskerLastSeen,
-      DateTime.parse('2026-09-18T08:59:30.000Z').toLocal(),
-    );
+      final RealtimeService realtime = _realtime();
+      final ChatViewModel chat = _chat(dio, realtime);
+      await chat.load();
+      chat.openConversationId(chatConversationId, tasker: _marcus);
+      expect(chat.isOnline(chat.conversations.single), isTrue);
+      expect(
+        chat.taskerLastSeen,
+        DateTime.parse('2026-09-18T08:59:30.000Z').toLocal(),
+      );
 
-    // A push is newer than the list: once one says offline, a later reload
-    // of the list does not put them back online.
-    realtime.debugReceive('presence:offline', {
-      'userId': '42',
-      'status': 'offline',
-      'lastSeenAt': '2026-09-18T09:00:00.000Z',
-    });
-    await Future<void>.delayed(Duration.zero);
-    await chat.refresh();
-    expect(chat.isOnline(chat.conversations.single), isFalse);
-    expect(
-      chat.taskerLastSeen,
-      DateTime.parse('2026-09-18T09:00:00.000Z').toLocal(),
-    );
-    chat.dispose();
-  });
+      // A push is newer than the list: once one says offline, a later reload
+      // of the list does not put them back online.
+      realtime.debugReceive('presence:offline', {
+        'userId': '42',
+        'status': 'offline',
+        'lastSeenAt': '2026-09-18T09:00:00.000Z',
+      });
+      await Future<void>.delayed(Duration.zero);
+      await chat.refresh();
+      expect(chat.isOnline(chat.conversations.single), isFalse);
+      expect(
+        chat.taskerLastSeen,
+        DateTime.parse('2026-09-18T09:00:00.000Z').toLocal(),
+      );
+      chat.dispose();
+    },
+  );
 
   test('a stalled "typing" clears on its own', () {
     TestWidgetsFlutterBinding.ensureInitialized();
@@ -272,6 +278,54 @@ void main() {
     });
     return Future<void>.delayed(Duration.zero).then((_) {
       expect(chat.taskerTyping, isTrue);
+      chat.dispose();
+    });
+  });
+
+  group('the unread sign on the Messages tab', () {
+    test('shows what is waiting until the tab is opened', () async {
+      final RealtimeService realtime = _realtime();
+      final ChatViewModel chat = _chat(homeDio(), realtime);
+      await chat.load();
+      expect(chat.totalUnread, greaterThan(0));
+      expect(chat.tabBadgeCount, chat.totalUnread);
+
+      // Opening the tab clears it, even before every thread is read.
+      chat.setMessagesTabOpen(true);
+      expect(chat.tabBadgeCount, 0);
+
+      // Leaving does not bring it back: those were seen.
+      chat.setMessagesTabOpen(false);
+      expect(chat.tabBadgeCount, 0);
+      chat.dispose();
+    });
+
+    test('a message that arrives afterwards brings it back', () async {
+      final RealtimeService realtime = _realtime();
+      final ChatViewModel chat = _chat(homeDio(), realtime);
+      await chat.load();
+      chat.setMessagesTabOpen(true);
+      chat.setMessagesTabOpen(false);
+      expect(chat.tabBadgeCount, 0);
+
+      realtime.debugReceive('conversation:message', _incoming());
+      await Future<void>.delayed(Duration.zero);
+
+      expect(chat.tabBadgeCount, 1);
+      chat.dispose();
+    });
+
+    test('nothing shows while the customer is on the tab', () async {
+      final RealtimeService realtime = _realtime();
+      final ChatViewModel chat = _chat(homeDio(), realtime);
+      await chat.load();
+      chat.setMessagesTabOpen(true);
+
+      realtime.debugReceive('conversation:message', _incoming());
+      await Future<void>.delayed(Duration.zero);
+
+      // They are looking at the list the message just landed in.
+      expect(chat.tabBadgeCount, 0);
       chat.dispose();
     });
   });

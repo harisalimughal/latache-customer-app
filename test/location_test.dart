@@ -60,9 +60,10 @@ Widget _host(Widget child, {FakeDio? dio}) => MultiProvider(
     ChangeNotifierProvider(create: (_) => memberSession(homeDio())),
   ],
   child: MaterialApp(
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocale.supportedLocales,
-      home: child),
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocale.supportedLocales,
+    home: child,
+  ),
 );
 
 void main() {
@@ -84,68 +85,143 @@ void main() {
     expect(UserLocation.decode('{"label":"","address":""}'), isNull);
   });
 
-  test('selection is owed on first launch and never again after saving', () async {
-    // No saved addresses either, so there is genuinely nothing to go on.
-    final HomeViewModel first = homeModel(_noSavedAddresses());
-    await first.loadLocation();
-    expect(first.needsSelection, isTrue);
+  test(
+    'selection is owed on first launch and never again after saving',
+    () async {
+      // No saved addresses either, so there is genuinely nothing to go on.
+      final HomeViewModel first = homeModel(_noSavedAddresses());
+      await first.loadLocation();
+      expect(first.needsSelection, isTrue);
 
-    await first.setLocation(_dubai);
-    expect(first.needsSelection, isFalse);
-    expect(first.locationLabel, 'Dubai Marina');
+      await first.setLocation(_dubai);
+      expect(first.needsSelection, isFalse);
+      expect(first.locationLabel, 'Dubai Marina');
 
-    // A fresh instance stands in for the next app launch.
-    final HomeViewModel next = homeModel(_noSavedAddresses());
-    await next.loadLocation();
-    expect(next.needsSelection, isFalse);
-    expect(next.location?.address, _dubai.address);
+      // A fresh instance stands in for the next app launch.
+      final HomeViewModel next = homeModel(_noSavedAddresses());
+      await next.loadLocation();
+      expect(next.needsSelection, isFalse);
+      expect(next.location?.address, _dubai.address);
 
-    await next.clearLocation();
-    final HomeViewModel afterSignOut = homeModel(_noSavedAddresses());
-    await afterSignOut.loadLocation();
-    expect(afterSignOut.needsSelection, isTrue);
-  });
+      await next.clearLocation();
+      final HomeViewModel afterSignOut = homeModel(_noSavedAddresses());
+      await afterSignOut.loadLocation();
+      expect(afterSignOut.needsSelection, isTrue);
+    },
+  );
 
-  test('the default saved address seeds the location, so the picker stays shut',
-      () async {
-    // Nothing stored, but the customer has already said where they want
-    // taskers on the Saved Addresses screen. Asking again would be asking a
-    // question they have answered.
-    final HomeViewModel model = homeModel(homeDio());
-    await model.loadLocation();
+  test(
+    'the default saved address seeds the location, so the picker stays shut',
+    () async {
+      // Nothing stored, but the customer has already said where they want
+      // taskers on the Saved Addresses screen. Asking again would be asking a
+      // question they have answered.
+      final HomeViewModel model = homeModel(homeDio());
+      await model.loadLocation();
 
-    expect(model.needsSelection, isFalse);
-    expect(model.locationLabel, 'Home');
-    expect(model.location?.address, 'Al-Malqa District, Building 42, Riyadh');
-    // The pin travels with it, so the tasker search is centred on the real
-    // address rather than the app's fallback coordinates.
-    expect(model.searchLatitude, closeTo(24.7136, 0.0001));
-    expect(model.searchLongitude, closeTo(46.6753, 0.0001));
-  });
+      expect(model.needsSelection, isFalse);
+      expect(model.locationLabel, 'Home');
+      expect(model.location?.address, 'Al-Malqa District, Building 42, Riyadh');
+      // The pin travels with it, so the tasker search is centred on the real
+      // address rather than the app's fallback coordinates.
+      expect(model.searchLatitude, closeTo(24.7136, 0.0001));
+      expect(model.searchLongitude, closeTo(46.6753, 0.0001));
+    },
+  );
 
-  test('a picked location outranks the default saved address', () async {
+  test('the account default outranks a copy left on this phone', () async {
+    // The first-run pick is kept on the phone. Preferring that copy kept the
+    // app on it after the customer changed their default address.
     SharedPreferences.setMockInitialValues({
       'service_location': _dubai.encode(),
     });
     final HomeViewModel model = homeModel(homeDio());
     await model.loadLocation();
 
-    // An explicit choice wins over the saved default, and the address call is
-    // not even made.
+    expect(model.locationLabel, 'Home');
+    expect(model.searchLatitude, closeTo(24.7136, 0.0001));
+  });
+
+  test('a guest keeps the location picked on this phone', () async {
+    SharedPreferences.setMockInitialValues({
+      'service_location': _dubai.encode(),
+    });
+    final HomeViewModel model = homeModel(homeDio())..readsAccount = false;
+    await model.loadLocation();
+
     expect(model.locationLabel, 'Dubai Marina');
   });
 
-  test('a failed address call falls back to the picker rather than blocking',
-      () async {
+  test('the phone copy is used when the account cannot be read', () async {
+    SharedPreferences.setMockInitialValues({
+      'service_location': _dubai.encode(),
+    });
     final FakeDio dio = homeDio();
     dio.stub('api/addresses', FakeDio.notFound('api/addresses', status: 500));
     final HomeViewModel model = homeModel(dio);
-
     await model.loadLocation();
 
-    expect(model.locationLoaded, isTrue);
-    expect(model.needsSelection, isTrue);
+    expect(model.locationLabel, 'Dubai Marina');
+    expect(model.needsSelection, isFalse);
   });
+
+  test('a new location reloads the nearby taskers around it', () async {
+    final FakeDio dio = homeDio();
+    final HomeViewModel model = homeModel(dio);
+    await model.loadLocation();
+    await model.load();
+    final int before = dio.gets
+        .where((p) => p.url.startsWith('api/taskers'))
+        .length;
+
+    await model.setLocation(_dubai);
+
+    final int after = dio.gets
+        .where((p) => p.url.startsWith('api/taskers'))
+        .length;
+    expect(after, before + 1);
+
+    // The same place again is not a move, so nothing is fetched.
+    await model.setLocation(_dubai);
+    expect(
+      dio.gets.where((p) => p.url.startsWith('api/taskers')).length,
+      after,
+    );
+  });
+
+  test(
+    'a failed address call falls back to the picker rather than blocking',
+    () async {
+      final FakeDio dio = homeDio();
+      dio.stub('api/addresses', FakeDio.notFound('api/addresses', status: 500));
+      final HomeViewModel model = homeModel(dio);
+
+      await model.loadLocation();
+
+      expect(model.locationLoaded, isTrue);
+      expect(model.needsSelection, isTrue);
+    },
+  );
+
+  test(
+    'signing in to an account with no address keeps the guest pick',
+    () async {
+      SharedPreferences.setMockInitialValues({
+        'service_location': _dubai.encode(),
+      });
+      final HomeViewModel model = homeModel(_noSavedAddresses())
+        ..readsAccount = false;
+      await model.loadLocation();
+      expect(model.locationLabel, 'Dubai Marina');
+
+      model.readsAccount = true;
+      await model.adoptAccountLocation();
+
+      // Nothing on the account to move to, so the place they chose stays.
+      expect(model.locationLabel, 'Dubai Marina');
+      expect(model.needsSelection, isFalse);
+    },
+  );
 
   testWidgets('first launch opens the picker on the dashboard', (tester) async {
     tester.view.physicalSize = const Size(390, 844);
@@ -162,6 +238,102 @@ void main() {
     expect(find.text('Use my current location'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'a dashboard built a moment before sign-in finishes closes its picker',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      // Signed out a moment ago: the phone's copy of the location is gone, and
+      // the session has not yet turned into a member.
+      final FakeDio dio = homeDio();
+      final HomeViewModel home = homeModel(dio);
+      final SessionViewModel session = guestSession(dio);
+
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider<HomeViewModel>.value(value: home),
+            ChangeNotifierProvider(create: (_) => TaskerViewModel()),
+            ChangeNotifierProvider(create: (_) => walletModel(homeDio())),
+            ChangeNotifierProvider(create: (_) => profileModel(homeDio())),
+            ChangeNotifierProvider(create: (_) => chatModel(homeDio())),
+            ChangeNotifierProvider<SessionViewModel>.value(value: session),
+          ],
+          child: MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocale.supportedLocales,
+            home: const DashboardScreen(),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+
+      // Built as a guest, it asked.
+      expect(find.text('Where do you need help?'), findsOneWidget);
+
+      // Sign-in finishes: the account's default address is read after all,
+      // and the question the customer should never have seen goes away.
+      await session.signedIn();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+
+      expect(home.locationLabel, 'Home');
+      expect(find.text('Where do you need help?'), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'a guest who signs in moves to the account address straight away',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      // Browsing as a guest from a place they picked themselves.
+      SharedPreferences.setMockInitialValues({
+        'service_location': _dubai.encode(),
+      });
+      final FakeDio dio = homeDio();
+      final HomeViewModel home = homeModel(dio);
+      final SessionViewModel session = guestSession(dio);
+
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider<HomeViewModel>.value(value: home),
+            ChangeNotifierProvider(create: (_) => TaskerViewModel()),
+            ChangeNotifierProvider(create: (_) => walletModel(homeDio())),
+            ChangeNotifierProvider(create: (_) => profileModel(homeDio())),
+            ChangeNotifierProvider(create: (_) => chatModel(homeDio())),
+            ChangeNotifierProvider<SessionViewModel>.value(value: session),
+          ],
+          child: MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocale.supportedLocales,
+            home: const DashboardScreen(),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(home.locationLabel, 'Dubai Marina');
+
+      // Signs in to an account whose default address is somewhere else. The
+      // app used to stay on the guest's pick until it was restarted.
+      await session.signedIn();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+
+      expect(home.locationLabel, 'Home');
+      expect(home.searchLatitude, closeTo(24.7136, 0.0001));
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('a saved location keeps the picker closed', (tester) async {
     SharedPreferences.setMockInitialValues({
@@ -244,14 +416,14 @@ void main() {
           ChangeNotifierProvider(create: (_) => walletModel(homeDio())),
           ChangeNotifierProvider(create: (_) => profileModel(homeDio())),
           ChangeNotifierProvider(create: (_) => chatModel(homeDio())),
-    // Screens gate on the session; these suites are about signed-in
-    // behaviour, so it is resolved as a member.
-    ChangeNotifierProvider(create: (_) => memberSession(homeDio())),
+          // Screens gate on the session; these suites are about signed-in
+          // behaviour, so it is resolved as a member.
+          ChangeNotifierProvider(create: (_) => memberSession(homeDio())),
         ],
         child: MaterialApp(
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocale.supportedLocales,
-      
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocale.supportedLocales,
+
           home: BookingScheduleScreen(
             tasker: _tasker,
             serviceName: 'Electrician',
@@ -264,7 +436,8 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
 
     expect(find.text('Service Location'), findsOneWidget);
-    expect(find.text(_dubai.address), findsOneWidget);
+    // The account's default address, which outranks the phone's copy.
+    expect(find.text('Al-Malqa District, Building 42, Riyadh'), findsOneWidget);
     // Not an override until the user changes it for this booking.
     expect(find.text('Just for this booking'), findsNothing);
     expect(tester.takeException(), isNull);
@@ -282,7 +455,10 @@ void main() {
       // Reverse geocoding falls back to raw coordinates with no Maps key, and
       // splitting those on the comma yields a lone latitude — which was being
       // saved as an address label reading "33.56543".
-      expect(LocationService.labelFor('33.56543, 73.15311'), 'Current location');
+      expect(
+        LocationService.labelFor('33.56543, 73.15311'),
+        'Current location',
+      );
       expect(LocationService.labelFor(''), 'Current location');
       expect(LocationService.labelFor('  '), 'Current location');
     });
@@ -396,5 +572,36 @@ void main() {
         isNull,
       );
     });
+  });
+
+  testWidgets('unread messages show on the Messages tab until it is opened', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({
+      'service_location': _dubai.encode(),
+    });
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(_host(const DashboardScreen()));
+    for (int i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+
+    Finder label() =>
+        find.descendant(of: find.byType(Badge), matching: find.byType(Text));
+    // The fake account has unread messages, and the tab has not been opened.
+    expect(label(), findsOneWidget);
+    expect(tester.widget<Text>(label()).data, isNot('0'));
+
+    await tester.tap(find.text('Messages'));
+    for (int i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+
+    // Opened: the sign goes.
+    expect(label(), findsNothing);
+    expect(tester.takeException(), isNull);
   });
 }

@@ -435,8 +435,16 @@ class _LoginState extends State<Login> implements LoginView {
       return;
     }
     // A real account now owns the session, so the guest record goes and the
-    // gates come down.
-    context.read<SessionViewModel>().signedIn();
+    // gates come down — and the dashboard is only opened once that is done.
+    // Opening it while the switch was still in flight built it as a guest
+    // dashboard: it skipped the account's saved addresses, found no location
+    // (sign-out had cleared it) and asked for one again on every login.
+    _finishSignIn();
+  }
+
+  Future<void> _finishSignIn() async {
+    await context.read<SessionViewModel>().signedIn();
+    if (!mounted) return;
     _goHome();
   }
 

@@ -62,9 +62,9 @@ Widget _host(
     ),
   ],
   child: MaterialApp(
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocale.supportedLocales,
-      
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocale.supportedLocales,
+
     home: MediaQuery(
       data: MediaQueryData(textScaler: TextScaler.linear(textScale)),
       child: child,
@@ -201,10 +201,7 @@ void main() {
     // Nothing cached, and `GET /api/auth/me` refuses an unauthenticated
     // caller — so there is no account to show from either source.
     final FakeDio dio = homeDio();
-    dio.stub(
-      'api/auth/me',
-      FakeDio.notFound('/api/auth/me', status: 401),
-    );
+    dio.stub('api/auth/me', FakeDio.notFound('/api/auth/me', status: 401));
     await tester.pumpWidget(
       _host(const ProfileScreen(), profile: profileModel(dio)),
     );
@@ -275,7 +272,11 @@ void main() {
     dio.stub(ADDRESSES, addressesBody);
 
     await tester.pumpWidget(
-      _host(const SavedAddressesScreen(), home: HomeViewModel(), profile: profile),
+      _host(
+        const SavedAddressesScreen(),
+        home: HomeViewModel(),
+        profile: profile,
+      ),
     );
     await _settle(tester);
 
@@ -298,7 +299,11 @@ void main() {
     await profile.loadAddresses();
 
     await tester.pumpWidget(
-      _host(const SavedAddressesScreen(), home: HomeViewModel(), profile: profile),
+      _host(
+        const SavedAddressesScreen(),
+        home: HomeViewModel(),
+        profile: profile,
+      ),
     );
     await _settle(tester);
 
@@ -340,7 +345,11 @@ void main() {
     final String before = profile.addresses.first.label;
 
     await tester.pumpWidget(
-      _host(const SavedAddressesScreen(), home: HomeViewModel(), profile: profile),
+      _host(
+        const SavedAddressesScreen(),
+        home: HomeViewModel(),
+        profile: profile,
+      ),
     );
     await _settle(tester);
 
@@ -587,10 +596,12 @@ void main() {
     // "$100.00" also appears on the sheet's own amount display, so the tap is
     // scoped to the preset chip inside the sheet.
     await tester.tap(
-      find.descendant(
-        of: find.byType(AmountSheet),
-        matching: find.text('\$100.00'),
-      ).last,
+      find
+          .descendant(
+            of: find.byType(AmountSheet),
+            matching: find.text('\$100.00'),
+          )
+          .last,
     );
     await tester.pump(const Duration(milliseconds: 300));
     // There is a card to choose, so the amount leads on to choosing it.
@@ -661,7 +672,10 @@ void main() {
       findsOneWidget,
     );
     expect(
-      find.descendant(of: find.byType(AmountSheet), matching: find.text('MAD ')),
+      find.descendant(
+        of: find.byType(AmountSheet),
+        matching: find.text('MAD '),
+      ),
       findsOneWidget,
     );
     expect(
@@ -688,10 +702,12 @@ void main() {
     await tester.tap(find.text('Add Funds'));
     await tester.pumpAndSettle();
     await tester.tap(
-      find.descendant(
-        of: find.byType(AmountSheet),
-        matching: find.text('\$100.00'),
-      ).last,
+      find
+          .descendant(
+            of: find.byType(AmountSheet),
+            matching: find.text('\$100.00'),
+          )
+          .last,
     );
     await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(find.text('Continue'));
@@ -779,10 +795,12 @@ void main() {
     await tester.tap(find.text('Add Funds'));
     await tester.pumpAndSettle();
     await tester.tap(
-      find.descendant(
-        of: find.byType(AmountSheet),
-        matching: find.text('\$100.00'),
-      ).last,
+      find
+          .descendant(
+            of: find.byType(AmountSheet),
+            matching: find.text('\$100.00'),
+          )
+          .last,
     );
     await tester.pump(const Duration(milliseconds: 300));
     // Nothing to choose between, so no extra step.
@@ -821,9 +839,9 @@ void main() {
       TopUpPayment? result;
       await tester.pumpWidget(
         MaterialApp(
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocale.supportedLocales,
-      
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocale.supportedLocales,
+
           home: Builder(
             builder: (context) => Scaffold(
               body: Center(
@@ -944,7 +962,10 @@ void main() {
 
     // The only field on this form the app owns. The number, expiry and CVC
     // are Stripe's own field, which reports completeness and nothing else.
-    await tester.enterText(find.byType(TextFormField).at(0), 'Sarah Al-Mansouri');
+    await tester.enterText(
+      find.byType(TextFormField).at(0),
+      'Sarah Al-Mansouri',
+    );
     await tester.pump(const Duration(milliseconds: 300));
     expect(wallet.canSaveCard, isFalse);
 
@@ -1014,4 +1035,48 @@ void main() {
     expect(chat.conversations.first.lastMessageText, 'See you at 10!');
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'deleting the only address asks for a new one, however the app spells it',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 932);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      final FakeDio dio = homeDio(
+        addresses: {
+          'totalItems': 1,
+          'items': [addressItem()],
+        },
+      );
+      final ProfileViewModel profile = profileModel(dio);
+      await profile.loadAddresses();
+
+      // The app is working from a place whose wording does not match the
+      // saved row — the case that used to slip through and leave the app
+      // with no saved address and nothing asking for one.
+      final HomeViewModel home = homeModel(dio);
+      await home.loadLocation();
+      await home.setLocation(
+        const UserLocation(label: 'Gym', address: 'Olaya Street'),
+      );
+
+      await tester.pumpWidget(
+        _host(const SavedAddressesScreen(), home: home, profile: profile),
+      );
+      await _settle(tester);
+
+      await tester.tap(find.byIcon(Icons.delete_outline_rounded).first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Remove'));
+      await tester.pumpAndSettle();
+
+      expect(profile.addresses, isEmpty);
+      // No saved address left, so the app asks where to work from.
+      expect(home.location, isNull);
+      expect(home.needsSelection, isTrue);
+      await tester.pump(const Duration(seconds: 4));
+      expect(tester.takeException(), isNull);
+    },
+  );
 }
