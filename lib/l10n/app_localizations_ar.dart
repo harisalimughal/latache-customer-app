@@ -3869,6 +3869,82 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get valPasswordRules =>
       'استخدم 8 أحرف على الأقل مع حرف ورقم ورمز خاص.';
+
+  @override
+  String get supportLiveChatTitle => 'الدردشة المباشرة';
+
+  @override
+  String get supportLiveChatSubtitle => 'تحدّث مع فريق الدعم مباشرةً';
+
+  @override
+  String get supportLiveChatStart => 'ابدأ الدردشة';
+
+  @override
+  String get supportLiveChatContinue => 'تابع الدردشة';
+
+  @override
+  String get supportLiveChatUnavailable =>
+      'الدردشة المباشرة غير متاحة الآن. أرسل لنا طلبًا بدلًا من ذلك.';
+
+  @override
+  String get supportLiveChatPrompt => 'كيف يمكننا مساعدتك؟';
+
+  @override
+  String get supportLiveChatHint => 'اكتب رسالتك الأولى…';
+
+  @override
+  String get supportLiveChatSubject => 'الدردشة المباشرة';
+
+  @override
+  String get supportAgentTyping => 'الدعم يكتب…';
+
+  @override
+  String get errLiveChatNotStarted => 'تعذّر بدء الدردشة. حاول مرة أخرى.';
+
+  @override
+  String disputeReportedOn(String date) {
+    return 'تم الإبلاغ في $date';
+  }
+
+  @override
+  String disputeDecidedOn(String date) {
+    return 'تقرر في $date';
+  }
+
+  @override
+  String disputeEvidenceDue(String date) {
+    return 'الموعد النهائي $date';
+  }
+
+  @override
+  String get disputeRefundPending => 'الاسترداد قيد المعالجة';
+
+  @override
+  String get disputeRefundSent => 'تم إرسال المبلغ المسترد';
+
+  @override
+  String get disputeRefundFailed => 'لم يتم الاسترداد. سيتابع فريق الدعم معك.';
+
+  @override
+  String get disputeRefundTransferred => 'تم دفع المبلغ المسترد بالتحويل';
+
+  @override
+  String get disputeFilterAll => 'الكل';
+
+  @override
+  String get disputeFilterActive => 'النشطة';
+
+  @override
+  String get disputeFilterClosed => 'المغلقة';
+
+  @override
+  String get disputeNoneActive => 'لا توجد نزاعات نشطة.';
+
+  @override
+  String get disputeNoneClosed => 'لا توجد نزاعات مغلقة بعد.';
+
+  @override
+  String get disputeRatingCommentHint => 'أخبرنا بالمزيد (اختياري)';
 }
 
 /// The translations for Arabic, as used in Morocco (`ar_MA`).
@@ -7722,4 +7798,81 @@ class AppLocalizationsArMa extends AppLocalizationsAr {
   @override
   String get valPasswordRules =>
       'استعمل 8 حروف على الأقل فيها حرف، رقم ورمز خاص.';
+
+  @override
+  String get supportLiveChatTitle => 'الشات المباشر';
+
+  @override
+  String get supportLiveChatSubtitle => 'هضر مع فريق الدعم ديالنا دابا';
+
+  @override
+  String get supportLiveChatStart => 'بدا الشات';
+
+  @override
+  String get supportLiveChatContinue => 'كمّل الشات';
+
+  @override
+  String get supportLiveChatUnavailable =>
+      'الشات المباشر ماخدامش دابا. صيفط لينا طلب عوض.';
+
+  @override
+  String get supportLiveChatPrompt => 'كيفاش نقدرو نعاونوك؟';
+
+  @override
+  String get supportLiveChatHint => 'كتب الرسالة الأولى ديالك…';
+
+  @override
+  String get supportLiveChatSubject => 'الشات المباشر';
+
+  @override
+  String get supportAgentTyping => 'الدعم كيكتب…';
+
+  @override
+  String get errLiveChatNotStarted => 'ما قدرناش نبداو الشات. عاود جرب.';
+
+  @override
+  String disputeReportedOn(String date) {
+    return 'تبلّغ نهار $date';
+  }
+
+  @override
+  String disputeDecidedOn(String date) {
+    return 'تحسم نهار $date';
+  }
+
+  @override
+  String disputeEvidenceDue(String date) {
+    return 'آخر أجل $date';
+  }
+
+  @override
+  String get disputeRefundPending => 'ترجاع الفلوس فالطريق';
+
+  @override
+  String get disputeRefundSent => 'الفلوس ترجعو ليك';
+
+  @override
+  String get disputeRefundFailed =>
+      'ترجاع الفلوس ما دازش. الدعم غادي يتواصل معاك.';
+
+  @override
+  String get disputeRefundTransferred => 'الفلوس ترجعو بالتحويل';
+
+  @override
+  String get disputeFilterAll => 'كلشي';
+
+  @override
+  String get disputeFilterActive => 'المفتوحين';
+
+  @override
+  String get disputeFilterClosed => 'المسدودين';
+
+  @override
+  String get disputeNoneActive => 'ما كاين حتى شكاية مفتوحة.';
+
+  @override
+  String get disputeNoneClosed => 'مازال ما كاين حتى شكاية مسدودة.';
+
+  @override
+  String get disputeRatingCommentHint => 'عاود لينا كثر (اختياري)';
 }

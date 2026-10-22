@@ -10,6 +10,7 @@ import 'package:latache/core/realtime/realtime_models.dart';
 import 'package:latache/core/realtime/realtime_service.dart';
 import 'package:latache/sdk/network/flutter_dio.dart';
 import 'package:latache/sdk/network/utils/api_error.dart';
+import 'package:latache/sdk/network/utils/paged_response.dart';
 import 'package:latache/services/support_service.dart';
 import 'package:latache/services/uploads_service.dart';
 
@@ -104,11 +105,79 @@ class SupportTicketViewModel extends ChangeNotifier {
     switch (event.name) {
       case RealtimeServerEvent.supportMessage:
         _addOrReplace(SupportMessage.fromJson(event.data));
-        if (_messages.isNotEmpty && _messages.last.fromSupport) _markRead();
+        if (_messages.isNotEmpty && _messages.last.fromSupport) {
+          // The reply they were writing has arrived.
+          _setAgentTyping(false);
+          _markRead();
+        }
         _notify();
       case RealtimeServerEvent.supportTicketUpdated:
         _reloadTicket();
+      case RealtimeServerEvent.supportTyping:
+        // Only the support team's typing, and only what is meant for the
+        // customer — never an agents-only note being drafted.
+        final String role = asText(event.data['role']);
+        final bool fromSupport = role != 'customer' && role != 'tasker';
+        if (!fromSupport || asText(event.data['scope']) == 'internal') return;
+        _setAgentTyping(event.data['isTyping'] == true);
     }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Typing, both ways.
+
+  /// How long "Support is typing…" stays up without another word from them.
+  static const Duration agentTypingTimeout = Duration(seconds: 6);
+
+  bool _agentTyping = false;
+  Timer? _agentTypingTimer;
+
+  /// Whether to show "Support is typing…" under the conversation.
+  bool get agentTyping => _agentTyping;
+
+  void _setAgentTyping(bool typing) {
+    _agentTypingTimer?.cancel();
+    if (typing) {
+      _agentTypingTimer = Timer(
+        agentTypingTimeout,
+        () => _setAgentTyping(false),
+      );
+    }
+    if (_agentTyping == typing) return;
+    _agentTyping = typing;
+    _notify();
+  }
+
+  /// How often "still typing" is repeated while the customer keeps writing,
+  /// and how long a pause ends it.
+  static const Duration _typingRepeat = Duration(seconds: 3);
+  static const Duration _typingIdle = Duration(seconds: 4);
+  DateTime? _typingSentAt;
+  Timer? _typingIdleTimer;
+
+  /// Called as the customer types, so the agent sees "typing…" on their side.
+  void onInputChanged(String text) {
+    if (!canReply) return;
+    if (text.trim().isEmpty) {
+      _stopTyping();
+      return;
+    }
+    final DateTime now = DateTime.now();
+    if (_typingSentAt == null ||
+        now.difference(_typingSentAt!) >= _typingRepeat) {
+      _realtime.sendSupportTyping(ticketId: ticketId, isTyping: true);
+      _typingSentAt = now;
+    }
+    _typingIdleTimer?.cancel();
+    _typingIdleTimer = Timer(_typingIdle, _stopTyping);
+  }
+
+  void _stopTyping() {
+    _typingIdleTimer?.cancel();
+    _typingIdleTimer = null;
+    if (_typingSentAt == null) return;
+    _typingSentAt = null;
+    _realtime.sendSupportTyping(ticketId: ticketId, isTyping: false);
   }
 
   Future<void> _reloadTicket() async {
@@ -166,6 +235,7 @@ class SupportTicketViewModel extends ChangeNotifier {
   Future<bool> send(String text, {List<PickedPhoto> photos = const []}) async {
     if (_sending || !canReply) return false;
     if (text.trim().isEmpty && photos.isEmpty) return false;
+    _stopTyping();
     final String clientMessageId = SupportService.newKey('msg');
     _sending = true;
     _messages = [
@@ -275,6 +345,8 @@ class SupportTicketViewModel extends ChangeNotifier {
     _disposed = true;
     _events?.cancel();
     _reconnects?.cancel();
+    _stopTyping();
+    _agentTypingTimer?.cancel();
     _realtime.unsubscribeFromSupportTicket(ticketId);
     super.dispose();
   }

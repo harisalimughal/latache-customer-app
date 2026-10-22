@@ -76,6 +76,7 @@ class SupportTicket {
     this.feedbackScore = 0,
     this.lastMessageAt,
     this.createdAt,
+    this.isLiveChat = false,
   });
 
   /// The numeric id every endpoint is addressed by.
@@ -104,6 +105,10 @@ class SupportTicket {
   final DateTime? lastMessageAt;
   final DateTime? createdAt;
 
+  /// Opened as a live chat (`channel: live_chat`) rather than a ticket. The
+  /// same request underneath; the app treats it as a conversation.
+  final bool isLiveChat;
+
   bool get canRate => status.isFinished && feedbackScore == 0;
 
   SupportTicket copyWith({SupportStatus? status, int? unreadCount}) =>
@@ -122,6 +127,7 @@ class SupportTicket {
         feedbackScore: feedbackScore,
         lastMessageAt: lastMessageAt,
         createdAt: createdAt,
+        isLiveChat: isLiveChat,
       );
 
   factory SupportTicket.fromJson(Map<String, dynamic> json) {
@@ -143,6 +149,7 @@ class SupportTicket {
       feedbackScore: asInt(feedback['score']),
       lastMessageAt: _date(json['lastMessageAt']),
       createdAt: _date(json['createdAt']),
+      isLiveChat: asText(json['channel']) == 'live_chat',
     );
   }
 }

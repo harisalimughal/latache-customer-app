@@ -139,6 +139,8 @@ class DisputeOutcome {
     this.summary = '',
     this.responseDueAt,
     this.myResponse = '',
+    this.refundStatus = '',
+    this.appliedAt,
   });
 
   final String id;
@@ -153,6 +155,14 @@ class DisputeOutcome {
 
   /// `accept_proposal` / `reject_proposal`, once the customer has answered.
   final String myResponse;
+
+  /// Where the refund of a final decision has got to: Stripe's `pending` /
+  /// `succeeded` / `failed`…, or `manual_transfer_confirmed` for a refund
+  /// paid outside the card. Empty when nothing was refunded.
+  final String refundStatus;
+
+  /// When the final decision was applied.
+  final DateTime? appliedAt;
 
   String get typeLabel => switch (type) {
     'full_refund' => 'Full refund',
@@ -176,6 +186,8 @@ class DisputeOutcome {
       summary: asText(json['summary']),
       responseDueAt: _date(json['responseDueAt']),
       myResponse: asText(json['myResponse']),
+      refundStatus: asText(json['providerRefundStatus']),
+      appliedAt: _date(json['appliedAt']),
     );
   }
 }
@@ -201,6 +213,7 @@ class Dispute {
     this.proposal,
     this.resolution,
     this.satisfactionRating = 0,
+    this.satisfactionComment = '',
     this.actions = const [],
     this.canRate = false,
     this.createdAt,
@@ -226,6 +239,9 @@ class Dispute {
   final DisputeOutcome? proposal;
   final DisputeOutcome? resolution;
   final int satisfactionRating;
+
+  /// What the customer wrote with their rating, if anything.
+  final String satisfactionComment;
 
   /// What the server says the customer may do now: `comment`, `withdraw`,
   /// `accept_proposal`, `reject_proposal`, `appeal`.
@@ -286,6 +302,7 @@ class Dispute {
       proposal: DisputeOutcome.read(json['settlementProposal']),
       resolution: DisputeOutcome.read(json['finalResolution']),
       satisfactionRating: asInt(satisfaction['rating']),
+      satisfactionComment: asText(satisfaction['comment']),
       actions: asStringList(json['availableParticipantActions']),
       canRate: json['canSubmitSatisfaction'] == true,
       createdAt: _date(json['createdAt']),

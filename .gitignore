@@ -55,3 +55,4 @@ lib/l10n/untranslated.json
 
 # Backend lives in its own repository; keep it out of the app repo.
 /latache-BE/
+/latache-backend/

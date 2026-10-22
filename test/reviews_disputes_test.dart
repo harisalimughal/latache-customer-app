@@ -1,4 +1,5 @@
 import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -27,11 +28,7 @@ import 'support/fake_dio.dart';
 import 'support/task_fixtures.dart';
 
 Future<List<PickedPhoto>> _photo(_, _) async => [
-  PickedPhoto(
-    bytes: _png,
-    filename: 'wiring.jpg',
-    mimeType: 'image/jpeg',
-  ),
+  PickedPhoto(bytes: _png, filename: 'wiring.jpg', mimeType: 'image/jpeg'),
 ];
 
 Widget _host(Widget child, FakeDio dio) => MultiProvider(
@@ -44,9 +41,10 @@ Widget _host(Widget child, FakeDio dio) => MultiProvider(
     ChangeNotifierProvider<SessionViewModel>.value(value: memberSession(dio)),
   ],
   child: MaterialApp(
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocale.supportedLocales,
-      home: child),
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocale.supportedLocales,
+    home: child,
+  ),
 );
 
 FakeDio _completedDio({List<Map<String, dynamic>> disputes = const []}) {
@@ -90,28 +88,31 @@ final Uint8List _png = base64Decode(
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  test('the Reviews segment lists the reviews written, not seeded ones', () async {
-    final FakeDio dio = homeDio();
-    dio.stub(
-      'api/bookings',
-      bookingsRoute(
-        history: bookingsBody('history', [
-          bookingItem(id: '301', status: 'completed', service: 'Plumbing'),
-        ]),
-      ),
-    );
-    final TaskerViewModel tasker = taskerModel(dio);
-    await tasker.load();
+  test(
+    'the Reviews segment lists the reviews written, not seeded ones',
+    () async {
+      final FakeDio dio = homeDio();
+      dio.stub(
+        'api/bookings',
+        bookingsRoute(
+          history: bookingsBody('history', [
+            bookingItem(id: '301', status: 'completed', service: 'Plumbing'),
+          ]),
+        ),
+      );
+      final TaskerViewModel tasker = taskerModel(dio);
+      await tasker.load();
 
-    expect(tasker.reviews, hasLength(1));
-    expect(tasker.reviews.single.taskerName, 'Omar Haddad');
-    // Filled in from the booking it reviews.
-    expect(tasker.reviews.single.service, 'Plumbing');
-    expect(
-      dio.gets.firstWhere((g) => g.url == 'api/reviews').query?['view'],
-      'given',
-    );
-  });
+      expect(tasker.reviews, hasLength(1));
+      expect(tasker.reviews.single.taskerName, 'Omar Haddad');
+      // Filled in from the booking it reviews.
+      expect(tasker.reviews.single.service, 'Plumbing');
+      expect(
+        dio.gets.firstWhere((g) => g.url == 'api/reviews').query?['view'],
+        'given',
+      );
+    },
+  );
 
   test('the review for one booking is asked for by booking', () async {
     final FakeDio dio = homeDio();
@@ -201,10 +202,14 @@ void main() {
 
     final Map body = dio.postBodies['api/bookings/234/disputes'] as Map;
     expect(body['category'], 'poor_quality');
-    expect((body['attachments'] as List).single['secureUrl'],
-        'https://example.test/wiring.jpg');
-    expect(dio.postHeaders['api/bookings/234/disputes']?['Idempotency-Key'],
-        startsWith('dispute-'));
+    expect(
+      (body['attachments'] as List).single['secureUrl'],
+      'https://example.test/wiring.jpg',
+    );
+    expect(
+      dio.postHeaders['api/bookings/234/disputes']?['Idempotency-Key'],
+      startsWith('dispute-'),
+    );
 
     expect(find.byType(DisputeScreen), findsOneWidget);
     expect(find.text('Under review'), findsOneWidget);
@@ -220,7 +225,12 @@ void main() {
     dio.stub(
       'api/disputes/dsp-1',
       disputeItem(
-        actions: const ['comment', 'withdraw', 'accept_proposal', 'reject_proposal'],
+        actions: const [
+          'comment',
+          'withdraw',
+          'accept_proposal',
+          'reject_proposal',
+        ],
         proposal: proposalOutcome(),
       ),
     );
@@ -229,7 +239,9 @@ void main() {
       return disputeItem(
         actions: const ['comment'],
         proposal: {
-          ...proposalOutcome(status: action == 'accept_proposal' ? 'accepted' : 'proposed'),
+          ...proposalOutcome(
+            status: action == 'accept_proposal' ? 'accepted' : 'proposed',
+          ),
           'myResponse': action == 'accept_proposal' ? 'accept_proposal' : null,
         },
         comments: action == 'comment'
@@ -237,7 +249,12 @@ void main() {
                 {
                   'id': 'c1',
                   'body': data['message'],
-                  'author': {'id': '12', 'role': 'customer', 'name': 'Sarah', 'isCurrentUser': true},
+                  'author': {
+                    'id': '12',
+                    'role': 'customer',
+                    'name': 'Sarah',
+                    'isCurrentUser': true,
+                  },
                   'createdAt': '2026-09-18T11:00:00.000Z',
                 },
               ]
@@ -302,7 +319,118 @@ void main() {
     await tester.tap(find.text('Reviews'));
     await _settle(tester);
     expect(find.text('Omar Haddad'), findsWidgets);
-    expect(find.text('Turned up on time and left the place spotless.'), findsOneWidget);
+    expect(
+      find.text('Turned up on time and left the place spotless.'),
+      findsOneWidget,
+    );
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 4));
+  });
+
+  testWidgets(
+    'a resolved dispute shows the decision, its refund and its date',
+    (tester) async {
+      _tall(tester);
+      final FakeDio dio = homeDio();
+      dio.stub('api/disputes/dsp-1', {
+        ...disputeItem(
+          status: 'resolved',
+          actions: const ['comment', 'appeal'],
+          canRate: true,
+          resolution: {
+            'type': 'partial_refund',
+            'refundAmount': 40,
+            'currency': 'USD',
+            'warningTarget': null,
+            'summary': 'Half the service refunded for the exposed wiring.',
+            'providerRefundStatus': 'succeeded',
+            'appliedAt': '2026-09-19T10:00:00.000Z',
+          },
+        ),
+        'resolvedAt': '2026-09-19T10:00:00.000Z',
+      });
+
+      await tester.pumpWidget(
+        _host(
+          DisputeScreen(
+            disputeId: 'dsp-1',
+            disputes: DisputesService(dio),
+            uploads: UploadsService(dio),
+            pickPhotos: _photo,
+          ),
+          dio,
+        ),
+      );
+      await _settle(tester);
+
+      expect(find.text('Resolved'), findsOneWidget);
+      expect(find.text('Decision: Partial refund'), findsOneWidget);
+      expect(find.textContaining('Refund of \$40.00'), findsOneWidget);
+      expect(find.textContaining('Refund sent'), findsOneWidget);
+      expect(find.textContaining('Decided on 19 Sep 2026'), findsOneWidget);
+      expect(find.text('Appeal decision'), findsOneWidget);
+      expect(find.textContaining('Reported 17 Sep 2026'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 4));
+    },
+  );
+
+  test('a failed refund is told plainly; a refund in progress too', () {
+    DisputeOutcome outcome(String status) => DisputeOutcome.read({
+      'type': 'full_refund',
+      'refundAmount': 80,
+      'currency': 'USD',
+      'providerRefundStatus': status,
+    })!;
+    expect(outcome('failed').refundStatus, 'failed');
+    expect(outcome('pending').refundStatus, 'pending');
+    expect(DisputeOutcome.read({'type': 'warning'})!.refundStatus, isEmpty);
+  });
+
+  testWidgets('a closed dispute is rated with a written comment', (
+    tester,
+  ) async {
+    _tall(tester);
+    final FakeDio dio = homeDio();
+    dio.stub(
+      'api/disputes/dsp-1',
+      disputeItem(
+        status: 'resolved',
+        actions: const ['comment'],
+        canRate: true,
+      ),
+    );
+    dio.postRoutes['api/disputes/dsp-1/satisfaction'] = {'rating': 4};
+
+    await tester.pumpWidget(
+      _host(
+        DisputeScreen(
+          disputeId: 'dsp-1',
+          disputes: DisputesService(dio),
+          uploads: UploadsService(dio),
+          pickPhotos: _photo,
+        ),
+        dio,
+      ),
+    );
+    await _settle(tester);
+    // No box until a star is picked.
+    expect(find.text('Tell us more (optional)'), findsNothing);
+
+    await tester.tap(find.byIcon(Icons.star_outline_rounded).at(3));
+    await tester.pump();
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Tell us more (optional)'),
+      '  Quick and fair.  ',
+    );
+    await tester.pump();
+    await tester.tap(find.text('Send rating'));
+    await _settle(tester);
+
+    expect(dio.postBodies['api/disputes/dsp-1/satisfaction'], {
+      'rating': 4,
+      'comment': 'Quick and fair.',
+    });
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 4));
   });

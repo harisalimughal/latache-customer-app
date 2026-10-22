@@ -3908,4 +3908,83 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get valPasswordRules =>
       'Usa al menos 8 caracteres con una letra, un número y un carácter especial.';
+
+  @override
+  String get supportLiveChatTitle => 'Chat en directo';
+
+  @override
+  String get supportLiveChatSubtitle =>
+      'Habla con nuestro equipo de asistencia en tiempo real';
+
+  @override
+  String get supportLiveChatStart => 'Iniciar chat';
+
+  @override
+  String get supportLiveChatContinue => 'Continuar chat';
+
+  @override
+  String get supportLiveChatUnavailable =>
+      'El chat en directo no está disponible ahora. Envíanos una solicitud.';
+
+  @override
+  String get supportLiveChatPrompt => '¿Cómo podemos ayudarte?';
+
+  @override
+  String get supportLiveChatHint => 'Escribe tu primer mensaje…';
+
+  @override
+  String get supportLiveChatSubject => 'Chat en directo';
+
+  @override
+  String get supportAgentTyping => 'Asistencia está escribiendo…';
+
+  @override
+  String get errLiveChatNotStarted =>
+      'No pudimos iniciar el chat. Inténtalo de nuevo.';
+
+  @override
+  String disputeReportedOn(String date) {
+    return 'Reportado el $date';
+  }
+
+  @override
+  String disputeDecidedOn(String date) {
+    return 'Decidido el $date';
+  }
+
+  @override
+  String disputeEvidenceDue(String date) {
+    return 'Plazo: $date';
+  }
+
+  @override
+  String get disputeRefundPending => 'Reembolso en curso';
+
+  @override
+  String get disputeRefundSent => 'Reembolso enviado';
+
+  @override
+  String get disputeRefundFailed =>
+      'El reembolso no se completó. Asistencia se pondrá en contacto contigo.';
+
+  @override
+  String get disputeRefundTransferred => 'Reembolso pagado por transferencia';
+
+  @override
+  String get disputeFilterAll => 'Todas';
+
+  @override
+  String get disputeFilterActive => 'Activas';
+
+  @override
+  String get disputeFilterClosed => 'Cerradas';
+
+  @override
+  String get disputeNoneActive => 'No hay reclamaciones activas.';
+
+  @override
+  String get disputeNoneClosed => 'Aún no hay reclamaciones cerradas.';
+
+  @override
+  String get disputeRatingCommentHint => 'Cuéntanos más (opcional)';
 }

@@ -488,6 +488,19 @@ class RealtimeService {
     );
   }
 
+  /// Tells the support agent on a live chat that the customer is writing.
+  /// Transient: dropped while the socket is down, and only delivered once the
+  /// ticket's room has been joined. Always the public scope — internal typing
+  /// is for agents only.
+  void sendSupportTyping({required String ticketId, required bool isTyping}) {
+    if (ticketId.isEmpty) return;
+    _transport?.emit(RealtimeClientEvent.supportTyping, {
+      ..._supportBody(ticketId),
+      'isTyping': isTyping,
+      'scope': 'public',
+    });
+  }
+
   /// The gateway validates `ticketId` as a positive integer.
   Map<String, dynamic> _supportBody(String ticketId) => {
     'ticketId': int.tryParse(ticketId) ?? ticketId,

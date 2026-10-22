@@ -24,6 +24,7 @@ class RealtimeClientEvent {
   static const String callMediaState = 'call:media_state';
   static const String supportSubscribe = 'support:subscribe';
   static const String supportUnsubscribe = 'support:unsubscribe';
+  static const String supportTyping = 'support:typing';
 }
 
 /// Events the server pushes that the customer app acts on.
@@ -51,6 +52,7 @@ class RealtimeServerEvent {
   static const String supportMessage = 'support:message';
   static const String supportTicketUpdated = 'support:ticket_updated';
   static const String supportRead = 'support:read';
+  static const String supportTyping = 'support:typing';
   static const String authSessionInvalid = 'auth:session_invalid';
   static const String realtimeError = 'realtime:error';
 
@@ -77,6 +79,7 @@ class RealtimeServerEvent {
     supportMessage,
     supportTicketUpdated,
     supportRead,
+    supportTyping,
     authSessionInvalid,
     realtimeError,
   ];
@@ -84,6 +87,7 @@ class RealtimeServerEvent {
   /// Never persisted, so never carry an `eventId` and are never de-duplicated.
   static const List<String> transient = [
     conversationTyping,
+    supportTyping,
     callOffer,
     callAnswer,
     callIceCandidate,

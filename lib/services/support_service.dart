@@ -13,6 +13,7 @@ import 'package:latache/services/uploads_service.dart';
 /// Asking Latache for help:
 ///
 /// * `GET/POST /api/support/tickets` — the customer's requests, and a new one
+/// * `GET /api/support/tickets/capabilities` — whether live chat is on
 /// * `GET /api/support/tickets/unread-count` — replies not yet seen
 /// * `GET /api/support/tickets/:id` — one request
 /// * `GET/POST /api/support/tickets/:id/messages` — its conversation
@@ -36,6 +37,17 @@ class SupportService {
     ).items;
   }
 
+  /// `GET /api/support/tickets/capabilities` — whether live chat is switched
+  /// on. An admin can turn it off, in which case opening one is refused.
+  Future<bool> liveChatEnabled() async {
+    final Map<String, dynamic> body = await _get(
+      SUPPORT_CAPABILITIES,
+      'capabilities',
+    );
+    return body['liveChatEnabled'] != false;
+  }
+
+
   Future<int> unreadCount() async =>
       asInt((await _get(SUPPORT_UNREAD, 'unreadCount'))['unreadCount']);
 
@@ -50,10 +62,13 @@ class SupportService {
     String bookingId = '',
     List<UploadedFile> attachments = const [],
     String? clientRequestId,
+    bool liveChat = false,
   }) async => _ticket(
     await _post(SUPPORT_TICKETS, 'create', {
       'clientRequestId': clientRequestId ?? newKey('ticket'),
-      'channel': 'ticket',
+      // The same request either way; `live_chat` is what puts it in the
+      // support team's live-chat queue and gives it chat semantics.
+      'channel': liveChat ? 'live_chat' : 'ticket',
       'category': category.apiValue,
       'subject': subject.trim(),
       'description': description.trim(),
@@ -61,7 +76,7 @@ class SupportService {
       if (attachments.isNotEmpty)
         'attachments': [
           for (final UploadedFile file in attachments)
-            file.toConversationAttachment(),
+            file.toSupportAttachment(),
         ],
     }),
   );
@@ -94,7 +109,7 @@ class SupportService {
         if (attachments.isNotEmpty)
           'attachments': [
             for (final UploadedFile file in attachments)
-              file.toConversationAttachment(),
+              file.toSupportAttachment(),
           ],
       },
     );

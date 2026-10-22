@@ -61,9 +61,31 @@ class _DisputeBodyState extends State<_DisputeBody> {
   final TextEditingController _comment = TextEditingController();
   int _rating = 0;
 
+  /// What the customer writes with their rating of how it was handled.
+  final TextEditingController _ratingNote = TextEditingController();
+  String _savedNote = '';
+  late final DisputeViewModel _model = context.read<DisputeViewModel>();
+
+  /// Takes in what the server holds as the comment whenever it changes, so
+  /// the box shows the saved comment and a re-rate starts from it.
+  void _seedRatingNote() {
+    final String saved = _model.dispute?.satisfactionComment ?? '';
+    if (saved == _savedNote) return;
+    _savedNote = saved;
+    _ratingNote.text = saved;
+  }
+
+  bool _ratingChanged(Dispute dispute) {
+    final int rating = _rating == 0 ? dispute.satisfactionRating : _rating;
+    if (rating == 0) return false;
+    return rating != dispute.satisfactionRating ||
+        _ratingNote.text.trim() != dispute.satisfactionComment.trim();
+  }
+
   @override
   void initState() {
     super.initState();
+    _model.addListener(_seedRatingNote);
     context
         .read<DisputeViewModel>()
         .onMessage = (message, {bool error = false}) {
@@ -83,6 +105,8 @@ class _DisputeBodyState extends State<_DisputeBody> {
   @override
   void dispose() {
     _comment.dispose();
+    _model.removeListener(_seedRatingNote);
+    _ratingNote.dispose();
     super.dispose();
   }
 
@@ -279,7 +303,22 @@ class _DisputeBodyState extends State<_DisputeBody> {
               AppLocalizations.of(context).uiRefundOf(
                 resolution.currency.formatExact(resolution.refundAmount!),
               ),
+            if (resolution.refundAmount != null &&
+                resolution.refundAmount! > 0 &&
+                localizedRefundStatus(
+                  AppLocalizations.of(context),
+                  resolution.refundStatus,
+                ).isNotEmpty)
+              localizedRefundStatus(
+                AppLocalizations.of(context),
+                resolution.refundStatus,
+              ),
             if (resolution.summary.isNotEmpty) resolution.summary,
+            if ((resolution.appliedAt ?? dispute.resolvedAt) != null)
+              AppLocalizations.of(context).disputeDecidedOn(
+                DateFormat('d MMM yyyy')
+                    .format((resolution.appliedAt ?? dispute.resolvedAt)!),
+              ),
           ].join('\n'),
           children: [
             if (dispute.can('appeal'))
@@ -299,7 +338,9 @@ class _DisputeBodyState extends State<_DisputeBody> {
           message: [
             request.message,
             if (request.dueAt != null)
-              'Due ${DateFormat("d MMM 'at' h:mm a").format(request.dueAt!)}',
+              AppLocalizations.of(context).disputeEvidenceDue(
+                DateFormat("d MMM 'at' h:mm a").format(request.dueAt!),
+              ),
           ].join('\n'),
           children: [
             PrimaryButton(
@@ -386,13 +427,39 @@ class _DisputeBodyState extends State<_DisputeBody> {
                 rating: _rating == 0 ? dispute.satisfactionRating : _rating,
                 onChanged: (value) => setState(() => _rating = value),
               ),
-              if (_rating > 0 && _rating != dispute.satisfactionRating) ...[
+              if (_rating > 0 || dispute.satisfactionRating > 0) ...[
+                const SizedBox(height: 12),
+                TextField(
+                  controller: _ratingNote,
+                  minLines: 2,
+                  maxLines: 4,
+                  maxLength: 2000,
+                  textCapitalization: TextCapitalization.sentences,
+                  onChanged: (_) => setState(() {}),
+                  style: AppFonts.body(fontSize: 13.5, height: 1.45),
+                  decoration: InputDecoration(
+                    hintText: AppLocalizations.of(context)
+                        .disputeRatingCommentHint,
+                    counterText: '',
+                    filled: true,
+                    fillColor: AppColor.fieldFill,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: BorderSide.none,
+                    ),
+                  ),
+                ),
+              ],
+              if (_ratingChanged(dispute)) ...[
                 const SizedBox(height: 12),
                 PrimaryButton(
                   label: AppLocalizations.of(context).supportSendRating,
                   height: 46,
                   loading: model.isBusy(DisputeAction.rate),
-                  onPressed: () => model.rate(_rating),
+                  onPressed: () => model.rate(
+                    _rating == 0 ? dispute.satisfactionRating : _rating,
+                    comment: _ratingNote.text,
+                  ),
                 ),
               ],
             ],
@@ -468,7 +535,9 @@ class _StatusCard extends StatelessWidget {
             [
               if (dispute.serviceName.isNotEmpty) dispute.serviceName,
               if (dispute.createdAt != null)
-                'Reported ${DateFormat('d MMM yyyy').format(dispute.createdAt!)}',
+                AppLocalizations.of(context).disputeReportedOn(
+                  DateFormat('d MMM yyyy').format(dispute.createdAt!),
+                ),
             ].join(' · '),
             style: AppFonts.body(
               fontSize: 12.5,

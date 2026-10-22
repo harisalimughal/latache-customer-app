@@ -6813,6 +6813,144 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Use at least 8 characters with a letter, a number and a special character.'**
   String get valPasswordRules;
+
+  /// No description provided for @supportLiveChatTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Live chat'**
+  String get supportLiveChatTitle;
+
+  /// No description provided for @supportLiveChatSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Talk to our support team in real time'**
+  String get supportLiveChatSubtitle;
+
+  /// No description provided for @supportLiveChatStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start chat'**
+  String get supportLiveChatStart;
+
+  /// No description provided for @supportLiveChatContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue chat'**
+  String get supportLiveChatContinue;
+
+  /// No description provided for @supportLiveChatUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Live chat is not available right now. Send us a request instead.'**
+  String get supportLiveChatUnavailable;
+
+  /// No description provided for @supportLiveChatPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'How can we help?'**
+  String get supportLiveChatPrompt;
+
+  /// No description provided for @supportLiveChatHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Write your first message…'**
+  String get supportLiveChatHint;
+
+  /// No description provided for @supportLiveChatSubject.
+  ///
+  /// In en, this message translates to:
+  /// **'Live chat'**
+  String get supportLiveChatSubject;
+
+  /// No description provided for @supportAgentTyping.
+  ///
+  /// In en, this message translates to:
+  /// **'Support is typing…'**
+  String get supportAgentTyping;
+
+  /// No description provided for @errLiveChatNotStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'We could not start the chat. Please try again.'**
+  String get errLiveChatNotStarted;
+
+  /// No description provided for @disputeReportedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Reported {date}'**
+  String disputeReportedOn(String date);
+
+  /// No description provided for @disputeDecidedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Decided on {date}'**
+  String disputeDecidedOn(String date);
+
+  /// No description provided for @disputeEvidenceDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Due {date}'**
+  String disputeEvidenceDue(String date);
+
+  /// No description provided for @disputeRefundPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Refund in progress'**
+  String get disputeRefundPending;
+
+  /// No description provided for @disputeRefundSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Refund sent'**
+  String get disputeRefundSent;
+
+  /// No description provided for @disputeRefundFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The refund did not go through. Support will follow up.'**
+  String get disputeRefundFailed;
+
+  /// No description provided for @disputeRefundTransferred.
+  ///
+  /// In en, this message translates to:
+  /// **'Refund paid by transfer'**
+  String get disputeRefundTransferred;
+
+  /// No description provided for @disputeFilterAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get disputeFilterAll;
+
+  /// No description provided for @disputeFilterActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get disputeFilterActive;
+
+  /// No description provided for @disputeFilterClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Closed'**
+  String get disputeFilterClosed;
+
+  /// No description provided for @disputeNoneActive.
+  ///
+  /// In en, this message translates to:
+  /// **'No active disputes.'**
+  String get disputeNoneActive;
+
+  /// No description provided for @disputeNoneClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'No closed disputes yet.'**
+  String get disputeNoneClosed;
+
+  /// No description provided for @disputeRatingCommentHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tell us more (optional)'**
+  String get disputeRatingCommentHint;
 }
 
 class _AppLocalizationsDelegate

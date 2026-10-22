@@ -154,14 +154,17 @@ class _TicketBodyState extends State<_TicketBody> {
     final SupportTicketViewModel model = context
         .watch<SupportTicketViewModel>();
     final SupportTicket? ticket = model.ticket;
-    _followNewMessages(model.messages.length);
+    _followNewMessages(model.messages.length + (model.agentTyping ? 1 : 0));
 
     return Scaffold(
       backgroundColor: AppColor.cream,
       body: Column(
         children: [
           BrandTopBar(
-            title: ticket?.reference.isNotEmpty == true
+            // A live chat is titled as one; a ticket by its reference.
+            title: ticket?.isLiveChat == true
+                ? AppLocalizations.of(context).supportLiveChatTitle
+                : ticket?.reference.isNotEmpty == true
                 ? ticket!.reference
                 : 'Support',
           ),
@@ -205,6 +208,7 @@ class _TicketBodyState extends State<_TicketBody> {
                               for (final SupportMessage message
                                   in model.messages)
                                 _Bubble(message: message),
+                              if (model.agentTyping) const _AgentTyping(),
                               if (ticket.status.isFinished) ...[
                                 const SizedBox(height: 8),
                                 _FinishedCard(
@@ -251,6 +255,7 @@ class _TicketBodyState extends State<_TicketBody> {
               sending: model.sending,
               onSend: () => _send(model),
               onAttach: () => _sendPhotos(model),
+              onChanged: model.onInputChanged,
             ),
         ],
       ),
@@ -517,12 +522,16 @@ class _Composer extends StatelessWidget {
     required this.sending,
     required this.onSend,
     required this.onAttach,
+    this.onChanged,
   });
 
   final TextEditingController controller;
   final bool sending;
   final VoidCallback onSend;
   final VoidCallback onAttach;
+
+  /// Every edit — what tells the agent the customer is typing.
+  final ValueChanged<String>? onChanged;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -546,6 +555,7 @@ class _Composer extends StatelessWidget {
         Expanded(
           child: TextField(
             controller: controller,
+            onChanged: onChanged,
             minLines: 1,
             maxLines: 4,
             textCapitalization: TextCapitalization.sentences,
@@ -579,6 +589,46 @@ class _Composer extends StatelessWidget {
               : const Icon(Icons.send_rounded, color: Colors.white),
         ),
       ],
+    ),
+  );
+}
+
+/// "Support is typing…", on the agent's side of the conversation, while they
+/// write a reply on a live chat.
+class _AgentTyping extends StatelessWidget {
+  const _AgentTyping();
+
+  @override
+  Widget build(BuildContext context) => Align(
+    alignment: AlignmentDirectional.centerStart,
+    child: Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: kCardBorder),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(
+            Icons.support_agent_rounded,
+            size: 16,
+            color: AppColor.primary,
+          ),
+          const SizedBox(width: 8),
+          Text(
+            AppLocalizations.of(context).supportAgentTyping,
+            style: AppFonts.body(
+              fontSize: 13,
+              fontStyle: FontStyle.italic,
+              fontWeight: FontWeight.w600,
+              color: AppColor.textSecondary,
+            ),
+          ),
+        ],
+      ),
     ),
   );
 }

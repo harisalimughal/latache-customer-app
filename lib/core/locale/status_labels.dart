@@ -167,6 +167,17 @@ String localizedDisputeOutcome(AppLocalizations text, String type) =>
       _ => type.replaceAll('_', ' '),
     };
 
+/// Where a decided refund has got to, in the customer's words. Empty for a
+/// status with nothing useful to say, so the line is left out.
+String localizedRefundStatus(AppLocalizations text, String status) =>
+    switch (status) {
+      'pending' || 'requires_action' => text.disputeRefundPending,
+      'succeeded' => text.disputeRefundSent,
+      'failed' || 'canceled' => text.disputeRefundFailed,
+      'manual_transfer_confirmed' => text.disputeRefundTransferred,
+      _ => '',
+    };
+
 /// How the tasker list is ordered, and the shortcut chips above it.
 extension LocalizedTaskerSort on TaskerSort {
   String localizedLabel(BuildContext context) =>

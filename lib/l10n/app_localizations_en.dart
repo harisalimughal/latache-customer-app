@@ -3874,4 +3874,82 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get valPasswordRules =>
       'Use at least 8 characters with a letter, a number and a special character.';
+
+  @override
+  String get supportLiveChatTitle => 'Live chat';
+
+  @override
+  String get supportLiveChatSubtitle => 'Talk to our support team in real time';
+
+  @override
+  String get supportLiveChatStart => 'Start chat';
+
+  @override
+  String get supportLiveChatContinue => 'Continue chat';
+
+  @override
+  String get supportLiveChatUnavailable =>
+      'Live chat is not available right now. Send us a request instead.';
+
+  @override
+  String get supportLiveChatPrompt => 'How can we help?';
+
+  @override
+  String get supportLiveChatHint => 'Write your first message…';
+
+  @override
+  String get supportLiveChatSubject => 'Live chat';
+
+  @override
+  String get supportAgentTyping => 'Support is typing…';
+
+  @override
+  String get errLiveChatNotStarted =>
+      'We could not start the chat. Please try again.';
+
+  @override
+  String disputeReportedOn(String date) {
+    return 'Reported $date';
+  }
+
+  @override
+  String disputeDecidedOn(String date) {
+    return 'Decided on $date';
+  }
+
+  @override
+  String disputeEvidenceDue(String date) {
+    return 'Due $date';
+  }
+
+  @override
+  String get disputeRefundPending => 'Refund in progress';
+
+  @override
+  String get disputeRefundSent => 'Refund sent';
+
+  @override
+  String get disputeRefundFailed =>
+      'The refund did not go through. Support will follow up.';
+
+  @override
+  String get disputeRefundTransferred => 'Refund paid by transfer';
+
+  @override
+  String get disputeFilterAll => 'All';
+
+  @override
+  String get disputeFilterActive => 'Active';
+
+  @override
+  String get disputeFilterClosed => 'Closed';
+
+  @override
+  String get disputeNoneActive => 'No active disputes.';
+
+  @override
+  String get disputeNoneClosed => 'No closed disputes yet.';
+
+  @override
+  String get disputeRatingCommentHint => 'Tell us more (optional)';
 }

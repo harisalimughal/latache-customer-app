@@ -98,6 +98,30 @@ class UploadedFile {
     if (format.isNotEmpty) 'format': format,
   };
 
+  /// One entry of `attachments` on `POST /api/support/tickets` and
+  /// `POST /api/support/tickets/:id/messages` (`SupportAttachmentDto`). That
+  /// DTO rejects any field it does not know (`format`), an empty name, zero
+  /// bytes and a type other than these, so each optional field is sent only
+  /// when it will pass.
+  Map<String, dynamic> toSupportAttachment() => {
+    'publicId': publicId,
+    'secureUrl': secureUrl,
+    if (resourceType.isNotEmpty) 'resourceType': resourceType,
+    if (originalFileName.isNotEmpty)
+      'originalFileName': originalFileName.length > 255
+          ? originalFileName.substring(0, 255)
+          : originalFileName,
+    if (_supportMimeTypes.contains(mimeType)) 'mimeType': mimeType,
+    if (bytes > 0) 'bytes': bytes,
+  };
+
+  static const Set<String> _supportMimeTypes = {
+    'image/jpeg',
+    'image/png',
+    'image/webp',
+    'application/pdf',
+  };
+
   /// One entry of `bookingDetails.attachments` on `POST /api/bookings`
   /// (`FileMetadataDto`) — the same file under that endpoint's own names.
   Map<String, dynamic> toBookingAttachment() => {
