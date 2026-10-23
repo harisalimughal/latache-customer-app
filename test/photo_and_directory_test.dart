@@ -52,10 +52,7 @@ Map<String, dynamic> _meWithPhoto(String url) {
   )..['profilePicture'] = url;
   return {
     ...authMeBody,
-    'data': {
-      ...(authMeBody['data'] as Map<String, dynamic>),
-      'user': user,
-    },
+    'data': {...(authMeBody['data'] as Map<String, dynamic>), 'user': user},
   };
 }
 
@@ -82,9 +79,10 @@ Widget _host(
     ChangeNotifierProvider(create: (_) => chatModel(homeDio())),
   ],
   child: MaterialApp(
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocale.supportedLocales,
-      home: child),
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocale.supportedLocales,
+    home: child,
+  ),
 );
 
 Future<void> _settle(WidgetTester tester) async {
@@ -97,30 +95,32 @@ void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
   group('UploadsService', () {
-    test('sends the file and its folder as multipart, reads back the URL',
-        () async {
-      final FakeDio dio = FakeDio(postRoutes: {UPLOADS_SINGLE: _uploadBody});
+    test(
+      'sends the file and its folder as multipart, reads back the URL',
+      () async {
+        final FakeDio dio = FakeDio(postRoutes: {UPLOADS_SINGLE: _uploadBody});
 
-      final UploadedFile file = await UploadsService(dio).uploadSingle(
-        bytes: _png,
-        filename: 'me.jpg',
-        mimeType: 'image/jpeg',
-        folder: UploadFolder.customerProfiles,
-      );
+        final UploadedFile file = await UploadsService(dio).uploadSingle(
+          bytes: _png,
+          filename: 'me.jpg',
+          mimeType: 'image/jpeg',
+          folder: UploadFolder.customerProfiles,
+        );
 
-      expect(file.secureUrl, _newPhoto);
-      final FormData form = dio.postBodies[UPLOADS_SINGLE] as FormData;
-      expect(
-        {for (final f in form.fields) f.key: f.value},
-        {'folder': 'customer-profiles'},
-      );
-      final MultipartFile part = form.files.single.value;
-      expect(form.files.single.key, 'file');
-      expect(part.filename, 'me.jpg');
-      // The backend checks the type against what the folder allows.
-      expect(part.contentType?.mimeType, 'image/jpeg');
-      expect(part.length, _png.length);
-    });
+        expect(file.secureUrl, _newPhoto);
+        final FormData form = dio.postBodies[UPLOADS_SINGLE] as FormData;
+        expect(
+          {for (final f in form.fields) f.key: f.value},
+          {'folder': 'customer-profiles'},
+        );
+        final MultipartFile part = form.files.single.value;
+        expect(form.files.single.key, 'file');
+        expect(part.filename, 'me.jpg');
+        // The backend checks the type against what the folder allows.
+        expect(part.contentType?.mimeType, 'image/jpeg');
+        expect(part.length, _png.length);
+      },
+    );
 
     for (final (int status, String says) in [
       (413, 'too large'),
@@ -210,8 +210,7 @@ void main() {
     });
 
     test('shows the picked photo while it uploads', () async {
-      final FakeDio dio = homeDio()
-        ..delay = const Duration(milliseconds: 20);
+      final FakeDio dio = homeDio()..delay = const Duration(milliseconds: 20);
       dio.postRoutes[UPLOADS_SINGLE] = _uploadBody;
       dio.stub(AUTH_ME, _meWithPhoto(_newPhoto));
       final ProfileViewModel profile = profileModel(dio);
@@ -337,9 +336,7 @@ void main() {
       addTearDown(tester.view.reset);
 
       final FakeDio dio = homeDio();
-      await tester.pumpWidget(
-        _host(const HomeScreen(), home: homeModel(dio)),
-      );
+      await tester.pumpWidget(_host(const HomeScreen(), home: homeModel(dio)));
       await _settle(tester);
 
       // The page is taller than the test screen now, so scroll to the link.
@@ -358,6 +355,85 @@ void main() {
       await tester.pump(const Duration(seconds: 4));
     });
 
+    testWidgets(
+      'Nearby Taskers filters to Elite near you, and View All keeps it',
+      (tester) async {
+        tester.view.physicalSize = const Size(390, 1400);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+
+        final FakeDio dio = homeDio();
+        await tester.pumpWidget(
+          _host(const HomeScreen(), home: homeModel(dio)),
+        );
+        await _settle(tester);
+        expect(find.text('Nearby Taskers'), findsOneWidget);
+        expect(find.text('Featured Taskers'), findsNothing);
+        expect(find.text('Closest to you first'), findsOneWidget);
+
+        await tester.ensureVisible(find.text('Elite Only'));
+        await tester.tap(find.text('Elite Only'));
+        await _settle(tester);
+        Map<String, dynamic> query = dio.gets
+            .lastWhere((g) => g.url == TASKERS)
+            .query!;
+        expect(query['isElite'], true);
+        // Elite near you: still the closest first.
+        expect(query['sort'], 'nearest');
+        expect(query['limit'], HOME_FEATURED_LIMIT);
+        expect(find.text('Elite taskers near you'), findsOneWidget);
+
+        await tester.ensureVisible(find.text('View All'));
+        await tester.tap(find.text('View All'));
+        await _settle(tester);
+        expect(find.text('All Taskers'), findsOneWidget);
+        query = dio.gets.lastWhere((g) => g.url == TASKERS).query!;
+        expect(query['isElite'], true);
+        expect(query['limit'], TASKER_PAGE_LIMIT);
+        await tester.pump(const Duration(seconds: 4));
+      },
+    );
+
+    testWidgets('Top Rated sorts by rating, and an empty Elite says so', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(390, 1400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      final FakeDio dio = homeDio();
+      dio.stub(
+        TASKERS,
+        (Map<String, dynamic>? query) => query?['isElite'] == true
+            ? {
+                ...taskersBody,
+                'items': const [],
+                'totalItems': 0,
+                'totalPages': 0,
+              }
+            : taskersBody,
+      );
+      await tester.pumpWidget(_host(const HomeScreen(), home: homeModel(dio)));
+      await _settle(tester);
+
+      await tester.ensureVisible(find.text('Top Rated'));
+      await tester.tap(find.text('Top Rated'));
+      await _settle(tester);
+      expect(
+        dio.gets.lastWhere((g) => g.url == TASKERS).query!['sort'],
+        'rating_desc',
+      );
+      expect(find.text('Highest rated near you'), findsOneWidget);
+
+      await tester.tap(find.text('Elite Only'));
+      await _settle(tester);
+      expect(find.text('No Elite taskers near you yet.'), findsOneWidget);
+      // The chips stay, to switch back.
+      expect(find.text('Nearest'), findsOneWidget);
+      expect(find.text('View All'), findsNothing);
+      await tester.pump(const Duration(seconds: 4));
+    });
+
     testWidgets('scrolling to the end pages in the next taskers', (
       tester,
     ) async {
@@ -365,9 +441,8 @@ void main() {
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.reset);
 
-      final List<Map<String, dynamic>> firstPage = List<Map<String, dynamic>>.from(
-        taskersBody['items'] as List,
-      );
+      final List<Map<String, dynamic>> firstPage =
+          List<Map<String, dynamic>>.from(taskersBody['items'] as List);
       Map<String, dynamic> renamed(Map<String, dynamic> item, String id) => {
         ...item,
         'id': id,

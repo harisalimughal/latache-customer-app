@@ -226,7 +226,7 @@ class _Summary extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              count == 1 ? '1 saved tasker' : '$count saved taskers',
+              AppLocalizations.of(context).uiFavouriteTaskerCount(count),
               style: AppFonts.body(
                 fontSize: 16,
                 fontWeight: FontWeight.w800,

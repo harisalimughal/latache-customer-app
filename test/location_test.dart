@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:latache/Home/view_model/booking_view_model.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latache/core/locale/app_locale.dart';
 import 'package:latache/l10n/app_localizations.dart';
@@ -395,7 +396,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('booking starts from the saved location and can override it', (
+  testWidgets('booking goes to the saved location, with no location field', (
     tester,
   ) async {
     SharedPreferences.setMockInitialValues({
@@ -435,11 +436,15 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
 
-    expect(find.text('Service Location'), findsOneWidget);
-    // The account's default address, which outranks the phone's copy.
-    expect(find.text('Al-Malqa District, Building 42, Riyadh'), findsOneWidget);
-    // Not an override until the user changes it for this booking.
-    expect(find.text('Just for this booking'), findsNothing);
+    // The step no longer shows or changes the location ...
+    expect(find.text('Service Location'), findsNothing);
+    expect(find.text('Change'), findsNothing);
+    // ... but the booking is still headed for the account's default address.
+    final BookingViewModel booking = Provider.of<BookingViewModel>(
+      tester.element(find.text('Select Date')),
+      listen: false,
+    );
+    expect(booking.address, 'Al-Malqa District, Building 42, Riyadh');
     expect(tester.takeException(), isNull);
   });
 

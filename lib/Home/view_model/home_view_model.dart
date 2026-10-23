@@ -570,20 +570,56 @@ class HomeViewModel extends ChangeNotifier {
   /// change of location would leave out of date.
   bool _homeLoaded = false;
 
-  /// The featured taskers around the current location.
+  /// Which chip is picked above Home's Nearby Taskers: the closest, the best
+  /// rated nearby, or only Elite taskers nearby.
+  TaskerFilter _homeFilter = TaskerFilter.nearest;
+  TaskerFilter get homeFilter => _homeFilter;
+
+  bool _homeTaskersLoading = false;
+
+  /// True while a chip change is fetching its taskers.
+  bool get homeTaskersLoading => _homeTaskersLoading;
+
+  /// Counts Nearby Taskers requests, so an answer to a chip the user has
+  /// already moved off is dropped instead of overwriting the newer one.
+  int _homeTaskersRequest = 0;
+
+  /// Picks a chip above Nearby Taskers and fetches what it asks for.
+  Future<void> setHomeFilter(TaskerFilter filter) async {
+    if (_homeFilter == filter) return;
+    _homeFilter = filter;
+    _homeTaskersLoading = true;
+    notifyListeners();
+    await _loadNearbyTaskers();
+    _homeTaskersLoading = false;
+    notifyListeners();
+  }
+
+  /// The taskers around the current location, narrowed by [homeFilter].
+  /// Elite keeps the distance order, so it reads as "Elite taskers near
+  /// you" rather than "the best Elite taskers anywhere in range".
   Future<void> _loadNearbyTaskers() async {
+    final int request = ++_homeTaskersRequest;
     try {
       final TaskerPage page = await _taskerApi.taskers(
         TaskerQuery(
           latitude: searchLatitude,
           longitude: searchLongitude,
-          sort: TaskerSort.nearest,
+          sort: _homeFilter == TaskerFilter.topRated
+              ? TaskerSort.ratingDesc
+              : TaskerSort.nearest,
+          isElite: _homeFilter.eliteOnly,
           // A handful on Home; "View All" pages through the rest.
           limit: HOME_FEATURED_LIMIT,
         ),
       );
+      if (request != _homeTaskersRequest) return;
       _featuredTaskers = _withFavorites(page.taskers);
     } catch (e) {
+      if (request != _homeTaskersRequest) return;
+      // After a chip change, the list still on screen belongs to the old
+      // chip; showing it under the new one would mislabel it.
+      if (_homeTaskersLoading) _featuredTaskers = const [];
       _showApiError(e, appText.errCouldNotLoadTaskersNearby);
     }
   }
@@ -722,24 +758,29 @@ class HomeViewModel extends ChangeNotifier {
   /// "View All" on Home's Featured Taskers: the same search, filters, sort and
   /// paging as a category, just not narrowed to one trade — so the directory
   /// opens on the very taskers Home was showing, and carries on from there.
-  void openAllTaskers() => _openSearch(null);
+  /// It opens on the chip Home had picked, so Elite stays Elite.
+  void openAllTaskers() => _openSearch(null, filter: _homeFilter);
 
   /// Whether the results are the whole directory rather than one trade.
   bool get showingAllTaskers => _category == null;
 
-  void _openSearch(ServiceCategory? category) {
+  void _openSearch(
+    ServiceCategory? category, {
+    TaskerFilter filter = TaskerFilter.nearest,
+  }) {
     _category = category;
     _categoryResults = const [];
     _totalResults = 0;
     _totalPages = 1;
-    _filter = TaskerFilter.nearest;
+    _filter = filter;
     // Filters set while shopping for an electrician should not silently follow
     // the user into cleaning, where the going rate and the trades differ.
     _query = TaskerQuery(
       serviceSlug: category?.filterSlug ?? '',
       latitude: searchLatitude,
       longitude: searchLongitude,
-      sort: TaskerFilter.nearest.sort,
+      sort: filter.sort,
+      isElite: filter.eliteOnly,
       limit: TASKER_PAGE_LIMIT,
     );
     _categoryLoading = true;

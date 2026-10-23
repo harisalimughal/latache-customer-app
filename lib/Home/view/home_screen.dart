@@ -167,8 +167,8 @@ class _HomeScreenState extends State<HomeScreen> implements HomeScreenView {
                       const SizedBox(height: 28),
                       SectionHeading(
                         serif: true,
-                        title: text.homeFeaturedTaskers,
-                        subtitle: text.homeTopRated,
+                        title: text.homeNearbyTaskers,
+                        subtitle: text.homeNearbyClosest,
                       ),
                       const SizedBox(height: 16),
                       const FeaturedTaskerSkeleton(),
@@ -202,24 +202,59 @@ class _HomeScreenState extends State<HomeScreen> implements HomeScreenView {
                         ),
                         const SizedBox(height: 28),
                       ],
-                      if (model.taskers.isNotEmpty) ...[
+                      // Shown even when a chip finds nobody, so the chips
+                      // stay to switch back; while searching, only when the
+                      // search matched someone.
+                      if (model.searchQuery.isEmpty ||
+                          model.taskers.isNotEmpty) ...[
                         SectionHeading(
                           serif: true,
-                          title: text.homeFeaturedTaskers,
-                          subtitle: text.homeTopRated,
-                          trailing: GestureDetector(
-                            onTap: _openAllTaskers,
-                            child: GhostPill(label: text.homeViewAll),
-                          ),
+                          title: text.homeNearbyTaskers,
+                          subtitle: switch (model.homeFilter) {
+                            TaskerFilter.nearest => text.homeNearbyClosest,
+                            TaskerFilter.topRated => text.homeNearbyTopRated,
+                            TaskerFilter.eliteOnly => text.homeNearbyElite,
+                          },
+                          trailing: model.taskers.isEmpty
+                              ? null
+                              : GestureDetector(
+                                  onTap: _openAllTaskers,
+                                  child: GhostPill(label: text.homeViewAll),
+                                ),
                         ),
-                        const SizedBox(height: 16),
-                        for (final tasker in model.taskers)
-                          _TaskerCard(
-                            tasker: tasker,
-                            onTap: () => _openTasker(tasker),
-                          ),
+                        const SizedBox(height: 12),
+                        _NearbyFilters(
+                          selected: model.homeFilter,
+                          onSelect: model.setHomeFilter,
+                        ),
+                        const SizedBox(height: 14),
+                        if (model.homeTaskersLoading)
+                          const FeaturedTaskerSkeleton(count: 2)
+                        else if (model.taskers.isEmpty)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 18),
+                            child: Text(
+                              model.homeFilter == TaskerFilter.eliteOnly
+                                  ? text.homeNoNearbyElite
+                                  : text.homeNoNearbyTaskers,
+                              textAlign: TextAlign.center,
+                              style: AppFonts.body(
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w600,
+                                color: AppColor.textSecondary,
+                              ),
+                            ),
+                          )
+                        else
+                          for (final tasker in model.taskers)
+                            _TaskerCard(
+                              tasker: tasker,
+                              onTap: () => _openTasker(tasker),
+                            ),
                       ],
-                      if (!model.hasResults)
+                      // Nearby Taskers says for itself when nobody is near;
+                      // this is for a search that matched nothing at all.
+                      if (!model.hasResults && model.searchQuery.isNotEmpty)
                         EmptyStateBox(
                           icon: Icons.search_off_rounded,
                           message: model.searchQuery.isEmpty
@@ -622,4 +657,92 @@ class _TaskerStats extends StatelessWidget {
       ),
     ],
   );
+}
+
+/// Nearest / Top Rated / Elite Only above Nearby Taskers — the same three
+/// chips as the full tasker list, so "View All" opens on the one picked here.
+class _NearbyFilters extends StatelessWidget {
+  const _NearbyFilters({required this.selected, required this.onSelect});
+
+  final TaskerFilter selected;
+  final ValueChanged<TaskerFilter> onSelect;
+
+  @override
+  Widget build(BuildContext context) => SingleChildScrollView(
+    scrollDirection: Axis.horizontal,
+    child: Row(
+      children: [
+        for (final TaskerFilter filter in TaskerFilter.values) ...[
+          _NearbyChip(
+            label: filter.localizedLabel(context),
+            icon: switch (filter) {
+              TaskerFilter.nearest => Icons.near_me_rounded,
+              TaskerFilter.topRated => Icons.star_rounded,
+              TaskerFilter.eliteOnly => Icons.workspace_premium_rounded,
+            },
+            selected: filter == selected,
+            onTap: () => onSelect(filter),
+          ),
+          const SizedBox(width: 8),
+        ],
+      ],
+    ),
+  );
+}
+
+class _NearbyChip extends StatelessWidget {
+  const _NearbyChip({
+    required this.label,
+    required this.icon,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final IconData icon;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final Color foreground = selected ? Colors.white : AppColor.textPrimary;
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: GestureDetector(
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          decoration: BoxDecoration(
+            color: selected ? AppColor.primary : Colors.white,
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(
+              color: selected ? AppColor.primary : AppColor.fieldBorder,
+            ),
+            boxShadow: selected ? AppShadows.primary : null,
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                icon,
+                size: 16,
+                color: selected ? Colors.white : AppColor.sand,
+              ),
+              const SizedBox(width: 6),
+              Text(
+                label,
+                style: AppFonts.body(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: foreground,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }

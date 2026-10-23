@@ -80,7 +80,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profileSavedAddresses => 'Saved Addresses';
 
   @override
-  String get profileSavedTaskers => 'Saved Taskers';
+  String get profileSavedTaskers => 'Favourite Taskers';
 
   @override
   String get profilePaymentMethods => 'Payment Methods';
@@ -184,10 +184,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homePickTrade => 'Pick a trade to see who is nearby';
 
   @override
-  String get homeSavedTaskers => 'Saved Taskers';
+  String get homeSavedTaskers => 'Favourite Taskers';
 
   @override
-  String get homeYourSavedTaskers => 'Your Saved Taskers';
+  String get homeYourSavedTaskers => 'Favourite Taskers';
 
   @override
   String get homeNoReviews => 'No reviews yet — be the first to hire.';
@@ -888,7 +888,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get uiShowMoreTaskers => 'Show more taskers';
 
   @override
-  String get uiNoSavedTaskers => 'No saved taskers yet';
+  String get uiNoSavedTaskers => 'No favourite taskers yet';
 
   @override
   String get uiTrustedPeople => 'The people you trust, ready to book again';
@@ -1476,17 +1476,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get uiPhotoAdded => 'Photo added';
 
   @override
-  String get uiRemoveFromSavedTaskers => 'Remove from saved taskers';
+  String get uiRemoveFromSavedTaskers => 'Remove from favourite taskers';
 
   @override
   String get uiSaveTasker => 'Save tasker';
 
   @override
-  String get uiRemovedFromSaved => 'Removed from your saved taskers';
+  String get uiRemovedFromSaved => 'Removed from your favourite taskers';
 
   @override
   String uiNameRemovedFromSaved(String name) {
-    return '$name removed from saved';
+    return '$name removed from favourites';
   }
 
   @override
@@ -2542,10 +2542,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get errCouldNotLoadMoreTaskers => 'Could not load more taskers';
 
   @override
-  String get errCouldNotRefreshSaved => 'Could not refresh your saved taskers';
+  String get errCouldNotRefreshSaved =>
+      'Could not refresh your favourite taskers';
 
   @override
-  String get errCouldNotLoadMoreSaved => 'Could not load more saved taskers';
+  String get errCouldNotLoadMoreSaved =>
+      'Could not load more favourite taskers';
 
   @override
   String get errCouldNotSaveTasker => 'Could not save this tasker';
@@ -3571,7 +3573,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get uiCouldNotLoadSavedTaskers =>
-      'We couldn\'t load your saved taskers.\nCheck your connection and try again.';
+      'We couldn\'t load your favourite taskers.\nCheck your connection and try again.';
 
   @override
   String get uiAnyPrice => 'Any';
@@ -3610,8 +3612,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count saved',
-      one: '1 saved',
+      other: '$count favourites',
+      one: '1 favourite',
     );
     return '$_temp0';
   }
@@ -3673,7 +3675,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get manualS2Steps =>
-      'On the Home tab, pick a trade such as Electrician or Plumbing, or type what you need in the search box.\nThe list shows each tasker\'s rating, distance and hourly price. Sort by Nearest or Top Rated, show Elite taskers only, or open the filter button for price and more.\nTap View Profile to read about the tasker, see their skills, photos of past work and reviews from other customers. Tap a work photo to see it full screen.\nTap the heart to save a tasker. Your saved taskers appear on the Home tab and under Profile, Saved Taskers.';
+      'On the Home tab, pick a trade such as Electrician or Plumbing, or type what you need in the search box.\nThe list shows each tasker\'s rating, distance and hourly price. Sort by Nearest or Top Rated, show Elite taskers only, or open the filter button for price and more.\nTap View Profile to read about the tasker, see their skills, photos of past work and reviews from other customers. Tap a work photo to see it full screen.\nTap the heart to add a tasker to your favourites. Your favourite taskers appear on the Home tab and under Profile, Favourite Taskers.';
 
   @override
   String get manualS2Tip =>
@@ -3687,7 +3689,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get manualS3Steps =>
-      'Latache uses your service location to show taskers near you and to tell the tasker where to go.\nOn the date and time screen, tap Change to book somewhere other than your saved location. It applies to that booking only.\nAdd and manage your addresses under Profile, Saved Addresses.';
+      'Latache uses your service location to show taskers near you and to tell the tasker where to go. Every booking goes to it.\nTo book at another address, add it under Profile, Saved Addresses. A new address becomes your service location.\nManage your addresses there too.';
 
   @override
   String get manualS3Tip =>
@@ -3702,7 +3704,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get manualS4Steps =>
-      'Tap Book Now on a tasker you like.\nSelect Date and Time: check the service location, choose how urgent the job is (Normal, Same Day or Emergency), pick a date and tap one of the tasker\'s time slots. If no slot suits you, tap Need a different time? and ask for your own. The tasker has to agree to it.\nTask Details: describe the job and add up to 5 photos. Both are optional, but they help the tasker prepare.\nCost Estimate: review your booking summary and the price breakdown, then tap Send Request.\nNothing is charged when you send the request.';
+      'Tap Book Now on a tasker you like.\nSelect Date and Time: choose how urgent the job is (Normal, Same Day or Emergency), pick a date and tap one of the tasker\'s time slots. If no slot suits you, tap Need a different time? and ask for your own. The tasker has to agree to it.\nTask Details: describe the job and add up to 5 photos. Both are optional, but they help the tasker prepare.\nCost Estimate: review your booking summary and the price breakdown, then tap Send Request.\nNothing is charged when you send the request.';
 
   @override
   String get manualS4Tip =>
@@ -3816,7 +3818,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get manualS12Steps =>
-      'Personal Information: change your name, phone number and photo.\nSaved Addresses and Saved Taskers: keep the places and people you use most.\nLanguage: choose English, Arabic (Al-Fuṣḥā), Moroccan Darija, French or Spanish. Notifications and emails follow your choice too.\nPrivacy and Security: change your password, see the devices that are signed in and sign out of one or all of them.\nInvite Friends: share your referral code and earn rewards when friends join.\nRate the App and Log Out are at the bottom of the Profile tab.';
+      'Personal Information: change your name, phone number and photo.\nSaved Addresses and Favourite Taskers: keep the places and people you use most.\nLanguage: choose English, Arabic (Al-Fuṣḥā), Moroccan Darija, French or Spanish. Notifications and emails follow your choice too.\nPrivacy and Security: change your password, see the devices that are signed in and sign out of one or all of them.\nInvite Friends: share your referral code and earn rewards when friends join.\nRate the App and Log Out are at the bottom of the Profile tab.';
 
   @override
   String get manualS12Tip =>
@@ -3952,4 +3954,33 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get disputeRatingCommentHint => 'Tell us more (optional)';
+
+  @override
+  String get homeNearbyTaskers => 'Nearby Taskers';
+
+  @override
+  String get homeNearbyClosest => 'Closest to you first';
+
+  @override
+  String get homeNearbyTopRated => 'Highest rated near you';
+
+  @override
+  String get homeNearbyElite => 'Elite taskers near you';
+
+  @override
+  String get homeNoNearbyTaskers => 'No taskers near you yet.';
+
+  @override
+  String get homeNoNearbyElite => 'No Elite taskers near you yet.';
+
+  @override
+  String uiFavouriteTaskerCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count favourite taskers',
+      one: '1 favourite tasker',
+    );
+    return '$_temp0';
+  }
 }

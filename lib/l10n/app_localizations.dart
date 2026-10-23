@@ -244,7 +244,7 @@ abstract class AppLocalizations {
   /// No description provided for @profileSavedTaskers.
   ///
   /// In en, this message translates to:
-  /// **'Saved Taskers'**
+  /// **'Favourite Taskers'**
   String get profileSavedTaskers;
 
   /// No description provided for @profilePaymentMethods.
@@ -418,13 +418,13 @@ abstract class AppLocalizations {
   /// No description provided for @homeSavedTaskers.
   ///
   /// In en, this message translates to:
-  /// **'Saved Taskers'**
+  /// **'Favourite Taskers'**
   String get homeSavedTaskers;
 
   /// No description provided for @homeYourSavedTaskers.
   ///
   /// In en, this message translates to:
-  /// **'Your Saved Taskers'**
+  /// **'Favourite Taskers'**
   String get homeYourSavedTaskers;
 
   /// No description provided for @homeNoReviews.
@@ -1810,7 +1810,7 @@ abstract class AppLocalizations {
   /// No description provided for @uiNoSavedTaskers.
   ///
   /// In en, this message translates to:
-  /// **'No saved taskers yet'**
+  /// **'No favourite taskers yet'**
   String get uiNoSavedTaskers;
 
   /// No description provided for @uiTrustedPeople.
@@ -2794,7 +2794,7 @@ abstract class AppLocalizations {
   /// No description provided for @uiRemoveFromSavedTaskers.
   ///
   /// In en, this message translates to:
-  /// **'Remove from saved taskers'**
+  /// **'Remove from favourite taskers'**
   String get uiRemoveFromSavedTaskers;
 
   /// No description provided for @uiSaveTasker.
@@ -2806,13 +2806,13 @@ abstract class AppLocalizations {
   /// No description provided for @uiRemovedFromSaved.
   ///
   /// In en, this message translates to:
-  /// **'Removed from your saved taskers'**
+  /// **'Removed from your favourite taskers'**
   String get uiRemovedFromSaved;
 
   /// No description provided for @uiNameRemovedFromSaved.
   ///
   /// In en, this message translates to:
-  /// **'{name} removed from saved'**
+  /// **'{name} removed from favourites'**
   String uiNameRemovedFromSaved(String name);
 
   /// No description provided for @uiKeepForNextTime.
@@ -4460,13 +4460,13 @@ abstract class AppLocalizations {
   /// No description provided for @errCouldNotRefreshSaved.
   ///
   /// In en, this message translates to:
-  /// **'Could not refresh your saved taskers'**
+  /// **'Could not refresh your favourite taskers'**
   String get errCouldNotRefreshSaved;
 
   /// No description provided for @errCouldNotLoadMoreSaved.
   ///
   /// In en, this message translates to:
-  /// **'Could not load more saved taskers'**
+  /// **'Could not load more favourite taskers'**
   String get errCouldNotLoadMoreSaved;
 
   /// No description provided for @errCouldNotSaveTasker.
@@ -6301,7 +6301,7 @@ abstract class AppLocalizations {
   /// No description provided for @uiCouldNotLoadSavedTaskers.
   ///
   /// In en, this message translates to:
-  /// **'We couldn\'t load your saved taskers.\nCheck your connection and try again.'**
+  /// **'We couldn\'t load your favourite taskers.\nCheck your connection and try again.'**
   String get uiCouldNotLoadSavedTaskers;
 
   /// No description provided for @uiAnyPrice.
@@ -6367,7 +6367,7 @@ abstract class AppLocalizations {
   /// No description provided for @uiSavedCount.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{1 saved} other{{count} saved}}'**
+  /// **'{count, plural, =1{1 favourite} other{{count} favourites}}'**
   String uiSavedCount(int count);
 
   /// No description provided for @uiAvailableWord.
@@ -6469,7 +6469,7 @@ abstract class AppLocalizations {
   /// No description provided for @manualS2Steps.
   ///
   /// In en, this message translates to:
-  /// **'On the Home tab, pick a trade such as Electrician or Plumbing, or type what you need in the search box.\nThe list shows each tasker\'s rating, distance and hourly price. Sort by Nearest or Top Rated, show Elite taskers only, or open the filter button for price and more.\nTap View Profile to read about the tasker, see their skills, photos of past work and reviews from other customers. Tap a work photo to see it full screen.\nTap the heart to save a tasker. Your saved taskers appear on the Home tab and under Profile, Saved Taskers.'**
+  /// **'On the Home tab, pick a trade such as Electrician or Plumbing, or type what you need in the search box.\nThe list shows each tasker\'s rating, distance and hourly price. Sort by Nearest or Top Rated, show Elite taskers only, or open the filter button for price and more.\nTap View Profile to read about the tasker, see their skills, photos of past work and reviews from other customers. Tap a work photo to see it full screen.\nTap the heart to add a tasker to your favourites. Your favourite taskers appear on the Home tab and under Profile, Favourite Taskers.'**
   String get manualS2Steps;
 
   /// No description provided for @manualS2Tip.
@@ -6493,7 +6493,7 @@ abstract class AppLocalizations {
   /// No description provided for @manualS3Steps.
   ///
   /// In en, this message translates to:
-  /// **'Latache uses your service location to show taskers near you and to tell the tasker where to go.\nOn the date and time screen, tap Change to book somewhere other than your saved location. It applies to that booking only.\nAdd and manage your addresses under Profile, Saved Addresses.'**
+  /// **'Latache uses your service location to show taskers near you and to tell the tasker where to go. Every booking goes to it.\nTo book at another address, add it under Profile, Saved Addresses. A new address becomes your service location.\nManage your addresses there too.'**
   String get manualS3Steps;
 
   /// No description provided for @manualS3Tip.
@@ -6517,7 +6517,7 @@ abstract class AppLocalizations {
   /// No description provided for @manualS4Steps.
   ///
   /// In en, this message translates to:
-  /// **'Tap Book Now on a tasker you like.\nSelect Date and Time: check the service location, choose how urgent the job is (Normal, Same Day or Emergency), pick a date and tap one of the tasker\'s time slots. If no slot suits you, tap Need a different time? and ask for your own. The tasker has to agree to it.\nTask Details: describe the job and add up to 5 photos. Both are optional, but they help the tasker prepare.\nCost Estimate: review your booking summary and the price breakdown, then tap Send Request.\nNothing is charged when you send the request.'**
+  /// **'Tap Book Now on a tasker you like.\nSelect Date and Time: choose how urgent the job is (Normal, Same Day or Emergency), pick a date and tap one of the tasker\'s time slots. If no slot suits you, tap Need a different time? and ask for your own. The tasker has to agree to it.\nTask Details: describe the job and add up to 5 photos. Both are optional, but they help the tasker prepare.\nCost Estimate: review your booking summary and the price breakdown, then tap Send Request.\nNothing is charged when you send the request.'**
   String get manualS4Steps;
 
   /// No description provided for @manualS4Tip.
@@ -6709,7 +6709,7 @@ abstract class AppLocalizations {
   /// No description provided for @manualS12Steps.
   ///
   /// In en, this message translates to:
-  /// **'Personal Information: change your name, phone number and photo.\nSaved Addresses and Saved Taskers: keep the places and people you use most.\nLanguage: choose English, Arabic (Al-Fuṣḥā), Moroccan Darija, French or Spanish. Notifications and emails follow your choice too.\nPrivacy and Security: change your password, see the devices that are signed in and sign out of one or all of them.\nInvite Friends: share your referral code and earn rewards when friends join.\nRate the App and Log Out are at the bottom of the Profile tab.'**
+  /// **'Personal Information: change your name, phone number and photo.\nSaved Addresses and Favourite Taskers: keep the places and people you use most.\nLanguage: choose English, Arabic (Al-Fuṣḥā), Moroccan Darija, French or Spanish. Notifications and emails follow your choice too.\nPrivacy and Security: change your password, see the devices that are signed in and sign out of one or all of them.\nInvite Friends: share your referral code and earn rewards when friends join.\nRate the App and Log Out are at the bottom of the Profile tab.'**
   String get manualS12Steps;
 
   /// No description provided for @manualS12Tip.
@@ -6951,6 +6951,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Tell us more (optional)'**
   String get disputeRatingCommentHint;
+
+  /// No description provided for @homeNearbyTaskers.
+  ///
+  /// In en, this message translates to:
+  /// **'Nearby Taskers'**
+  String get homeNearbyTaskers;
+
+  /// No description provided for @homeNearbyClosest.
+  ///
+  /// In en, this message translates to:
+  /// **'Closest to you first'**
+  String get homeNearbyClosest;
+
+  /// No description provided for @homeNearbyTopRated.
+  ///
+  /// In en, this message translates to:
+  /// **'Highest rated near you'**
+  String get homeNearbyTopRated;
+
+  /// No description provided for @homeNearbyElite.
+  ///
+  /// In en, this message translates to:
+  /// **'Elite taskers near you'**
+  String get homeNearbyElite;
+
+  /// No description provided for @homeNoNearbyTaskers.
+  ///
+  /// In en, this message translates to:
+  /// **'No taskers near you yet.'**
+  String get homeNoNearbyTaskers;
+
+  /// No description provided for @homeNoNearbyElite.
+  ///
+  /// In en, this message translates to:
+  /// **'No Elite taskers near you yet.'**
+  String get homeNoNearbyElite;
+
+  /// No description provided for @uiFavouriteTaskerCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 favourite tasker} other{{count} favourite taskers}}'**
+  String uiFavouriteTaskerCount(int count);
 }
 
 class _AppLocalizationsDelegate

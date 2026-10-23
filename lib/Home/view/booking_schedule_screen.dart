@@ -164,23 +164,26 @@ class _BookingScheduleViewState extends State<_BookingScheduleView>
 
   void _openChat() => TaskerChatSheet.show(context, tasker: _provider.tasker);
 
-  /// Changes the address for this booking only — the saved default is left
-  /// alone, since needing a tasker somewhere else once is the normal case.
-  Future<void> _changeLocation() async {
+  /// The booking goes to the app's service location, picked on Home. With
+  /// none set yet, the picker is asked for one rather than erroring, since
+  /// this screen no longer has its own location field.
+  Future<bool> _pickLocation() async {
     final UserLocation? picked = await LocationPickerSheet.show(context);
-    if (picked == null) return;
+    if (picked == null || !mounted) return false;
     _provider.setLocation(picked);
+    return true;
   }
 
   /// Moves on to the job's details — once there is somewhere, a day and a time
   /// to send the tasker to. The details are optional, but those three are not,
   /// so a missing one is named here rather than on the next screen.
-  void _next() {
+  Future<void> _next() async {
     final AppLocalizations text = AppLocalizations.of(context);
-    if (_provider.location == null) {
-      showError(text.errChooseLocationFirst);
+    if (_provider.location == null && !await _pickLocation()) {
+      if (mounted) showError(text.errChooseLocationFirst);
       return;
     }
+    if (!mounted) return;
     if (!_provider.canContinue) {
       showError(text.errPickDateTimeFirst);
       return;
@@ -222,17 +225,6 @@ class _BookingScheduleViewState extends State<_BookingScheduleView>
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          _FieldLabel(
-                            AppLocalizations.of(context).uiServiceLocationTitle,
-                            icon: Icons.place_outlined,
-                          ),
-                          const SizedBox(height: 12),
-                          _LocationCard(
-                            address: model.address,
-                            overridden: model.locationOverridden,
-                            onChange: _changeLocation,
-                          ),
-                          const SizedBox(height: 22),
                           _FieldLabel(
                             AppLocalizations.of(context).uiServiceUrgency,
                             icon: Icons.bolt_rounded,
@@ -364,91 +356,6 @@ class _FieldLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => BookingSectionTitle(label, icon: icon);
-}
-
-/// Where the tasker is being sent, with the escape hatch for booking somewhere
-/// other than the saved default.
-class _LocationCard extends StatelessWidget {
-  const _LocationCard({
-    required this.address,
-    required this.overridden,
-    required this.onChange,
-  });
-
-  final String address;
-  final bool overridden;
-  final VoidCallback onChange;
-
-  @override
-  Widget build(BuildContext context) => GestureDetector(
-    onTap: onChange,
-    child: SoftCard(
-      padding: const EdgeInsets.all(14),
-      radius: 22,
-      child: Row(
-        children: [
-          Container(
-            height: 42,
-            width: 42,
-            decoration: const BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: AppColor.primaryGradient,
-            ),
-            child: const Icon(
-              Icons.place_rounded,
-              size: 20,
-              color: Colors.white,
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  address.isEmpty
-                      ? AppLocalizations.of(context).uiChooseAnAddress
-                      : address,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppFonts.body(
-                    fontSize: 13.5,
-                    height: 1.35,
-                    fontWeight: address.isEmpty
-                        ? FontWeight.w500
-                        : FontWeight.w700,
-                    color: address.isEmpty
-                        ? AppColor.textSecondary
-                        : AppColor.textPrimary,
-                  ),
-                ),
-                if (overridden) ...[
-                  const SizedBox(height: 3),
-                  Text(
-                    AppLocalizations.of(context).uiJustThisBooking,
-                    style: AppFonts.body(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w700,
-                      color: AppColor.primary,
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          Text(
-            AppLocalizations.of(context).uiChange,
-            style: AppFonts.body(
-              fontSize: 12.5,
-              fontWeight: FontWeight.w800,
-              color: AppColor.primary,
-            ),
-          ),
-        ],
-      ),
-    ),
-  );
 }
 
 /// Normal / Same Day / Emergency. Three equal columns on a phone; they wrap

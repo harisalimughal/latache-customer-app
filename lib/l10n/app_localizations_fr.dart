@@ -81,7 +81,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get profileSavedAddresses => 'Adresses enregistrées';
 
   @override
-  String get profileSavedTaskers => 'Prestataires enregistrés';
+  String get profileSavedTaskers => 'Prestataires favoris';
 
   @override
   String get profilePaymentMethods => 'Moyens de paiement';
@@ -186,10 +186,10 @@ class AppLocalizationsFr extends AppLocalizations {
       'Choisissez un métier pour voir qui est à proximité';
 
   @override
-  String get homeSavedTaskers => 'Prestataires enregistrés';
+  String get homeSavedTaskers => 'Prestataires favoris';
 
   @override
-  String get homeYourSavedTaskers => 'Vos prestataires enregistrés';
+  String get homeYourSavedTaskers => 'Prestataires favoris';
 
   @override
   String get homeNoReviews =>
@@ -898,7 +898,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get uiShowMoreTaskers => 'Afficher plus de prestataires';
 
   @override
-  String get uiNoSavedTaskers => 'Aucun prestataire enregistré';
+  String get uiNoSavedTaskers => 'Aucun prestataire favori';
 
   @override
   String get uiTrustedPeople =>
@@ -1494,17 +1494,17 @@ class AppLocalizationsFr extends AppLocalizations {
   String get uiPhotoAdded => 'Photo ajoutée';
 
   @override
-  String get uiRemoveFromSavedTaskers => 'Retirer des prestataires enregistrés';
+  String get uiRemoveFromSavedTaskers => 'Retirer des prestataires favoris';
 
   @override
   String get uiSaveTasker => 'Enregistrer le prestataire';
 
   @override
-  String get uiRemovedFromSaved => 'Retiré de vos prestataires enregistrés';
+  String get uiRemovedFromSaved => 'Retiré de vos prestataires favoris';
 
   @override
   String uiNameRemovedFromSaved(String name) {
-    return '$name retiré des enregistrés';
+    return '$name retiré des favoris';
   }
 
   @override
@@ -2578,11 +2578,11 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get errCouldNotRefreshSaved =>
-      'Impossible d\'actualiser vos prestataires enregistrés';
+      'Impossible d\'actualiser vos prestataires favoris';
 
   @override
   String get errCouldNotLoadMoreSaved =>
-      'Impossible de charger plus de prestataires enregistrés';
+      'Impossible de charger plus de prestataires favoris';
 
   @override
   String get errCouldNotSaveTasker =>
@@ -3649,7 +3649,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get uiCouldNotLoadSavedTaskers =>
-      'Impossible de charger vos prestataires enregistrés.\nVérifiez votre connexion et réessayez.';
+      'Impossible de charger vos prestataires favoris.\nVérifiez votre connexion et réessayez.';
 
   @override
   String get uiAnyPrice => 'Tous';
@@ -3688,8 +3688,8 @@ class AppLocalizationsFr extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count enregistrés',
-      one: '1 enregistré',
+      other: '$count favoris',
+      one: '1 favori',
     );
     return '$_temp0';
   }
@@ -3752,7 +3752,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get manualS2Steps =>
-      'Dans l\'onglet Accueil, choisissez un métier comme Électricien ou Plomberie, ou tapez ce dont vous avez besoin dans la recherche.\nLa liste affiche la note, la distance et le tarif horaire de chaque prestataire. Triez par Le plus proche ou Les mieux notés, n\'affichez que les prestataires Elite, ou ouvrez le bouton de filtre pour le prix et plus encore.\nTouchez Voir le profil pour lire la présentation, découvrir les compétences, les photos de réalisations et les avis des autres clients. Touchez une photo pour l\'afficher en plein écran.\nTouchez le cœur pour enregistrer un prestataire. Vos favoris apparaissent dans l\'onglet Accueil et dans Profil, Prestataires enregistrés.';
+      'Dans l\'onglet Accueil, choisissez un métier comme Électricien ou Plomberie, ou tapez ce dont vous avez besoin dans la recherche.\nLa liste affiche la note, la distance et le tarif horaire de chaque prestataire. Triez par Le plus proche ou Les mieux notés, n\'affichez que les prestataires Elite, ou ouvrez le bouton de filtre pour le prix et plus encore.\nTouchez Voir le profil pour lire la présentation, découvrir les compétences, les photos de réalisations et les avis des autres clients. Touchez une photo pour l\'afficher en plein écran.\nTouchez le cœur pour enregistrer un prestataire. Vos favoris apparaissent dans l\'onglet Accueil et dans Profil, Prestataires favoris.';
 
   @override
   String get manualS2Tip =>
@@ -3767,7 +3767,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get manualS3Steps =>
-      'Latache utilise votre lieu de service pour afficher les prestataires proches et indiquer au prestataire où se rendre.\nSur l\'écran de date et d\'heure, touchez Modifier pour réserver ailleurs qu\'à votre adresse enregistrée. Cela ne concerne que cette réservation.\nAjoutez et gérez vos adresses dans Profil, Adresses enregistrées.';
+      'Latache utilise votre lieu de service pour afficher les prestataires proches et indiquer au prestataire où se rendre. Chaque réservation s\'y rattache.\nPour réserver à une autre adresse, ajoutez-la dans Profil, Adresses enregistrées. Une nouvelle adresse devient votre lieu de service.\nGérez aussi vos adresses à cet endroit.';
 
   @override
   String get manualS3Tip =>
@@ -3782,7 +3782,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get manualS4Steps =>
-      'Touchez Réserver chez un prestataire qui vous plaît.\nChoisir la date et l\'heure : vérifiez le lieu de service, indiquez l\'urgence (Normal, Le jour même ou Urgence), choisissez une date puis un créneau du prestataire. Aucun créneau ne convient ? Touchez Besoin d\'un autre horaire ? et proposez le vôtre. Le prestataire doit l\'accepter.\nDétails de la mission : décrivez le travail et ajoutez jusqu\'à 5 photos. C\'est facultatif, mais cela aide le prestataire à se préparer.\nEstimation du coût : vérifiez le récapitulatif et le détail du prix, puis touchez Envoyer la demande.\nRien n\'est débité à l\'envoi de la demande.';
+      'Touchez Réserver chez un prestataire qui vous plaît.\nChoisir la date et l\'heure : indiquez l\'urgence (Normal, Le jour même ou Urgence), choisissez une date puis un créneau du prestataire. Aucun créneau ne convient ? Touchez Besoin d\'un autre horaire ? et proposez le vôtre. Le prestataire doit l\'accepter.\nDétails de la mission : décrivez le travail et ajoutez jusqu\'à 5 photos. C\'est facultatif, mais cela aide le prestataire à se préparer.\nEstimation du coût : vérifiez le récapitulatif et le détail du prix, puis touchez Envoyer la demande.\nRien n\'est débité à l\'envoi de la demande.';
 
   @override
   String get manualS4Tip =>
@@ -3900,7 +3900,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get manualS12Steps =>
-      'Informations personnelles : modifiez votre nom, votre numéro et votre photo.\nAdresses enregistrées et Prestataires enregistrés : gardez les lieux et les personnes que vous utilisez le plus.\nLangue : choisissez l\'anglais, l\'arabe (Al-Fuṣḥā), le darija marocain, le français ou l\'espagnol. Les notifications et les e-mails suivent aussi votre choix.\nConfidentialité et sécurité : changez votre mot de passe, voyez les appareils connectés et déconnectez-en un ou tous.\nInviter des amis : partagez votre code de parrainage et gagnez des récompenses quand vos amis s\'inscrivent.\nNoter l\'application et Déconnexion se trouvent en bas de l\'onglet Profil.';
+      'Informations personnelles : modifiez votre nom, votre numéro et votre photo.\nAdresses enregistrées et Prestataires favoris : gardez les lieux et les personnes que vous utilisez le plus.\nLangue : choisissez l\'anglais, l\'arabe (Al-Fuṣḥā), le darija marocain, le français ou l\'espagnol. Les notifications et les e-mails suivent aussi votre choix.\nConfidentialité et sécurité : changez votre mot de passe, voyez les appareils connectés et déconnectez-en un ou tous.\nInviter des amis : partagez votre code de parrainage et gagnez des récompenses quand vos amis s\'inscrivent.\nNoter l\'application et Déconnexion se trouvent en bas de l\'onglet Profil.';
 
   @override
   String get manualS12Tip =>
@@ -4038,4 +4038,35 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get disputeRatingCommentHint => 'Dites-nous en plus (facultatif)';
+
+  @override
+  String get homeNearbyTaskers => 'Prestataires à proximité';
+
+  @override
+  String get homeNearbyClosest => 'Les plus proches d\'abord';
+
+  @override
+  String get homeNearbyTopRated => 'Les mieux notés près de vous';
+
+  @override
+  String get homeNearbyElite => 'Prestataires Elite près de vous';
+
+  @override
+  String get homeNoNearbyTaskers =>
+      'Aucun prestataire près de vous pour l\'instant.';
+
+  @override
+  String get homeNoNearbyElite =>
+      'Aucun prestataire Elite près de vous pour l\'instant.';
+
+  @override
+  String uiFavouriteTaskerCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count prestataires favoris',
+      one: '1 prestataire favori',
+    );
+    return '$_temp0';
+  }
 }

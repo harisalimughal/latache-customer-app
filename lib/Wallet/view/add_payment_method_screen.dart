@@ -99,47 +99,38 @@ class _AddPaymentMethodScreenState extends State<AddPaymentMethodScreen>
                       ),
                       const SizedBox(height: 18),
                       FieldLabel(AppLocalizations.of(context).uiCardDetails),
-                      // Stripe's own field, not ours: the number, expiry and
-                      // CVC are typed into a native view the app cannot read,
-                      // so the card goes straight to Stripe. It is dressed in
-                      // the same fill, border and radius as the field above.
+                      // Stripe's own form, not ours: the number on its own
+                      // row, expiry and CVC below it. They are typed into a
+                      // native view the app cannot read, so the card goes
+                      // straight to Stripe. The colours, border and radius
+                      // match the field above; the font is Stripe's own, as
+                      // the native view takes no font.
                       //
-                      // `expensiveAndroidView` is hybrid composition, and it
-                      // is not optional here: under the default strategy the
-                      // native view is composited into a texture, the Android
-                      // keyboard never attaches to it, and the field takes a
-                      // cursor but no typing.
-                      CardField(
-                        androidPlatformViewRenderType:
-                            AndroidPlatformViewRenderType.expensiveAndroidView,
+                      // Needs flutter_stripe 14.2.0 or later: earlier versions
+                      // did not hand the Android keyboard to this native view
+                      // once a Flutter field (the name above) had held it.
+                      CardFormField(
                         onCardChanged: (details) =>
                             model.onCardChanged(details?.complete ?? false),
-                        enablePostalCode: false,
-                        cursorColor: AppColor.primary,
+                        // Must stay on. Stripe's Android form only counts the
+                        // card as complete once the postal code is valid for
+                        // the chosen country, even when that field is hidden,
+                        // so hiding it made the card impossible to complete.
+                        // Stripe hides it for countries without postal codes.
+                        enablePostalCode: true,
                         numberHintText: '0000 0000 0000 0000',
                         expirationHintText: 'MM/YY',
                         cvcHintText: 'CVC',
-                        style: AppFonts.body(
+                        style: CardFormStyle(
+                          backgroundColor: AppColor.fieldFill,
+                          borderColor: AppColor.fieldBorder,
+                          borderWidth: 1,
+                          borderRadius: 16,
+                          cursorColor: AppColor.primary,
+                          textColor: AppColor.textPrimary,
+                          placeholderColor: AppColor.textSecondary,
+                          textErrorColor: AppColor.danger,
                           fontSize: 15,
-                          fontWeight: FontWeight.w500,
-                          color: AppColor.textPrimary,
-                        ),
-                        decoration: InputDecoration(
-                          isDense: true,
-                          filled: true,
-                          fillColor: AppColor.fieldFill,
-                          contentPadding: const EdgeInsets.symmetric(
-                            vertical: 14,
-                            horizontal: 16,
-                          ),
-                          hintStyle: AppFonts.body(
-                            fontSize: 14.5,
-                            fontWeight: FontWeight.w400,
-                            color: AppColor.textSecondary,
-                          ),
-                          border: _cardBorder(AppColor.fieldBorder),
-                          enabledBorder: _cardBorder(AppColor.fieldBorder),
-                          focusedBorder: _cardBorder(AppColor.primary, 1.4),
                         ),
                       ),
                       const SizedBox(height: 20),
@@ -201,10 +192,3 @@ class _AddPaymentMethodScreenState extends State<AddPaymentMethodScreen>
     );
   }
 }
-
-/// The card field's border, in the same shape the text fields use.
-OutlineInputBorder _cardBorder(Color color, [double width = 1]) =>
-    OutlineInputBorder(
-      borderRadius: BorderRadius.circular(16),
-      borderSide: BorderSide(color: color, width: width),
-    );

@@ -80,7 +80,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get profileSavedAddresses => 'Direcciones guardadas';
 
   @override
-  String get profileSavedTaskers => 'Profesionales guardados';
+  String get profileSavedTaskers => 'Profesionales favoritos';
 
   @override
   String get profilePaymentMethods => 'Métodos de pago';
@@ -184,10 +184,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get homePickTrade => 'Elige un oficio para ver quién está cerca';
 
   @override
-  String get homeSavedTaskers => 'Profesionales guardados';
+  String get homeSavedTaskers => 'Profesionales favoritos';
 
   @override
-  String get homeYourSavedTaskers => 'Tus profesionales guardados';
+  String get homeYourSavedTaskers => 'Profesionales favoritos';
 
   @override
   String get homeNoReviews => 'Aún no hay reseñas: sé el primero en contratar.';
@@ -891,7 +891,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get uiShowMoreTaskers => 'Mostrar más profesionales';
 
   @override
-  String get uiNoSavedTaskers => 'Aún no hay profesionales guardados';
+  String get uiNoSavedTaskers => 'Aún no hay profesionales favoritos';
 
   @override
   String get uiTrustedPeople =>
@@ -1484,17 +1484,17 @@ class AppLocalizationsEs extends AppLocalizations {
   String get uiPhotoAdded => 'Foto añadida';
 
   @override
-  String get uiRemoveFromSavedTaskers => 'Quitar de profesionales guardados';
+  String get uiRemoveFromSavedTaskers => 'Quitar de profesionales favoritos';
 
   @override
   String get uiSaveTasker => 'Guardar profesional';
 
   @override
-  String get uiRemovedFromSaved => 'Quitado de tus profesionales guardados';
+  String get uiRemovedFromSaved => 'Quitado de tus profesionales favoritos';
 
   @override
   String uiNameRemovedFromSaved(String name) {
-    return '$name quitado de guardados';
+    return '$name quitado de favoritos';
   }
 
   @override
@@ -2556,11 +2556,11 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get errCouldNotRefreshSaved =>
-      'No se pudieron actualizar tus profesionales guardados';
+      'No se pudieron actualizar tus profesionales favoritos';
 
   @override
   String get errCouldNotLoadMoreSaved =>
-      'No se pudieron cargar más profesionales guardados';
+      'No se pudieron cargar más profesionales favoritos';
 
   @override
   String get errCouldNotSaveTasker => 'No se pudo guardar este profesional';
@@ -3602,7 +3602,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get uiCouldNotLoadSavedTaskers =>
-      'No pudimos cargar tus profesionales guardados.\nComprueba tu conexión e inténtalo de nuevo.';
+      'No pudimos cargar tus profesionales favoritos.\nComprueba tu conexión e inténtalo de nuevo.';
 
   @override
   String get uiAnyPrice => 'Cualquiera';
@@ -3641,8 +3641,8 @@ class AppLocalizationsEs extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count guardados',
-      one: '1 guardado',
+      other: '$count favoritos',
+      one: '1 favorito',
     );
     return '$_temp0';
   }
@@ -3705,7 +3705,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get manualS2Steps =>
-      'En la pestaña Inicio, elige un oficio como Electricista o Fontanería, o escribe lo que necesitas en el buscador.\nLa lista muestra la valoración, la distancia y el precio por hora de cada profesional. Ordena por Más cercano o Mejor valorado, muestra solo profesionales Elite o abre el botón de filtros para precio y más.\nToca Ver perfil para leer sobre el profesional, ver sus habilidades, fotos de trabajos anteriores y reseñas de otros clientes. Toca una foto para verla a pantalla completa.\nToca el corazón para guardar a un profesional. Tus guardados aparecen en la pestaña Inicio y en Perfil, Profesionales guardados.';
+      'En la pestaña Inicio, elige un oficio como Electricista o Fontanería, o escribe lo que necesitas en el buscador.\nLa lista muestra la valoración, la distancia y el precio por hora de cada profesional. Ordena por Más cercano o Mejor valorado, muestra solo profesionales Elite o abre el botón de filtros para precio y más.\nToca Ver perfil para leer sobre el profesional, ver sus habilidades, fotos de trabajos anteriores y reseñas de otros clientes. Toca una foto para verla a pantalla completa.\nToca el corazón para guardar a un profesional. Tus favoritos aparecen en la pestaña Inicio y en Perfil, Profesionales favoritos.';
 
   @override
   String get manualS2Tip =>
@@ -3719,7 +3719,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get manualS3Steps =>
-      'Latache usa tu lugar de servicio para mostrar profesionales cercanos y decirle al profesional adónde ir.\nEn la pantalla de fecha y hora, toca Cambiar para reservar en un lugar distinto al guardado. Solo vale para esa reserva.\nAñade y gestiona tus direcciones en Perfil, Direcciones guardadas.';
+      'Latache usa tu lugar de servicio para mostrar profesionales cercanos y decirle al profesional adónde ir. Todas las reservas van a ese lugar.\nPara reservar en otra dirección, añádela en Perfil, Direcciones guardadas. Una dirección nueva pasa a ser tu lugar de servicio.\nAhí también gestionas tus direcciones.';
 
   @override
   String get manualS3Tip =>
@@ -3734,7 +3734,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get manualS4Steps =>
-      'Toca Reservar en el profesional que te guste.\nSelecciona fecha y hora: revisa el lugar del servicio, elige la urgencia (Normal, Mismo día o Emergencia), escoge una fecha y toca uno de los horarios del profesional. Si ninguno te conviene, toca ¿Necesitas otro horario? y propón el tuyo. El profesional tiene que aceptarlo.\nDetalles de la tarea: describe el trabajo y añade hasta 5 fotos. Es opcional, pero ayuda al profesional a prepararse.\nEstimación del coste: revisa el resumen y el desglose del precio y toca Enviar solicitud.\nNo se cobra nada al enviar la solicitud.';
+      'Toca Reservar en el profesional que te guste.\nSelecciona fecha y hora: elige la urgencia (Normal, Mismo día o Emergencia), escoge una fecha y toca uno de los horarios del profesional. Si ninguno te conviene, toca ¿Necesitas otro horario? y propón el tuyo. El profesional tiene que aceptarlo.\nDetalles de la tarea: describe el trabajo y añade hasta 5 fotos. Es opcional, pero ayuda al profesional a prepararse.\nEstimación del coste: revisa el resumen y el desglose del precio y toca Enviar solicitud.\nNo se cobra nada al enviar la solicitud.';
 
   @override
   String get manualS4Tip =>
@@ -3849,7 +3849,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get manualS12Steps =>
-      'Información personal: cambia tu nombre, teléfono y foto.\nDirecciones guardadas y Profesionales guardados: guarda los lugares y personas que más usas.\nIdioma: elige inglés, árabe (Al-Fuṣḥā), darija marroquí, francés o español. Las notificaciones y los correos también siguen tu elección.\nPrivacidad y seguridad: cambia tu contraseña, mira los dispositivos conectados y cierra sesión en uno o en todos.\nInvita a tus amigos: comparte tu código de invitación y gana recompensas cuando se unan tus amigos.\nValorar la aplicación y Cerrar sesión están al final de la pestaña Perfil.';
+      'Información personal: cambia tu nombre, teléfono y foto.\nDirecciones guardadas y Profesionales favoritos: guarda los lugares y personas que más usas.\nIdioma: elige inglés, árabe (Al-Fuṣḥā), darija marroquí, francés o español. Las notificaciones y los correos también siguen tu elección.\nPrivacidad y seguridad: cambia tu contraseña, mira los dispositivos conectados y cierra sesión en uno o en todos.\nInvita a tus amigos: comparte tu código de invitación y gana recompensas cuando se unan tus amigos.\nValorar la aplicación y Cerrar sesión están al final de la pestaña Perfil.';
 
   @override
   String get manualS12Tip =>
@@ -3987,4 +3987,33 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get disputeRatingCommentHint => 'Cuéntanos más (opcional)';
+
+  @override
+  String get homeNearbyTaskers => 'Profesionales cercanos';
+
+  @override
+  String get homeNearbyClosest => 'Los más cercanos primero';
+
+  @override
+  String get homeNearbyTopRated => 'Los mejor valorados cerca de ti';
+
+  @override
+  String get homeNearbyElite => 'Profesionales Elite cerca de ti';
+
+  @override
+  String get homeNoNearbyTaskers => 'Aún no hay profesionales cerca de ti.';
+
+  @override
+  String get homeNoNearbyElite => 'Aún no hay profesionales Elite cerca de ti.';
+
+  @override
+  String uiFavouriteTaskerCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count profesionales favoritos',
+      one: '1 profesional favorito',
+    );
+    return '$_temp0';
+  }
 }

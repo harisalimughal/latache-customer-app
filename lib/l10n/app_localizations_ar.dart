@@ -80,7 +80,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get profileSavedAddresses => 'العناوين المحفوظة';
 
   @override
-  String get profileSavedTaskers => 'المحترفون المحفوظون';
+  String get profileSavedTaskers => 'المحترفون المفضلون';
 
   @override
   String get profilePaymentMethods => 'طرق الدفع';
@@ -191,10 +191,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get homePickTrade => 'اختر مهنة لترى من يوجد بالقرب منك';
 
   @override
-  String get homeSavedTaskers => 'المحترفون المحفوظون';
+  String get homeSavedTaskers => 'المحترفون المفضلون';
 
   @override
-  String get homeYourSavedTaskers => 'محترفوك المحفوظون';
+  String get homeYourSavedTaskers => 'المحترفون المفضلون';
 
   @override
   String get homeNoReviews => 'لا توجد تقييمات بعد — كن أول من يوظّف.';
@@ -889,7 +889,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get uiShowMoreTaskers => 'عرض المزيد من المحترفين';
 
   @override
-  String get uiNoSavedTaskers => 'لا يوجد محترفون محفوظون بعد';
+  String get uiNoSavedTaskers => 'لا يوجد محترفون مفضلون بعد';
 
   @override
   String get uiTrustedPeople => 'الأشخاص الذين تثق بهم، جاهزون للحجز مجدداً';
@@ -1472,17 +1472,17 @@ class AppLocalizationsAr extends AppLocalizations {
   String get uiPhotoAdded => 'تمت إضافة الصورة';
 
   @override
-  String get uiRemoveFromSavedTaskers => 'إزالة من العاملين المحفوظين';
+  String get uiRemoveFromSavedTaskers => 'إزالة من المحترفين المفضلين';
 
   @override
   String get uiSaveTasker => 'حفظ العامل';
 
   @override
-  String get uiRemovedFromSaved => 'تمت الإزالة من العاملين المحفوظين';
+  String get uiRemovedFromSaved => 'تمت الإزالة من المحترفين المفضلين';
 
   @override
   String uiNameRemovedFromSaved(String name) {
-    return 'تمت إزالة $name من المحفوظين';
+    return 'تمت إزالة $name من المفضلين';
   }
 
   @override
@@ -2545,11 +2545,11 @@ class AppLocalizationsAr extends AppLocalizations {
   String get errCouldNotLoadMoreTaskers => 'تعذّر تحميل المزيد من العاملين';
 
   @override
-  String get errCouldNotRefreshSaved => 'تعذّر تحديث العاملين المحفوظين';
+  String get errCouldNotRefreshSaved => 'تعذّر تحديث المحترفين المفضلين';
 
   @override
   String get errCouldNotLoadMoreSaved =>
-      'تعذّر تحميل المزيد من العاملين المحفوظين';
+      'تعذّر تحميل المزيد من المحترفين المفضلين';
 
   @override
   String get errCouldNotSaveTasker => 'تعذّر حفظ هذا العامل';
@@ -3569,7 +3569,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get uiCouldNotLoadSavedTaskers =>
-      'تعذّر تحميل العاملين المحفوظين.\nتحقق من اتصالك وحاول مرة أخرى.';
+      'تعذّر تحميل المحترفين المفضلين.\nتحقق من اتصالك وحاول مرة أخرى.';
 
   @override
   String get uiAnyPrice => 'أي';
@@ -3608,12 +3608,12 @@ class AppLocalizationsAr extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count محفوظ',
-      many: '$count محفوظًا',
-      few: '$count محفوظون',
-      two: 'اثنان محفوظان',
-      one: 'واحد محفوظ',
-      zero: 'لا شيء محفوظ',
+      other: '$count مفضل',
+      many: '$count مفضلًا',
+      few: '$count مفضلين',
+      two: 'مفضلان',
+      one: 'مفضل واحد',
+      zero: 'لا يوجد مفضلون',
     );
     return '$_temp0';
   }
@@ -3674,7 +3674,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get manualS2Steps =>
-      'في تبويب الرئيسية، اختر مهنة مثل كهربائي أو سباكة، أو اكتب ما تحتاجه في مربع البحث.\nتعرض القائمة تقييم كل محترف ومسافته وسعره بالساعة. رتّب حسب الأقرب أو الأعلى تقييمًا، أو أظهر محترفي إيليت فقط، أو افتح زر التصفية للسعر وغيره.\nاضغط على عرض الملف لتقرأ عن المحترف وتطّلع على مهاراته وصور أعماله السابقة وتقييمات العملاء الآخرين. اضغط على صورة العمل لعرضها بملء الشاشة.\nاضغط على القلب لحفظ المحترف. يظهر المحترفون المحفوظون في تبويب الرئيسية وفي حسابي، المحترفون المحفوظون.';
+      'في تبويب الرئيسية، اختر مهنة مثل كهربائي أو سباكة، أو اكتب ما تحتاجه في مربع البحث.\nتعرض القائمة تقييم كل محترف ومسافته وسعره بالساعة. رتّب حسب الأقرب أو الأعلى تقييمًا، أو أظهر محترفي إيليت فقط، أو افتح زر التصفية للسعر وغيره.\nاضغط على عرض الملف لتقرأ عن المحترف وتطّلع على مهاراته وصور أعماله السابقة وتقييمات العملاء الآخرين. اضغط على صورة العمل لعرضها بملء الشاشة.\nاضغط على القلب لإضافة المحترف إلى المفضلين. يظهر المحترفون المفضلون في تبويب الرئيسية وفي حسابي، المحترفون المفضلون.';
 
   @override
   String get manualS2Tip =>
@@ -3688,7 +3688,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get manualS3Steps =>
-      'تستخدم لاتاش موقع الخدمة لعرض المحترفين القريبين منك وإخبار المحترف بمكان الذهاب.\nفي شاشة التاريخ والوقت، اضغط على تغيير للحجز في مكان غير موقعك المحفوظ. يسري ذلك على هذا الحجز فقط.\nأضف عناوينك وأدرها من حسابي، العناوين المحفوظة.';
+      'تستخدم لاتاش موقع الخدمة لعرض المحترفين القريبين منك وإخبار المحترف بمكان الذهاب. كل حجز يذهب إليه.\nللحجز في عنوان آخر، أضفه من حسابي، العناوين المحفوظة. يصبح العنوان الجديد موقع خدمتك.\nومن هناك أيضًا تدير عناوينك.';
 
   @override
   String get manualS3Tip =>
@@ -3702,7 +3702,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get manualS4Steps =>
-      'اضغط على احجز الآن عند المحترف الذي أعجبك.\nاختيار التاريخ والوقت: تحقق من موقع الخدمة، واختر درجة الاستعجال (عادي أو في اليوم نفسه أو طارئ)، ثم اختر تاريخًا واضغط على أحد مواعيد المحترف. إذا لم يناسبك أي موعد فاضغط على تحتاج إلى وقت آخر؟ واطلب وقتك الخاص. على المحترف أن يوافق عليه.\nتفاصيل المهمة: صف العمل وأضف حتى 5 صور. كلاهما اختياري لكنه يساعد المحترف على الاستعداد.\nتقدير التكلفة: راجع ملخص حجزك وتفاصيل السعر ثم اضغط على إرسال الطلب.\nلا يُخصم أي مبلغ عند إرسال الطلب.';
+      'اضغط على احجز الآن عند المحترف الذي أعجبك.\nاختيار التاريخ والوقت: اختر درجة الاستعجال (عادي أو في اليوم نفسه أو طارئ)، ثم اختر تاريخًا واضغط على أحد مواعيد المحترف. إذا لم يناسبك أي موعد فاضغط على تحتاج إلى وقت آخر؟ واطلب وقتك الخاص. على المحترف أن يوافق عليه.\nتفاصيل المهمة: صف العمل وأضف حتى 5 صور. كلاهما اختياري لكنه يساعد المحترف على الاستعداد.\nتقدير التكلفة: راجع ملخص حجزك وتفاصيل السعر ثم اضغط على إرسال الطلب.\nلا يُخصم أي مبلغ عند إرسال الطلب.';
 
   @override
   String get manualS4Tip =>
@@ -3811,7 +3811,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get manualS12Steps =>
-      'المعلومات الشخصية: غيّر اسمك ورقم هاتفك وصورتك.\nالعناوين المحفوظة والمحترفون المحفوظون: احتفظ بالأماكن والأشخاص الذين تستخدمهم أكثر.\nاللغة: اختر الإنجليزية أو العربية (الفصحى) أو الدارجة المغربية أو الفرنسية أو الإسبانية. وتتبع الإشعارات والرسائل البريدية اختيارك أيضًا.\nالخصوصية والأمان: غيّر كلمة المرور، واطّلع على الأجهزة المسجّلة الدخول، وسجّل الخروج من جهاز واحد أو من جميعها.\nادعُ أصدقاءك: شارك رمز الإحالة الخاص بك واربح مكافآت عند انضمام أصدقائك.\nتقييم التطبيق وتسجيل الخروج في أسفل تبويب حسابي.';
+      'المعلومات الشخصية: غيّر اسمك ورقم هاتفك وصورتك.\nالعناوين المحفوظة والمحترفون المفضلون: احتفظ بالأماكن والأشخاص الذين تستخدمهم أكثر.\nاللغة: اختر الإنجليزية أو العربية (الفصحى) أو الدارجة المغربية أو الفرنسية أو الإسبانية. وتتبع الإشعارات والرسائل البريدية اختيارك أيضًا.\nالخصوصية والأمان: غيّر كلمة المرور، واطّلع على الأجهزة المسجّلة الدخول، وسجّل الخروج من جهاز واحد أو من جميعها.\nادعُ أصدقاءك: شارك رمز الإحالة الخاص بك واربح مكافآت عند انضمام أصدقائك.\nتقييم التطبيق وتسجيل الخروج في أسفل تبويب حسابي.';
 
   @override
   String get manualS12Tip =>
@@ -3945,6 +3945,39 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get disputeRatingCommentHint => 'أخبرنا بالمزيد (اختياري)';
+
+  @override
+  String get homeNearbyTaskers => 'محترفون بالقرب منك';
+
+  @override
+  String get homeNearbyClosest => 'الأقرب إليك أولاً';
+
+  @override
+  String get homeNearbyTopRated => 'الأعلى تقييماً بالقرب منك';
+
+  @override
+  String get homeNearbyElite => 'محترفو Elite بالقرب منك';
+
+  @override
+  String get homeNoNearbyTaskers => 'لا يوجد محترفون بالقرب منك بعد.';
+
+  @override
+  String get homeNoNearbyElite => 'لا يوجد محترفو Elite بالقرب منك بعد.';
+
+  @override
+  String uiFavouriteTaskerCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count محترف مفضل',
+      many: '$count محترفًا مفضلًا',
+      few: '$count محترفين مفضلين',
+      two: 'محترفان مفضلان',
+      one: 'محترف مفضل واحد',
+      zero: 'لا يوجد محترفون مفضلون',
+    );
+    return '$_temp0';
+  }
 }
 
 /// The translations for Arabic, as used in Morocco (`ar_MA`).
@@ -4022,7 +4055,7 @@ class AppLocalizationsArMa extends AppLocalizationsAr {
   String get profileSavedAddresses => 'العناوين المحفوظة';
 
   @override
-  String get profileSavedTaskers => 'الخدامة المحفوظين';
+  String get profileSavedTaskers => 'الخدامة المفضلين';
 
   @override
   String get profilePaymentMethods => 'طرق الخلاص';
@@ -4133,10 +4166,10 @@ class AppLocalizationsArMa extends AppLocalizationsAr {
   String get homePickTrade => 'ختار حرفة باش تشوف شكون قريب منك';
 
   @override
-  String get homeSavedTaskers => 'الخدامة المحفوظين';
+  String get homeSavedTaskers => 'الخدامة المفضلين';
 
   @override
-  String get homeYourSavedTaskers => 'الخدامة المحفوظين ديالك';
+  String get homeYourSavedTaskers => 'الخدامة المفضلين';
 
   @override
   String get homeNoReviews =>
@@ -4831,7 +4864,7 @@ class AppLocalizationsArMa extends AppLocalizationsAr {
   String get uiShowMoreTaskers => 'وري خدامة آخرين';
 
   @override
-  String get uiNoSavedTaskers => 'مازال ماكاين حتى خدّام محفوظ';
+  String get uiNoSavedTaskers => 'مازال ماكاين حتى خدّام مفضل';
 
   @override
   String get uiTrustedPeople => 'الناس لي كتثق فيهم، جاهزين تعاود تحجز معاهم';
@@ -5413,17 +5446,17 @@ class AppLocalizationsArMa extends AppLocalizationsAr {
   String get uiPhotoAdded => 'التصويرة تزادت';
 
   @override
-  String get uiRemoveFromSavedTaskers => 'حيّد من الخدامة المحفوظين';
+  String get uiRemoveFromSavedTaskers => 'حيّد من الخدامة المفضلين';
 
   @override
   String get uiSaveTasker => 'حفظ الخدام';
 
   @override
-  String get uiRemovedFromSaved => 'تحيّد من الخدامة المحفوظين';
+  String get uiRemovedFromSaved => 'تحيّد من الخدامة المفضلين';
 
   @override
   String uiNameRemovedFromSaved(String name) {
-    return '$name تحيّد من المحفوظين';
+    return '$name تحيّد من المفضلين';
   }
 
   @override
@@ -6484,10 +6517,10 @@ class AppLocalizationsArMa extends AppLocalizationsAr {
   String get errCouldNotLoadMoreTaskers => 'ماقدرناش نحملو خدامة أخرين';
 
   @override
-  String get errCouldNotRefreshSaved => 'ماقدرناش نحدثو الخدامة المحفوظين';
+  String get errCouldNotRefreshSaved => 'ماقدرناش نحدثو الخدامة المفضلين';
 
   @override
-  String get errCouldNotLoadMoreSaved => 'ماقدرناش نحملو خدامة محفوظين أخرين';
+  String get errCouldNotLoadMoreSaved => 'ماقدرناش نحملو خدامة مفضلين أخرين';
 
   @override
   String get errCouldNotSaveTasker => 'ماقدرناش نحفظو هاد الخدام';
@@ -7498,7 +7531,7 @@ class AppLocalizationsArMa extends AppLocalizationsAr {
 
   @override
   String get uiCouldNotLoadSavedTaskers =>
-      'ماقدرناش نحملو الخدامة المحفوظين.\nشوف الكونيكسيون وعاود حاول.';
+      'ماقدرناش نحملو الخدامة المفضلين.\nشوف الكونيكسيون وعاود حاول.';
 
   @override
   String get uiAnyPrice => 'أي';
@@ -7537,12 +7570,12 @@ class AppLocalizationsArMa extends AppLocalizationsAr {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count محفوظ',
-      many: '$count محفوظ',
-      few: '$count محفوظين',
-      two: 'جوج محفوظين',
-      one: 'واحد محفوظ',
-      zero: 'ماكاين والو محفوظ',
+      other: '$count مفضل',
+      many: '$count مفضل',
+      few: '$count مفضلين',
+      two: 'جوج مفضلين',
+      one: 'واحد مفضل',
+      zero: 'ماكاين حتى مفضل',
     );
     return '$_temp0';
   }
@@ -7603,7 +7636,7 @@ class AppLocalizationsArMa extends AppLocalizationsAr {
 
   @override
   String get manualS2Steps =>
-      'فتبويب الرئيسية، ختار حرفة بحال كهربائي ولا سباكة، ولا كتب لي بغيتي فمربع البحث.\nاللائحة كتبين التقييم، المسافة وثمن الساعة ديال كل خدام. رتب بالأقرب ولا الأعلى تقييم، بين غير خدامة إيليت، ولا حل زر الفلتر للثمن وغيرو.\nكليكي على شوف البروفيل باش تقرا على الخدام، تشوف المهارات ديالو، تصاور الخدمات لي دار وتقييمات الكليان الآخرين. كليكي على تصويرة باش تشوفها فشاشة كاملة.\nكليكي على القلب باش تحفظ الخدام. الخدامة المحفوظين كيبانو فتبويب الرئيسية وفالحساب، الخدامة المحفوظين.';
+      'فتبويب الرئيسية، ختار حرفة بحال كهربائي ولا سباكة، ولا كتب لي بغيتي فمربع البحث.\nاللائحة كتبين التقييم، المسافة وثمن الساعة ديال كل خدام. رتب بالأقرب ولا الأعلى تقييم، بين غير خدامة إيليت، ولا حل زر الفلتر للثمن وغيرو.\nكليكي على شوف البروفيل باش تقرا على الخدام، تشوف المهارات ديالو، تصاور الخدمات لي دار وتقييمات الكليان الآخرين. كليكي على تصويرة باش تشوفها فشاشة كاملة.\nكليكي على القلب باش تزيد الخدام للمفضلين. الخدامة المفضلين كيبانو فتبويب الرئيسية وفالحساب، الخدامة المفضلين.';
 
   @override
   String get manualS2Tip =>
@@ -7617,7 +7650,7 @@ class AppLocalizationsArMa extends AppLocalizationsAr {
 
   @override
   String get manualS3Steps =>
-      'لاتاش كتستعمل موقع الخدمة باش تبين ليك الخدامة القريبين وتقول للخدام فين غادي.\nفشاشة النهار والوقت، كليكي على بدّل باش تحجز فبلاصة أخرى غير العنوان المحفوظ. هادشي كيخدم غير فهاد الحجز.\nزيد العناوين ديالك وسيرهم من الحساب، العناوين المحفوظة.';
+      'لاتاش كتستعمل موقع الخدمة باش تبين ليك الخدامة القريبين وتقول للخدام فين غادي. كل حجز كيمشي ليه.\nباش تحجز فعنوان آخر، زيدو من الحساب، العناوين المحفوظة. العنوان الجديد كيولي هو موقع الخدمة ديالك.\nومن تما حتى كتسير العناوين ديالك.';
 
   @override
   String get manualS3Tip =>
@@ -7632,7 +7665,7 @@ class AppLocalizationsArMa extends AppLocalizationsAr {
 
   @override
   String get manualS4Steps =>
-      'كليكي على حجز دابا عند الخدام لي عجبك.\nختار النهار والوقت: شوف موقع الخدمة، ختار شحال مستعجلة الخدمة (عادي، نفس النهار ولا طارئ)، ختار نهار وكليكي على واحد من أوقات الخدام. إلا ما ناسبك حتى وقت، كليكي على بغيتي وقت آخر؟ وطلب الوقت ديالك. خاص الخدام يوافق عليه.\nتفاصيل الخدمة: وصف الخدمة وزيد حتى 5 تصاور. بحالو اختياري ولكن كيعاون الخدام يتهيأ.\nتقدير الثمن: شوف ملخص الحجز وتفاصيل الثمن وبعدها كليكي على صيفط الطلب.\nما كيتخصم والو منك ملي كتصيفط الطلب.';
+      'كليكي على حجز دابا عند الخدام لي عجبك.\nختار النهار والوقت: ختار شحال مستعجلة الخدمة (عادي، نفس النهار ولا طارئ)، ختار نهار وكليكي على واحد من أوقات الخدام. إلا ما ناسبك حتى وقت، كليكي على بغيتي وقت آخر؟ وطلب الوقت ديالك. خاص الخدام يوافق عليه.\nتفاصيل الخدمة: وصف الخدمة وزيد حتى 5 تصاور. بحالو اختياري ولكن كيعاون الخدام يتهيأ.\nتقدير الثمن: شوف ملخص الحجز وتفاصيل الثمن وبعدها كليكي على صيفط الطلب.\nما كيتخصم والو منك ملي كتصيفط الطلب.';
 
   @override
   String get manualS4Tip =>
@@ -7741,7 +7774,7 @@ class AppLocalizationsArMa extends AppLocalizationsAr {
 
   @override
   String get manualS12Steps =>
-      'المعلومات ديالك: بدّل السمية، نمرة التيليفون والتصويرة ديالك.\nالعناوين المحفوظة والخدامة المحفوظين: حافظ على البلايص والناس لي كتستعمل بزاف.\nاللغة: ختار الإنجليزية، العربية (الفصحى)، الدارجة المغربية، الفرنسية ولا الإسبانية. والإشعارات والإيميلات كيتبعو الاختيار ديالك.\nالخصوصية والأمان: بدّل كلمة السر، شوف الأجهزة لي مسجل فيها وخرج من جهاز واحد ولا من جميعهم.\nعرّض صحابك: شارك كود الإحالة ديالك وربح مكافآت ملي صحابك كيسجلو.\nقيّم التطبيق وخروج كاينين فآخر تبويب الحساب.';
+      'المعلومات ديالك: بدّل السمية، نمرة التيليفون والتصويرة ديالك.\nالعناوين المحفوظة والخدامة المفضلين: حافظ على البلايص والناس لي كتستعمل بزاف.\nاللغة: ختار الإنجليزية، العربية (الفصحى)، الدارجة المغربية، الفرنسية ولا الإسبانية. والإشعارات والإيميلات كيتبعو الاختيار ديالك.\nالخصوصية والأمان: بدّل كلمة السر، شوف الأجهزة لي مسجل فيها وخرج من جهاز واحد ولا من جميعهم.\nعرّض صحابك: شارك كود الإحالة ديالك وربح مكافآت ملي صحابك كيسجلو.\nقيّم التطبيق وخروج كاينين فآخر تبويب الحساب.';
 
   @override
   String get manualS12Tip => 'من بعد ما تبدل كلمة السر كتخرج من جميع الأجهزة.';
@@ -7875,4 +7908,37 @@ class AppLocalizationsArMa extends AppLocalizationsAr {
 
   @override
   String get disputeRatingCommentHint => 'عاود لينا كثر (اختياري)';
+
+  @override
+  String get homeNearbyTaskers => 'خدامة قراب ليك';
+
+  @override
+  String get homeNearbyClosest => 'الأقرب ليك هوما اللولين';
+
+  @override
+  String get homeNearbyTopRated => 'اللي عندهم أحسن تقييم قراب ليك';
+
+  @override
+  String get homeNearbyElite => 'خدامة Elite قراب ليك';
+
+  @override
+  String get homeNoNearbyTaskers => 'مازال ما كاين حتى خدام قريب ليك.';
+
+  @override
+  String get homeNoNearbyElite => 'مازال ما كاين حتى خدام Elite قريب ليك.';
+
+  @override
+  String uiFavouriteTaskerCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count خدّام مفضل',
+      many: '$count خدّام مفضل',
+      few: '$count خدامة مفضلين',
+      two: 'جوج خدامة مفضلين',
+      one: 'خدّام مفضل واحد',
+      zero: 'ماكاين حتى خدّام مفضل',
+    );
+    return '$_temp0';
+  }
 }

@@ -377,7 +377,7 @@ void main() {
       );
       await _settle(tester);
 
-      expect(find.text('1 saved tasker'), findsOneWidget);
+      expect(find.text('1 favourite tasker'), findsOneWidget);
       expect(find.text('Marcus Johnson'), findsOneWidget);
       expect(find.byType(EliteBadge), findsOneWidget);
       expect(find.text('Home Cleaning'), findsOneWidget);
@@ -410,17 +410,17 @@ void main() {
       await tester.tap(find.byType(SavedHeartButton));
       await _settle(tester);
 
-      expect(find.text('Marcus removed from saved'), findsOneWidget);
+      expect(find.text('Marcus removed from favourites'), findsOneWidget);
       expect(find.text('Marcus Johnson'), findsOneWidget);
       expect(find.text('Book Again'), findsNothing);
-      expect(find.text('0 saved taskers'), findsOneWidget);
+      expect(find.text('0 favourite taskers'), findsOneWidget);
       expect(dio.deletes, ['api/favorites/taskers/42']);
 
       await tester.tap(find.text('Undo'));
       await _settle(tester);
 
       expect(find.text('Book Again'), findsOneWidget);
-      expect(find.text('1 saved tasker'), findsOneWidget);
+      expect(find.text('1 favourite tasker'), findsOneWidget);
       expect(dio.posts, contains('api/favorites/taskers/42'));
       expect(tester.takeException(), isNull);
     });
@@ -440,7 +440,7 @@ void main() {
       );
       await _settle(tester);
 
-      expect(find.text('No saved taskers yet'), findsOneWidget);
+      expect(find.text('No favourite taskers yet'), findsOneWidget);
       expect(find.text('Find a Tasker'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
@@ -495,7 +495,7 @@ void main() {
       );
       await _settle(tester);
 
-      expect(find.text('Your Saved Taskers'), findsOneWidget);
+      expect(find.text('Favourite Taskers'), findsOneWidget);
       expect(find.byType(SavedTaskerRailCard), findsNWidgets(2));
       expect(tester.takeException(), isNull);
       await tester.pump(const Duration(seconds: 4));
@@ -512,12 +512,12 @@ void main() {
         _host(const HomeScreen(), home: home, session: memberSession(dio)),
       );
       await _settle(tester);
-      expect(find.text('Your Saved Taskers'), findsOneWidget);
+      expect(find.text('Favourite Taskers'), findsOneWidget);
 
       home.setSearchQuery('marcus');
       await _settle(tester);
 
-      expect(find.text('Your Saved Taskers'), findsNothing);
+      expect(find.text('Favourite Taskers'), findsNothing);
       await tester.pump(const Duration(seconds: 4));
     });
 
@@ -536,7 +536,7 @@ void main() {
       );
       await _settle(tester);
 
-      expect(find.text('Your Saved Taskers'), findsNothing);
+      expect(find.text('Favourite Taskers'), findsNothing);
       await tester.pump(const Duration(seconds: 4));
     });
 
@@ -557,8 +557,8 @@ void main() {
       );
       await _settle(tester);
 
-      expect(find.text('Saved Taskers'), findsOneWidget);
-      expect(find.text('2 saved'), findsOneWidget);
+      expect(find.text('Favourite Taskers'), findsOneWidget);
+      expect(find.text('2 favourites'), findsOneWidget);
       expect(tester.takeException(), isNull);
       await tester.pump(const Duration(seconds: 4));
     });
