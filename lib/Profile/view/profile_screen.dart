@@ -7,7 +7,8 @@ import 'package:latache/Home/view_model/home_view_model.dart';
 import 'package:latache/Profile/view/personal_information_screen.dart';
 import 'package:latache/Profile/view/language_screen.dart';
 import 'package:latache/Profile/view/privacy_security_screen.dart';
-import 'package:latache/Profile/view/referrals_screen.dart';
+// Invite Friends row is hidden for now; uncomment with it.
+// import 'package:latache/Profile/view/referrals_screen.dart';
 import 'package:latache/core/rate_app.dart';
 import 'package:latache/Profile/view/saved_addresses_screen.dart';
 import 'package:latache/Profile/view/user_manual_screen.dart';
@@ -206,13 +207,16 @@ class _ProfileScreenState extends State<ProfileScreen>
                           subtitle: wallet.cardSummary,
                           onTap: () => _open(const PaymentMethodsScreen()),
                         ),
-                        SettingsRow(
-                          flat: true,
-                          icon: Icons.card_giftcard_rounded,
-                          title: text.referralTitle,
-                          subtitle: text.referralRowSubtitle,
-                          onTap: () => _open(const ReferralsScreen()),
-                        ),
+                        // Invite Friends is hidden for now. The backend and the
+                        // screen (ReferralsScreen) are ready; uncomment this row
+                        // to bring it back.
+                        // SettingsRow(
+                        //   flat: true,
+                        //   icon: Icons.card_giftcard_rounded,
+                        //   title: text.referralTitle,
+                        //   subtitle: text.referralRowSubtitle,
+                        //   onTap: () => _open(const ReferralsScreen()),
+                        // ),
                       ],
                     ),
                     const SizedBox(height: 26),

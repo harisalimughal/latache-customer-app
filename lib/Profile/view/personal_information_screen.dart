@@ -54,29 +54,6 @@ class _PersonalInformationScreenState extends State<PersonalInformationScreen>
     super.dispose();
   }
 
-  /// Themed here rather than app-wide: it is the only Material dialog on this
-  /// screen, and it should wear the brand terracotta like everything around it.
-  Future<void> _pickDateOfBirth() async {
-    final DateTime last = _provider.lastSelectableBirthday;
-    final DateTime? picked = await showDatePicker(
-      context: context,
-      initialDate: _provider.dateOfBirth ?? DateTime(last.year - 25),
-      firstDate: DateTime(last.year - 100),
-      lastDate: last,
-      builder: (context, child) => Theme(
-        data: Theme.of(context).copyWith(
-          colorScheme: const ColorScheme.light(
-            primary: AppColor.primary,
-            onPrimary: Colors.white,
-            onSurface: AppColor.textPrimary,
-          ),
-        ),
-        child: child!,
-      ),
-    );
-    if (picked != null) _provider.setDateOfBirth(picked);
-  }
-
   /// Camera or library, then up and onto the account. The avatar shows the
   /// picked photo straight away, under a spinner, until it is saved.
   Future<void> _changePhoto() async {
@@ -197,18 +174,6 @@ class _PersonalInformationScreenState extends State<PersonalInformationScreen>
                                 AutofillHints.telephoneNumber,
                               ],
                             ),
-                            const SizedBox(height: 18),
-                            FieldLabel(
-                              AppLocalizations.of(context).profileDateOfBirth,
-                            ),
-                            _DateField(
-                              label:
-                                  model.profile.dateOfBirth == null &&
-                                      model.dateOfBirth == null
-                                  ? ''
-                                  : _formatted(model),
-                              onTap: _pickDateOfBirth,
-                            ),
                           ],
                         ),
                       ),
@@ -244,30 +209,6 @@ class _PersonalInformationScreenState extends State<PersonalInformationScreen>
     );
   }
 
-  /// The picked date wins over the stored one, so the field shows what the
-  /// user just chose rather than what is still on the server.
-  String _formatted(ProfileViewModel model) {
-    final DateTime? date = model.dateOfBirth ?? model.profile.dateOfBirth;
-    if (date == null) return '';
-    return '${_month(date.month)} ${date.day.toString().padLeft(2, '0')}, '
-        '${date.year}';
-  }
-
-  String _month(int month) => const [
-    'January',
-    'February',
-    'March',
-    'April',
-    'May',
-    'June',
-    'July',
-    'August',
-    'September',
-    'October',
-    'November',
-    'December',
-  ][month - 1];
-
   @override
   setViewModel(t) {
     _provider = t;
@@ -294,53 +235,4 @@ class _PersonalInformationScreenState extends State<PersonalInformationScreen>
       text: msg,
     );
   }
-}
-
-/// Read-only field that opens the date picker, styled to sit in the same
-/// column as the text fields above it.
-class _DateField extends StatelessWidget {
-  const _DateField({required this.label, required this.onTap});
-
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => GestureDetector(
-    onTap: onTap,
-    behavior: HitTestBehavior.opaque,
-    child: Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 17),
-      decoration: BoxDecoration(
-        color: AppColor.fieldFill,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColor.fieldBorder),
-      ),
-      child: Row(
-        children: [
-          const Icon(
-            Icons.calendar_today_rounded,
-            size: 18,
-            color: AppColor.textSecondary,
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              label.isEmpty
-                  ? AppLocalizations.of(context).uiSelectDateOfBirth
-                  : label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppFonts.body(
-                fontSize: 14.5,
-                fontWeight: label.isEmpty ? FontWeight.w400 : FontWeight.w600,
-                color: label.isEmpty
-                    ? AppColor.textSecondary
-                    : AppColor.textPrimary,
-              ),
-            ),
-          ),
-        ],
-      ),
-    ),
-  );
 }

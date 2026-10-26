@@ -4016,4 +4016,16 @@ class AppLocalizationsEs extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get homeDraftTitle => 'Continúa tu reserva';
+
+  @override
+  String get homeDraftResume => 'Continuar';
+
+  @override
+  String get homeDraftDiscard => 'Descartar borrador';
+
+  @override
+  String get homeDraftNoTime => 'Elige fecha y hora';
 }

@@ -113,6 +113,9 @@ const String AUTH_LOGOUT_ALL = 'api/auth/sessions/logout-all';
 // one file up to Cloudinary through the API, answered with its `secureUrl` —
 // how a profile photo becomes the URL `PATCH /api/auth/me` takes
 const String UPLOADS_SINGLE = 'api/uploads/single';
+// DELETE with { publicId, resourceType }: removes one of the account's own
+// uploads from Cloudinary.
+const String UPLOADS = 'api/uploads';
 
 // the customer's saved addresses, offered in Saved Addresses and the booking
 // form

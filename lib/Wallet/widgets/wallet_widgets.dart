@@ -1,7 +1,6 @@
 import 'package:latache/Utils/app_fonts.dart';
 import 'package:flutter/material.dart';
 import 'package:latache/Home/model/currency.dart';
-import 'package:latache/Home/widgets/brand_top_bar.dart';
 import 'package:latache/Utils/shimmer.dart';
 import 'package:latache/core/locale/status_labels.dart';
 import 'package:latache/l10n/app_localizations.dart';
@@ -94,8 +93,6 @@ class WalletHero extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const BrandBarRow(),
-                      const SizedBox(height: 20),
                       Text(
                         text.walletTitle,
                         maxLines: 1,

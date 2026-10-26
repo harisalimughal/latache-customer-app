@@ -6993,6 +6993,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{1 favourite tasker} other{{count} favourite taskers}}'**
   String uiFavouriteTaskerCount(int count);
+
+  /// No description provided for @homeDraftTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue your booking'**
+  String get homeDraftTitle;
+
+  /// No description provided for @homeDraftResume.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume'**
+  String get homeDraftResume;
+
+  /// No description provided for @homeDraftDiscard.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard draft'**
+  String get homeDraftDiscard;
+
+  /// No description provided for @homeDraftNoTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a date and time'**
+  String get homeDraftNoTime;
 }
 
 class _AppLocalizationsDelegate

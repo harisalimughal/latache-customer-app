@@ -150,6 +150,7 @@ class _TaskerScreenState extends State<TaskerScreen> implements TaskerView {
                       );
                       return _ReminderCard(
                         reminder: reminder,
+                        onOpen: () => _openTask(booking),
                         onStartChat: () => _startChat(booking),
                         onTrack: () => _openTask(booking),
                         onSendReminder: () => model.sendReminder(reminder),
@@ -519,66 +520,75 @@ class _StatTile extends StatelessWidget {
 class _ReminderCard extends StatelessWidget {
   const _ReminderCard({
     required this.reminder,
+    required this.onOpen,
     required this.onStartChat,
     required this.onTrack,
     required this.onSendReminder,
   });
 
   final TaskReminder reminder;
+
+  /// Tapping the card anywhere off its buttons opens the task, the same as a
+  /// card in the list below.
+  final VoidCallback onOpen;
   final VoidCallback onStartChat;
   final VoidCallback onTrack;
   final VoidCallback onSendReminder;
 
   @override
-  Widget build(BuildContext context) => Container(
-    decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(22),
-      boxShadow: AppShadows.card,
-    ),
-    child: ClipRRect(
-      borderRadius: BorderRadius.circular(22),
-      child: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [_reminderTop, _reminderBottom],
+  Widget build(BuildContext context) => GestureDetector(
+    onTap: onOpen,
+    behavior: HitTestBehavior.opaque,
+    child: Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(22),
+        boxShadow: AppShadows.card,
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(22),
+        child: Container(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [_reminderTop, _reminderBottom],
+            ),
           ),
-        ),
-        child: Stack(
-          children: [
-            Positioned(
-              top: -50,
-              right: -40,
-              child: SoftGlow(
-                size: 170,
-                color: AppColor.sand.withValues(alpha: 0.28),
+          child: Stack(
+            children: [
+              Positioned(
+                top: -50,
+                right: -40,
+                child: SoftGlow(
+                  size: 170,
+                  color: AppColor.sand.withValues(alpha: 0.28),
+                ),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 18),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                // In the carousel every card is as tall as the tallest, so a
-                // shorter card's buttons settle at the bottom, level with the
-                // cards either side of it.
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  _ReminderDetails(reminder: reminder),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      const SizedBox(height: 16),
-                      if (reminder.stage == ReminderStage.awaitingAcceptance)
-                        ..._awaitingActions(context)
-                      else
-                        ..._bookedActions(context),
-                    ],
-                  ),
-                ],
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 18),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  // In the carousel every card is as tall as the tallest, so a
+                  // shorter card's buttons settle at the bottom, level with the
+                  // cards either side of it.
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    _ReminderDetails(reminder: reminder),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const SizedBox(height: 16),
+                        if (reminder.stage == ReminderStage.awaitingAcceptance)
+                          ..._awaitingActions(context)
+                        else
+                          ..._bookedActions(context),
+                      ],
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     ),
@@ -1052,7 +1062,9 @@ class _ReminderAction extends StatelessWidget {
       button: true,
       enabled: enabled,
       child: GestureDetector(
-        onTap: onTap,
+        // A locked action still takes its tap, so it does not fall through to
+        // the card behind it and open the task.
+        onTap: onTap ?? () {},
         child: Container(
           width: double.infinity,
           constraints: const BoxConstraints(minHeight: 48),

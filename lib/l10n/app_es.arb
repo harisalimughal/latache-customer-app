@@ -1159,5 +1159,9 @@
   "homeNearbyElite": "Profesionales Elite cerca de ti",
   "homeNoNearbyTaskers": "Aún no hay profesionales cerca de ti.",
   "homeNoNearbyElite": "Aún no hay profesionales Elite cerca de ti.",
-  "uiFavouriteTaskerCount": "{count, plural, =1{1 profesional favorito} other{{count} profesionales favoritos}}"
+  "uiFavouriteTaskerCount": "{count, plural, =1{1 profesional favorito} other{{count} profesionales favoritos}}",
+  "homeDraftTitle": "Continúa tu reserva",
+  "homeDraftResume": "Continuar",
+  "homeDraftDiscard": "Descartar borrador",
+  "homeDraftNoTime": "Elige fecha y hora"
 }

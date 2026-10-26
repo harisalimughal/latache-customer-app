@@ -163,9 +163,6 @@ class ProfileViewModel extends ChangeNotifier with AccountBoot {
   final TextEditingController emailController = TextEditingController();
   final TextEditingController phoneController = TextEditingController();
 
-  DateTime? _dateOfBirth;
-  DateTime? get dateOfBirth => _dateOfBirth;
-
   bool _saving = false;
   bool get saving => _saving;
 
@@ -175,16 +172,7 @@ class ProfileViewModel extends ChangeNotifier with AccountBoot {
     nameController.text = _profile.name;
     emailController.text = _profile.email;
     phoneController.text = _profile.phone;
-    _dateOfBirth = _profile.dateOfBirth;
   }
-
-  void setDateOfBirth(DateTime date) {
-    _dateOfBirth = DateUtils.dateOnly(date);
-    notifyListeners();
-  }
-
-  /// A birthday cannot be in the future, and the picker should not offer one.
-  DateTime get lastSelectableBirthday => DateUtils.dateOnly(DateTime.now());
 
   /// Returns true when the profile was stored, so the caller knows whether to
   /// leave the form open.

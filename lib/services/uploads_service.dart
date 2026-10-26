@@ -86,6 +86,18 @@ class UploadedFile {
     mimeType: this.mimeType.isNotEmpty ? this.mimeType : mimeType,
   );
 
+  /// Everything [UploadedFile.fromJson] reads back, for keeping a reference to
+  /// an upload on the device (an unfinished booking's photos).
+  Map<String, dynamic> toJson() => {
+    'secureUrl': secureUrl,
+    'publicId': publicId,
+    'bytes': bytes,
+    'resourceType': resourceType,
+    'format': format,
+    'originalFileName': originalFileName,
+    'mimeType': mimeType,
+  };
+
   /// One entry of `attachments` on `POST /api/conversations/:bookingId/messages`
   /// (`ConversationAttachmentDto`).
   Map<String, dynamic> toConversationAttachment() => {
@@ -206,5 +218,29 @@ class UploadsService {
       throw ApiError(message: appText.errPhotoNotUploadedDot);
     }
     return file;
+  }
+
+  /// `DELETE /api/uploads`: removes one of the account's own uploads, by
+  /// its Cloudinary public id (never the URL).
+  Future<void> delete(UploadedFile file) async {
+    if (file.publicId.isEmpty) return;
+    try {
+      await _dio.iDelete(
+        UPLOADS,
+        data: {
+          'publicId': file.publicId,
+          'resourceType': file.resourceType.isEmpty
+              ? 'image'
+              : file.resourceType,
+        },
+      );
+    } catch (e) {
+      final ApiError error = ApiError.from(e);
+      log(
+        'failed....${error.statusCode} ${error.displayMessage}',
+        name: 'delete | catch | UploadsService',
+      );
+      rethrow;
+    }
   }
 }

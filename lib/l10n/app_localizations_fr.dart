@@ -4069,4 +4069,16 @@ class AppLocalizationsFr extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get homeDraftTitle => 'Reprendre votre réservation';
+
+  @override
+  String get homeDraftResume => 'Reprendre';
+
+  @override
+  String get homeDraftDiscard => 'Supprimer le brouillon';
+
+  @override
+  String get homeDraftNoTime => 'Choisissez une date et une heure';
 }

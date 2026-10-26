@@ -52,10 +52,7 @@ void main() {
     });
 
     test('gives no phone rather than a bare dial code', () {
-      final user = AuthUser.fromJson({
-        ..._loginUser,
-        'phoneNumber': '',
-      });
+      final user = AuthUser.fromJson({..._loginUser, 'phoneNumber': ''});
       expect(user.fullPhoneNumber, '');
     });
 
@@ -68,12 +65,14 @@ void main() {
 
   group('UserProfile.fromAuthUser', () {
     test('maps the signed-in account onto the Profile tab', () {
-      final profile = UserProfile.fromAuthUser(AuthUser.fromJson({
-        ..._loginUser,
-        'rating': '4.8',
-        'reviewsCount': 9,
-        'completedTasks': 12,
-      }));
+      final profile = UserProfile.fromAuthUser(
+        AuthUser.fromJson({
+          ..._loginUser,
+          'rating': '4.8',
+          'reviewsCount': 9,
+          'completedTasks': 12,
+        }),
+      );
 
       expect(profile.name, 'atif mehmood');
       expect(profile.email, 'atifmehmood255@gmail.com');
@@ -87,19 +86,6 @@ void main() {
       expect(profile.memberSinceLabel, 'Member since September 2026');
       expect(profile.initials, 'AM');
       expect(profile.tier, 'Standard');
-    });
-
-    test('an empty date of birth stays absent rather than becoming a date', () {
-      final profile = UserProfile.fromAuthUser(AuthUser.fromJson(_loginUser));
-      expect(profile.dateOfBirth, isNull);
-      expect(profile.formattedDateOfBirth, '');
-    });
-
-    test('reads a real date of birth when the account has one', () {
-      final profile = UserProfile.fromAuthUser(
-        AuthUser.fromJson({..._loginUser, 'dateOfBirth': '1995-04-18'}),
-      );
-      expect(profile.formattedDateOfBirth, 'April 18, 1995');
     });
 
     test('an elite account is labelled on the member card', () {

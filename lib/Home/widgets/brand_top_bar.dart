@@ -30,6 +30,7 @@ class BrandBarRow extends StatelessWidget {
     this.compact = false,
     this.onNotificationsTap,
     this.onAvatarTap,
+    this.showAvatar = true,
   });
 
   /// Overrides the live unread count. Left null on real screens; passed only
@@ -41,6 +42,10 @@ class BrandBarRow extends StatelessWidget {
   final bool compact;
   final VoidCallback? onNotificationsTap;
   final VoidCallback? onAvatarTap;
+
+  /// Off on the Profile tab, where the avatar would only repeat the large
+  /// photo below it and link to the tab already open.
+  final bool showAvatar;
 
   /// Position of the Profile tab in the dashboard's nav bar.
   static const int profileTabIndex = 4;
@@ -65,17 +70,19 @@ class BrandBarRow extends StatelessWidget {
           behavior: HitTestBehavior.opaque,
           child: NotificationBell(count: count, compact: compact),
         ),
-        SizedBox(width: compact ? 10 : 12),
-        GestureDetector(
-          onTap:
-              onAvatarTap ??
-              (home == null ? null : () => home.goToTab(profileTabIndex)),
-          behavior: HitTestBehavior.opaque,
-          child: HeaderAvatar(
-            radius: compact ? 15 : 17,
-            photoUrl: profile?.profile.photoUrl ?? '',
+        if (showAvatar) ...[
+          SizedBox(width: compact ? 10 : 12),
+          GestureDetector(
+            onTap:
+                onAvatarTap ??
+                (home == null ? null : () => home.goToTab(profileTabIndex)),
+            behavior: HitTestBehavior.opaque,
+            child: HeaderAvatar(
+              radius: compact ? 15 : 17,
+              photoUrl: profile?.profile.photoUrl ?? '',
+            ),
           ),
-        ),
+        ],
       ],
     );
   }

@@ -1159,5 +1159,9 @@
   "homeNearbyElite": "خدامة Elite قراب ليك",
   "homeNoNearbyTaskers": "مازال ما كاين حتى خدام قريب ليك.",
   "homeNoNearbyElite": "مازال ما كاين حتى خدام Elite قريب ليك.",
-  "uiFavouriteTaskerCount": "{count, plural, zero{ماكاين حتى خدّام مفضل} one{خدّام مفضل واحد} two{جوج خدامة مفضلين} few{{count} خدامة مفضلين} many{{count} خدّام مفضل} other{{count} خدّام مفضل}}"
+  "uiFavouriteTaskerCount": "{count, plural, zero{ماكاين حتى خدّام مفضل} one{خدّام مفضل واحد} two{جوج خدامة مفضلين} few{{count} خدامة مفضلين} many{{count} خدّام مفضل} other{{count} خدّام مفضل}}",
+  "homeDraftTitle": "كمّل الحجز ديالك",
+  "homeDraftResume": "كمّل",
+  "homeDraftDiscard": "مسح المسودة",
+  "homeDraftNoTime": "ختار النهار والوقت"
 }

@@ -3983,4 +3983,16 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get homeDraftTitle => 'Continue your booking';
+
+  @override
+  String get homeDraftResume => 'Resume';
+
+  @override
+  String get homeDraftDiscard => 'Discard draft';
+
+  @override
+  String get homeDraftNoTime => 'Pick a date and time';
 }

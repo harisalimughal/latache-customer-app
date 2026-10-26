@@ -3978,6 +3978,18 @@ class AppLocalizationsAr extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get homeDraftTitle => 'أكمل حجزك';
+
+  @override
+  String get homeDraftResume => 'متابعة';
+
+  @override
+  String get homeDraftDiscard => 'حذف المسودة';
+
+  @override
+  String get homeDraftNoTime => 'اختر التاريخ والوقت';
 }
 
 /// The translations for Arabic, as used in Morocco (`ar_MA`).
@@ -7941,4 +7953,16 @@ class AppLocalizationsArMa extends AppLocalizationsAr {
     );
     return '$_temp0';
   }
+
+  @override
+  String get homeDraftTitle => 'كمّل الحجز ديالك';
+
+  @override
+  String get homeDraftResume => 'كمّل';
+
+  @override
+  String get homeDraftDiscard => 'مسح المسودة';
+
+  @override
+  String get homeDraftNoTime => 'ختار النهار والوقت';
 }

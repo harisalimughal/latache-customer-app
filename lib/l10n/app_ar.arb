@@ -1159,5 +1159,9 @@
   "homeNearbyElite": "محترفو Elite بالقرب منك",
   "homeNoNearbyTaskers": "لا يوجد محترفون بالقرب منك بعد.",
   "homeNoNearbyElite": "لا يوجد محترفو Elite بالقرب منك بعد.",
-  "uiFavouriteTaskerCount": "{count, plural, zero{لا يوجد محترفون مفضلون} one{محترف مفضل واحد} two{محترفان مفضلان} few{{count} محترفين مفضلين} many{{count} محترفًا مفضلًا} other{{count} محترف مفضل}}"
+  "uiFavouriteTaskerCount": "{count, plural, zero{لا يوجد محترفون مفضلون} one{محترف مفضل واحد} two{محترفان مفضلان} few{{count} محترفين مفضلين} many{{count} محترفًا مفضلًا} other{{count} محترف مفضل}}",
+  "homeDraftTitle": "أكمل حجزك",
+  "homeDraftResume": "متابعة",
+  "homeDraftDiscard": "حذف المسودة",
+  "homeDraftNoTime": "اختر التاريخ والوقت"
 }

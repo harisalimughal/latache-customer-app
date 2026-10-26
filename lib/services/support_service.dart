@@ -47,7 +47,6 @@ class SupportService {
     return body['liveChatEnabled'] != false;
   }
 
-
   Future<int> unreadCount() async =>
       asInt((await _get(SUPPORT_UNREAD, 'unreadCount'))['unreadCount']);
 

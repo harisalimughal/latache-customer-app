@@ -2,7 +2,11 @@ import 'package:latache/Utils/app_fonts.dart';
 import 'package:flutter/material.dart';
 import 'package:latache/l10n/app_localizations.dart';
 import 'package:latache/Authentications/base/contract.dart';
+import 'package:intl/intl.dart';
+import 'package:latache/Home/model/saved_booking_draft.dart';
 import 'package:latache/Home/model/service_category.dart';
+import 'package:latache/Home/view/booking_schedule_screen.dart';
+import 'package:latache/core/booking_draft_store.dart';
 import 'package:latache/Home/model/tasker.dart';
 import 'package:latache/Home/model/user_location.dart';
 import 'package:latache/Home/view/available_taskers_screen.dart';
@@ -48,6 +52,8 @@ class _HomeScreenState extends State<HomeScreen> implements HomeScreenView {
     // is waiting on, rather than shimmering forever. A no-op for a guest —
     // [HomeViewModel.readsAccount] is what decides that, not this call site.
     _provider.bootOverview();
+    // The booking left unfinished, if any, for the "Continue" card.
+    BookingDraftStore.shared.load();
   }
 
   @override
@@ -89,6 +95,13 @@ class _HomeScreenState extends State<HomeScreen> implements HomeScreenView {
     context,
     withNavBar: true,
     screen: const AvailableTaskersScreen.all(),
+  );
+
+  /// Reopens the unfinished booking on its first step, choices filled in.
+  void _resumeBooking(SavedBookingDraft draft) => pushScreen(
+    context,
+    withNavBar: true,
+    screen: BookingScheduleScreen.resume(draft),
   );
 
   void _openSavedTaskers() =>
@@ -153,6 +166,25 @@ class _HomeScreenState extends State<HomeScreen> implements HomeScreenView {
                       onChanged: model.setSearchQuery,
                     ),
                     const SizedBox(height: 28),
+                    // A booking left before sending, to pick up again. Not
+                    // while searching: it is not a search result.
+                    if (model.searchQuery.isEmpty)
+                      ListenableBuilder(
+                        listenable: BookingDraftStore.shared,
+                        builder: (context, _) {
+                          final SavedBookingDraft? draft =
+                              BookingDraftStore.shared.draft;
+                          if (draft == null) return const SizedBox.shrink();
+                          return Padding(
+                            padding: const EdgeInsets.only(bottom: 28),
+                            child: _DraftCard(
+                              draft: draft,
+                              onResume: () => _resumeBooking(draft),
+                              onDiscard: BookingDraftStore.shared.clear,
+                            ),
+                          );
+                        },
+                      ),
                     // While the two endpoints are in flight the page holds the
                     // shape of what is coming rather than collapsing to a
                     // spinner, so nothing jumps when the data lands.
@@ -742,6 +774,112 @@ class _NearbyChip extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// "Continue your booking": the tasker, the service and the day and time
+/// chosen so far, with Resume and a discard cross.
+class _DraftCard extends StatelessWidget {
+  const _DraftCard({
+    required this.draft,
+    required this.onResume,
+    required this.onDiscard,
+  });
+
+  final SavedBookingDraft draft;
+  final VoidCallback onResume;
+  final VoidCallback onDiscard;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLocalizations text = AppLocalizations.of(context);
+    final DateTime? day = draft.upcomingDate;
+    final String when = day == null
+        ? text.homeDraftNoTime
+        : [
+            DateFormat.MMMEd(text.localeName).format(day),
+            if (draft.timeLabel.isNotEmpty) draft.timeLabel,
+          ].join(' · ');
+    return SoftCard(
+      padding: const EdgeInsets.fromLTRB(14, 14, 6, 14),
+      radius: 20,
+      child: Row(
+        children: [
+          TaskerAvatar.of(draft.tasker, size: 50),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  text.homeDraftTitle,
+                  style: AppFonts.body(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.3,
+                    color: AppColor.primary,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  [
+                    draft.tasker.name,
+                    if (draft.serviceName.isNotEmpty) draft.serviceName,
+                  ].join(' · '),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppFonts.body(
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w800,
+                    color: AppColor.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  when,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppFonts.body(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: AppColor.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          GestureDetector(
+            onTap: onResume,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+              decoration: BoxDecoration(
+                gradient: AppColor.primaryGradient,
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Text(
+                text.homeDraftResume,
+                style: AppFonts.body(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w800,
+                  color: Colors.white,
+                ),
+              ),
+            ),
+          ),
+          IconButton(
+            onPressed: onDiscard,
+            tooltip: text.homeDraftDiscard,
+            visualDensity: VisualDensity.compact,
+            icon: const Icon(
+              Icons.close_rounded,
+              size: 20,
+              color: AppColor.textSecondary,
+            ),
+          ),
+        ],
       ),
     );
   }

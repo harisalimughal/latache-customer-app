@@ -355,6 +355,46 @@ void main() {
       await tester.pump(const Duration(seconds: 4));
     });
 
+    testWidgets('Home offers an unfinished booking back, and can drop it', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(390, 1400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      final DateTime tomorrow = DateTime.now().add(const Duration(days: 1));
+      SharedPreferences.setMockInitialValues({
+        'user_id': '20',
+        'booking_draft_20': jsonEncode({
+          'tasker': {'id': '42', 'name': 'Marcus Jensen'},
+          'serviceName': 'Electrician',
+          'savedAt': DateTime.now().toIso8601String(),
+          'date': DateTime(
+            tomorrow.year,
+            tomorrow.month,
+            tomorrow.day,
+          ).toIso8601String(),
+          'timeLabel': '9:00 AM',
+        }),
+      });
+
+      await tester.pumpWidget(
+        _host(const HomeScreen(), home: homeModel(homeDio())),
+      );
+      await _settle(tester);
+      expect(find.text('Continue your booking'), findsOneWidget);
+      expect(find.text('Marcus Jensen · Electrician'), findsOneWidget);
+      expect(find.textContaining('9:00 AM'), findsOneWidget);
+      expect(find.text('Resume'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Discard draft'));
+      await _settle(tester);
+      expect(find.text('Continue your booking'), findsNothing);
+      final SharedPreferences prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString('booking_draft_20'), isNull);
+      await tester.pump(const Duration(seconds: 4));
+    });
+
     testWidgets(
       'Nearby Taskers filters to Elite near you, and View All keeps it',
       (tester) async {

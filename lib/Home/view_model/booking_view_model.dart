@@ -1,12 +1,17 @@
 import 'package:latache/core/locale/app_text.dart';
 
 import 'dart:developer';
+import 'dart:typed_data';
+
+import 'package:dio/dio.dart' show Dio, Options, Response, ResponseType;
 
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:latache/Authentications/base/contract.dart';
 import 'package:latache/Home/model/booking_confirmation.dart';
 import 'package:latache/Home/model/booking_draft.dart';
+import 'package:latache/Home/model/saved_booking_draft.dart';
+import 'package:latache/core/booking_draft_store.dart';
 import 'package:latache/Home/model/booking_quote.dart';
 import 'package:latache/Home/model/booking_quote_request.dart';
 import 'package:latache/Home/model/booking_request.dart';
@@ -41,11 +46,19 @@ class BookingViewModel extends ChangeNotifier {
     BookingApiService? bookingApi,
     UploadsService? uploads,
     ConversationsService? conversations,
+    SavedBookingDraft? resume,
+    BookingDraftStore? drafts,
+    Future<Uint8List> Function(String url)? downloadPhoto,
   }) : _location = initialLocation,
        _taskerApi = taskerApi ?? TaskerApiService(FlutterDio()),
        _bookingApi = bookingApi ?? BookingApiService(FlutterDio()),
        _uploads = uploads ?? UploadsService(FlutterDio()),
-       _conversations = conversations ?? ConversationsService(FlutterDio());
+       _conversations = conversations ?? ConversationsService(FlutterDio()),
+       _drafts = drafts ?? BookingDraftStore.shared,
+       _downloadPhoto = downloadPhoto ?? _download {
+    if (resume != null) _restore(resume);
+    notesController.addListener(_markChanged);
+  }
 
   /// Direct entry on the estimate step with a finished draft — used by tests
   /// and any future deep link into payment.
@@ -61,7 +74,9 @@ class BookingViewModel extends ChangeNotifier {
        _taskerApi = taskerApi ?? TaskerApiService(FlutterDio()),
        _bookingApi = bookingApi ?? BookingApiService(FlutterDio()),
        _uploads = uploads ?? UploadsService(FlutterDio()),
-       _conversations = conversations ?? ConversationsService(FlutterDio()) {
+       _conversations = conversations ?? ConversationsService(FlutterDio()),
+       _drafts = null,
+       _downloadPhoto = _download {
     _urgency = draft.urgency;
     _date = draft.date;
     _timeSlot = draft.timeSlot;
@@ -99,6 +114,130 @@ class BookingViewModel extends ChangeNotifier {
   final TextEditingController notesController = TextEditingController();
 
   // ---------------------------------------------------------------------------
+  // The unfinished-booking draft. The backend has no draft endpoint, so a
+  // booking left before sending is kept on the device and offered back on
+  // Home. Null on the estimate-only entry, which has nothing to save.
+
+  final BookingDraftStore? _drafts;
+
+  /// Fetches a resumed draft's photo back from its upload, so it is shown
+  /// and sent exactly like one just picked.
+  final Future<Uint8List> Function(String url) _downloadPhoto;
+
+  static Future<Uint8List> _download(String url) async {
+    final Response<List<int>> response = await Dio().get<List<int>>(
+      url,
+      options: Options(responseType: ResponseType.bytes),
+    );
+    return Uint8List.fromList(response.data ?? const []);
+  }
+
+  /// Downloads of a resumed draft's photos, which "Continue" waits on like
+  /// an upload.
+  final List<Future<void>> _photoRestores = [];
+
+  /// Set once the customer chooses anything. Opening a booking and backing
+  /// straight out leaves nothing worth offering back.
+  bool _changed = false;
+
+  /// Set once the request is sent; a sent booking is no longer a draft.
+  bool _sent = false;
+
+  /// The slot a resumed draft had chosen, picked again once the tasker's
+  /// calendar has loaded and only if it is still offered.
+  String _resumeSlotId = '';
+
+  void _markChanged() => _changed = true;
+
+  /// Puts a saved draft back. The day only if it is still to come, and the
+  /// time only once the calendar confirms it ([loadSlots]).
+  void _restore(SavedBookingDraft draft) {
+    final DateTime? day = draft.upcomingDate;
+    final DateTime today = DateUtils.dateOnly(DateTime.now());
+    // Same day and emergency mean today, so a draft for an earlier day goes
+    // back to a normal booking rather than quietly moving to today.
+    _urgency = draft.urgency != ServiceUrgency.normal && day != today
+        ? ServiceUrgency.normal
+        : draft.urgency;
+    _date = day;
+    notesController.text = draft.notes;
+    for (final UploadedFile file in draft.photos.take(maxTaskPhotos)) {
+      _photoRestores.add(_restorePhoto(file));
+    }
+    if (day != null) {
+      _resumeSlotId = draft.slotId;
+      if (draft.customStart.isNotEmpty) _restoreCustomTime(day, draft);
+    }
+    _changed = true;
+  }
+
+  /// Puts one of a draft's photos back, already uploaded. One that cannot
+  /// be fetched is left out, and goes with the draft it no longer belongs to.
+  Future<void> _restorePhoto(UploadedFile file) async {
+    try {
+      final Uint8List bytes = await _downloadPhoto(file.secureUrl);
+      if (_disposed || bytes.isEmpty || taskPhotoSlotsLeft <= 0) {
+        _unrestoredPhotos.add(file);
+        return;
+      }
+      _taskPhotos = [
+        ..._taskPhotos,
+        TaskPhoto(
+          id: _nextPhotoId++,
+          photo: PickedPhoto(
+            bytes: bytes,
+            filename: file.originalFileName.isEmpty
+                ? 'photo.jpg'
+                : file.originalFileName,
+            mimeType: file.mimeType.isEmpty ? 'image/jpeg' : file.mimeType,
+          ),
+          uploaded: file,
+        ),
+      ];
+      notifyListeners();
+    } catch (e) {
+      log('draft photo not restored: $e', name: 'BookingViewModel');
+      _unrestoredPhotos.add(file);
+    }
+  }
+
+  /// A draft's photos that could not be put back this time — the download
+  /// failed, or the customer left first. They stay in the draft rather than
+  /// being deleted as though the customer had taken them out.
+  final List<UploadedFile> _unrestoredPhotos = [];
+
+  void _restoreCustomTime(DateTime day, SavedBookingDraft draft) {
+    final List<String> parts = draft.customStart.split(':');
+    final int? hour = parts.isEmpty ? null : int.tryParse(parts.first);
+    final int? minute = parts.length < 2 ? null : int.tryParse(parts[1]);
+    if (hour == null || minute == null) return;
+    final DateTime at = DateTime(day.year, day.month, day.day, hour, minute);
+    if (!at.isAfter(DateTime.now())) return;
+    _customStart = draft.customStart;
+    _timeSlot = draft.timeLabel;
+  }
+
+  /// What is kept if the customer leaves now.
+  SavedBookingDraft _snapshot(String notes) => SavedBookingDraft(
+    tasker: tasker,
+    serviceName: serviceName,
+    savedAt: DateTime.now(),
+    urgency: _urgency,
+    date: _date,
+    slotId: _slot?.id ?? '',
+    timeLabel: _timeSlot ?? '',
+    customStart: _customStart ?? '',
+    notes: notes,
+    // Only photos that finished uploading: one still on its way has nothing
+    // to point at yet.
+    photos: [
+      for (final TaskPhoto photo in _taskPhotos)
+        if (photo.uploaded != null) photo.uploaded!,
+      ..._unrestoredPhotos,
+    ],
+  );
+
+  // ---------------------------------------------------------------------------
   // Photos of the job, sent with the request as `bookingDetails.attachments`.
 
   /// The most photos one request carries. The endpoint sets no limit; five is
@@ -128,6 +267,7 @@ class BookingViewModel extends ChangeNotifier {
   /// on the photo it happened to rather than on the whole request.
   void addTaskPhotos(List<PickedPhoto> photos) {
     if (photos.isEmpty) return;
+    _changed = true;
     final int room = taskPhotoSlotsLeft;
     if (photos.length > room) {
       _showError(appText.uiUpToPhotosPerRequest(maxTaskPhotos));
@@ -193,9 +333,16 @@ class BookingViewModel extends ChangeNotifier {
         mimeType: photo.photo.mimeType,
         folder: UploadFolder.bookingAttachments,
       );
-      // Removed while it was on its way, or the screen has gone.
-      if (_disposed || _taskPhoto(photo.id) == null) return;
-      _putTaskPhoto(photo.copyWith(uploaded: file));
+      // Removed while it was on its way.
+      if (_taskPhoto(photo.id) == null) return;
+      final TaskPhoto done = photo.copyWith(uploaded: file);
+      // The screen has gone: nothing to redraw, but the draft being saved
+      // on the way out still wants this photo.
+      if (_disposed) {
+        _taskPhotos = [for (final p in _taskPhotos) p.id == done.id ? done : p];
+        return;
+      }
+      _putTaskPhoto(done);
     } catch (e) {
       if (_disposed || _taskPhoto(photo.id) == null) return;
       _putTaskPhoto(photo.copyWith(failed: true));
@@ -341,6 +488,16 @@ class BookingViewModel extends ChangeNotifier {
       if (_date == null && !isDateFixedToToday) {
         _date = _availability.firstBookableDate;
       }
+      // A resumed draft's time, if the tasker still offers it that day.
+      if (_resumeSlotId.isNotEmpty) {
+        for (final AvailabilitySlot s in slots) {
+          if (s.id == _resumeSlotId) {
+            _slot = s;
+            _timeSlot = s.label;
+          }
+        }
+        _resumeSlotId = '';
+      }
       // A day carried in from a previous choice may have nothing on it any
       // more, in which case the slot chosen under it is no longer real.
       if (_slot != null && !slots.any((s) => s.id == _slot!.id)) {
@@ -370,6 +527,7 @@ class BookingViewModel extends ChangeNotifier {
 
   void setUrgency(ServiceUrgency urgency) {
     if (_urgency == urgency) return;
+    _changed = true;
     _urgency = urgency;
     // Urgency narrows the bookable range, so a date chosen under the old range
     // may now sit outside it. Same-day and emergency snap to today — the only
@@ -397,6 +555,7 @@ class BookingViewModel extends ChangeNotifier {
   }
 
   void setDate(DateTime date) {
+    _changed = true;
     _date = DateUtils.dateOnly(date);
     // Slots belong to a day: 9:00 AM on Tuesday is not 9:00 AM on Wednesday,
     // so changing the day drops the choice rather than carrying it across.
@@ -408,6 +567,7 @@ class BookingViewModel extends ChangeNotifier {
   }
 
   void setTimeSlot(AvailabilitySlot slot) {
+    _changed = true;
     _slot = slot;
     _customStart = null;
     _timeSlot = slot.label;
@@ -438,6 +598,7 @@ class BookingViewModel extends ChangeNotifier {
         return false;
       }
     }
+    _changed = true;
     _slot = null;
     _customStart =
         '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}';
@@ -475,6 +636,10 @@ class BookingViewModel extends ChangeNotifier {
     // Photos still going up are waited for here — the button spins — rather
     // than sent without, which would leave the tasker a request missing the
     // very photos the customer took the trouble to add.
+    if (_photoRestores.isNotEmpty) {
+      await Future.wait(_photoRestores);
+      _photoRestores.clear();
+    }
     if (_photoUploads.isNotEmpty) {
       _quoting = true;
       notifyListeners();
@@ -671,6 +836,9 @@ class BookingViewModel extends ChangeNotifier {
 
       // The tasker gets the details in the chat too — the first thing in the
       // thread, so the conversation starts from what was asked for.
+      // Sent, so no longer a draft to come back to.
+      _sent = true;
+      _drafts?.clear(keepPhotos: true);
       final bool sentToChat = await _sendSummaryToChat(booking);
       // No "request sent" toast: the Request Sent screen that opens next says
       // it. Only a failure is announced, from the catch below.
@@ -811,6 +979,22 @@ class BookingViewModel extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    // Left before sending, having chosen something: keep it to come back to,
+    // once any photo still uploading has landed, so it is kept too.
+    final BookingDraftStore? drafts = _drafts;
+    if (!_sent && _changed && drafts != null) {
+      final String notes = notesController.text.trim();
+      final List<Future<void>> pending = [
+        ..._photoUploads.values,
+        ..._photoRestores,
+      ];
+      if (pending.isEmpty) {
+        drafts.save(_snapshot(notes));
+      } else {
+        Future.wait(pending).whenComplete(() => drafts.save(_snapshot(notes)));
+      }
+    }
+    notesController.removeListener(_markChanged);
     notesController.dispose();
     super.dispose();
   }

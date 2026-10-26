@@ -22,6 +22,8 @@ import 'package:latache/Utils/responsive.dart';
 import 'package:latache/core/toast_message.dart';
 import 'package:latache/services/booking_api_service.dart';
 import 'package:latache/services/conversations_service.dart';
+import 'package:latache/Home/model/saved_booking_draft.dart';
+import 'package:latache/core/booking_draft_store.dart';
 import 'package:latache/services/tasker_api_service.dart';
 import 'package:latache/services/uploads_service.dart';
 import 'package:persistent_bottom_nav_bar_v2/persistent_bottom_nav_bar_v2.dart';
@@ -39,7 +41,24 @@ class BookingScheduleScreen extends StatelessWidget {
     this.uploads,
     this.conversations,
     this.pickPhotos = pickTaskPhotos,
+    this.resume,
+    this.drafts,
   });
+
+  /// Reopens a booking the customer left unfinished: [tasker] and
+  /// [serviceName] come from it, and its choices are filled back in.
+  BookingScheduleScreen.resume(
+    SavedBookingDraft draft, {
+    super.key,
+    this.taskerApi,
+    this.bookingApi,
+    this.uploads,
+    this.conversations,
+    this.pickPhotos = pickTaskPhotos,
+    this.drafts,
+  }) : tasker = draft.tasker,
+       serviceName = draft.serviceName,
+       resume = draft;
 
   final Tasker tasker;
   final String serviceName;
@@ -56,6 +75,12 @@ class BookingScheduleScreen extends StatelessWidget {
   final UploadsService? uploads;
   final ConversationsService? conversations;
 
+  /// The unfinished booking being picked up again, if any.
+  final SavedBookingDraft? resume;
+
+  /// Where an unfinished booking is kept. The shared store in the app.
+  final BookingDraftStore? drafts;
+
   @override
   Widget build(BuildContext context) => ChangeNotifierProvider(
     // Seeded from the app-wide service location, so the common case — booking
@@ -68,6 +93,8 @@ class BookingScheduleScreen extends StatelessWidget {
       bookingApi: bookingApi,
       uploads: uploads,
       conversations: conversations,
+      resume: resume,
+      drafts: drafts,
     ),
     child: _BookingScheduleView(pickPhotos: pickPhotos),
   );

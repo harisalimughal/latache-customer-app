@@ -14,7 +14,6 @@ class UserProfile {
     required this.email,
     required this.phone,
     this.photoUrl = '',
-    this.dateOfBirth,
     this.tasksDone = 0,
     this.reviewCount = 0,
     this.averageRating = 0,
@@ -29,7 +28,6 @@ class UserProfile {
   final String email;
   final String phone;
   final String photoUrl;
-  final DateTime? dateOfBirth;
 
   /// The three tiles under the identity block.
   final int tasksDone;
@@ -56,10 +54,6 @@ class UserProfile {
       ? ''
       : 'Member since ${DateFormat('MMMM yyyy').format(memberSince!)}';
 
-  String get formattedDateOfBirth => dateOfBirth == null
-      ? ''
-      : DateFormat('MMMM dd, yyyy').format(dateOfBirth!);
-
   /// Fallback for the avatar when [photoUrl] is empty or fails to load.
   String get initials {
     final List<String> parts = name.trim().split(RegExp(r'\s+'));
@@ -73,13 +67,11 @@ class UserProfile {
     String? email,
     String? phone,
     String? photoUrl,
-    DateTime? dateOfBirth,
   }) => UserProfile(
     name: name ?? this.name,
     email: email ?? this.email,
     phone: phone ?? this.phone,
     photoUrl: photoUrl ?? this.photoUrl,
-    dateOfBirth: dateOfBirth ?? this.dateOfBirth,
     tasksDone: tasksDone,
     reviewCount: reviewCount,
     averageRating: averageRating,
@@ -98,7 +90,6 @@ class UserProfile {
     email: user.email,
     phone: user.fullPhoneNumber,
     photoUrl: user.profilePicture,
-    dateOfBirth: DateTime.tryParse(user.dateOfBirth),
     tasksDone: user.completedTasks,
     reviewCount: user.reviewsCount,
     averageRating: user.rating,
@@ -114,7 +105,6 @@ class UserProfile {
     email: (json['email'] ?? '').toString(),
     phone: (json['phone'] ?? '').toString(),
     photoUrl: (json['photo'] ?? '').toString(),
-    dateOfBirth: DateTime.tryParse('${json['date_of_birth']}'),
     tasksDone: int.tryParse('${json['tasks_done']}') ?? 0,
     reviewCount: int.tryParse('${json['review_count']}') ?? 0,
     averageRating: double.tryParse('${json['average_rating']}') ?? 0,
@@ -127,6 +117,5 @@ class UserProfile {
     'email': email,
     'phone': phone,
     'photo': photoUrl,
-    'date_of_birth': dateOfBirth?.toIso8601String(),
   };
 }

@@ -185,7 +185,10 @@ class ProfileHeader extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    BrandBarRow(notificationCount: notificationCount),
+                    BrandBarRow(
+                      notificationCount: notificationCount,
+                      showAvatar: false,
+                    ),
                     const SizedBox(height: 22),
                     _Identity(profile: profile, onEdit: onEdit),
                     const SizedBox(height: 20),
@@ -791,7 +794,7 @@ class FieldLabel extends StatelessWidget {
 }
 
 /// The account facts the login response carries that the header has no room
-/// for: whether the email is verified, the role, the zip code and the birthday.
+/// for: whether the email is verified, the role, and the zip code.
 ///
 /// Rows with nothing behind them are dropped rather than shown blank, so a
 /// sparse account gets a short card instead of a list of dashes.
@@ -827,12 +830,6 @@ class AccountDetailsCard extends StatelessWidget {
           icon: Icons.markunread_mailbox_outlined,
           label: AppLocalizations.of(context).authZipCode,
           value: profile.zipCode,
-        ),
-      if (profile.formattedDateOfBirth.isNotEmpty)
-        _DetailRow(
-          icon: Icons.cake_outlined,
-          label: AppLocalizations.of(context).profileDateOfBirth,
-          value: profile.formattedDateOfBirth,
         ),
     ];
 

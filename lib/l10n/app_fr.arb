@@ -1159,5 +1159,9 @@
   "homeNearbyElite": "Prestataires Elite près de vous",
   "homeNoNearbyTaskers": "Aucun prestataire près de vous pour l'instant.",
   "homeNoNearbyElite": "Aucun prestataire Elite près de vous pour l'instant.",
-  "uiFavouriteTaskerCount": "{count, plural, =1{1 prestataire favori} other{{count} prestataires favoris}}"
+  "uiFavouriteTaskerCount": "{count, plural, =1{1 prestataire favori} other{{count} prestataires favoris}}",
+  "homeDraftTitle": "Reprendre votre réservation",
+  "homeDraftResume": "Reprendre",
+  "homeDraftDiscard": "Supprimer le brouillon",
+  "homeDraftNoTime": "Choisissez une date et une heure"
 }

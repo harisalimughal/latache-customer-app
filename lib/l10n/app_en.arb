@@ -1334,5 +1334,9 @@
   "homeNoNearbyTaskers": "No taskers near you yet.",
   "homeNoNearbyElite": "No Elite taskers near you yet.",
   "uiFavouriteTaskerCount": "{count, plural, =1{1 favourite tasker} other{{count} favourite taskers}}",
-  "@uiFavouriteTaskerCount": { "placeholders": { "count": { "type": "int" } } }
+  "@uiFavouriteTaskerCount": { "placeholders": { "count": { "type": "int" } } },
+  "homeDraftTitle": "Continue your booking",
+  "homeDraftResume": "Resume",
+  "homeDraftDiscard": "Discard draft",
+  "homeDraftNoTime": "Pick a date and time"
 }
