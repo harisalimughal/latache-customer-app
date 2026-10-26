@@ -3995,4 +3995,46 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get homeDraftNoTime => 'Pick a date and time';
+
+  @override
+  String get locationMapCurrent => 'Your current location';
+
+  @override
+  String get locationMapSelected => 'Selected location';
+
+  @override
+  String get locationMapConfirm => 'Confirm location';
+
+  @override
+  String get locationMapRecenter => 'Recenter map';
+
+  @override
+  String get locationMapZoomIn => 'Zoom in';
+
+  @override
+  String get locationMapZoomOut => 'Zoom out';
+
+  @override
+  String get locationMapPinned => 'Pinned location';
+
+  @override
+  String get locationMapDragHint => 'Move the map to place the pin';
+
+  @override
+  String get locationMapFinding => 'Finding the address…';
+
+  @override
+  String get locationMapSaved => 'Saved address';
+
+  @override
+  String get uiEditAddress => 'Edit address';
+
+  @override
+  String get uiAddressLocationLabel => 'Location';
+
+  @override
+  String get uiChangeOnMap => 'Change on map';
+
+  @override
+  String get errCouldNotUpdateAddress => 'Could not update the address';
 }

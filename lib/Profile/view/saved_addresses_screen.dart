@@ -81,13 +81,22 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen>
     if (location != null) await home.setLocation(location);
   }
 
-  Future<void> _rename(SavedAddress address) async {
-    final String? label = await showDialog<String>(
+  /// A new name, a new place on the map, or both. Moving the default address
+  /// moves the app with it, as choosing a new default does.
+  Future<void> _edit(SavedAddress address) async {
+    final HomeViewModel home = context.read<HomeViewModel>();
+    final _AddressEdit? edit = await showDialog<_AddressEdit>(
       context: context,
-      builder: (_) => _RenameAddressDialog(address: address),
+      builder: (_) => _EditAddressDialog(address: address),
     );
-    if (label != null && label.isNotEmpty) {
-      await _provider.renameAddress(address, label);
+    if (edit == null) return;
+    final SavedAddress? saved = await _provider.updateAddress(
+      address,
+      label: edit.label,
+      location: edit.location,
+    );
+    if (saved != null && saved.isDefault && edit.location != null) {
+      await home.setLocation(saved.toUserLocation());
     }
   }
 
@@ -224,7 +233,7 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen>
                         _AddressCard(
                           address: address,
                           onTap: () => _makeDefault(address),
-                          onRename: () => _rename(address),
+                          onEdit: () => _edit(address),
                           onDelete: () => _confirmDelete(address),
                         ),
                       if (model.addresses.isEmpty && !model.addressesLoading)
@@ -305,13 +314,13 @@ class _AddressCard extends StatelessWidget {
   const _AddressCard({
     required this.address,
     required this.onTap,
-    required this.onRename,
+    required this.onEdit,
     required this.onDelete,
   });
 
   final SavedAddress address;
   final VoidCallback onTap;
-  final VoidCallback onRename;
+  final VoidCallback onEdit;
   final VoidCallback onDelete;
 
   @override
@@ -392,7 +401,7 @@ class _AddressCard extends StatelessWidget {
               _IconAction(
                 icon: Icons.edit_outlined,
                 color: AppColor.primary,
-                onTap: onRename,
+                onTap: onEdit,
               ),
               const SizedBox(height: 6),
               _IconAction(
@@ -453,7 +462,7 @@ class _IconAction extends StatelessWidget {
   );
 }
 
-/// "Rename address" — the one dialog in the app that takes typing.
+/// "Edit address": its name, and its place on the map.
 ///
 /// A widget of its own rather than an `AlertDialog` built inline, because the
 /// text controller has to outlive the pop. Disposing it as soon as
@@ -463,19 +472,26 @@ class _IconAction extends StatelessWidget {
 /// the half-built subtree to fail its own teardown a frame later with
 /// `'_dependents.isEmpty': is not true`. Owned here, the controller goes when
 /// the field does.
-class _RenameAddressDialog extends StatefulWidget {
-  const _RenameAddressDialog({required this.address});
+class _EditAddressDialog extends StatefulWidget {
+  const _EditAddressDialog({required this.address});
 
   final SavedAddress address;
 
   @override
-  State<_RenameAddressDialog> createState() => _RenameAddressDialogState();
+  State<_EditAddressDialog> createState() => _EditAddressDialogState();
 }
 
-class _RenameAddressDialogState extends State<_RenameAddressDialog> {
+/// What the edit dialog closes with: the name, and the new place if the
+/// customer moved it on the map.
+typedef _AddressEdit = ({String label, UserLocation? location});
+
+class _EditAddressDialogState extends State<_EditAddressDialog> {
   late final TextEditingController _controller = TextEditingController(
     text: widget.address.label,
   );
+
+  /// The place picked on the map, if the customer changed it.
+  UserLocation? _location;
 
   @override
   void dispose() {
@@ -483,11 +499,23 @@ class _RenameAddressDialogState extends State<_RenameAddressDialog> {
     super.dispose();
   }
 
+  /// The same picker the rest of the app uses, opening on this address.
+  Future<void> _changeOnMap() async {
+    final UserLocation? picked = await LocationPickerSheet.show(
+      context,
+      initial: _location ?? widget.address.toUserLocation(),
+    );
+    if (picked != null && mounted) setState(() => _location = picked);
+  }
+
   void _save() {
     final String label = _controller.text.trim();
-    // An empty name would leave the row with nothing to call itself, and the
-    // caller drops it anyway — so closing on nothing means "cancel".
-    Navigator.of(context).pop(label.isEmpty ? null : label);
+    // An empty name would leave the row with nothing to call itself, so it
+    // keeps the one it has.
+    Navigator.of(context).pop<_AddressEdit>((
+      label: label.isEmpty ? widget.address.label : label,
+      location: _location,
+    ));
   }
 
   @override
@@ -513,7 +541,7 @@ class _RenameAddressDialogState extends State<_RenameAddressDialog> {
         const SizedBox(width: 12),
         Expanded(
           child: Text(
-            AppLocalizations.of(context).uiRenameAddress,
+            AppLocalizations.of(context).uiEditAddress,
             style: AppFonts.body(
               fontSize: 17.5,
               fontWeight: FontWeight.w800,
@@ -528,18 +556,6 @@ class _RenameAddressDialogState extends State<_RenameAddressDialog> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          widget.address.fullAddress,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          style: AppFonts.body(
-            fontSize: 12.5,
-            height: 1.4,
-            fontWeight: FontWeight.w600,
-            color: AppColor.textSecondary,
-          ),
-        ),
-        const SizedBox(height: 14),
         TextField(
           controller: _controller,
           autofocus: true,
@@ -569,6 +585,63 @@ class _RenameAddressDialogState extends State<_RenameAddressDialog> {
             border: _fieldBorder(AppColor.fieldBorder),
             enabledBorder: _fieldBorder(AppColor.fieldBorder),
             focusedBorder: _fieldBorder(AppColor.primary, 1.4),
+          ),
+        ),
+        const SizedBox(height: 16),
+        Text(
+          AppLocalizations.of(context).uiAddressLocationLabel,
+          style: AppFonts.body(
+            fontSize: 12.5,
+            fontWeight: FontWeight.w800,
+            color: AppColor.textSecondary,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Container(
+          padding: const EdgeInsets.fromLTRB(12, 10, 6, 10),
+          decoration: BoxDecoration(
+            color: AppColor.fieldFill,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: _location == null
+                  ? AppColor.fieldBorder
+                  : AppColor.primary,
+            ),
+          ),
+          child: Row(
+            children: [
+              const Icon(
+                Icons.place_rounded,
+                size: 20,
+                color: AppColor.primary,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  _location?.displayAddress ?? widget.address.fullAddress,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppFonts.body(
+                    fontSize: 13,
+                    height: 1.35,
+                    fontWeight: FontWeight.w600,
+                    color: AppColor.textPrimary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        Align(
+          alignment: AlignmentDirectional.centerEnd,
+          child: TextButton.icon(
+            onPressed: _changeOnMap,
+            icon: const Icon(Icons.map_outlined, size: 18),
+            label: Text(
+              AppLocalizations.of(context).uiChangeOnMap,
+              style: AppFonts.body(fontSize: 13.5, fontWeight: FontWeight.w800),
+            ),
+            style: TextButton.styleFrom(foregroundColor: AppColor.primary),
           ),
         ),
       ],

@@ -4081,4 +4081,47 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get homeDraftNoTime => 'Choisissez une date et une heure';
+
+  @override
+  String get locationMapCurrent => 'Votre lieu actuel';
+
+  @override
+  String get locationMapSelected => 'Lieu sélectionné';
+
+  @override
+  String get locationMapConfirm => 'Confirmer le lieu';
+
+  @override
+  String get locationMapRecenter => 'Recentrer la carte';
+
+  @override
+  String get locationMapZoomIn => 'Zoom avant';
+
+  @override
+  String get locationMapZoomOut => 'Zoom arrière';
+
+  @override
+  String get locationMapPinned => 'Lieu épinglé';
+
+  @override
+  String get locationMapDragHint => 'Déplacez la carte pour placer l\'épingle';
+
+  @override
+  String get locationMapFinding => 'Recherche de l\'adresse…';
+
+  @override
+  String get locationMapSaved => 'Adresse enregistrée';
+
+  @override
+  String get uiEditAddress => 'Modifier l\'adresse';
+
+  @override
+  String get uiAddressLocationLabel => 'Emplacement';
+
+  @override
+  String get uiChangeOnMap => 'Changer sur la carte';
+
+  @override
+  String get errCouldNotUpdateAddress =>
+      'Impossible de mettre à jour l\'adresse';
 }

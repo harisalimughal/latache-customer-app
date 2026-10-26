@@ -1163,5 +1163,19 @@
   "homeDraftTitle": "أكمل حجزك",
   "homeDraftResume": "متابعة",
   "homeDraftDiscard": "حذف المسودة",
-  "homeDraftNoTime": "اختر التاريخ والوقت"
+  "homeDraftNoTime": "اختر التاريخ والوقت",
+  "locationMapCurrent": "موقعك الحالي",
+  "locationMapSelected": "الموقع المحدد",
+  "locationMapConfirm": "تأكيد الموقع",
+  "locationMapRecenter": "إعادة توسيط الخريطة",
+  "locationMapZoomIn": "تكبير",
+  "locationMapZoomOut": "تصغير",
+  "locationMapPinned": "الموقع المحدد بالدبوس",
+  "locationMapDragHint": "حرّك الخريطة لوضع الدبوس",
+  "locationMapFinding": "جارٍ البحث عن العنوان…",
+  "locationMapSaved": "العنوان المحفوظ",
+  "uiEditAddress": "تعديل العنوان",
+  "uiAddressLocationLabel": "الموقع",
+  "uiChangeOnMap": "تغيير على الخريطة",
+  "errCouldNotUpdateAddress": "تعذّر تحديث العنوان"
 }

@@ -1163,5 +1163,19 @@
   "homeDraftTitle": "Reprendre votre réservation",
   "homeDraftResume": "Reprendre",
   "homeDraftDiscard": "Supprimer le brouillon",
-  "homeDraftNoTime": "Choisissez une date et une heure"
+  "homeDraftNoTime": "Choisissez une date et une heure",
+  "locationMapCurrent": "Votre lieu actuel",
+  "locationMapSelected": "Lieu sélectionné",
+  "locationMapConfirm": "Confirmer le lieu",
+  "locationMapRecenter": "Recentrer la carte",
+  "locationMapZoomIn": "Zoom avant",
+  "locationMapZoomOut": "Zoom arrière",
+  "locationMapPinned": "Lieu épinglé",
+  "locationMapDragHint": "Déplacez la carte pour placer l'épingle",
+  "locationMapFinding": "Recherche de l'adresse…",
+  "locationMapSaved": "Adresse enregistrée",
+  "uiEditAddress": "Modifier l'adresse",
+  "uiAddressLocationLabel": "Emplacement",
+  "uiChangeOnMap": "Changer sur la carte",
+  "errCouldNotUpdateAddress": "Impossible de mettre à jour l'adresse"
 }

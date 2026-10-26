@@ -86,6 +86,18 @@ class LocationService {
     );
   }
 
+  /// The place at [latitude], [longitude] — a spot the customer pinned on the
+  /// map — turned into an address the same way as the device position.
+  Future<UserLocation> locationAt(double latitude, double longitude) async {
+    final String address = await _addressFor(latitude, longitude);
+    return UserLocation(
+      label: labelFor(address, fallback: appText.locationMapPinned),
+      address: address,
+      latitude: latitude,
+      longitude: longitude,
+    );
+  }
+
   /// The short name for a device location: the first part of the street
   /// address ("Dubai Marina" out of "Dubai Marina, Dubai, UAE").
   ///
@@ -95,11 +107,11 @@ class LocationService {
   /// a bug once it is saved as an address. Anything without a letter in it is
   /// not a name, so it gets the generic one instead.
   @visibleForTesting
-  static String labelFor(String address) {
+  static String labelFor(String address, {String? fallback}) {
     final String first = address.split(',').first.trim();
     return RegExp(r'[A-Za-z]').hasMatch(first)
         ? first
-        : appText.uiCurrentLocation;
+        : fallback ?? appText.uiCurrentLocation;
   }
 
   /// Coordinates to a street address. Falls back to the raw coordinates rather

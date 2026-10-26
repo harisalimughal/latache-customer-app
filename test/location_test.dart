@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:latlong2/latlong.dart' show LatLng;
+import 'package:flutter_map/flutter_map.dart' show FlutterMap;
 import 'package:latache/Home/view_model/booking_view_model.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latache/core/locale/app_locale.dart';
@@ -11,6 +13,7 @@ import 'package:latache/Home/view/location_picker_sheet.dart';
 import 'package:latache/Home/view_model/home_view_model.dart';
 import 'package:latache/Messages/view_model/chat_view_model.dart';
 import 'package:latache/Profile/view_model/profile_view_model.dart';
+import 'package:latache/services/geocoding/geocoder.dart';
 import 'package:latache/services/geocoding/photon_geocoder.dart';
 import 'package:latache/services/location_service.dart';
 import 'package:latache/Tasker/view_model/tasker_view_model.dart';
@@ -396,6 +399,134 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('the picker shows the current location on a map', (tester) async {
+    LocationPickerSheet.showMapTiles = false;
+    addTearDown(() => LocationPickerSheet.showMapTiles = true);
+    SharedPreferences.setMockInitialValues({
+      'service_location': _dubai.encode(),
+    });
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final HomeViewModel home = homeModel(homeDio());
+    await home.loadLocation();
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [ChangeNotifierProvider<HomeViewModel>.value(value: home)],
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocale.supportedLocales,
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: Center(
+                child: ElevatedButton(
+                  onPressed: () => LocationPickerSheet.show(context),
+                  child: const Text('open'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(FlutterMap), findsOneWidget);
+    expect(find.byIcon(Icons.location_on_rounded), findsOneWidget);
+    expect(find.text('Your current location'), findsOneWidget);
+    expect(find.text(home.location!.label), findsOneWidget);
+    expect(find.byTooltip('Zoom in'), findsOneWidget);
+    expect(find.byTooltip('Zoom out'), findsOneWidget);
+    expect(find.byTooltip('Recenter map'), findsOneWidget);
+    // The buttons work on the map without throwing.
+    await tester.tap(find.byTooltip('Zoom in'));
+    await tester.tap(find.byTooltip('Recenter map'));
+    await tester.pump();
+    // Nothing new picked, so nothing to confirm.
+    expect(find.text('Confirm location'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('dragging the map moves the pin and confirms that spot', (
+    tester,
+  ) async {
+    LocationPickerSheet.showMapTiles = false;
+    addTearDown(() => LocationPickerSheet.showMapTiles = true);
+    SharedPreferences.setMockInitialValues({
+      'service_location': _dubai.encode(),
+    });
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final HomeViewModel home = homeModel(homeDio());
+    await home.loadLocation();
+    final _PinGeocoder geocoder = _PinGeocoder();
+    UserLocation? confirmed;
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [ChangeNotifierProvider<HomeViewModel>.value(value: home)],
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocale.supportedLocales,
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: Center(
+                child: ElevatedButton(
+                  onPressed: () async =>
+                      confirmed = await LocationPickerSheet.show(
+                        context,
+                        service: LocationService(geocoder: geocoder),
+                      ),
+                  child: const Text('open'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    expect(find.text('Move the map to place the pin'), findsOneWidget);
+    final UserLocation start = home.location!;
+
+    // Drag the map; once it settles, the spot under the pin is looked up.
+    await tester.drag(find.byType(FlutterMap), const Offset(-120, 80));
+    await tester.pump(const Duration(milliseconds: 700));
+    await tester.pumpAndSettle();
+    expect(geocoder.lookups, 1);
+    expect(find.text('Pinned Street'), findsOneWidget);
+    expect(find.text('Selected location'), findsOneWidget);
+    final LatLng first = geocoder.spots.last;
+
+    // Zooming is not moving the pin: no new lookup.
+    await tester.tap(find.byTooltip('Zoom in'));
+    await tester.pump(const Duration(milliseconds: 700));
+    await tester.pumpAndSettle();
+    expect(geocoder.lookups, 1);
+
+    // The map stays where it was dragged: a second drag the same way carries
+    // on from there, rather than from the start again.
+    await tester.drag(find.byType(FlutterMap), const Offset(-120, 80));
+    await tester.pump(const Duration(milliseconds: 700));
+    await tester.pumpAndSettle();
+    expect(geocoder.lookups, 2);
+    double away(LatLng p) =>
+        (p.latitude - start.latitude!).abs() +
+        (p.longitude - start.longitude!).abs();
+    expect(away(geocoder.spots.last), greaterThan(away(first)));
+
+    await tester.tap(find.text('Confirm location'));
+    await tester.pumpAndSettle();
+    expect(confirmed?.label, 'Pinned Street');
+    expect(confirmed?.latitude, geocoder.spots.last.latitude);
+    expect(confirmed?.longitude, geocoder.spots.last.longitude);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('booking goes to the saved location, with no location field', (
     tester,
   ) async {
@@ -609,4 +740,28 @@ void main() {
     expect(label(), findsNothing);
     expect(tester.takeException(), isNull);
   });
+}
+
+/// Answers the pin's address lookup without a network.
+class _PinGeocoder implements Geocoder {
+  int lookups = 0;
+
+  /// Each spot looked up, in order.
+  final List<LatLng> spots = [];
+
+  @override
+  bool get isConfigured => true;
+
+  @override
+  Future<List<UserLocation>> searchPlaces(String query) async => const [];
+
+  @override
+  Future<UserLocation> resolvePlace(UserLocation place) async => place;
+
+  @override
+  Future<String?> reverseGeocode(double latitude, double longitude) async {
+    lookups++;
+    spots.add(LatLng(latitude, longitude));
+    return 'Pinned Street, Dubai, United Arab Emirates';
+  }
 }

@@ -7017,6 +7017,90 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Pick a date and time'**
   String get homeDraftNoTime;
+
+  /// No description provided for @locationMapCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'Your current location'**
+  String get locationMapCurrent;
+
+  /// No description provided for @locationMapSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected location'**
+  String get locationMapSelected;
+
+  /// No description provided for @locationMapConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm location'**
+  String get locationMapConfirm;
+
+  /// No description provided for @locationMapRecenter.
+  ///
+  /// In en, this message translates to:
+  /// **'Recenter map'**
+  String get locationMapRecenter;
+
+  /// No description provided for @locationMapZoomIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom in'**
+  String get locationMapZoomIn;
+
+  /// No description provided for @locationMapZoomOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom out'**
+  String get locationMapZoomOut;
+
+  /// No description provided for @locationMapPinned.
+  ///
+  /// In en, this message translates to:
+  /// **'Pinned location'**
+  String get locationMapPinned;
+
+  /// No description provided for @locationMapDragHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Move the map to place the pin'**
+  String get locationMapDragHint;
+
+  /// No description provided for @locationMapFinding.
+  ///
+  /// In en, this message translates to:
+  /// **'Finding the address…'**
+  String get locationMapFinding;
+
+  /// No description provided for @locationMapSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved address'**
+  String get locationMapSaved;
+
+  /// No description provided for @uiEditAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit address'**
+  String get uiEditAddress;
+
+  /// No description provided for @uiAddressLocationLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Location'**
+  String get uiAddressLocationLabel;
+
+  /// No description provided for @uiChangeOnMap.
+  ///
+  /// In en, this message translates to:
+  /// **'Change on map'**
+  String get uiChangeOnMap;
+
+  /// No description provided for @errCouldNotUpdateAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not update the address'**
+  String get errCouldNotUpdateAddress;
 }
 
 class _AppLocalizationsDelegate

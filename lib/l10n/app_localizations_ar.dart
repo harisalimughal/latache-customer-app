@@ -3990,6 +3990,48 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get homeDraftNoTime => 'اختر التاريخ والوقت';
+
+  @override
+  String get locationMapCurrent => 'موقعك الحالي';
+
+  @override
+  String get locationMapSelected => 'الموقع المحدد';
+
+  @override
+  String get locationMapConfirm => 'تأكيد الموقع';
+
+  @override
+  String get locationMapRecenter => 'إعادة توسيط الخريطة';
+
+  @override
+  String get locationMapZoomIn => 'تكبير';
+
+  @override
+  String get locationMapZoomOut => 'تصغير';
+
+  @override
+  String get locationMapPinned => 'الموقع المحدد بالدبوس';
+
+  @override
+  String get locationMapDragHint => 'حرّك الخريطة لوضع الدبوس';
+
+  @override
+  String get locationMapFinding => 'جارٍ البحث عن العنوان…';
+
+  @override
+  String get locationMapSaved => 'العنوان المحفوظ';
+
+  @override
+  String get uiEditAddress => 'تعديل العنوان';
+
+  @override
+  String get uiAddressLocationLabel => 'الموقع';
+
+  @override
+  String get uiChangeOnMap => 'تغيير على الخريطة';
+
+  @override
+  String get errCouldNotUpdateAddress => 'تعذّر تحديث العنوان';
 }
 
 /// The translations for Arabic, as used in Morocco (`ar_MA`).
@@ -7965,4 +8007,46 @@ class AppLocalizationsArMa extends AppLocalizationsAr {
 
   @override
   String get homeDraftNoTime => 'ختار النهار والوقت';
+
+  @override
+  String get locationMapCurrent => 'الموقع ديالك دابا';
+
+  @override
+  String get locationMapSelected => 'الموقع اللي ختاريتي';
+
+  @override
+  String get locationMapConfirm => 'أكد الموقع';
+
+  @override
+  String get locationMapRecenter => 'رجّع الخريطة للوسط';
+
+  @override
+  String get locationMapZoomIn => 'كبّر';
+
+  @override
+  String get locationMapZoomOut => 'صغّر';
+
+  @override
+  String get locationMapPinned => 'الموقع اللي حطيتي';
+
+  @override
+  String get locationMapDragHint => 'حرّك الخريطة باش تحط الدبوس';
+
+  @override
+  String get locationMapFinding => 'كنقلبو على العنوان…';
+
+  @override
+  String get locationMapSaved => 'العنوان المحفوظ';
+
+  @override
+  String get uiEditAddress => 'بدّل العنوان';
+
+  @override
+  String get uiAddressLocationLabel => 'الموقع';
+
+  @override
+  String get uiChangeOnMap => 'بدّل فالخريطة';
+
+  @override
+  String get errCouldNotUpdateAddress => 'ماقدرناش نبدلو العنوان';
 }

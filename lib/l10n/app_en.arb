@@ -1338,5 +1338,19 @@
   "homeDraftTitle": "Continue your booking",
   "homeDraftResume": "Resume",
   "homeDraftDiscard": "Discard draft",
-  "homeDraftNoTime": "Pick a date and time"
+  "homeDraftNoTime": "Pick a date and time",
+  "locationMapCurrent": "Your current location",
+  "locationMapSelected": "Selected location",
+  "locationMapConfirm": "Confirm location",
+  "locationMapRecenter": "Recenter map",
+  "locationMapZoomIn": "Zoom in",
+  "locationMapZoomOut": "Zoom out",
+  "locationMapPinned": "Pinned location",
+  "locationMapDragHint": "Move the map to place the pin",
+  "locationMapFinding": "Finding the address…",
+  "locationMapSaved": "Saved address",
+  "uiEditAddress": "Edit address",
+  "uiAddressLocationLabel": "Location",
+  "uiChangeOnMap": "Change on map",
+  "errCouldNotUpdateAddress": "Could not update the address"
 }

@@ -4028,4 +4028,46 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get homeDraftNoTime => 'Elige fecha y hora';
+
+  @override
+  String get locationMapCurrent => 'Tu ubicación actual';
+
+  @override
+  String get locationMapSelected => 'Ubicación seleccionada';
+
+  @override
+  String get locationMapConfirm => 'Confirmar ubicación';
+
+  @override
+  String get locationMapRecenter => 'Centrar mapa';
+
+  @override
+  String get locationMapZoomIn => 'Acercar';
+
+  @override
+  String get locationMapZoomOut => 'Alejar';
+
+  @override
+  String get locationMapPinned => 'Ubicación marcada';
+
+  @override
+  String get locationMapDragHint => 'Mueve el mapa para colocar el marcador';
+
+  @override
+  String get locationMapFinding => 'Buscando la dirección…';
+
+  @override
+  String get locationMapSaved => 'Dirección guardada';
+
+  @override
+  String get uiEditAddress => 'Editar dirección';
+
+  @override
+  String get uiAddressLocationLabel => 'Ubicación';
+
+  @override
+  String get uiChangeOnMap => 'Cambiar en el mapa';
+
+  @override
+  String get errCouldNotUpdateAddress => 'No se pudo actualizar la dirección';
 }

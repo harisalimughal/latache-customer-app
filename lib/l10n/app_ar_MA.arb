@@ -1163,5 +1163,19 @@
   "homeDraftTitle": "كمّل الحجز ديالك",
   "homeDraftResume": "كمّل",
   "homeDraftDiscard": "مسح المسودة",
-  "homeDraftNoTime": "ختار النهار والوقت"
+  "homeDraftNoTime": "ختار النهار والوقت",
+  "locationMapCurrent": "الموقع ديالك دابا",
+  "locationMapSelected": "الموقع اللي ختاريتي",
+  "locationMapConfirm": "أكد الموقع",
+  "locationMapRecenter": "رجّع الخريطة للوسط",
+  "locationMapZoomIn": "كبّر",
+  "locationMapZoomOut": "صغّر",
+  "locationMapPinned": "الموقع اللي حطيتي",
+  "locationMapDragHint": "حرّك الخريطة باش تحط الدبوس",
+  "locationMapFinding": "كنقلبو على العنوان…",
+  "locationMapSaved": "العنوان المحفوظ",
+  "uiEditAddress": "بدّل العنوان",
+  "uiAddressLocationLabel": "الموقع",
+  "uiChangeOnMap": "بدّل فالخريطة",
+  "errCouldNotUpdateAddress": "ماقدرناش نبدلو العنوان"
 }

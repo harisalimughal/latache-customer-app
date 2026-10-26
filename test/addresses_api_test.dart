@@ -64,8 +64,8 @@ void main() {
     });
 
     test('hands the booking flow a location with its pin', () {
-      final UserLocation location =
-          SavedAddress.fromJson(addressItem()).toUserLocation();
+      final UserLocation location = SavedAddress.fromJson(addressItem())
+          .toUserLocation();
 
       expect(location.label, 'Home');
       expect(location.address, 'Al-Malqa District, Building 42, Riyadh');
@@ -76,8 +76,8 @@ void main() {
   group('AddressesService', () {
     test('lists the saved addresses, default first', () async {
       final FakeDio dio = homeDio();
-      final PagedResponse<SavedAddress> page =
-          await AddressesService(dio).addresses();
+      final PagedResponse<SavedAddress> page = await AddressesService(dio)
+          .addresses();
 
       expect(dio.gets.single.url, ADDRESSES);
       expect(dio.gets.single.query, {'page': 1, 'limit': ADDRESSES_PAGE_LIMIT});
@@ -86,29 +86,31 @@ void main() {
       expect(page.items.first.isDefault, isTrue);
     });
 
-    test('the default leads the list even when the server sent it second',
-        () async {
-      final FakeDio dio = homeDio(
-        addresses: {
-          'page': 1,
-          'totalItems': 2,
-          'totalPages': 1,
-          'items': [
-            addressItem(id: 'addr_002', label: 'Office', isDefault: false),
-            addressItem(),
-          ],
-        },
-      );
-      final PagedResponse<SavedAddress> page =
-          await AddressesService(dio).addresses();
+    test(
+      'the default leads the list even when the server sent it second',
+      () async {
+        final FakeDio dio = homeDio(
+          addresses: {
+            'page': 1,
+            'totalItems': 2,
+            'totalPages': 1,
+            'items': [
+              addressItem(id: 'addr_002', label: 'Office', isDefault: false),
+              addressItem(),
+            ],
+          },
+        );
+        final PagedResponse<SavedAddress> page = await AddressesService(dio)
+            .addresses();
 
-      expect(page.items.map((a) => a.label), ['Home', 'Office']);
-    });
+        expect(page.items.map((a) => a.label), ['Home', 'Office']);
+      },
+    );
 
     test('a bare array is read as well as the usual envelope', () async {
       final FakeDio dio = homeDio(addresses: [addressItem()]);
-      final PagedResponse<SavedAddress> page =
-          await AddressesService(dio).addresses();
+      final PagedResponse<SavedAddress> page = await AddressesService(dio)
+          .addresses();
 
       expect(page.items.single.label, 'Home');
       expect(page.totalItems, 1);
@@ -121,8 +123,8 @@ void main() {
           'items': ['not an address', addressItem()],
         },
       );
-      final PagedResponse<SavedAddress> page =
-          await AddressesService(dio).addresses();
+      final PagedResponse<SavedAddress> page = await AddressesService(dio)
+          .addresses();
 
       expect(page.items.single.label, 'Home');
     });
@@ -187,9 +189,8 @@ void main() {
 
     test('a rename patches the label and nothing else', () async {
       final FakeDio dio = homeDio();
-      await AddressesService(
-        dio,
-      ).update('addr_001', const AddressRequest(label: 'Mum’s place'));
+      await AddressesService(dio)
+          .update('addr_001', const AddressRequest(label: 'Mum’s place'));
 
       expect(dio.patches.single, addressById('addr_001'));
       expect(dio.patchBodies[addressById('addr_001')], {
@@ -208,9 +209,8 @@ void main() {
 
     test('reads a write that came back wrapped in an envelope', () async {
       final FakeDio dio = homeDio(addresses: {'data': addressItem()});
-      final SavedAddress saved = await AddressesService(
-        dio,
-      ).update('addr_001', const AddressRequest(isDefault: true));
+      final SavedAddress saved = await AddressesService(dio)
+          .update('addr_001', const AddressRequest(isDefault: true));
 
       expect(saved.label, 'Home');
     });
@@ -228,9 +228,7 @@ void main() {
 
       await expectLater(
         AddressesService(dio).addresses(),
-        throwsA(
-          isA<ApiError>().having((e) => e.statusCode, 'statusCode', 422),
-        ),
+        throwsA(isA<ApiError>().having((e) => e.statusCode, 'statusCode', 422)),
       );
     });
   });
@@ -247,28 +245,33 @@ void main() {
       expect(model.defaultAddress?.label, 'Home');
     });
 
-    test('promoting an address moves the badge and returns its location',
-        () async {
-      final FakeDio dio = homeDio();
-      final ProfileViewModel model = profileModel(dio);
-      await model.loadAddresses();
+    test(
+      'promoting an address moves the badge and returns its location',
+      () async {
+        final FakeDio dio = homeDio();
+        final ProfileViewModel model = profileModel(dio);
+        await model.loadAddresses();
 
-      final SavedAddress office = model.addresses.last;
-      final UserLocation? location = await model.setDefaultAddress(office);
+        final SavedAddress office = model.addresses.last;
+        final UserLocation? location = await model.setDefaultAddress(office);
 
-      expect(dio.patchBodies[addressById('addr_002')], {'isDefault': true});
-      expect(location?.label, 'Office');
-      // Exactly one row wears the flag, and it is now the one at the top.
-      expect(model.addresses.where((a) => a.isDefault).length, 1);
-      expect(model.defaultAddress?.id, 'addr_002');
-      expect(model.addresses.first.id, 'addr_002');
-    });
+        expect(dio.patchBodies[addressById('addr_002')], {'isDefault': true});
+        expect(location?.label, 'Office');
+        // Exactly one row wears the flag, and it is now the one at the top.
+        expect(model.addresses.where((a) => a.isDefault).length, 1);
+        expect(model.defaultAddress?.id, 'addr_002');
+        expect(model.addresses.first.id, 'addr_002');
+      },
+    );
 
     test('a rejected promotion leaves the list as it was', () async {
       final FakeDio dio = homeDio();
       final ProfileViewModel model = profileModel(dio);
       await model.loadAddresses();
-      dio.stub('api/addresses/', FakeDio.notFound('api/addresses/', status: 500));
+      dio.stub(
+        'api/addresses/',
+        FakeDio.notFound('api/addresses/', status: 500),
+      );
 
       final UserLocation? location = await model.setDefaultAddress(
         model.addresses.last,
@@ -354,7 +357,10 @@ void main() {
 
       expect(await model.deleteAddress(model.addresses.first), isTrue);
 
-      dio.stub('api/addresses/', FakeDio.notFound('api/addresses/', status: 500));
+      dio.stub(
+        'api/addresses/',
+        FakeDio.notFound('api/addresses/', status: 500),
+      );
       expect(await model.deleteAddress(model.addresses.first), isFalse);
     });
 
@@ -362,7 +368,10 @@ void main() {
       final FakeDio dio = homeDio();
       final ProfileViewModel model = profileModel(dio);
       await model.loadAddresses();
-      dio.stub('api/addresses/', FakeDio.notFound('api/addresses/', status: 500));
+      dio.stub(
+        'api/addresses/',
+        FakeDio.notFound('api/addresses/', status: 500),
+      );
 
       await model.deleteAddress(model.addresses.first);
 
@@ -375,9 +384,69 @@ void main() {
       final ProfileViewModel model = profileModel(dio);
       await model.loadAddresses();
 
-      await model.renameAddress(model.addresses.first, '  Home  ');
+      await model.updateAddress(model.addresses.first, label: '  Home  ');
 
       expect(dio.patches, isEmpty);
+    });
+
+    test('moving an address sends its new place, and keeps the name', () async {
+      final FakeDio dio = homeDio();
+      dio.stub(
+        addressById('addr_001'),
+        addressItem(
+          address: 'Olaya Street, Riyadh',
+          latitude: 24.6900,
+          longitude: 46.6850,
+        ),
+      );
+      final ProfileViewModel model = profileModel(dio);
+      await model.loadAddresses();
+
+      final SavedAddress? saved = await model.updateAddress(
+        model.addresses.first,
+        label: 'Home',
+        location: const UserLocation(
+          label: 'Olaya Street',
+          address: 'Olaya Street, Riyadh',
+          latitude: 24.6900,
+          longitude: 46.6850,
+        ),
+      );
+
+      // The name did not change, so it is not sent.
+      expect(dio.patchBodies[addressById('addr_001')], {
+        'address': 'Olaya Street, Riyadh',
+        'latitude': 24.6900,
+        'longitude': 46.6850,
+      });
+      expect(saved?.latitude, 24.6900);
+      expect(model.addresses.first.address, 'Olaya Street, Riyadh');
+      expect(model.addresses.first.label, 'Home');
+    });
+
+    test('a failed move puts the address back as it was', () async {
+      final FakeDio dio = homeDio();
+      dio.stub(
+        addressById('addr_001'),
+        FakeDio.notFound(addressById('addr_001'), status: 500),
+      );
+      final ProfileViewModel model = profileModel(dio);
+      await model.loadAddresses();
+      final SavedAddress before = model.addresses.first;
+
+      final SavedAddress? saved = await model.updateAddress(
+        before,
+        location: const UserLocation(
+          label: 'Olaya Street',
+          address: 'Olaya Street, Riyadh',
+          latitude: 24.6900,
+          longitude: 46.6850,
+        ),
+      );
+
+      expect(saved, isNull);
+      expect(model.addresses.first.latitude, before.latitude);
+      expect(model.addresses.first.address, before.address);
     });
 
     test('a failed first load leaves an empty list', () async {
@@ -437,7 +506,10 @@ void main() {
         isFalse,
       );
       expect(address.matches(null), isFalse);
-      expect(address.matches(const UserLocation(label: '', address: '')), isFalse);
+      expect(
+        address.matches(const UserLocation(label: '', address: '')),
+        isFalse,
+      );
     });
   });
 
@@ -485,22 +557,24 @@ void main() {
       expect(dio.posts, isNot(contains(ADDRESSES)));
     });
 
-    test('a failed address fetch writes nothing rather than duplicating',
-        () async {
-      // The account may well have addresses; this call simply could not say.
-      // Writing on that basis is how a duplicate row gets created.
-      final FakeDio dio = homeDio();
-      dio.stub(ADDRESSES, FakeDio.notFound(ADDRESSES, status: 500));
-      final HomeViewModel home = homeModel(dio);
-      await home.loadLocation();
+    test(
+      'a failed address fetch writes nothing rather than duplicating',
+      () async {
+        // The account may well have addresses; this call simply could not say.
+        // Writing on that basis is how a duplicate row gets created.
+        final FakeDio dio = homeDio();
+        dio.stub(ADDRESSES, FakeDio.notFound(ADDRESSES, status: 500));
+        final HomeViewModel home = homeModel(dio);
+        await home.loadLocation();
 
-      await home.setLocation(
-        const UserLocation(label: 'Gym', address: 'Olaya Street'),
-        save: true,
-      );
+        await home.setLocation(
+          const UserLocation(label: 'Gym', address: 'Olaya Street'),
+          save: true,
+        );
 
-      expect(dio.posts, isNot(contains(ADDRESSES)));
-    });
+        expect(dio.posts, isNot(contains(ADDRESSES)));
+      },
+    );
 
     test('changing location later does not write an address', () async {
       final FakeDio dio = homeDio(addresses: {'items': const []});

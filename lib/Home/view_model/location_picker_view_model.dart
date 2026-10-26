@@ -126,6 +126,24 @@ class LocationPickerViewModel extends ChangeNotifier {
     }
   }
 
+  /// The place where the customer left the pin. Never fails: with no address
+  /// to be had, the spot is still kept by its coordinates, which is what the
+  /// tasker is sent to.
+  Future<UserLocation> pinnedAt(double latitude, double longitude) async {
+    try {
+      return await _service.locationAt(latitude, longitude);
+    } catch (e) {
+      log(e.toString(), name: 'pinnedAt | catch | LocationPickerViewModel');
+      return UserLocation(
+        label: appText.locationMapPinned,
+        address:
+            '${latitude.toStringAsFixed(5)}, ${longitude.toStringAsFixed(5)}',
+        latitude: latitude,
+        longitude: longitude,
+      );
+    }
+  }
+
   @override
   void dispose() {
     _debounce?.cancel();

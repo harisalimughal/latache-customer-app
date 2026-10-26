@@ -1,8 +1,15 @@
+import 'dart:async';
+
 import 'package:latache/Utils/app_fonts.dart';
 import 'package:flutter/material.dart';
 import 'package:latache/l10n/app_localizations.dart';
 import 'package:latache/Authentications/base/contract.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:latache/Home/model/user_location.dart';
+import 'package:latache/Home/view_model/home_view_model.dart';
+import 'package:latache/Utils/primary_button.dart';
+import 'package:latache/services/location_service.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:latache/Home/view_model/location_picker_view_model.dart';
 import 'package:latache/Utils/app_surfaces.dart';
 import 'package:latache/Utils/colors.dart';
@@ -17,15 +24,33 @@ import 'package:provider/provider.dart';
 /// has to choose before the dashboard is usable, so the sheet cannot be
 /// dismissed; when changing location later it closes like any other sheet.
 class LocationPickerSheet extends StatelessWidget {
-  const LocationPickerSheet({super.key, this.mandatory = false});
+  const LocationPickerSheet({
+    super.key,
+    this.mandatory = false,
+    this.service,
+    this.initial,
+  });
 
   final bool mandatory;
+
+  /// Where the map opens: a saved address being edited. Without it, the
+  /// map opens on the app's current service location.
+  final UserLocation? initial;
+
+  /// Search, the device position and the pin's address. Injected by tests.
+  final LocationService? service;
+
+  /// Off in widget tests, which have no network for the map tiles.
+  @visibleForTesting
+  static bool showMapTiles = true;
 
   /// Shows the picker and resolves to the chosen location, or null if the user
   /// backed out (only possible when not [mandatory]).
   static Future<UserLocation?> show(
     BuildContext context, {
     bool mandatory = false,
+    LocationService? service,
+    UserLocation? initial,
   }) => showModalBottomSheet<UserLocation>(
     context: context,
     isScrollControlled: true,
@@ -33,20 +58,25 @@ class LocationPickerSheet extends StatelessWidget {
     enableDrag: !mandatory,
     backgroundColor: Colors.transparent,
     barrierColor: Colors.black.withValues(alpha: 0.45),
-    builder: (_) => LocationPickerSheet(mandatory: mandatory),
+    builder: (_) => LocationPickerSheet(
+      mandatory: mandatory,
+      service: service,
+      initial: initial,
+    ),
   );
 
   @override
   Widget build(BuildContext context) => ChangeNotifierProvider(
-    create: (_) => LocationPickerViewModel(),
-    child: _LocationPickerView(mandatory: mandatory),
+    create: (_) => LocationPickerViewModel(service: service),
+    child: _LocationPickerView(mandatory: mandatory, initial: initial),
   );
 }
 
 class _LocationPickerView extends StatefulWidget {
-  const _LocationPickerView({required this.mandatory});
+  const _LocationPickerView({required this.mandatory, this.initial});
 
   final bool mandatory;
+  final UserLocation? initial;
 
   @override
   State<_LocationPickerView> createState() => _LocationPickerViewState();
@@ -56,25 +86,77 @@ class _LocationPickerViewState extends State<_LocationPickerView>
     implements LocationPickerView {
   late LocationPickerViewModel _provider;
 
+  /// Where the map opens: the saved address being edited, or where the app is
+  /// working now. Null on first launch, or outside the app shell.
+  UserLocation? _current;
+
+  /// The place just picked, shown on the map until the customer confirms it.
+  UserLocation? _picked;
+
+  /// True while the address of the spot under the pin is being looked up.
+  bool _findingAddress = false;
+
+  /// Counts pin moves, so the address for a spot the pin has already left is
+  /// dropped rather than shown.
+  int _pinMoves = 0;
+
+  /// Bumped only when the map should fly somewhere: a search result or the
+  /// device position. The customer's own dragging never bumps it, so the map
+  /// stays exactly where they left it.
+  int _cameraMoves = 0;
+
   @override
   void initState() {
     super.initState();
     _provider = Provider.of(context, listen: false);
     _provider.init(locationPickerView: this);
+    _current = widget.initial ?? context.read<HomeViewModel?>()?.location;
+  }
+
+  /// A search result or the device position goes on the map first, so the
+  /// customer sees where it is before it becomes their location.
+  void _preview(UserLocation location) {
+    FocusScope.of(context).unfocus();
+    _provider.clearQuery();
+    // An address still on its way for an earlier drag is not this place's.
+    _pinMoves++;
+    setState(() {
+      _picked = location;
+      _findingAddress = false;
+      _cameraMoves++;
+    });
   }
 
   Future<void> _pickSuggestion(UserLocation suggestion) async {
-    final NavigatorState navigator = Navigator.of(context);
     final UserLocation? resolved = await _provider.select(suggestion);
     if (resolved == null || !mounted) return;
-    navigator.pop(resolved);
+    _preview(resolved);
   }
 
   Future<void> _useCurrentLocation() async {
-    final NavigatorState navigator = Navigator.of(context);
     final UserLocation? current = await _provider.useCurrentLocation();
     if (current == null || !mounted) return;
-    navigator.pop(current);
+    _preview(current);
+  }
+
+  void _confirm() {
+    final UserLocation? picked = _picked;
+    if (picked != null) Navigator.of(context).pop(picked);
+  }
+
+  /// The customer dragged the map to put the pin on a spot of their own.
+  Future<void> _pinMoved(LatLng spot) async {
+    final int move = ++_pinMoves;
+    setState(() => _findingAddress = true);
+    final UserLocation place = await _provider.pinnedAt(
+      spot.latitude,
+      spot.longitude,
+    );
+    if (!mounted || move != _pinMoves) return;
+    setState(() {
+      _picked = place;
+      _findingAddress = false;
+    });
   }
 
   @override
@@ -118,15 +200,33 @@ class _LocationPickerViewState extends State<_LocationPickerView>
                       ),
                     ),
                   ),
-                  Expanded(
-                    child: _Results(model: model, onSelect: _pickSuggestion),
-                  ),
+                  Expanded(child: _body(model)),
                 ],
               ),
             ),
           ),
         ),
       ),
+    );
+  }
+
+  /// Search results while typing; otherwise the map, on the place just
+  /// picked or the one the app is using now.
+  Widget _body(LocationPickerViewModel model) {
+    final UserLocation? shown = _picked ?? _current;
+    if (model.hasQuery || shown == null || !shown.hasCoordinates) {
+      return _Results(model: model, onSelect: _pickSuggestion);
+    }
+    return _MapPreview(
+      location: shown,
+      isNew: _picked != null,
+      startCaption: widget.initial != null
+          ? AppLocalizations.of(context).locationMapSaved
+          : AppLocalizations.of(context).locationMapCurrent,
+      findingAddress: _findingAddress,
+      cameraMoves: _cameraMoves,
+      onPinMoved: _pinMoved,
+      onConfirm: _confirm,
     );
   }
 
@@ -455,4 +555,369 @@ class _Results extends StatelessWidget {
       },
     );
   }
+}
+
+/// The place on a map: its name on a card in the corner, a pin on the spot,
+/// and zoom and recenter buttons. Under it, [onConfirm] once a new place has
+/// been picked — the map shows where it is before it becomes the location.
+class _MapPreview extends StatefulWidget {
+  const _MapPreview({
+    required this.location,
+    required this.isNew,
+    required this.findingAddress,
+    required this.cameraMoves,
+    required this.startCaption,
+    required this.onPinMoved,
+    required this.onConfirm,
+  });
+
+  final UserLocation location;
+
+  /// Just picked, so not yet the app's location: it needs confirming.
+  final bool isNew;
+
+  /// The pin has moved and its address is being looked up.
+  final bool findingAddress;
+
+  /// The camera flies to [location] when this changes, and only then — an
+  /// update from the customer's own dragging leaves the map where it is.
+  final int cameraMoves;
+
+  /// What the place the map opened on is: "Your current location", or
+  /// "Saved address" when editing one.
+  final String startCaption;
+
+  /// The customer dragged the map, leaving the pin over a new spot.
+  final ValueChanged<LatLng> onPinMoved;
+  final VoidCallback onConfirm;
+
+  @override
+  State<_MapPreview> createState() => _MapPreviewState();
+}
+
+class _MapPreviewState extends State<_MapPreview> {
+  static const double _zoom = 15;
+
+  /// How long the map has to be still before the spot under the pin is looked
+  /// up, so dragging across town is one lookup rather than dozens.
+  static const Duration _settle = Duration(milliseconds: 600);
+
+  /// Closer than this to the place already shown is the same place — a pinch
+  /// zoom nudges the centre a little, and that is not a new spot to look up.
+  static const double _minMoveMetres = 10;
+
+  static const Distance _distance = Distance();
+
+  final MapController _controller = MapController();
+  Timer? _settleTimer;
+
+  LatLng get _point =>
+      LatLng(widget.location.latitude!, widget.location.longitude!);
+
+  @override
+  void didUpdateWidget(_MapPreview old) {
+    super.didUpdateWidget(old);
+    if (old.cameraMoves != widget.cameraMoves) {
+      // A place picked from search or the device: the map flies to it, and a
+      // drag still waiting to be looked up is no longer wanted.
+      _settleTimer?.cancel();
+      _controller.move(_point, _zoom);
+    }
+  }
+
+  @override
+  void dispose() {
+    _settleTimer?.cancel();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  /// Only the customer's own dragging moves the pin; the zoom and recenter
+  /// buttons do not. The spot is looked up once the map has settled, and only
+  /// if the pin actually left the place already shown.
+  void _onPositionChanged(MapCamera camera, bool hasGesture) {
+    if (!hasGesture) return;
+    _settleTimer?.cancel();
+    _settleTimer = Timer(_settle, () {
+      final LatLng spot = _controller.camera.center;
+      if (_distance.as(LengthUnit.Meter, spot, _point) < _minMoveMetres) {
+        return;
+      }
+      widget.onPinMoved(spot);
+    });
+  }
+
+  void _zoomBy(double delta) {
+    final MapCamera camera = _controller.camera;
+    _controller.move(camera.center, (camera.zoom + delta).clamp(3, 19));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLocalizations text = AppLocalizations.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+      child: MaxWidthBox(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(22),
+                child: Stack(
+                  children: [
+                    FlutterMap(
+                      mapController: _controller,
+                      options: MapOptions(
+                        initialCenter: _point,
+                        initialZoom: _zoom,
+                        backgroundColor: AppColor.fieldFill,
+                        onPositionChanged: _onPositionChanged,
+                        interactionOptions: const InteractionOptions(
+                          flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
+                        ),
+                      ),
+                      children: [
+                        if (LocationPickerSheet.showMapTiles)
+                          TileLayer(
+                            urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                            userAgentPackageName: 'com.example.latache',
+                          ),
+                        if (LocationPickerSheet.showMapTiles)
+                          const RichAttributionWidget(
+                            showFlutterMapAttribution: false,
+                            alignment: AttributionAlignment.bottomLeft,
+                            attributions: [
+                              TextSourceAttribution(
+                                'OpenStreetMap contributors',
+                              ),
+                            ],
+                          ),
+                      ],
+                    ),
+                    // The pin stays in the middle; the map moves under it.
+                    const IgnorePointer(child: Center(child: _Pin())),
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      bottom: 14,
+                      child: IgnorePointer(
+                        child: Center(
+                          child: _HintPill(text: text.locationMapDragHint),
+                        ),
+                      ),
+                    ),
+                    PositionedDirectional(
+                      top: 12,
+                      start: 12,
+                      // Room left for the buttons on the other side.
+                      end: 68,
+                      child: Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: _PlaceCard(
+                          name: widget.location.label.isEmpty
+                              ? widget.location.displayAddress
+                              : widget.location.label,
+                          caption: widget.findingAddress
+                              ? text.locationMapFinding
+                              : widget.isNew
+                              ? text.locationMapSelected
+                              : widget.startCaption,
+                        ),
+                      ),
+                    ),
+                    PositionedDirectional(
+                      top: 12,
+                      end: 12,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          _MapButton(
+                            icon: Icons.add_rounded,
+                            label: text.locationMapZoomIn,
+                            onTap: () => _zoomBy(1),
+                          ),
+                          const SizedBox(height: 10),
+                          _MapButton(
+                            icon: Icons.remove_rounded,
+                            label: text.locationMapZoomOut,
+                            onTap: () => _zoomBy(-1),
+                          ),
+                          const SizedBox(height: 10),
+                          _MapButton(
+                            icon: Icons.center_focus_strong_rounded,
+                            label: text.locationMapRecenter,
+                            onTap: () => _controller.move(_point, _zoom),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            if (widget.isNew) ...[
+              const SizedBox(height: 14),
+              PrimaryButton(
+                label: text.locationMapConfirm,
+                icon: Icons.check_rounded,
+                height: 52,
+                // The address of the spot is still on its way.
+                loading: widget.findingAddress,
+                onPressed: widget.findingAddress ? null : widget.onConfirm,
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The place's name on a white card in the map's corner.
+class _PlaceCard extends StatelessWidget {
+  const _PlaceCard({required this.name, required this.caption});
+
+  final String name;
+  final String caption;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsetsDirectional.fromSTEB(12, 10, 16, 10),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(16),
+      boxShadow: const [
+        BoxShadow(
+          color: Color(0x26000000),
+          blurRadius: 12,
+          offset: Offset(0, 4),
+        ),
+      ],
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const Icon(Icons.place_rounded, size: 22, color: AppColor.primary),
+        const SizedBox(width: 10),
+        Flexible(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppFonts.body(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w800,
+                  color: AppColor.primaryDark,
+                ),
+              ),
+              const SizedBox(height: 1),
+              Text(
+                caption,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppFonts.body(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                  color: AppColor.textSecondary,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+/// A round white button floating over the map.
+class _MapButton extends StatelessWidget {
+  const _MapButton({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Tooltip(
+    message: label,
+    child: Semantics(
+      button: true,
+      label: label,
+      child: GestureDetector(
+        onTap: onTap,
+        behavior: HitTestBehavior.opaque,
+        child: Container(
+          height: 46,
+          width: 46,
+          decoration: const BoxDecoration(
+            shape: BoxShape.circle,
+            color: Colors.white,
+            boxShadow: [
+              BoxShadow(
+                color: Color(0x33000000),
+                blurRadius: 8,
+                offset: Offset(0, 3),
+              ),
+            ],
+          ),
+          child: Icon(icon, size: 24, color: AppColor.primaryDark),
+        ),
+      ),
+    ),
+  );
+}
+
+/// The spot: a terracotta disc ringed in white, with a pin on it.
+class _Pin extends StatelessWidget {
+  const _Pin();
+
+  @override
+  Widget build(BuildContext context) => Container(
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      color: AppColor.primary,
+      border: Border.all(color: Colors.white, width: 4),
+      boxShadow: const [
+        BoxShadow(
+          color: Color(0x40000000),
+          blurRadius: 10,
+          offset: Offset(0, 4),
+        ),
+      ],
+    ),
+    child: const Icon(Icons.location_on_rounded, size: 26, color: Colors.white),
+  );
+}
+
+/// "Move the map to place the pin", along the map's bottom edge.
+class _HintPill extends StatelessWidget {
+  const _HintPill({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+    decoration: BoxDecoration(
+      color: Colors.black.withValues(alpha: 0.6),
+      borderRadius: BorderRadius.circular(20),
+    ),
+    child: Text(
+      text,
+      style: AppFonts.body(
+        fontSize: 12,
+        fontWeight: FontWeight.w700,
+        color: Colors.white,
+      ),
+    ),
+  );
 }

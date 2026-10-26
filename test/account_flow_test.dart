@@ -287,9 +287,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('renaming an address survives the dialog closing', (
-    tester,
-  ) async {
+  testWidgets('editing an address survives the dialog closing', (tester) async {
     tester.view.physicalSize = const Size(390, 932);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
@@ -309,7 +307,10 @@ void main() {
 
     await tester.tap(find.byIcon(Icons.edit_outlined).first);
     await tester.pumpAndSettle();
-    expect(find.text('Rename address'), findsOneWidget);
+    expect(find.text('Edit address'), findsOneWidget);
+    // The place can be changed too, not only the name.
+    expect(find.text('Location'), findsOneWidget);
+    expect(find.text('Change on map'), findsOneWidget);
 
     await tester.enterText(find.byType(TextField), 'Casablanca');
     // Selecting text puts the handles into the root overlay, which is the
@@ -326,7 +327,7 @@ void main() {
     // build, then `'_dependents.isEmpty': is not true` as the half-built
     // subtree came down.
     expect(tester.takeException(), isNull);
-    expect(find.text('Rename address'), findsNothing);
+    expect(find.text('Edit address'), findsNothing);
     // The new name reached the account. What comes *back* is the API test's
     // business; this one is about the dialog closing cleanly.
     expect(dio.patches, isNotEmpty);

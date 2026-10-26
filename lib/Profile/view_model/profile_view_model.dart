@@ -449,31 +449,63 @@ class ProfileViewModel extends ChangeNotifier with AccountBoot {
     }
   }
 
-  /// `PATCH /api/addresses/:id` — renames one address.
-  Future<void> renameAddress(SavedAddress address, String label) async {
-    final String trimmed = label.trim();
-    if (trimmed.isEmpty || trimmed == address.label) return;
+  /// `PATCH /api/addresses/:id` — a new name, a new place on the map, or
+  /// both. Only what changed is sent. Returns the saved address, or null when
+  /// nothing changed or it failed (with the row put back as it was).
+  Future<SavedAddress?> updateAddress(
+    SavedAddress address, {
+    String? label,
+    UserLocation? location,
+  }) async {
+    final String? name = label?.trim();
+    final bool renamed =
+        name != null && name.isNotEmpty && name != address.label;
+    final bool moved =
+        location != null &&
+        location.hasCoordinates &&
+        (location.latitude != address.latitude ||
+            location.longitude != address.longitude);
+    if (!renamed && !moved) return null;
 
     final List<SavedAddress> before = _addresses;
     _addresses = [
       for (final SavedAddress a in _addresses)
-        a.id == address.id ? a.copyWith(label: trimmed) : a,
+        a.id == address.id
+            ? a.copyWith(
+                label: renamed ? name : null,
+                address: moved ? location.displayAddress : null,
+                latitude: moved ? location.latitude : null,
+                longitude: moved ? location.longitude : null,
+              )
+            : a,
     ];
     notifyListeners();
 
     try {
       final SavedAddress saved = await _addressesApi.update(
         address.id,
-        AddressRequest(label: trimmed),
+        AddressRequest(
+          label: renamed ? name : null,
+          address: moved ? location.displayAddress : null,
+          latitude: moved ? location.latitude : null,
+          longitude: moved ? location.longitude : null,
+        ),
       );
       _addresses = [
         for (final SavedAddress a in _addresses) a.id == saved.id ? saved : a,
       ];
       notifyListeners();
+      return saved;
     } catch (e) {
       _addresses = before;
       notifyListeners();
-      _showApiError(e, appText.errCouldNotRenameAddress);
+      _showApiError(
+        e,
+        moved
+            ? appText.errCouldNotUpdateAddress
+            : appText.errCouldNotRenameAddress,
+      );
+      return null;
     }
   }
 
