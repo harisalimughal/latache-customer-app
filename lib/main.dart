@@ -26,6 +26,8 @@ import 'l10n/app_localizations.dart';
 import 'package:latache/core/session.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter_callkit_incoming/flutter_callkit_incoming.dart';
+import 'package:latache/Calls/call_kit_service.dart';
 import 'package:latache/Calls/incoming_call_watcher.dart';
 import 'package:latache/core/locale/app_locale.dart';
 import 'package:latache/core/locale/locale_controller.dart';
@@ -55,10 +57,15 @@ Future<void> main() async {
       locator<NavigationService>().navigatorKey;
 
   // A tasker calling rings from any screen, for as long as the app is open.
-  IncomingCallWatcher(
+  final IncomingCallWatcher calls = IncomingCallWatcher(
     realtime: RealtimeService.shared,
     navigatorKey: navigatorKey,
-  ).start();
+  )..start();
+
+  // In the background or closed, a call rings with the system call UI; its
+  // Accept and Decline are handled here.
+  CallKitService.shared = CallKitService(RealtimeService.shared, calls)
+    ..start();
 
   // Tapping a notification — in the feed, in a banner, or in the system tray —
   // opens what it is about.
@@ -108,9 +115,17 @@ Future<void> _onBackgroundPush(RemoteMessage message) async {
     await Firebase.initializeApp(
       options: DefaultFirebaseOptions.currentPlatform,
     );
+    final Map<String, dynamic> data = Map<String, dynamic>.from(message.data);
+    if (CallNotifications.isIncomingCall(data)) {
+      // Decline taps while the app is killed go to this handler's own
+      // engine; it tells the server (see `callKitBackgroundHandler`).
+      await FlutterCallkitIncoming.onBackgroundMessage(
+        callKitBackgroundHandler,
+      );
+    }
     await CallNotifications.prepareChannels();
     await CallNotifications.show(
-      Map<String, dynamic>.from(message.data),
+      data,
       title: message.notification?.title ?? '',
       body: message.notification?.body ?? '',
     );

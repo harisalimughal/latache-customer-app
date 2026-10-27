@@ -6,6 +6,7 @@ import 'dart:io';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:latache/Calls/call_kit_service.dart';
 import 'package:latache/Profile/model/app_notification.dart';
 import 'package:latache/core/notifications/call_notifications.dart';
 import 'package:latache/core/notifications/notification_router.dart';
@@ -137,8 +138,7 @@ class PushNotifications {
       // What launched the app is read first, before the permission prompt and
       // the token's network round trip. The dashboard asks for it as soon as
       // it is painted, which on a cold start is well before those finish —
-      // reading it last is what lost Accept on a call that rang while the app
-      // was closed: the app simply opened, with no call.
+      // reading it last would open the app on nothing.
       await _readLaunchMessage(messaging);
       if (!await messaging.requestPermission()) {
         log('push permission refused', name: 'PushNotifications');
@@ -170,8 +170,7 @@ class PushNotifications {
       if (initial != null) {
         _pending = initial;
       } else {
-        // Launched by tapping a notification the app drew itself — including
-        // Accept on a ringing call, which is why the choice travels with it.
+        // Launched by tapping a notification the app drew itself.
         final Map<String, dynamic>? launched = await _notifier?.launchPayload();
         if (launched != null) _pending = PushMessage(data: launched);
       }
@@ -246,10 +245,14 @@ class PushNotifications {
   /// `notification:created`, which the in-app banner shows — so this only
   /// steps in when the socket is down, to avoid showing everything twice.
   void _onForeground(PushMessage message) {
+    // Open app: the socket's `call:incoming` already opened the call screen.
+    if (CallNotifications.isIncomingCall(message.data)) return;
     // A call that is over stops ringing even while the app is open: the ring
     // may have been drawn before the app was brought up.
     if (CallNotifications.endsCall(message.data)) {
-      CallNotifications.dismissRinging();
+      CallKitService.end(CallKitService.callIdOf(message.data));
+      // `call_ended` is not a notification; the call screen got `call:state`.
+      if ('${message.data['type'] ?? ''}' == 'call_ended') return;
     }
     // The socket carries the same events, and a ringing call is already on
     // screen through it, so a second announcement would be noise.
@@ -266,12 +269,8 @@ class PushNotifications {
 
   void _openData(Map<String, dynamic> data) => _open(PushMessage(data: data));
 
-  Future<void> _open(PushMessage message) async => router?.open(
-    message.toNotification(),
-    // Accept on a ringing call: the customer has already answered, so the
-    // call screen picks up rather than asking them a second time.
-    answerCall: message.data[CallNotifications.acceptedKey] == true,
-  );
+  Future<void> _open(PushMessage message) async =>
+      router?.open(message.toNotification());
 
   String get _platform {
     try {
@@ -382,8 +381,6 @@ class SystemNotifier implements LocalNotifier {
           );
           if (data != null) onTap(data);
         },
-        onDidReceiveBackgroundNotificationResponse:
-            onBackgroundNotificationAction,
       );
       await CallNotifications.prepareChannels();
     } catch (e) {

@@ -46,10 +46,7 @@ class NotificationRouter {
   /// Position of the Wallet tab in the dashboard's nav bar.
   static const int walletTabIndex = 3;
 
-  Future<void> open(
-    AppNotification notification, {
-    bool answerCall = false,
-  }) async {
+  Future<void> open(AppNotification notification) async {
     final NavigatorState? navigator = _navigatorKey.currentState;
     final BuildContext? context = _navigatorKey.currentContext;
     if (navigator == null || context == null) return;
@@ -76,13 +73,7 @@ class NotificationRouter {
           MaterialPageRoute<void>(builder: (_) => const ChatScreen()),
         );
       case CallTarget(:final String bookingId, :final String callId):
-        await _openCall(
-          navigator,
-          context,
-          bookingId,
-          callId,
-          answer: answerCall,
-        );
+        await _openCall(navigator, context, bookingId, callId);
       case DisputeTarget(:final String disputeId):
         await navigator.push(
           MaterialPageRoute<void>(
@@ -112,9 +103,8 @@ class NotificationRouter {
     NavigatorState navigator,
     BuildContext context,
     String bookingId,
-    String callId, {
-    bool answer = false,
-  }) async {
+    String callId,
+  ) async {
     final RealtimeService realtime = _realtime ?? RealtimeService.shared;
     // This call is being opened from its notification. The socket replays
     // `call:incoming` as it connects after a cold start, and that must not
@@ -122,16 +112,7 @@ class NotificationRouter {
     IncomingCallWatcher.claim(callId);
     Call? call;
     try {
-      // Accepting goes over the socket, and on a cold start from the push it
-      // is still connecting — an accept sent now is dropped, and the call
-      // screen then reports the call as ended. So when the customer has
-      // already pressed Accept, the connection is waited for first, and the
-      // call read after that, so its state is not stale by the wait.
-      if (answer) {
-        await realtime.waitForConnection();
-      } else {
-        unawaited(realtime.start());
-      }
+      unawaited(realtime.start());
       try {
         call = await (_conversations ?? ConversationsService(FlutterDio()))
             .call(bookingId, callId);
@@ -146,7 +127,6 @@ class NotificationRouter {
               args: CallArgs.incoming(
                 call!,
                 myUserId: realtime.session?.userId ?? '',
-                autoAccept: answer,
               ),
               realtime: realtime,
             ),

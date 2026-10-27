@@ -8,7 +8,6 @@ import 'package:latache/l10n/app_localizations.dart';
 import 'package:latache/Profile/model/app_notification.dart';
 import 'package:latache/Profile/view/notifications_screen.dart';
 import 'package:latache/Profile/view_model/profile_view_model.dart';
-import 'package:latache/core/notifications/call_notifications.dart';
 import 'package:latache/core/notifications/in_app_notifications.dart';
 import 'package:latache/core/notifications/notification_router.dart';
 import 'package:latache/core/notifications/notification_target.dart';
@@ -62,16 +61,9 @@ class RecordingRouter extends NotificationRouter {
 
   final List<AppNotification> opened = [];
 
-  /// Whether each was opened as "already answered" — Accept on a ringing call.
-  final List<bool> answered = [];
-
   @override
-  Future<void> open(
-    AppNotification notification, {
-    bool answerCall = false,
-  }) async {
+  Future<void> open(AppNotification notification) async {
     opened.add(notification);
-    answered.add(answerCall);
   }
 }
 
@@ -422,7 +414,6 @@ void main() {
             'entityType': 'conversation_call',
             'entityId': 'call-1',
             'bookingId': '234',
-            CallNotifications.acceptedKey: true,
           },
         ),
         api: NotificationsService(homeDio()),
@@ -433,17 +424,14 @@ void main() {
       await push.openLaunchMessage();
 
       expect(router.opened.single.entityId, 'call-1');
-      // Accept was the way in, so the call screen picks up rather than
-      // asking again.
-      expect(router.answered.single, isTrue);
     });
 
     test(
-      'Accept from a closed app opens the call even before setup finishes',
+      'a tap from a closed app opens even before setup finishes',
       () async {
-        // The cold start that lost the call: the splash signs in and moves on
-        // without waiting, so the dashboard asks for the launch message while
-        // push setup is still on the permission prompt and the token.
+        // The splash signs in and moves on without waiting, so the dashboard
+        // asks for the launch message while push setup is still on the
+        // permission prompt and the token.
         final RecordingRouter router = RecordingRouter();
         final _SlowPermissionMessaging messaging = _SlowPermissionMessaging();
         final PushNotifications push = PushNotifications(
@@ -454,7 +442,6 @@ void main() {
               'entityType': 'conversation_call',
               'entityId': 'call-1',
               'bookingId': '234',
-              CallNotifications.acceptedKey: true,
             },
           ),
           api: NotificationsService(homeDio()),
@@ -465,7 +452,6 @@ void main() {
         await push.openLaunchMessage();
 
         expect(router.opened.single.entityId, 'call-1');
-        expect(router.answered.single, isTrue);
         // The rest of setup carries on behind it.
         messaging.grant.complete(true);
         await starting;

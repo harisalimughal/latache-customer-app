@@ -72,29 +72,13 @@ void main() {
     });
   });
 
-  group('answering from the notification', () {
-    test('Accept marks the payload as already answered', () {
-      final Map<String, dynamic>? data = CallNotifications.payloadOf(
-        tap(actionId: CallNotifications.acceptAction, data: callPush()),
-      );
-      expect(data![CallNotifications.acceptedKey], isTrue);
-      // The call is still named, so the app knows which one to pick up.
-      expect(data['entityId'], 'call-1');
-    });
-
-    test('a plain tap opens the call without answering it', () {
+  group('opening from the notification', () {
+    test('a tap carries the call it is about', () {
       final Map<String, dynamic>? data = CallNotifications.payloadOf(
         tap(data: callPush()),
       );
-      expect(data!.containsKey(CallNotifications.acceptedKey), isFalse);
-      expect(data['entityId'], 'call-1');
-    });
-
-    test('Decline is not an answer', () {
-      final Map<String, dynamic>? data = CallNotifications.payloadOf(
-        tap(actionId: CallNotifications.declineAction, data: callPush()),
-      );
-      expect(data!.containsKey(CallNotifications.acceptedKey), isFalse);
+      expect(data!['entityId'], 'call-1');
+      expect(data['bookingId'], '234');
     });
 
     test('an unreadable payload is dropped rather than thrown', () {
@@ -155,14 +139,7 @@ void main() {
     });
   });
 
-  test('calls ring on their own channel, loudly', () {
-    // Its own channel is what lets a call ring while the rest stay quiet.
-    expect(CallNotifications.callChannel.id, isNot(CallNotifications.defaultChannel.id));
-    expect(CallNotifications.callChannel.importance, Importance.max);
-    expect(
-      CallNotifications.callChannel.audioAttributesUsage,
-      AudioAttributesUsage.notificationRingtone,
-    );
+  test('everything that is not a call shares the default channel', () {
     // Must match `default_notification_channel_id` in the Android manifest.
     expect(CallNotifications.defaultChannel.id, 'latache_default');
   });

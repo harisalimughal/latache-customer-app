@@ -19,6 +19,7 @@ import 'package:latache/l10n/app_localizations.dart';
 import 'package:latache/core/toast_message.dart';
 import 'package:persistent_bottom_nav_bar_v2/persistent_bottom_nav_bar_v2.dart';
 import 'package:latache/Navigation/router.dart' as routes;
+import 'package:latache/Calls/call_kit_service.dart';
 import 'package:latache/core/account_boot.dart';
 import 'package:latache/core/notifications/push_notifications.dart';
 import 'package:latache/core/session.dart';
@@ -65,6 +66,11 @@ class _DashboardScreenState extends State<DashboardScreen>
       // is the first screen that can be navigated away from, so this is where
       // that push is followed.
       if (_session.isMember) PushNotifications.shared.openLaunchMessage();
+      // A call accepted from the system ringing UI can join now that there is
+      // a screen to open it over — including one accepted while the app was
+      // killed, which is what launched it.
+      final CallKitService? callKit = CallKitService.shared?..markReady();
+      if (_session.isMember) callKit?.resumeAcceptedCall();
     });
   }
 

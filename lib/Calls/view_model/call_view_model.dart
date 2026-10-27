@@ -5,6 +5,7 @@ import 'dart:developer';
 import 'dart:math' show Random;
 
 import 'package:flutter/foundation.dart';
+import 'package:latache/Calls/call_kit_service.dart';
 import 'package:latache/Calls/call_media.dart';
 import 'package:latache/Calls/model/call.dart';
 import 'package:latache/core/realtime/realtime_models.dart';
@@ -501,6 +502,9 @@ class CallViewModel extends ChangeNotifier {
 
   Future<void> _finish(CallStatus status) async {
     if (_status.isOver) return;
+    // Clears the system call UI's "ongoing call" entry, if it started there.
+    final String? id = _call?.id;
+    if (id != null) CallKitService.end(id);
     _ringTimer?.cancel();
     _status = status;
     _notify();
