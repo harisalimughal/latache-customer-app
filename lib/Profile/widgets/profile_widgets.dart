@@ -24,10 +24,14 @@ class AccountAvatar extends StatelessWidget {
     this.size = 74,
     this.onCameraTap,
     this.preview,
+    this.ring = true,
   });
 
   final UserProfile profile;
   final double size;
+
+  /// The thin gold ring round the photo. Off where the caller draws its own.
+  final bool ring;
 
   /// A photo on its way up: drawn in place of the current one, under a
   /// spinner, so the change shows the moment it is picked rather than after
@@ -50,24 +54,28 @@ class AccountAvatar extends StatelessWidget {
       ),
     );
 
+    // Room for the badge, which hangs off the bottom-right of the circle —
+    // only when there is one, so a photo without it stays centred.
+    final double box = onCameraTap == null ? size : size + 8;
     return SizedBox(
-      // Room for the badge, which hangs off the bottom-right of the circle.
-      width: size + 8,
-      height: size + 8,
+      width: box,
+      height: box,
       child: Stack(
         children: [
           Container(
             height: size,
             width: size,
-            padding: const EdgeInsets.all(2.5),
+            padding: EdgeInsets.all(ring ? 2.5 : 0),
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              gradient: LinearGradient(
-                colors: [
-                  AppColor.sandLight.withValues(alpha: 0.95),
-                  AppColor.sand.withValues(alpha: 0.7),
-                ],
-              ),
+              gradient: ring
+                  ? LinearGradient(
+                      colors: [
+                        AppColor.sandLight.withValues(alpha: 0.95),
+                        AppColor.sand.withValues(alpha: 0.7),
+                      ],
+                    )
+                  : null,
             ),
             child: ClipOval(
               child: preview != null
@@ -217,18 +225,26 @@ class _Identity extends StatelessWidget {
       Stack(
         clipBehavior: Clip.none,
         children: [
+          // One clean white ring and a soft shadow lifting the photo off the
+          // terracotta.
           Container(
-            padding: const EdgeInsets.all(4),
-            decoration: BoxDecoration(
+            padding: const EdgeInsets.all(3),
+            decoration: const BoxDecoration(
               shape: BoxShape.circle,
-              color: Colors.white.withValues(alpha: 0.18),
-              border: Border.all(color: Colors.white.withValues(alpha: 0.30)),
+              color: Colors.white,
+              boxShadow: [
+                BoxShadow(
+                  color: Color(0x40000000),
+                  blurRadius: 18,
+                  offset: Offset(0, 6),
+                ),
+              ],
             ),
-            child: AccountAvatar(profile: profile, size: 92),
+            child: AccountAvatar(profile: profile, size: 96, ring: false),
           ),
           PositionedDirectional(
-            end: 2,
-            bottom: 6,
+            end: -2,
+            bottom: 2,
             child: Semantics(
               button: true,
               label: AppLocalizations.of(context).profilePersonalInformation,
@@ -236,17 +252,26 @@ class _Identity extends StatelessWidget {
                 onTap: onEdit,
                 behavior: HitTestBehavior.opaque,
                 child: Container(
-                  height: 32,
-                  width: 32,
+                  height: 34,
+                  width: 34,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    gradient: AppColor.goldGradient,
-                    border: Border.all(color: Colors.white, width: 2),
+                    color: Colors.white,
+                    border: Border.all(
+                      color: AppColor.primary.withValues(alpha: 0.15),
+                    ),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Color(0x33000000),
+                        blurRadius: 8,
+                        offset: Offset(0, 3),
+                      ),
+                    ],
                   ),
                   child: const Icon(
                     Icons.edit_rounded,
-                    size: 15,
-                    color: AppColor.primaryDark,
+                    size: 16,
+                    color: AppColor.primary,
                   ),
                 ),
               ),
