@@ -21,20 +21,28 @@ class CallArgs {
     required this.party,
     required this.type,
     this.serviceName = '',
-  }) : incoming = null;
+  }) : incoming = null,
+       autoAccept = false;
 
-  CallArgs.incoming(Call call, {required String myUserId})
-    : bookingId = call.bookingId,
-      party = call.otherPartyFor(myUserId),
-      type = call.type,
-      serviceName = call.serviceName,
-      incoming = call;
+  /// [autoAccept]: the customer already pressed Accept on the ringing
+  /// notification, so the call is answered as soon as the microphone (and
+  /// camera) are open, without showing Accept and Decline again.
+  CallArgs.incoming(
+    Call call, {
+    required String myUserId,
+    this.autoAccept = false,
+  }) : bookingId = call.bookingId,
+       party = call.otherPartyFor(myUserId),
+       type = call.type,
+       serviceName = call.serviceName,
+       incoming = call;
 
   final String bookingId;
   final CallParty party;
   final CallType type;
   final String serviceName;
   final Call? incoming;
+  final bool autoAccept;
 
   bool get isIncoming => incoming != null;
 }
@@ -75,7 +83,16 @@ class CallViewModel extends ChangeNotifier {
   Timer? _ringTimer;
   bool _disposed = false;
   bool _offered = false;
-  bool _peerReady = false;
+
+  /// The peer connection's build, shared by everyone who needs it. Accepting
+  /// and the caller's offer both ask for it, and the offer can arrive while
+  /// the build is still running; a flag set before (or after) the await let
+  /// one of them use a connection that was not there yet, or build another.
+  Future<void>? _peerCreation;
+
+  /// The microphone (and camera) are open. Auto-accept opens them before
+  /// answering, so accepting does not ask a second time.
+  bool _mediaOpen = false;
 
   Call? _call;
   Call? get call => _call;
@@ -121,16 +138,20 @@ class CallViewModel extends ChangeNotifier {
   bool get isVideo => args.type == CallType.video;
   bool get isIncoming => args.isIncoming;
 
-  /// Ringing on this phone, waiting for the user to pick up or decline.
-  bool get awaitingAnswer => isIncoming && _status == CallStatus.ringing;
+  /// Ringing on this phone, waiting for the user to pick up or decline. Not
+  /// when it is being answered automatically: the choice was already made.
+  bool get awaitingAnswer =>
+      isIncoming && _status == CallStatus.ringing && !args.autoAccept;
 
   /// Read from [appText] rather than a context: the label is rebuilt by the
   /// view model as the call moves, and there is no widget tree down here.
   String get statusLabel => switch (_status) {
     CallStatus.ringing =>
-      isIncoming
-          ? (isVideo ? appText.callIncomingVideo : appText.callIncomingVoice)
-          : appText.callRinging,
+      !isIncoming
+          ? appText.callRinging
+          : args.autoAccept
+          ? appText.callConnecting
+          : (isVideo ? appText.callIncomingVideo : appText.callIncomingVoice),
     CallStatus.accepted =>
       _remoteMediaFlowing ? appText.callConnected : appText.callConnecting,
     CallStatus.rejected => appText.okCallDeclined,
@@ -147,8 +168,14 @@ class CallViewModel extends ChangeNotifier {
   Future<void> start() async {
     _events = _realtime.callEvents.listen(_onEvent);
     _media.onLocalCandidate = (candidate) {
+      // The server refuses signalling once the call is over, and the
+      // connection keeps gathering candidates for a moment after — those are
+      // not sent. (Not "only when accepted here": the callee can be answering
+      // the offer a moment before its own accept reply lands.)
       final String? id = _call?.id;
-      if (id != null) _realtime.sendIceCandidate(id, candidate);
+      if (id != null && !_status.isOver) {
+        _realtime.sendIceCandidate(id, candidate);
+      }
     };
     _media.onRemoteMedia = () {
       _remoteMediaFlowing = true;
@@ -166,6 +193,7 @@ class CallViewModel extends ChangeNotifier {
       // Ring until the invitation lapses; the server marks it missed too.
       _startRingTimer(_call?.ringTimeLeftAt(_now()));
       _notify();
+      if (args.autoAccept) await _autoAccept();
       return;
     }
 
@@ -196,20 +224,49 @@ class CallViewModel extends ChangeNotifier {
   }
 
   Future<bool> _openMedia() async {
+    if (_mediaOpen) return true;
     await _media.setSpeaker(_speakerOn);
-    if (await _media.open(video: isVideo)) return true;
+    if (await _media.open(video: isVideo)) return _mediaOpen = true;
+    // Refused: an incoming call is declined rather than left ringing on the
+    // caller's phone with nobody able to answer it.
+    final Call? current = _call;
+    if (isIncoming && current != null && _status == CallStatus.ringing) {
+      _endRequested = true;
+      unawaited(_realtime.rejectCall(current.id));
+    }
     _fail(isVideo ? appText.errAllowCameraMic : appText.errAllowMic);
     return false;
+  }
+
+  /// Accept was already pressed on the ringing notification: once the
+  /// microphone (and camera) are open, answer — if the call is still ringing.
+  /// The caller may have given up while the permission prompt was up.
+  Future<void> _autoAccept() async {
+    if (!await _openMedia()) return;
+    if (_disposed || _status != CallStatus.ringing) return;
+    await accept();
   }
 
   /// Picks up a ringing call.
   Future<void> accept() async {
     final Call? current = _call;
-    if (current == null || !awaitingAnswer || _busy) return;
+    if (current == null ||
+        !isIncoming ||
+        _status != CallStatus.ringing ||
+        _busy) {
+      return;
+    }
     _busy = true;
     _notify();
     try {
       if (!await _openMedia()) return;
+      // An accept sent before the socket is up is dropped, not queued, and
+      // would read back as "this call has ended". Opened from the ringing
+      // notification after a cold start, it may still be connecting.
+      if (!await _realtime.waitForConnection()) {
+        return _fail(appText.errCallsNeedConnection);
+      }
+      if (_disposed || _status != CallStatus.ringing) return;
       Map<String, dynamic>? reply = await _realtime.acceptCall(current.id);
       Call? accepted = reply == null ? null : Call.fromJson(reply);
       // A lost reply does not mean the accept was lost; the server knows.
@@ -272,6 +329,10 @@ class CallViewModel extends ChangeNotifier {
       if (about.isNotEmpty && _call != null && about != _call!.id) return;
       _lastServerError = asText(event.data['message']);
       log('call:error ${event.data}', name: 'CallViewModel');
+      // While ringing, an error is the refusal of an accept or a place, read
+      // through [_refusal] by whoever made the request. Once the call has
+      // connected, it is about signalling.
+      if (_status == CallStatus.accepted) _onSignallingError();
       return;
     }
     final String id = asText(event.data['callId']).isNotEmpty
@@ -335,13 +396,39 @@ class CallViewModel extends ChangeNotifier {
     }
   }
 
-  Future<void> _preparePeer() async {
-    if (_peerReady) return;
-    _peerReady = true;
-    await _media.connect(_realtime.callPolicy.rtcConfiguration);
+  /// The server refused something this phone sent mid-call. Usually it is an
+  /// ICE candidate still in flight as the call ended, refused with "WebRTC
+  /// signaling is allowed only for an accepted call" — harmless, and no
+  /// reason to show an error. So the call's real state is read: one that is
+  /// over closes quietly as ended, one still going carries on, and only a
+  /// state that cannot be read is a failure.
+  Future<void> _onSignallingError() async {
+    final Call? current = _call;
+    if (current == null || _status.isOver) return;
+    final Call? latest = await _fetch(current.id);
+    if (_status.isOver) return;
+    if (latest == null) {
+      return _fail(
+        _lastServerError.isEmpty ? appText.errCallFailed : _lastServerError,
+      );
+    }
+    if (latest.status.isOver) return _finish(CallStatus.ended);
+    log(
+      'ignored call:error while the call is ${latest.status.name}',
+      name: 'CallViewModel',
+    );
   }
 
+  /// Builds the peer connection once, however many ask for it at once.
+  Future<void> _preparePeer() =>
+      _peerCreation ??= _media.connect(_realtime.callPolicy.rtcConfiguration);
+
   void _apply(Call update) {
+    // A late or redelivered "ringing" snapshot must not take a call that is
+    // already connected back to ringing.
+    if (_status == CallStatus.accepted && update.status == CallStatus.ringing) {
+      return;
+    }
     _call = update;
     if (update.status == CallStatus.accepted &&
         _status != CallStatus.accepted) {

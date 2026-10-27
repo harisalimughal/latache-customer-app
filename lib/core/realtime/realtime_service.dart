@@ -124,6 +124,29 @@ class RealtimeService {
   // ---------------------------------------------------------------------------
   // Connecting.
 
+  /// Starts the connection if needed and waits for it to be up — call
+  /// actions only go over the socket, and one sent before it connects is
+  /// dropped. True once connected, false if it is not up within [timeout].
+  Future<bool> waitForConnection({
+    Duration timeout = const Duration(seconds: 15),
+  }) async {
+    if (!enabled) return false;
+    if (isConnected) return true;
+    unawaited(start());
+    final Completer<bool> connected = Completer<bool>();
+    void check() {
+      if (isConnected && !connected.isCompleted) connected.complete(true);
+    }
+
+    status.addListener(check);
+    check();
+    try {
+      return await connected.future.timeout(timeout, onTimeout: () => false);
+    } finally {
+      status.removeListener(check);
+    }
+  }
+
   /// Connects for the signed-in account. Safe to call repeatedly.
   Future<void> start() {
     if (!enabled) return Future.value();

@@ -52,13 +52,35 @@ abstract class CallMedia {
   Future<void> close();
 }
 
+/// Builds a peer connection — `createPeerConnection` in the app, a fake in
+/// tests.
+typedef PeerConnectionFactory = Future<RTCPeerConnection> Function(
+  Map<String, dynamic> configuration,
+);
+
 /// [CallMedia] on `flutter_webrtc`.
 class WebRtcCallMedia implements CallMedia {
+  WebRtcCallMedia({PeerConnectionFactory? createPeer})
+    : _createPeer = createPeer ?? createPeerConnection;
+
+  final PeerConnectionFactory _createPeer;
   final RTCVideoRenderer _local = RTCVideoRenderer();
   final RTCVideoRenderer _remote = RTCVideoRenderer();
   bool _renderersReady = false;
 
   MediaStream? _stream;
+
+  /// The one peer connection, from the moment its building starts.
+  ///
+  /// Kept as the build in progress, not as a field set when it finishes:
+  /// accepting and the caller's offer both ask for the connection, and on a
+  /// cold launch the build is slow enough for the offer to arrive in the
+  /// middle of it. Checking a field set at the end let that second request
+  /// build a second connection — the offer, the answer and the candidates
+  /// landed on different ones, no audio flowed, and the call dropped.
+  Future<RTCPeerConnection>? _peerCreation;
+
+  /// Set once the build has finished; null before, and after [close].
   RTCPeerConnection? _peer;
   bool _remoteDescriptionSet = false;
   final List<RTCIceCandidate> _pending = [];
@@ -105,8 +127,22 @@ class WebRtcCallMedia implements CallMedia {
 
   @override
   Future<void> connect(Map<String, dynamic> configuration) async {
-    if (_peer != null) return;
-    final RTCPeerConnection peer = await createPeerConnection(configuration);
+    await (_peerCreation ??= _buildPeer(configuration));
+  }
+
+  /// The connection, waiting for its build if it is still under way.
+  Future<RTCPeerConnection> get _connection {
+    final Future<RTCPeerConnection>? creation = _peerCreation;
+    if (creation == null) {
+      throw StateError('The peer connection was used before connect().');
+    }
+    return creation;
+  }
+
+  Future<RTCPeerConnection> _buildPeer(
+    Map<String, dynamic> configuration,
+  ) async {
+    final RTCPeerConnection peer = await _createPeer(configuration);
     final MediaStream? stream = _stream;
     if (stream != null) {
       for (final MediaStreamTrack track in stream.getTracks()) {
@@ -132,38 +168,42 @@ class WebRtcCallMedia implements CallMedia {
       }
     };
     _peer = peer;
+    return peer;
   }
 
   @override
   Future<Map<String, dynamic>> createOffer() async {
-    final RTCSessionDescription offer = await _peer!.createOffer();
-    await _peer!.setLocalDescription(offer);
+    final RTCPeerConnection peer = await _connection;
+    final RTCSessionDescription offer = await peer.createOffer();
+    await peer.setLocalDescription(offer);
     return {'type': offer.type, 'sdp': offer.sdp};
   }
 
   @override
   Future<Map<String, dynamic>> answer(Map<String, dynamic> offer) async {
-    await _peer!.setRemoteDescription(
+    final RTCPeerConnection peer = await _connection;
+    await peer.setRemoteDescription(
       RTCSessionDescription('${offer['sdp']}', '${offer['type']}'),
     );
-    await _drain();
-    final RTCSessionDescription answer = await _peer!.createAnswer();
-    await _peer!.setLocalDescription(answer);
+    await _drain(peer);
+    final RTCSessionDescription answer = await peer.createAnswer();
+    await peer.setLocalDescription(answer);
     return {'type': answer.type, 'sdp': answer.sdp};
   }
 
   @override
   Future<void> acceptAnswer(Map<String, dynamic> answer) async {
-    await _peer?.setRemoteDescription(
+    final RTCPeerConnection peer = await _connection;
+    await peer.setRemoteDescription(
       RTCSessionDescription('${answer['sdp']}', '${answer['type']}'),
     );
-    await _drain();
+    await _drain(peer);
   }
 
-  Future<void> _drain() async {
+  Future<void> _drain(RTCPeerConnection peer) async {
     _remoteDescriptionSet = true;
     for (final RTCIceCandidate candidate in _pending) {
-      await _peer?.addCandidate(candidate);
+      await peer.addCandidate(candidate);
     }
     _pending.clear();
   }
@@ -176,11 +216,14 @@ class WebRtcCallMedia implements CallMedia {
       json['sdpMid'] as String?,
       index is num ? index.toInt() : int.tryParse('$index'),
     );
-    if (!_remoteDescriptionSet || _peer == null) {
+    // Held back until the remote description is in — which also means the
+    // connection is built — since candidates can outrun the offer.
+    final RTCPeerConnection? peer = _peer;
+    if (!_remoteDescriptionSet || peer == null) {
       _pending.add(candidate);
       return;
     }
-    await _peer!.addCandidate(candidate);
+    await peer.addCandidate(candidate);
   }
 
   @override
@@ -237,7 +280,10 @@ class WebRtcCallMedia implements CallMedia {
     if (_closed) return;
     _closed = true;
     try {
-      await _peer?.close();
+      // A build still under way is waited for, so the connection it is about
+      // to produce is closed rather than left running.
+      final Future<RTCPeerConnection>? creation = _peerCreation;
+      if (creation != null) await (await creation).close();
       for (final MediaStreamTrack track in _stream?.getTracks() ?? const []) {
         await track.stop();
       }

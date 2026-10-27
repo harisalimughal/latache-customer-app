@@ -97,11 +97,12 @@ class CallNotifications {
   }) async {
     try {
       if (endsCall(data)) {
-        // Its whole job is to stop the ringing. Drawing "Call ended" after
-        // the fact would be a notification about nothing — which is why the
-        // backend keeps it out of the feed too.
         await dismissRinging();
-        return;
+        // `call_ended`'s whole job is to stop the ringing: drawing "Call
+        // ended" after the fact would be a notification about nothing, which
+        // is why the backend keeps it out of the feed too. A missed call is
+        // worth telling, though — it falls through and is shown.
+        if ('${data['type'] ?? ''}' == 'call_ended') return;
       }
       if (isIncomingCall(data)) {
         await _ring(data, title: title, body: body);

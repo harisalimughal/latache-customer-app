@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'dart:developer';
 
 import 'package:flutter/material.dart';
 import 'package:latache/Calls/model/call.dart';
+import 'package:latache/Calls/incoming_call_watcher.dart';
 import 'package:latache/Calls/view/call_screen.dart';
 import 'package:latache/Calls/view_model/call_view_model.dart';
 import 'package:latache/Disputes/view/dispute_screen.dart';
@@ -113,32 +116,46 @@ class NotificationRouter {
     bool answer = false,
   }) async {
     final RealtimeService realtime = _realtime ?? RealtimeService.shared;
+    // This call is being opened from its notification. The socket replays
+    // `call:incoming` as it connects after a cold start, and that must not
+    // put a second, still-ringing screen on top.
+    IncomingCallWatcher.claim(callId);
     Call? call;
     try {
-      call = await (_conversations ?? ConversationsService(FlutterDio())).call(
-        bookingId,
-        callId,
-      );
-    } catch (e) {
-      log(e.toString(), name: '_openCall | NotificationRouter');
-    }
-    if (call != null && call.status == CallStatus.ringing) {
-      // The socket may still be connecting after a cold start from the push.
-      await realtime.start();
-      await navigator.push(
-        MaterialPageRoute<void>(
-          fullscreenDialog: true,
-          builder: (_) => CallScreen(
-            args: CallArgs.incoming(
-              call!,
-              myUserId: realtime.session?.userId ?? '',
+      // Accepting goes over the socket, and on a cold start from the push it
+      // is still connecting — an accept sent now is dropped, and the call
+      // screen then reports the call as ended. So when the customer has
+      // already pressed Accept, the connection is waited for first, and the
+      // call read after that, so its state is not stale by the wait.
+      if (answer) {
+        await realtime.waitForConnection();
+      } else {
+        unawaited(realtime.start());
+      }
+      try {
+        call = await (_conversations ?? ConversationsService(FlutterDio()))
+            .call(bookingId, callId);
+      } catch (e) {
+        log(e.toString(), name: '_openCall | NotificationRouter');
+      }
+      if (call != null && call.status == CallStatus.ringing) {
+        await navigator.push(
+          MaterialPageRoute<void>(
+            fullscreenDialog: true,
+            builder: (_) => CallScreen(
+              args: CallArgs.incoming(
+                call!,
+                myUserId: realtime.session?.userId ?? '',
+                autoAccept: answer,
+              ),
+              realtime: realtime,
             ),
-            realtime: realtime,
-            autoAccept: answer,
           ),
-        ),
-      );
-      return;
+        );
+        return;
+      }
+    } finally {
+      IncomingCallWatcher.release(callId);
     }
     if (!context.mounted) return;
     final ChatViewModel? chat = context.read<ChatViewModel?>();

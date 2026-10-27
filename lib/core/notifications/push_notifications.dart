@@ -124,12 +124,22 @@ class PushNotifications {
   /// Registers this device for the signed-in account and starts listening.
   /// Safe to call repeatedly.
   Future<void> start() async {
-    if (!enabled || _started) return;
+    if (_started) return;
     final PushMessaging? messaging = _messaging;
-    if (messaging == null) return;
+    if (!enabled || messaging == null) {
+      // No push here, so no launch message to wait for.
+      if (!_launchRead.isCompleted) _launchRead.complete();
+      return;
+    }
     _started = true;
     try {
       await _notifier?.prepare(onTap: _openData);
+      // What launched the app is read first, before the permission prompt and
+      // the token's network round trip. The dashboard asks for it as soon as
+      // it is painted, which on a cold start is well before those finish —
+      // reading it last is what lost Accept on a call that rang while the app
+      // was closed: the app simply opened, with no call.
+      await _readLaunchMessage(messaging);
       if (!await messaging.requestPermission()) {
         log('push permission refused', name: 'PushNotifications');
         // Still listen: permission can be granted later from Settings, and the
@@ -139,8 +149,23 @@ class PushNotifications {
       _foreground ??= messaging.foregroundMessages.listen(_onForeground);
       _opened ??= messaging.openedMessages.listen(_open);
       await _register(await messaging.token());
-      // A push the user tapped to launch the app: opened once the first
-      // screen exists.
+    } catch (e) {
+      log(e.toString(), name: 'start | PushNotifications');
+    } finally {
+      // Whatever happened, nobody waits on the launch message forever.
+      if (!_launchRead.isCompleted) _launchRead.complete();
+    }
+  }
+
+  PushMessage? _pending;
+
+  /// Completes once the launch message has been looked for, found or not.
+  Completer<void> _launchRead = Completer<void>();
+
+  /// A push the user tapped to launch the app, kept until the first screen
+  /// exists to open it from.
+  Future<void> _readLaunchMessage(PushMessaging messaging) async {
+    try {
       final PushMessage? initial = await messaging.initialMessage();
       if (initial != null) {
         _pending = initial;
@@ -151,15 +176,26 @@ class PushNotifications {
         if (launched != null) _pending = PushMessage(data: launched);
       }
     } catch (e) {
-      log(e.toString(), name: 'start | PushNotifications');
+      log(e.toString(), name: '_readLaunchMessage | PushNotifications');
+    } finally {
+      if (!_launchRead.isCompleted) _launchRead.complete();
     }
   }
 
-  PushMessage? _pending;
+  /// How long the dashboard waits for the launch message to be read. It
+  /// takes a moment on a cold start, but should never hold the app up.
+  static const Duration launchReadTimeout = Duration(seconds: 10);
 
   /// Opens the push the app was launched from, if any. Called once the
-  /// dashboard is on screen, so there is somewhere to navigate from.
+  /// dashboard is on screen, so there is somewhere to navigate from — and
+  /// waits for [start] to have read it, since on a cold start the dashboard
+  /// gets here first.
   Future<void> openLaunchMessage() async {
+    try {
+      await _launchRead.future.timeout(launchReadTimeout);
+    } on TimeoutException {
+      log('launch message not read in time', name: 'PushNotifications');
+    }
     final PushMessage? message = _pending;
     _pending = null;
     if (message != null) await _open(message);
@@ -187,6 +223,9 @@ class PushNotifications {
     final String token = _token;
     _token = '';
     _started = false;
+    // The next sign-in looks for its own launch message.
+    _launchRead = Completer<void>();
+    _pending = null;
     await _refreshes?.cancel();
     await _foreground?.cancel();
     await _opened?.cancel();

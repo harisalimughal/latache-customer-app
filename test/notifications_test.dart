@@ -53,7 +53,8 @@ Map<String, dynamic> notification({
   'translationFallback': false,
 };
 
-AppNotification read(Map<String, dynamic> json) => AppNotification.fromJson(json);
+AppNotification read(Map<String, dynamic> json) =>
+    AppNotification.fromJson(json);
 
 /// Records what it was asked to open instead of navigating.
 class RecordingRouter extends NotificationRouter {
@@ -80,7 +81,8 @@ class FakeMessaging implements PushMessaging {
   final bool granted;
   PushMessage? initial;
   String current = 'token-1';
-  final StreamController<String> refreshes = StreamController<String>.broadcast();
+  final StreamController<String> refreshes =
+      StreamController<String>.broadcast();
   final StreamController<PushMessage> foreground =
       StreamController<PushMessage>.broadcast();
   final StreamController<PushMessage> opened =
@@ -305,8 +307,7 @@ void main() {
 
       await push.start();
       expect(messaging.asked, isTrue);
-      final Map body =
-          dio.postBodies['api/notifications/push-tokens'] as Map;
+      final Map body = dio.postBodies['api/notifications/push-tokens'] as Map;
       expect(body['token'], 'token-1');
       expect(body['platform'], isIn(['android', 'ios', 'web']));
       expect(body['deviceId'], isNotEmpty);
@@ -352,7 +353,11 @@ void main() {
       await push.start();
 
       final PushMessage message = PushMessage(
-        data: const {'notificationId': 'n1', 'entityType': 'booking', 'entityId': '234'},
+        data: const {
+          'notificationId': 'n1',
+          'entityType': 'booking',
+          'entityId': '234',
+        },
         title: 'Booking confirmed',
         body: 'Marcus accepted your request.',
       );
@@ -379,28 +384,31 @@ void main() {
       live.service.stop();
     });
 
-    test('a push the app was launched from opens once there is a screen', () async {
-      final RecordingRouter router = RecordingRouter();
-      final PushNotifications push = PushNotifications(
-        messaging: FakeMessaging(
-          initial: const PushMessage(
-            data: {
-              'notificationId': 'n1',
-              'entityType': 'dispute',
-              'entityId': 'dsp-1',
-            },
+    test(
+      'a push the app was launched from opens once there is a screen',
+      () async {
+        final RecordingRouter router = RecordingRouter();
+        final PushNotifications push = PushNotifications(
+          messaging: FakeMessaging(
+            initial: const PushMessage(
+              data: {
+                'notificationId': 'n1',
+                'entityType': 'dispute',
+                'entityId': 'dsp-1',
+              },
+            ),
           ),
-        ),
-        notifier: FakeNotifier(),
-        api: NotificationsService(homeDio()),
-        realtime: RealtimeService.inert(),
-      )..router = router;
+          notifier: FakeNotifier(),
+          api: NotificationsService(homeDio()),
+          realtime: RealtimeService.inert(),
+        )..router = router;
 
-      await push.start();
-      expect(router.opened, isEmpty);
-      await push.openLaunchMessage();
-      expect(router.opened.single.entityId, 'dsp-1');
-    });
+        await push.start();
+        expect(router.opened, isEmpty);
+        await push.openLaunchMessage();
+        expect(router.opened.single.entityId, 'dsp-1');
+      },
+    );
 
     test('a notification the app drew itself still opens on launch', () async {
       // Firebase knows nothing about a locally drawn notification, so its
@@ -428,6 +436,53 @@ void main() {
       // Accept was the way in, so the call screen picks up rather than
       // asking again.
       expect(router.answered.single, isTrue);
+    });
+
+    test(
+      'Accept from a closed app opens the call even before setup finishes',
+      () async {
+        // The cold start that lost the call: the splash signs in and moves on
+        // without waiting, so the dashboard asks for the launch message while
+        // push setup is still on the permission prompt and the token.
+        final RecordingRouter router = RecordingRouter();
+        final _SlowPermissionMessaging messaging = _SlowPermissionMessaging();
+        final PushNotifications push = PushNotifications(
+          messaging: messaging,
+          notifier: FakeNotifier(
+            launched: {
+              'notificationId': 'n9',
+              'entityType': 'conversation_call',
+              'entityId': 'call-1',
+              'bookingId': '234',
+              CallNotifications.acceptedKey: true,
+            },
+          ),
+          api: NotificationsService(homeDio()),
+          realtime: RealtimeService.inert(),
+        )..router = router;
+
+        final Future<void> starting = push.start();
+        await push.openLaunchMessage();
+
+        expect(router.opened.single.entityId, 'call-1');
+        expect(router.answered.single, isTrue);
+        // The rest of setup carries on behind it.
+        messaging.grant.complete(true);
+        await starting;
+      },
+    );
+
+    test('with no push at all, the dashboard is not kept waiting', () async {
+      final RecordingRouter router = RecordingRouter();
+      final PushNotifications push = PushNotifications(
+        notifier: FakeNotifier(),
+        api: NotificationsService(homeDio()),
+        realtime: RealtimeService.inert(),
+      )..router = router;
+
+      await push.start();
+      await push.openLaunchMessage().timeout(const Duration(seconds: 1));
+      expect(router.opened, isEmpty);
     });
 
     test('signing in registers, and leaving unregisters', () async {
@@ -555,9 +610,10 @@ void main() {
           ChangeNotifierProvider(create: (_) => homeModel(dio)),
         ],
         child: MaterialApp(
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocale.supportedLocales,
-      home: NotificationsScreen(router: router)),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocale.supportedLocales,
+          home: NotificationsScreen(router: router),
+        ),
       ),
     );
     await tester.pump();
@@ -571,4 +627,15 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 4));
   });
+}
+
+/// [FakeMessaging] whose permission prompt stays up until [grant] completes.
+class _SlowPermissionMessaging extends FakeMessaging {
+  final Completer<bool> grant = Completer<bool>();
+
+  @override
+  Future<bool> requestPermission() {
+    asked = true;
+    return grant.future;
+  }
 }
