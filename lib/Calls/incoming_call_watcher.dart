@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:latache/Calls/call_kit_service.dart';
+import 'package:latache/Calls/call_trace.dart';
 import 'package:latache/Calls/model/call.dart';
 import 'package:latache/Calls/view/call_screen.dart';
 import 'package:latache/Calls/view_model/call_view_model.dart';
@@ -49,6 +50,9 @@ class IncomingCallWatcher {
 
   static void release(String callId) => _claimed.remove(callId);
 
+  @visibleForTesting
+  bool debugClaimed(String callId) => _claimed.contains(callId);
+
   static bool _appInForeground() {
     final AppLifecycleState? state = WidgetsBinding.instance.lifecycleState;
     return state == null || state == AppLifecycleState.resumed;
@@ -66,6 +70,7 @@ class IncomingCallWatcher {
     if (_onScreen || navigator == null || call.id.isEmpty) return;
     if (call.status != CallStatus.ringing || _claimed.contains(call.id)) return;
     if (!_isForeground()) return;
+    callTrace('in-app ringing for ${call.id}');
     if (call.ringTimeLeftAt(DateTime.now()) == Duration.zero &&
         call.expiresAt != null) {
       return;

@@ -6,6 +6,7 @@ import 'dart:math' show Random;
 
 import 'package:flutter/foundation.dart';
 import 'package:latache/Calls/call_kit_service.dart';
+import 'package:latache/Calls/call_trace.dart';
 import 'package:latache/Calls/call_media.dart';
 import 'package:latache/Calls/model/call.dart';
 import 'package:latache/core/realtime/realtime_models.dart';
@@ -183,6 +184,7 @@ class CallViewModel extends ChangeNotifier {
       _notify();
     };
     _media.onConnectionLost = () {
+      callTrace('peer connection failed (status ${_status.name})');
       if (_status.isLive)
         hangUp(
           reason: 'connection_lost',
@@ -190,6 +192,10 @@ class CallViewModel extends ChangeNotifier {
         );
     };
 
+    callTrace(
+      'call screen ${_call?.id} incoming=$isIncoming autoAccept=${args.autoAccept} '
+      'socket=${_realtime.isConnected}',
+    );
     if (isIncoming) {
       // Ring until the invitation lapses; the server marks it missed too.
       _startRingTimer(_call?.ringTimeLeftAt(_now()));
@@ -227,7 +233,9 @@ class CallViewModel extends ChangeNotifier {
   Future<bool> _openMedia() async {
     if (_mediaOpen) return true;
     await _media.setSpeaker(_speakerOn);
-    if (await _media.open(video: isVideo)) return _mediaOpen = true;
+    final bool opened = await _media.open(video: isVideo);
+    callTrace('microphone${isVideo ? '/camera' : ''} open=$opened');
+    if (opened) return _mediaOpen = true;
     // Refused: an incoming call is declined rather than left ringing on the
     // caller's phone with nobody able to answer it.
     final Call? current = _call;
@@ -244,6 +252,7 @@ class CallViewModel extends ChangeNotifier {
   /// The caller may have given up while the permission prompt was up.
   Future<void> _autoAccept() async {
     if (!await _openMedia()) return;
+    callTrace('auto-accept: status ${_status.name} disposed=$_disposed');
     if (_disposed || _status != CallStatus.ringing) return;
     await accept();
   }
@@ -264,13 +273,16 @@ class CallViewModel extends ChangeNotifier {
       // An accept sent before the socket is up is dropped, not queued, and
       // would read back as "this call has ended". Opened from the ringing
       // notification after a cold start, it may still be connecting.
-      if (!await _realtime.waitForConnection()) {
+      final bool connected = await _realtime.waitForConnection();
+      callTrace('accept: socket connected=$connected');
+      if (!connected) {
         return _fail(appText.errCallsNeedConnection);
       }
       if (_disposed || _status != CallStatus.ringing) return;
       Map<String, dynamic>? reply = await _realtime.acceptCall(current.id);
       Call? accepted = reply == null ? null : Call.fromJson(reply);
       // A lost reply does not mean the accept was lost; the server knows.
+      callTrace('accept: reply ${accepted?.status.name ?? 'none'}');
       accepted ??= await _fetch(current.id);
       if (accepted == null || accepted.status != CallStatus.accepted) {
         return _fail(_refusal.isEmpty ? appText.errCallEnded : _refusal);
@@ -364,6 +376,7 @@ class CallViewModel extends ChangeNotifier {
 
   Future<void> _onState(Call update) async {
     if (update.status.isOver) {
+      callTrace('server says ${update.status.name} (${update.endReason})');
       // The other side hung up, declined, or it rang out.
       return _finish(update.status);
     }
@@ -502,6 +515,10 @@ class CallViewModel extends ChangeNotifier {
 
   Future<void> _finish(CallStatus status) async {
     if (_status.isOver) return;
+    callTrace(
+      'call ${_call?.id} finished as ${status.name} '
+      '${_error.isEmpty ? '' : '("$_error") '}<- ${callers()}',
+    );
     // Clears the system call UI's "ongoing call" entry, if it started there.
     final String? id = _call?.id;
     if (id != null) CallKitService.end(id);
@@ -526,6 +543,7 @@ class CallViewModel extends ChangeNotifier {
 
   @override
   void dispose() {
+    callTrace('call screen ${_call?.id} disposed while ${_status.name}');
     _disposed = true;
     _ringTimer?.cancel();
     _events?.cancel();

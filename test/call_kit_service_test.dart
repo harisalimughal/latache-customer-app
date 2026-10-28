@@ -46,7 +46,11 @@ class _RecordingWatcher extends IncomingCallWatcher {
 }
 
 class _Setup {
-  _Setup({Object? call, List<CallKitParams> active = const []}) {
+  _Setup({
+    Object? call,
+    List<CallKitParams> active = const [],
+    this.onScreen = true,
+  }) {
     dio.stub('api/conversations/234/calls/call-1', call ?? _callBody());
     watcher = _RecordingWatcher(live.service);
     service = CallKitService(
@@ -55,8 +59,13 @@ class _Setup {
       conversations: ConversationsService(dio),
       activeCalls: () async => active,
       endCall: (String id) async => ended.add(id),
+      isForeground: () => onScreen,
+      foregroundTimeout: const Duration(milliseconds: 50),
     );
   }
+
+  /// Whether this copy of the app is the one on screen.
+  bool onScreen;
 
   final FakeRealtime live = FakeRealtime();
   final FakeDio dio = FakeDio();
@@ -121,19 +130,22 @@ void main() {
       s.live.service.stop();
     });
 
-    test('a call that cannot be read stops ringing and opens nothing', () async {
-      final _Setup s = _Setup(
-        call: FakeDio.notFound('api/conversations/234/calls/call-1'),
-      );
-      s.service.markReady();
-      await s.live.connect();
+    test(
+      'a call that cannot be read stops ringing and opens nothing',
+      () async {
+        final _Setup s = _Setup(
+          call: FakeDio.notFound('api/conversations/234/calls/call-1'),
+        );
+        s.service.markReady();
+        await s.live.connect();
 
-      await s.service.join(_accepted());
+        await s.service.join(_accepted());
 
-      expect(s.watcher.opened, isEmpty);
-      expect(s.ended, ['call-1']);
-      s.live.service.stop();
-    });
+        expect(s.watcher.opened, isEmpty);
+        expect(s.ended, ['call-1']);
+        s.live.service.stop();
+      },
+    );
 
     test('no connection stops ringing and opens nothing', () async {
       final _Setup s = _Setup();
@@ -144,6 +156,7 @@ void main() {
         s.watcher,
         conversations: ConversationsService(s.dio),
         endCall: (String id) async => s.ended.add(id),
+        isForeground: () => true,
       )..markReady();
 
       await offline.join(_accepted());
@@ -166,6 +179,119 @@ void main() {
       s.live.service.stop();
     });
   });
+
+  group('a copy of the app that is not on screen', () {
+    test('leaves the accepted call alone — no join, no end', () async {
+      // Android kept an earlier copy alive in the background; it hears the
+      // Accept too. Ending the call from there used to wipe it before the
+      // copy on screen could join it.
+      final _Setup s = _Setup(active: [_accepted()], onScreen: false);
+      s.service.markReady();
+      await s.live.connect();
+
+      await s.service.join(_accepted());
+
+      expect(s.watcher.opened, isEmpty);
+      expect(s.ended, isEmpty);
+      s.live.service.stop();
+    });
+
+    test('joins once it comes to the front', () async {
+      final _Setup s = _Setup(active: [_accepted()], onScreen: false);
+      s.service.markReady();
+      await s.live.connect();
+
+      final Future<void> joining = s.service.join(_accepted());
+      await pumpEventQueue();
+      s.onScreen = true;
+      s.service.didChangeAppLifecycleState(AppLifecycleState.resumed);
+      await joining;
+
+      expect(s.watcher.opened, hasLength(1));
+      s.live.service.stop();
+    });
+
+    test('coming to the front looks for an accepted call again', () async {
+      final _Setup s = _Setup(active: [_accepted()], onScreen: false);
+      s.service.markReady();
+      await s.live.connect();
+      // Not on screen yet: nothing is joined.
+      await s.service.resumeAcceptedCall();
+      expect(s.watcher.opened, isEmpty);
+
+      s.onScreen = true;
+      s.service.didChangeAppLifecycleState(AppLifecycleState.resumed);
+      await pumpEventQueue();
+
+      expect(s.watcher.opened, hasLength(1));
+      s.live.service.stop();
+    });
+  });
+
+  group('declining', () {
+    test('Decline on the ringing UI rejects the call on the server', () async {
+      final _Setup s = _Setup();
+      s.dio.postRoutes['api/conversations/234/calls/call-2/reject'] = const {
+        'id': 'call-2',
+        'status': 'rejected',
+      };
+
+      s.service.handleKitEvent(
+        const CallEventActionCallDecline(
+          CallKitParams(
+            id: 'call-2',
+            extra: <String, dynamic>{'callId': 'call-2', 'bookingId': '234'},
+          ),
+        ),
+      );
+      await pumpEventQueue();
+
+      expect(
+        s.dio.posts,
+        contains('api/conversations/234/calls/call-2/reject'),
+      );
+    });
+
+    test('the app taking the ringing down itself is not a Decline', () async {
+      // Ending a call that is still ringing comes back from the plugin as a
+      // Decline. Answered in-app, that used to reject the call.
+      final _Setup s = _Setup();
+      await CallKitService.end('call-3');
+
+      s.service.handleKitEvent(
+        const CallEventActionCallDecline(
+          CallKitParams(
+            id: 'call-3',
+            extra: <String, dynamic>{'callId': 'call-3', 'bookingId': '234'},
+          ),
+        ),
+      );
+      await pumpEventQueue();
+
+      expect(s.dio.posts, isEmpty);
+    });
+  });
+
+  testWidgets(
+    'an accepted call is claimed at launch, before the socket replays it',
+    (tester) async {
+      // The socket connects at sign-in, ahead of the dashboard looking for the
+      // call; its replayed `call:incoming` must not open a ringing screen.
+      final _Setup s = _Setup(active: [_accepted()]);
+      addTearDown(() => IncomingCallWatcher.release('call-1'));
+
+      s.service.start();
+      await tester.pump();
+
+      final IncomingCallWatcher watcher = IncomingCallWatcher(
+        realtime: s.live.service,
+        navigatorKey: GlobalKey<NavigatorState>(),
+        isForeground: () => true,
+      );
+      expect(watcher.debugClaimed('call-1'), isTrue);
+      s.service.stop();
+    },
+  );
 
   test('the call id is read from the push, old or new', () {
     expect(CallKitService.callIdOf({'callId': 'c1', 'entityId': 'e1'}), 'c1');

@@ -124,6 +124,10 @@ class _DashboardScreenState extends State<DashboardScreen>
     if (!mounted) return;
     _loadAccountData();
     _recoverAccountLocation();
+    // The splash signs in without waiting, so on a cold start from Accept on
+    // the ringing screen the first frame can still be a moment early to be a
+    // member — this is the other way in to that call.
+    if (_session.isMember) CallKitService.shared?.resumeAcceptedCall();
   }
 
   /// True while the mandatory location picker is on screen.
