@@ -4032,6 +4032,27 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get errCouldNotUpdateAddress => 'تعذّر تحديث العنوان';
+
+  @override
+  String get uiServicesOffered => 'الخدمات';
+
+  @override
+  String get uiExperienceUnderYear => 'خبرة أقل من سنة';
+
+  @override
+  String uiExperienceYears(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count سنة خبرة',
+      many: '$count سنة خبرة',
+      few: '$count سنوات خبرة',
+      two: 'سنتان خبرة',
+      one: 'سنة خبرة واحدة',
+      zero: '$count سنة خبرة',
+    );
+    return '$_temp0';
+  }
 }
 
 /// The translations for Arabic, as used in Morocco (`ar_MA`).
@@ -8049,4 +8070,25 @@ class AppLocalizationsArMa extends AppLocalizationsAr {
 
   @override
   String get errCouldNotUpdateAddress => 'ماقدرناش نبدلو العنوان';
+
+  @override
+  String get uiServicesOffered => 'الخدمات';
+
+  @override
+  String get uiExperienceUnderYear => 'قل من عام ديال التجربة';
+
+  @override
+  String uiExperienceYears(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count عام ديال التجربة',
+      many: '$count عام ديال التجربة',
+      few: '$count سنين ديال التجربة',
+      two: 'عامين ديال التجربة',
+      one: 'عام ديال التجربة',
+      zero: '$count عام ديال التجربة',
+    );
+    return '$_temp0';
+  }
 }

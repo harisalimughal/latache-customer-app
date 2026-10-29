@@ -1177,5 +1177,8 @@
   "uiEditAddress": "Editar dirección",
   "uiAddressLocationLabel": "Ubicación",
   "uiChangeOnMap": "Cambiar en el mapa",
-  "errCouldNotUpdateAddress": "No se pudo actualizar la dirección"
+  "errCouldNotUpdateAddress": "No se pudo actualizar la dirección",
+  "uiServicesOffered": "Servicios",
+  "uiExperienceUnderYear": "Menos de 1 año de experiencia",
+  "uiExperienceYears": "{count, plural, one{1 año de experiencia} other{{count} años de experiencia}}"
 }

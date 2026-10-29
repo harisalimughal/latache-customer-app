@@ -1177,5 +1177,8 @@
   "uiEditAddress": "بدّل العنوان",
   "uiAddressLocationLabel": "الموقع",
   "uiChangeOnMap": "بدّل فالخريطة",
-  "errCouldNotUpdateAddress": "ماقدرناش نبدلو العنوان"
+  "errCouldNotUpdateAddress": "ماقدرناش نبدلو العنوان",
+  "uiServicesOffered": "الخدمات",
+  "uiExperienceUnderYear": "قل من عام ديال التجربة",
+  "uiExperienceYears": "{count, plural, zero{{count} عام ديال التجربة} one{عام ديال التجربة} two{عامين ديال التجربة} few{{count} سنين ديال التجربة} many{{count} عام ديال التجربة} other{{count} عام ديال التجربة}}"
 }

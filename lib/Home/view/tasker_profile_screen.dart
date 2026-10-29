@@ -8,6 +8,7 @@ import 'package:latache/Home/model/tasker_review.dart';
 import 'package:latache/Home/view/booking_schedule_screen.dart';
 import 'package:latache/Home/view_model/home_view_model.dart';
 import 'package:latache/Home/widgets/home_skeletons.dart';
+import 'package:latache/Home/widgets/tasker_services_list.dart';
 import 'package:latache/Home/widgets/tasker_widgets.dart';
 import 'package:latache/Utils/app_surfaces.dart';
 import 'package:latache/Utils/colors.dart';
@@ -538,7 +539,8 @@ class _Stat extends StatelessWidget {
   );
 }
 
-/// About, skills and certifications, in one white card under the hero.
+/// About, services, skills and certifications, in one white card under the
+/// hero.
 class _AboutCard extends StatelessWidget {
   const _AboutCard({required this.tasker});
 
@@ -550,7 +552,10 @@ class _AboutCard extends StatelessWidget {
     final bool hasAbout = tasker.about.isNotEmpty;
     final bool hasSkills = tasker.skills.isNotEmpty;
     final bool hasCerts = tasker.certifications.isNotEmpty;
-    if (!hasAbout && !hasSkills && !hasCerts) return const SizedBox.shrink();
+    final bool hasServices = tasker.services.isNotEmpty;
+    if (!hasAbout && !hasServices && !hasSkills && !hasCerts) {
+      return const SizedBox.shrink();
+    }
 
     return SoftCard(
       padding: const EdgeInsets.all(20),
@@ -570,8 +575,17 @@ class _AboutCard extends StatelessWidget {
               ),
             ),
           ],
-          if (hasSkills) ...[
+          if (hasServices) ...[
             if (hasAbout) const SizedBox(height: 22),
+            _BlockTitle(text.uiServicesOffered),
+            const SizedBox(height: 4),
+            TaskerServicesList(
+              services: tasker.services,
+              currency: tasker.currency,
+            ),
+          ],
+          if (hasSkills) ...[
+            if (hasAbout || hasServices) const SizedBox(height: 22),
             _BlockTitle(text.uiSkills),
             const SizedBox(height: 12),
             Wrap(
@@ -583,7 +597,8 @@ class _AboutCard extends StatelessWidget {
             ),
           ],
           if (hasCerts) ...[
-            if (hasAbout || hasSkills) const SizedBox(height: 22),
+            if (hasAbout || hasServices || hasSkills)
+              const SizedBox(height: 22),
             Row(
               children: [
                 Container(

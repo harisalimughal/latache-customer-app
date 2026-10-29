@@ -1352,5 +1352,9 @@
   "uiEditAddress": "Edit address",
   "uiAddressLocationLabel": "Location",
   "uiChangeOnMap": "Change on map",
-  "errCouldNotUpdateAddress": "Could not update the address"
+  "errCouldNotUpdateAddress": "Could not update the address",
+  "uiServicesOffered": "Services",
+  "uiExperienceUnderYear": "Under 1 yr experience",
+  "uiExperienceYears": "{count, plural, =1{1 yr experience} other{{count} yrs experience}}",
+  "@uiExperienceYears": {"placeholders": {"count": {"type": "int"}}}
 }

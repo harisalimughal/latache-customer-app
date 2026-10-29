@@ -7101,6 +7101,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not update the address'**
   String get errCouldNotUpdateAddress;
+
+  /// No description provided for @uiServicesOffered.
+  ///
+  /// In en, this message translates to:
+  /// **'Services'**
+  String get uiServicesOffered;
+
+  /// No description provided for @uiExperienceUnderYear.
+  ///
+  /// In en, this message translates to:
+  /// **'Under 1 yr experience'**
+  String get uiExperienceUnderYear;
+
+  /// No description provided for @uiExperienceYears.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 yr experience} other{{count} yrs experience}}'**
+  String uiExperienceYears(int count);
 }
 
 class _AppLocalizationsDelegate

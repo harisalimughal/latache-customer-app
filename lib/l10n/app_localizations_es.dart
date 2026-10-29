@@ -4070,4 +4070,21 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get errCouldNotUpdateAddress => 'No se pudo actualizar la dirección';
+
+  @override
+  String get uiServicesOffered => 'Servicios';
+
+  @override
+  String get uiExperienceUnderYear => 'Menos de 1 año de experiencia';
+
+  @override
+  String uiExperienceYears(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count años de experiencia',
+      one: '1 año de experiencia',
+    );
+    return '$_temp0';
+  }
 }
