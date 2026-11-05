@@ -415,7 +415,6 @@ class BookingPaymentState {
     this.source = '',
     this.currency = Currency.fallback,
     this.totalChargedAmount,
-    this.tipAmount = 0,
     this.failureReason = '',
     this.paidAt,
     this.durationReview,
@@ -430,7 +429,6 @@ class BookingPaymentState {
   final String source;
   final Currency currency;
   final double? totalChargedAmount;
-  final double tipAmount;
   final String failureReason;
   final DateTime? paidAt;
 
@@ -461,16 +459,12 @@ class BookingPaymentState {
   /// charged until they approve the extra time.
   bool get needsDurationReview => status == 'review_required_duration_exceeded';
 
-  /// Tip and donation can change until the money has moved.
-  bool get canChangeTip => !isPaid && status != 'processing';
-
   factory BookingPaymentState.fromJson(Map<String, dynamic> json) =>
       BookingPaymentState(
         status: asText(json['status']),
         source: asText(json['source']),
         currency: Currency.fromCode(asText(json['currency'])),
         totalChargedAmount: _optionalDouble(json['totalChargedAmount']),
-        tipAmount: asDouble(json['tipAmount']),
         failureReason: asText(json['failureReason']),
         paidAt: _date(json['paidAt']),
         durationReview: DurationReview.read(json['durationReview']),

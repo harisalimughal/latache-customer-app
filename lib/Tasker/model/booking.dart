@@ -559,7 +559,6 @@ class BookingEstimate {
     this.serviceSurchargeAmount = 0,
     this.taxAmount = 0,
     this.taxInclusive = false,
-    this.tipAmount = 0,
     this.donationAmount = 0,
     this.total = 0,
   });
@@ -572,7 +571,6 @@ class BookingEstimate {
   final double serviceSurchargeAmount;
   final double taxAmount;
   final bool taxInclusive;
-  final double tipAmount;
   final double donationAmount;
   final double total;
 
@@ -584,7 +582,6 @@ class BookingEstimate {
         serviceSurchargeAmount: asDouble(json['serviceSurchargeAmount']),
         taxAmount: asDouble(json['taxAmount']),
         taxInclusive: json['taxInclusive'] == true,
-        tipAmount: asDouble(json['tipAmount']),
         donationAmount: asDouble(json['donationAmount']),
         total: asDouble(json['total']),
       );

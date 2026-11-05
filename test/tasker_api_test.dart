@@ -359,7 +359,6 @@ void main() {
         serviceSlug: 'ceiling-fan-installation',
         date: '2026-09-12',
         time: '10:00',
-        tipAmount: 10,
         donationAmount: 5,
       );
 
@@ -368,13 +367,12 @@ void main() {
         'serviceSlug': 'ceiling-fan-installation',
         'date': '2026-09-12',
         'time': '10:00',
-        'tipAmount': 10.0,
         'donationAmount': 5.0,
       });
       expect(request.isValid, isTrue);
     });
 
-    test('omits a zero tip and donation rather than sending them', () {
+    test('omits a zero donation rather than sending them', () {
       const BookingQuoteRequest request = BookingQuoteRequest(
         taskerId: '42',
         serviceSlug: 'cleaning',
@@ -498,7 +496,6 @@ void main() {
           latitude: 24.7136,
           longitude: 46.6753,
         ),
-        tipAmount: 10,
         donationAmount: 5,
       ).toJson();
 
@@ -507,7 +504,6 @@ void main() {
       expect(body['serviceOptionId'], '7');
       expect(body['paymentSource'], 'stripe');
       expect(body['stripePaymentMethodId'], 'pm_123');
-      expect(body['tipAmount'], 10);
       expect(body['donationAmount'], 5);
       // `lat`/`lng` here, not the `latitude`/`longitude` the tasker and
       // address endpoints use.
@@ -616,7 +612,6 @@ void main() {
         'serviceOptionId',
         'paymentSource',
         'stripePaymentMethodId',
-        'tipAmount',
         'donationAmount',
         'donationDropoffRequested',
         'location',
@@ -653,7 +648,6 @@ void main() {
           apartmentSuite: 'Apt 4B',
           description: 'Ring the bell twice',
         ),
-        tipAmount: 10,
         donationAmount: 5,
         donationDropoffRequested: true,
       ).toJson();
@@ -706,7 +700,6 @@ void main() {
           serviceSlug: 'ceiling-fan-installation',
           date: '2026-09-12',
           time: '10:00',
-          tipAmount: 10,
           donationAmount: 5,
         ),
       );
@@ -723,7 +716,6 @@ void main() {
       expect(quote.estimatedBillableMinutes, 120);
       expect(quote.billableTimeLabel, '2 hours');
       expect(quote.amounts.platformFee, 10.8);
-      expect(quote.amounts.tip, 10);
       expect(quote.amounts.estimatedTotal, 115.8);
       expect(quote.pricingPolicy.commissionRatePercent, 12);
       expect(quote.pricingPolicy.eliteCommissionPerkApplied, isTrue);
@@ -786,7 +778,6 @@ void main() {
       expect(estimate.hourlyRate, 45);
       expect(estimate.serviceTotal, 90);
       expect(estimate.platformFee, 10.8);
-      expect(estimate.tip, 10);
       expect(estimate.donation, 5);
       expect(estimate.total, 115.8);
       expect(estimate.money(estimate.total), '\$115.80');

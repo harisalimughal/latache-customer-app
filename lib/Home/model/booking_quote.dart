@@ -48,7 +48,6 @@ class QuoteAmounts {
     this.platformFee = 0,
     this.serviceSurcharge = 0,
     this.tax = 0,
-    this.tip = 0,
     this.donation = 0,
     this.estimatedTotal = 0,
   });
@@ -60,7 +59,6 @@ class QuoteAmounts {
   /// why the screen only shows the row when it is not.
   final double serviceSurcharge;
   final double tax;
-  final double tip;
   final double donation;
 
   /// What the user will be charged. Taken as sent — never re-added from the
@@ -75,7 +73,6 @@ class QuoteAmounts {
     platformFee: asDouble(json['platformFee']),
     serviceSurcharge: asDouble(json['serviceSurcharge']),
     tax: asDouble(json['tax']),
-    tip: asDouble(json['tip']),
     donation: asDouble(json['donation']),
     estimatedTotal: asDouble(json['estimatedTotal']),
   );

@@ -907,9 +907,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get uiCheckWorkCode => 'تحقق من العمل، ثم شارك رمز الإنهاء';
 
   @override
-  String get uiTipNote => 'يُضاف إلى الفاتورة النهائية. كل قرش منه يذهب إليهم.';
-
-  @override
   String get uiNoMessages => 'لا توجد رسائل بعد.';
 
   @override
@@ -1979,16 +1976,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get uiRetryPayment => 'إعادة محاولة الدفع';
 
   @override
-  String uiTipAmount(String amount) {
-    return 'إكرامية: $amount';
-  }
-
-  @override
-  String uiTipName(String name) {
-    return 'إكرامية لـ $name';
-  }
-
-  @override
   String uiPaidThanks(String total) {
     return 'تم دفع $total. شكرًا لحجزك مع لاتاش.';
   }
@@ -2183,14 +2170,6 @@ class AppLocalizationsAr extends AppLocalizations {
       zero: 'أضف وقتًا',
     );
     return '$_temp0';
-  }
-
-  @override
-  String get uiNoTip => 'بدون إكرامية';
-
-  @override
-  String uiTipAmountAction(String amount) {
-    return 'إكرامية $amount';
   }
 
   @override
@@ -2746,9 +2725,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get errPaymentNotRetried => 'تعذّرت إعادة محاولة الدفع';
-
-  @override
-  String get errCouldNotUpdateTip => 'تعذّر تحديث الإكرامية';
 
   @override
   String get errCouldNotCancelBooking => 'تعذّر إلغاء هذا الحجز';
@@ -3522,9 +3498,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get okPaymentComplete => 'تم الدفع';
-
-  @override
-  String get okTipRemoved => 'تمت إزالة الإكرامية';
 
   @override
   String get okBookingCancelled => 'تم إلغاء الحجز';
@@ -4930,9 +4903,6 @@ class AppLocalizationsArMa extends AppLocalizationsAr {
   String get uiCheckWorkCode => 'شوف الخدمة، ومن بعد عطي كود السالي';
 
   @override
-  String get uiTipNote => 'كيتزاد للفاتورة النهائية. كلشي كيمشي ليهم.';
-
-  @override
   String get uiNoMessages => 'مازال ماكاين حتى رسالة.';
 
   @override
@@ -6002,16 +5972,6 @@ class AppLocalizationsArMa extends AppLocalizationsAr {
   String get uiRetryPayment => 'عاود الخلاص';
 
   @override
-  String uiTipAmount(String amount) {
-    return 'البورباز: $amount';
-  }
-
-  @override
-  String uiTipName(String name) {
-    return 'بورباز لـ $name';
-  }
-
-  @override
   String uiPaidThanks(String total) {
     return 'تخلص $total. شكرا على الحجز مع لاتاش.';
   }
@@ -6205,14 +6165,6 @@ class AppLocalizationsArMa extends AppLocalizationsAr {
       zero: 'زيد وقت',
     );
     return '$_temp0';
-  }
-
-  @override
-  String get uiNoTip => 'بلا بورباز';
-
-  @override
-  String uiTipAmountAction(String amount) {
-    return 'بورباز $amount';
   }
 
   @override
@@ -6765,9 +6717,6 @@ class AppLocalizationsArMa extends AppLocalizationsAr {
 
   @override
   String get errPaymentNotRetried => 'ماقدرناش نعاودو الخلاص';
-
-  @override
-  String get errCouldNotUpdateTip => 'ماقدرناش نبدلو البورباز';
 
   @override
   String get errCouldNotCancelBooking => 'ماقدرناش نلغيو هاد الحجز';
@@ -7533,9 +7482,6 @@ class AppLocalizationsArMa extends AppLocalizationsAr {
 
   @override
   String get okPaymentComplete => 'الخلاص كمل';
-
-  @override
-  String get okTipRemoved => 'البورباز تحيّد';
 
   @override
   String get okBookingCancelled => 'الحجز تلغى';

@@ -10,8 +10,8 @@ import 'package:latache/sdk/network/utils/api_error.dart';
 import 'package:latache/services/tasker_api_service.dart';
 
 /// The bottom sheets a task's details screen asks its questions with: how
-/// much time to add, how much to tip, why it is being cancelled, and which
-/// open slot to move to.
+/// much time to add, why it is being cancelled, and which open slot to move
+/// to.
 
 /// The white, rounded frame every sheet here sits in.
 class _SheetFrame extends StatelessWidget {
@@ -218,76 +218,6 @@ class _ExtendTimeSheetState extends State<ExtendTimeSheet> {
         icon: Icons.more_time_rounded,
         height: 50,
         onPressed: () => Navigator.of(context).pop(_minutes),
-      ),
-    ],
-  );
-}
-
-// -----------------------------------------------------------------------------
-
-/// How much to tip. Resolves to the amount (0 removes a tip), or null when
-/// dismissed.
-class TipSheet extends StatefulWidget {
-  const TipSheet({
-    super.key,
-    required this.taskerName,
-    required this.currency,
-    this.current = 0,
-  });
-
-  final String taskerName;
-  final Currency currency;
-  final double current;
-
-  static const List<double> options = [0, 5, 10, 20];
-
-  static Future<double?> show(
-    BuildContext context, {
-    required String taskerName,
-    required Currency currency,
-    double current = 0,
-  }) => _showSheet<double>(
-    context,
-    TipSheet(taskerName: taskerName, currency: currency, current: current),
-  );
-
-  @override
-  State<TipSheet> createState() => _TipSheetState();
-}
-
-class _TipSheetState extends State<TipSheet> {
-  late double _amount = TipSheet.options.contains(widget.current)
-      ? widget.current
-      : 10;
-
-  @override
-  Widget build(BuildContext context) => _SheetFrame(
-    title: AppLocalizations.of(context).uiTipName(widget.taskerName),
-    subtitle: AppLocalizations.of(context).uiTipNote,
-    children: [
-      Wrap(
-        spacing: 10,
-        runSpacing: 10,
-        children: [
-          for (final double amount in TipSheet.options)
-            ChoiceTile(
-              label: amount == 0
-                  ? AppLocalizations.of(context).uiNoTip
-                  : widget.currency.format(amount),
-              selected: _amount == amount,
-              onTap: () => setState(() => _amount = amount),
-            ),
-        ],
-      ),
-      const SizedBox(height: 18),
-      PrimaryButton(
-        label: _amount == 0
-            ? AppLocalizations.of(context).actionSave
-            : AppLocalizations.of(context)
-                  .uiTipAmountAction(widget.currency.format(_amount)),
-        icon: Icons.volunteer_activism_outlined,
-        height: 50,
-        onPressed: () => Navigator.of(context).pop(_amount),
       ),
     ],
   );

@@ -919,9 +919,6 @@ class AppLocalizationsFr extends AppLocalizations {
       'Vérifiez le travail, puis partagez le code de fin';
 
   @override
-  String get uiTipNote => 'Ajouté au montant final. Tout leur revient.';
-
-  @override
   String get uiNoMessages => 'Pas encore de messages.';
 
   @override
@@ -2019,16 +2016,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get uiRetryPayment => 'Réessayer le paiement';
 
   @override
-  String uiTipAmount(String amount) {
-    return 'Pourboire : $amount';
-  }
-
-  @override
-  String uiTipName(String name) {
-    return 'Donner un pourboire à $name';
-  }
-
-  @override
   String uiPaidThanks(String total) {
     return '$total payé. Merci d\'avoir réservé avec Latache.';
   }
@@ -2214,14 +2201,6 @@ class AppLocalizationsFr extends AppLocalizations {
       one: 'Ajouter 1 minute',
     );
     return '$_temp0';
-  }
-
-  @override
-  String get uiNoTip => 'Pas de pourboire';
-
-  @override
-  String uiTipAmountAction(String amount) {
-    return 'Pourboire de $amount';
   }
 
   @override
@@ -2802,9 +2781,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get errPaymentNotRetried => 'Le paiement n\'a pas pu être relancé';
-
-  @override
-  String get errCouldNotUpdateTip => 'Impossible de modifier le pourboire';
 
   @override
   String get errCouldNotCancelBooking =>
@@ -3603,9 +3579,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get okPaymentComplete => 'Paiement effectué';
-
-  @override
-  String get okTipRemoved => 'Pourboire retiré';
 
   @override
   String get okBookingCancelled => 'Réservation annulée';

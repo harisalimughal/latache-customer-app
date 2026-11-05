@@ -912,9 +912,6 @@ class AppLocalizationsEs extends AppLocalizations {
       'Revisa el trabajo y comparte el código de finalización';
 
   @override
-  String get uiTipNote => 'Se añade al cargo final. Todo va para ellos.';
-
-  @override
   String get uiNoMessages => 'Aún no hay mensajes.';
 
   @override
@@ -2001,16 +1998,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get uiRetryPayment => 'Reintentar el pago';
 
   @override
-  String uiTipAmount(String amount) {
-    return 'Propina: $amount';
-  }
-
-  @override
-  String uiTipName(String name) {
-    return 'Dar propina a $name';
-  }
-
-  @override
   String uiPaidThanks(String total) {
     return '$total pagado. Gracias por reservar con Latache.';
   }
@@ -2195,14 +2182,6 @@ class AppLocalizationsEs extends AppLocalizations {
       one: 'Añadir 1 minuto',
     );
     return '$_temp0';
-  }
-
-  @override
-  String get uiNoTip => 'Sin propina';
-
-  @override
-  String uiTipAmountAction(String amount) {
-    return 'Propina de $amount';
   }
 
   @override
@@ -2771,9 +2750,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get errPaymentNotRetried => 'No se pudo reintentar el pago';
-
-  @override
-  String get errCouldNotUpdateTip => 'No se pudo actualizar la propina';
 
   @override
   String get errCouldNotCancelBooking => 'No se pudo cancelar esta reserva';
@@ -3557,9 +3533,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get okPaymentComplete => 'Pago completado';
-
-  @override
-  String get okTipRemoved => 'Propina eliminada';
 
   @override
   String get okBookingCancelled => 'Reserva cancelada';

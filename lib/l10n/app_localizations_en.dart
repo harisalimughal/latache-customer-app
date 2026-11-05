@@ -908,10 +908,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Check the work, then share the completion code';
 
   @override
-  String get uiTipNote =>
-      'Added to the final charge. Every bit of it goes to them.';
-
-  @override
   String get uiNoMessages => 'No messages yet.';
 
   @override
@@ -1991,16 +1987,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get uiRetryPayment => 'Retry payment';
 
   @override
-  String uiTipAmount(String amount) {
-    return 'Tip: $amount';
-  }
-
-  @override
-  String uiTipName(String name) {
-    return 'Tip $name';
-  }
-
-  @override
   String uiPaidThanks(String total) {
     return 'Paid $total. Thanks for booking with Latache.';
   }
@@ -2186,14 +2172,6 @@ class AppLocalizationsEn extends AppLocalizations {
       one: 'Add 1 minute',
     );
     return '$_temp0';
-  }
-
-  @override
-  String get uiNoTip => 'No tip';
-
-  @override
-  String uiTipAmountAction(String amount) {
-    return 'Tip $amount';
   }
 
   @override
@@ -2748,9 +2726,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get errPaymentNotRetried => 'The payment could not be retried';
-
-  @override
-  String get errCouldNotUpdateTip => 'Could not update the tip';
 
   @override
   String get errCouldNotCancelBooking => 'Could not cancel this booking';
@@ -3527,9 +3502,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get okPaymentComplete => 'Payment complete';
-
-  @override
-  String get okTipRemoved => 'Tip removed';
 
   @override
   String get okBookingCancelled => 'Booking cancelled';

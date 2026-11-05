@@ -105,7 +105,7 @@ void main() {
       expect(result.payment.needsCustomerAction, isTrue);
     });
 
-    test('sends extend, tip, reschedule and proposal answers', () async {
+    test('sends extend, reschedule and proposal answers', () async {
       final FakeDio dio = FakeDio(
         postRoutes: {
           'api/bookings/234/extend': {'authorizedDurationMinutes': 150},
@@ -120,9 +120,6 @@ void main() {
 
       expect(await service.extend('234', minutes: 30), 150);
       expect(dio.postBodies['api/bookings/234/extend'], {'minutes': 30});
-
-      await service.updateTip('234', tipAmount: 5.555);
-      expect(dio.patchBodies['api/bookings/234/billing'], {'tipAmount': 5.55});
 
       final Booking? moved = await service.reschedule(
         '234',

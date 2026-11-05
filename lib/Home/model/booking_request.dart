@@ -139,7 +139,6 @@ class BookingRequest {
     this.stripePaymentMethodId = '',
     this.location,
     this.details = const BookingDetailsRequest(),
-    this.tipAmount = 0,
     this.donationAmount = 0,
     this.donationDropoffRequested = false,
   });
@@ -165,7 +164,6 @@ class BookingRequest {
   final BookingLocation? location;
   final BookingDetailsRequest details;
 
-  final double tipAmount;
   final double donationAmount;
 
   /// Whether the donation goes to a drop-off rather than the default cause.
@@ -193,7 +191,6 @@ class BookingRequest {
         'stripePaymentMethodId': stripePaymentMethodId,
       if (place != null && !place.isEmpty) 'location': place.toJson(),
       if (!details.isEmpty) 'bookingDetails': details.toJson(),
-      if (tipAmount > 0) 'tipAmount': tipAmount,
       if (donationAmount > 0) 'donationAmount': donationAmount,
       if (donationDropoffRequested) 'donationDropoffRequested': true,
     };
@@ -207,7 +204,6 @@ class BookingRequest {
     String serviceOptionId = '',
     String stripePaymentMethodId = '',
     UserLocation? location,
-    double tipAmount = 0,
     double donationAmount = 0,
     bool donationDropoffRequested = false,
   }) => BookingRequest(
@@ -237,7 +233,6 @@ class BookingRequest {
           : draft.notes.trim(),
       attachments: draft.photos,
     ),
-    tipAmount: tipAmount,
     donationAmount: donationAmount,
     donationDropoffRequested: donationDropoffRequested,
   );

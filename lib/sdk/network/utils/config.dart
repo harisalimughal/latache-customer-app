@@ -63,7 +63,6 @@ String extensionRequestRespond(String bookingId, String requestId) =>
     '$BOOKINGS/$bookingId/extension-requests/$requestId/respond';
 String bookingDurationReviewApprove(String id) =>
     '$BOOKINGS/$id/duration-review/approve';
-String bookingBilling(String id) => '$BOOKINGS/$id/billing';
 String bookingReschedule(String id) => '$BOOKINGS/$id/reschedule';
 String rescheduleProposal(String bookingId, String proposalId) =>
     '$BOOKINGS/$bookingId/reschedule-proposals/$proposalId';

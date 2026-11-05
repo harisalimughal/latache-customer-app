@@ -778,6 +778,31 @@ void main() {
     await _finish(tester);
   });
 
+  testWidgets('a finished job that is not paid yet offers no tip', (
+    tester,
+  ) async {
+    _tallScreen(tester);
+    // This was the exact moment the tip button used to show.
+    final FakeDio dio = _taskDio(
+      'completed',
+      extra: {
+        'api/bookings/234/timer': timerBody(status: 'stopped'),
+        'api/payments/bookings/234': paymentStateBody(
+          status: 'pending',
+          total: null,
+        ),
+      },
+    );
+
+    await tester.pumpWidget(_screen(dio, RealtimeService.inert()));
+    await _settle(tester);
+
+    expect(find.textContaining('Tip'), findsNothing);
+    expect(find.byIcon(Icons.volunteer_activism_outlined), findsNothing);
+    expect(dio.patchBodies.containsKey('api/bookings/234/billing'), isFalse);
+    await _finish(tester);
+  });
+
   testWidgets('a card booking with no card saved offers to add one', (
     tester,
   ) async {

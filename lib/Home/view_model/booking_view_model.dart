@@ -675,25 +675,20 @@ class BookingViewModel extends ChangeNotifier {
             : draft.serviceSlug,
         date: draft.apiDate,
         time: draft.apiTime,
-        tipAmount: _tipAmount,
         donationAmount: _donationAmount,
       );
 
-  /// Optional extras the quote endpoint accepts. Nothing on screen sets them
-  /// yet — they are held here so the re-price below is the only place that has
-  /// to change when a tip control lands.
-  double _tipAmount = 0;
+  /// An optional extra the quote endpoint accepts. Nothing on screen sets it
+  /// yet.
   double _donationAmount = 0;
 
-  double get tipAmount => _tipAmount;
   double get donationAmount => _donationAmount;
 
-  /// Re-prices the booking already in [draft], e.g. after a tip is added or
-  /// after a failed quote is retried from the estimate screen.
-  Future<void> refreshQuote({double? tip, double? donation}) async {
+  /// Re-prices the booking already in [draft], e.g. after a failed quote is
+  /// retried from the estimate screen.
+  Future<void> refreshQuote({double? donation}) async {
     final BookingDraft? draft = _draft;
     if (draft == null) return;
-    _tipAmount = tip ?? _tipAmount;
     _donationAmount = donation ?? _donationAmount;
     try {
       _quoting = true;
@@ -786,7 +781,6 @@ class BookingViewModel extends ChangeNotifier {
           // different option than the one quoted would change the price.
           serviceOptionId: _quote?.serviceOption.id ?? '',
           location: _location,
-          tipAmount: _tipAmount,
           donationAmount: _donationAmount,
         ),
         draft: draft,

@@ -31,7 +31,6 @@ enum TaskAction {
   approveExtension,
   declineExtension,
   retryPayment,
-  tip,
   cancel,
   reschedule,
   acceptProposal,
@@ -547,16 +546,6 @@ class TaskDetailsViewModel extends ChangeNotifier {
     }, fallback: appText.errPaymentNotRetried);
     if (done && (_payment?.isPaid ?? false))
       _view?.showSuccess(appText.okPaymentComplete);
-  }
-
-  Future<void> updateTip(double amount) async {
-    final bool done = await _run(
-      TaskAction.tip,
-      () => _tasks.updateTip(bookingId, tipAmount: amount),
-      fallback: appText.errCouldNotUpdateTip,
-    );
-    if (done)
-      _view?.showSuccess(amount > 0 ? 'Tip added' : appText.okTipRemoved);
   }
 
   Future<bool> cancel(String reason) async {

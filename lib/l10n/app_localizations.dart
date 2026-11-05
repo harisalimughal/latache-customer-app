@@ -1843,12 +1843,6 @@ abstract class AppLocalizations {
   /// **'Check the work, then share the completion code'**
   String get uiCheckWorkCode;
 
-  /// No description provided for @uiTipNote.
-  ///
-  /// In en, this message translates to:
-  /// **'Added to the final charge. Every bit of it goes to them.'**
-  String get uiTipNote;
-
   /// No description provided for @uiNoMessages.
   ///
   /// In en, this message translates to:
@@ -3613,18 +3607,6 @@ abstract class AppLocalizations {
   /// **'Retry payment'**
   String get uiRetryPayment;
 
-  /// No description provided for @uiTipAmount.
-  ///
-  /// In en, this message translates to:
-  /// **'Tip: {amount}'**
-  String uiTipAmount(String amount);
-
-  /// No description provided for @uiTipName.
-  ///
-  /// In en, this message translates to:
-  /// **'Tip {name}'**
-  String uiTipName(String name);
-
   /// No description provided for @uiPaidThanks.
   ///
   /// In en, this message translates to:
@@ -3868,18 +3850,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{Add 1 minute} other{Add {count} minutes}}'**
   String uiAddMinutes(int count);
-
-  /// No description provided for @uiNoTip.
-  ///
-  /// In en, this message translates to:
-  /// **'No tip'**
-  String get uiNoTip;
-
-  /// No description provided for @uiTipAmountAction.
-  ///
-  /// In en, this message translates to:
-  /// **'Tip {amount}'**
-  String uiTipAmountAction(String amount);
 
   /// No description provided for @uiReasonPlansChanged.
   ///
@@ -4834,12 +4804,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The payment could not be retried'**
   String get errPaymentNotRetried;
-
-  /// No description provided for @errCouldNotUpdateTip.
-  ///
-  /// In en, this message translates to:
-  /// **'Could not update the tip'**
-  String get errCouldNotUpdateTip;
 
   /// No description provided for @errCouldNotCancelBooking.
   ///
@@ -6213,12 +6177,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Payment complete'**
   String get okPaymentComplete;
-
-  /// No description provided for @okTipRemoved.
-  ///
-  /// In en, this message translates to:
-  /// **'Tip removed'**
-  String get okTipRemoved;
 
   /// No description provided for @okBookingCancelled.
   ///

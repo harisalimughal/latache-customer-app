@@ -22,7 +22,6 @@ import 'package:latache/sdk/patterns/interface/iDio.dart';
 /// * `POST /api/bookings/:id/extend` — authorise more time
 /// * `POST …/extension-requests/:id/respond` — answer the tasker's request
 /// * `POST /api/bookings/:id/duration-review/approve` — accept overtime
-/// * `PATCH /api/bookings/:id/billing` — tip
 /// * `POST /api/bookings/:id/reschedule` — move it to another open slot
 /// * `GET` / `POST …/reschedule-proposals/:proposalId(/respond)`
 /// * `GET /api/payments/bookings/:id` and `POST …/retry`
@@ -148,18 +147,6 @@ class TaskService {
       booking: _bookingIn(body),
       payment: PaymentAttempt.read(body['payment']),
     );
-  }
-
-  /// Sets the tip. Refused once the booking is paid.
-  Future<void> updateTip(String bookingId, {required double tipAmount}) async {
-    try {
-      await _dio.iPatch(
-        bookingBilling(bookingId),
-        data: {'tipAmount': double.parse(tipAmount.toStringAsFixed(2))},
-      );
-    } catch (e) {
-      throw _failed(e, 'updateTip');
-    }
   }
 
   /// Calls the booking off. Refused once work has started.

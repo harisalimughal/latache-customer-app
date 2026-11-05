@@ -5,7 +5,7 @@ import 'package:flutter/foundation.dart';
 /// ```json
 /// {"taskerId": 42, "serviceSlug": "ceiling-fan-installation",
 ///  "date": "2026-09-12", "time": "10:00",
-///  "tipAmount": 10, "donationAmount": 5}
+///  "donationAmount": 5}
 /// ```
 ///
 /// `time` is the slot's 24-hour start, not the "10:00 AM" label the strip
@@ -18,7 +18,6 @@ class BookingQuoteRequest {
     required this.serviceSlug,
     required this.date,
     required this.time,
-    this.tipAmount = 0,
     this.donationAmount = 0,
   });
 
@@ -31,9 +30,8 @@ class BookingQuoteRequest {
   /// "HH:mm".
   final String time;
 
-  /// Both optional extras. Zero means "not adding one", and neither is sent in
-  /// that case — the backend's own default should decide, not a zero from us.
-  final double tipAmount;
+  /// An optional extra. Zero means "not adding one", and it is not sent in that
+  /// case — the backend's own default should decide, not a zero from us.
   final double donationAmount;
 
   /// Everything the endpoint needs is present. A quote cannot be asked for
@@ -51,17 +49,15 @@ class BookingQuoteRequest {
     'serviceSlug': serviceSlug,
     'date': date,
     'time': time,
-    if (tipAmount > 0) 'tipAmount': tipAmount,
     if (donationAmount > 0) 'donationAmount': donationAmount,
   };
 
-  BookingQuoteRequest copyWith({double? tipAmount, double? donationAmount}) =>
+  BookingQuoteRequest copyWith({double? donationAmount}) =>
       BookingQuoteRequest(
         taskerId: taskerId,
         serviceSlug: serviceSlug,
         date: date,
         time: time,
-        tipAmount: tipAmount ?? this.tipAmount,
         donationAmount: donationAmount ?? this.donationAmount,
       );
 }

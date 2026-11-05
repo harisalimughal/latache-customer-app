@@ -23,7 +23,6 @@ class CostEstimate {
     required this.tax,
     required this.total,
     this.surcharge = 0,
-    this.tip = 0,
     this.donation = 0,
     this.taxPercent = 0,
     this.timeLabel = '',
@@ -40,7 +39,6 @@ class CostEstimate {
   /// ordinary booking, and the row is hidden when it is.
   final double surcharge;
   final double tax;
-  final double tip;
   final double donation;
 
   /// What the user will be charged.
@@ -65,7 +63,6 @@ class CostEstimate {
 
   bool get hasSurcharge => surcharge > 0;
   bool get hasTax => tax > 0 || taxPercent > 0;
-  bool get hasTip => tip > 0;
   bool get hasDonation => donation > 0;
 
   /// "10" for a 10% rate, "8.5" for a fractional one — no trailing ".0".
@@ -87,7 +84,6 @@ class CostEstimate {
       platformFee: amounts.platformFee,
       surcharge: amounts.serviceSurcharge,
       tax: amounts.tax,
-      tip: amounts.tip,
       donation: amounts.donation,
       // Never re-added from the lines above: a rounding rule only the backend
       // knows about must not make the pay button disagree with the invoice.

@@ -377,16 +377,6 @@ class _TaskDetailsBodyState extends State<_TaskDetailsBody>
     if (minutes != null) await _provider.extend(minutes);
   }
 
-  Future<void> _tip(Booking booking) async {
-    final double? amount = await TipSheet.show(
-      context,
-      taskerName: booking.counterparty.firstName,
-      currency: booking.payment.currency,
-      current: booking.payment.tipAmount,
-    );
-    if (amount != null) await _provider.updateTip(amount);
-  }
-
   Future<void> _cancel(Booking booking) async {
     final String? reason = await CancelBookingSheet.show(
       context,
@@ -636,7 +626,7 @@ class _TaskDetailsBodyState extends State<_TaskDetailsBody>
             ],
           ),
         ],
-        BookingStatus.completed => _completedCards(model, booking, name),
+        BookingStatus.completed => _completedCards(model, booking),
         BookingStatus.cancelled => [
           StageCard(
             icon: Icons.event_busy_rounded,
@@ -830,11 +820,7 @@ class _TaskDetailsBodyState extends State<_TaskDetailsBody>
     ];
   }
 
-  List<Widget> _completedCards(
-    TaskDetailsViewModel model,
-    Booking booking,
-    String name,
-  ) {
+  List<Widget> _completedCards(TaskDetailsViewModel model, Booking booking) {
     final BookingPaymentState? payment = model.payment;
     return [
       StageCard(
@@ -892,23 +878,6 @@ class _TaskDetailsBodyState extends State<_TaskDetailsBody>
               height: 50,
               loading: model.isBusy(TaskAction.retryPayment),
               onPressed: model.retryPayment,
-            ),
-          ],
-          if (payment != null &&
-              payment.canChangeTip &&
-              payment.source != 'cash') ...[
-            if (payment.needsCustomer) const SizedBox(height: 10),
-            OutlineAction(
-              label: booking.payment.tipAmount > 0
-                  ? AppLocalizations.of(context).uiTipAmount(
-                      booking.payment.currency.format(
-                        booking.payment.tipAmount,
-                      ),
-                    )
-                  : AppLocalizations.of(context).uiTipName(name),
-              icon: Icons.volunteer_activism_outlined,
-              loading: model.isBusy(TaskAction.tip),
-              onTap: () => _tip(booking),
             ),
           ],
         ],

@@ -110,7 +110,7 @@ class _CostEstimateViewState extends State<_CostEstimateView>
                     children: [
                       _SummaryCard(draft: draft),
                       const SizedBox(height: 16),
-                      // Re-pricing (a retry, or a tip added) swaps the card for
+                      // Re-pricing (a retry) swaps the card for
                       // its skeleton rather than leaving a stale total under a
                       // spinner the user might read as current.
                       if (model.quoting)
@@ -333,7 +333,7 @@ class _SummaryRow extends StatelessWidget {
 
 /// Every line of the bill, priced by `POST /api/bookings/quote`.
 ///
-/// The optional rows — a surcharge, a tip, a donation — only appear when the
+/// The optional rows — a surcharge, a donation — only appear when the
 /// quote actually carried one, so an ordinary booking reads exactly as the
 /// design does rather than as a column of zeroes.
 class _BreakdownCard extends StatelessWidget {
@@ -382,11 +382,6 @@ class _BreakdownCard extends StatelessWidget {
                 ? 'Tax (${estimate.taxPercentLabel}%, included)'
                 : 'Tax (${estimate.taxPercentLabel}%)',
             value: _money(estimate.tax),
-          ),
-        if (estimate.hasTip)
-          _SummaryRow(
-            label: AppLocalizations.of(context).homeTip,
-            value: _money(estimate.tip),
           ),
         if (estimate.hasDonation)
           _SummaryRow(

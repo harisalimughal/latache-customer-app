@@ -581,7 +581,7 @@ void main() {
     expect(find.text('\$45.00'), findsOneWidget);   // hourly rate
     expect(find.text('\$90.00'), findsOneWidget);   // service total
     expect(find.text('\$10.80'), findsOneWidget);   // platform fee
-    expect(find.text('\$10.00'), findsOneWidget);   // tip
+    expect(find.text('Tip'), findsNothing);         // tipping is not offered
     expect(find.text('\$5.00'), findsOneWidget);    // donation
     expect(find.text('\$115.80'), findsOneWidget);  // total
     expect(find.text('Send Request · \$115.80'), findsOneWidget);
