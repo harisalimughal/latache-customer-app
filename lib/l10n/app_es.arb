@@ -682,6 +682,7 @@
   "uiTrackingOpensOnAccept": "El seguimiento se abre cuando {name} acepte.",
   "uiUpcomingTasksPosition": "Tareas próximas, {index} de {total}",
   "uiWithName": "Con {name}",
+  "uiCompletedOnDate": "Completado el {date}",
   "uiRatePerHourShortValue": "{rate}/h",
   "uiMute": "Silenciar",
   "uiUnmute": "Activar el sonido",

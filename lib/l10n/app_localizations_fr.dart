@@ -2423,6 +2423,11 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String uiCompletedOnDate(String date) {
+    return 'Terminé le $date';
+  }
+
+  @override
   String uiRatePerHourShortValue(String rate) {
     return '$rate/h';
   }

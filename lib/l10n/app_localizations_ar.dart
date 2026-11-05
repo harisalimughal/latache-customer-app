@@ -2394,6 +2394,11 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String uiCompletedOnDate(String date) {
+    return 'اكتملت في $date';
+  }
+
+  @override
   String uiRatePerHourShortValue(String rate) {
     return '$rate/ساعة';
   }
@@ -6408,6 +6413,11 @@ class AppLocalizationsArMa extends AppLocalizationsAr {
   @override
   String uiWithName(String name) {
     return 'مع $name';
+  }
+
+  @override
+  String uiCompletedOnDate(String date) {
+    return 'تسالات نهار $date';
   }
 
   @override

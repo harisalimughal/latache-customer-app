@@ -682,6 +682,7 @@
   "uiTrackingOpensOnAccept": "يبدأ التتبّع بعد أن يقبل {name}.",
   "uiUpcomingTasksPosition": "المهام القادمة، {index} من {total}",
   "uiWithName": "مع {name}",
+  "uiCompletedOnDate": "اكتملت في {date}",
   "uiRatePerHourShortValue": "{rate}/ساعة",
   "uiMute": "كتم",
   "uiUnmute": "إلغاء الكتم",

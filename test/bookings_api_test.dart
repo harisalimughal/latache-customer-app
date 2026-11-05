@@ -517,4 +517,67 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   });
+
+  group('completion date', () {
+    final DateTime approved = DateTime(2026, 9, 5, 14);
+    final DateTime submitted = DateTime(2026, 9, 3, 14);
+
+    test('a completed job shows the day it was approved', () {
+      final Booking booking = Booking(
+        id: '1',
+        status: BookingStatus.completed,
+        timing: BookingTiming(
+          completionSubmittedAt: submitted,
+          completionApprovedAt: approved,
+        ),
+      );
+
+      expect(booking.completedAt, approved);
+      expect(booking.completedOnLabel, '5 Sep 2026');
+    });
+
+    test('auto approval counts when the customer never approved', () {
+      final Booking booking = Booking(
+        id: '1',
+        status: BookingStatus.completed,
+        timing: BookingTiming(
+          completionSubmittedAt: submitted,
+          completionAutoApprovedAt: approved,
+        ),
+      );
+
+      expect(booking.completedAt, approved);
+    });
+
+    test('falls back to when the tasker submitted it', () {
+      final Booking booking = Booking(
+        id: '1',
+        status: BookingStatus.completed,
+        timing: BookingTiming(completionSubmittedAt: submitted),
+      );
+
+      expect(booking.completedAt, submitted);
+    });
+
+    test('a job that did not complete has no date', () {
+      final Booking booking = Booking(
+        id: '1',
+        status: BookingStatus.cancelled,
+        timing: BookingTiming(completionApprovedAt: approved),
+      );
+
+      expect(booking.completedAt, isNull);
+      expect(booking.completedOnLabel, isEmpty);
+    });
+
+    test('never guesses from the last update', () {
+      final Booking booking = Booking(
+        id: '1',
+        status: BookingStatus.completed,
+        updatedAt: approved,
+      );
+
+      expect(booking.completedAt, isNull);
+    });
+  });
 }

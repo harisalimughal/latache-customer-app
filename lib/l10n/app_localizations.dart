@@ -4193,6 +4193,12 @@ abstract class AppLocalizations {
   /// **'With {name}'**
   String uiWithName(String name);
 
+  /// No description provided for @uiCompletedOnDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed on {date}'**
+  String uiCompletedOnDate(String date);
+
   /// No description provided for @uiRatePerHourShortValue.
   ///
   /// In en, this message translates to:

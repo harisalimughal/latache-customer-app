@@ -682,6 +682,7 @@
   "uiTrackingOpensOnAccept": "التتبّع غايتحل ملي يقبل {name}.",
   "uiUpcomingTasksPosition": "الخدمات الجايين، {index} من {total}",
   "uiWithName": "مع {name}",
+  "uiCompletedOnDate": "تسالات نهار {date}",
   "uiRatePerHourShortValue": "{rate}/ساعة",
   "uiMute": "سكّت",
   "uiUnmute": "رجّع الصوت",

@@ -2403,6 +2403,11 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String uiCompletedOnDate(String date) {
+    return 'Completado el $date';
+  }
+
+  @override
   String uiRatePerHourShortValue(String rate) {
     return '$rate/h';
   }

@@ -682,6 +682,7 @@
   "uiTrackingOpensOnAccept": "Le suivi s'ouvre dès que {name} accepte.",
   "uiUpcomingTasksPosition": "Missions à venir, {index} sur {total}",
   "uiWithName": "Avec {name}",
+  "uiCompletedOnDate": "Terminé le {date}",
   "uiRatePerHourShortValue": "{rate}/h",
   "uiMute": "Couper le micro",
   "uiUnmute": "Activer le micro",

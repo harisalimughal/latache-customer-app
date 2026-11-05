@@ -820,6 +820,8 @@
   "@uiUpcomingTasksPosition": { "placeholders": { "index": { "type": "int" }, "total": { "type": "int" } } },
   "uiWithName": "With {name}",
   "@uiWithName": { "placeholders": { "name": { "type": "String" } } },
+  "uiCompletedOnDate": "Completed on {date}",
+  "@uiCompletedOnDate": { "placeholders": { "date": { "type": "String" } } },
   "uiRatePerHourShortValue": "{rate}/hr",
   "@uiRatePerHourShortValue": { "placeholders": { "rate": { "type": "String" } } },
   "uiMute": "Mute",

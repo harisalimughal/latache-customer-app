@@ -728,6 +728,27 @@ class Booking {
     return DateTime(day.year, day.month, day.day, hour, minute);
   }
 
+  /// When a completed job was finished: approved by the customer, approved on
+  /// its own when the window ran out, or, failing those, submitted as done.
+  ///
+  /// Null for any other status, and when none of these was sent. [updatedAt]
+  /// is deliberately not a fallback: a later review or payout moves it, so it
+  /// would show a date the job was not finished on.
+  DateTime? get completedAt {
+    if (status != BookingStatus.completed) return null;
+    return timing.completionApprovedAt ??
+        timing.completionAutoApprovedAt ??
+        workVerification.completionVerifiedAt ??
+        timing.completionSubmittedAt ??
+        workVerification.completionProofAt;
+  }
+
+  /// "5 Sep 2026", or empty when [completedAt] is null.
+  String get completedOnLabel {
+    final DateTime? finished = completedAt;
+    return finished == null ? '' : DateFormat('d MMM yyyy').format(finished);
+  }
+
   /// What the row calls this job: the trade ("Ceiling Fan Installation"),
   /// falling back to the option when a payload carries only that. The option
   /// ("Standard Installation") qualifies the trade rather than replacing it,

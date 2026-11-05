@@ -123,6 +123,8 @@ void main() {
     // is what identifies the row.
     expect(find.text('With Omar Haddad'), findsOneWidget);
     expect(find.text('Completed'), findsOneWidget);
+    // Only the finished job says when it finished, not the cancelled one.
+    expect(find.textContaining('Completed on '), findsOneWidget);
     expect(find.text('Cancelled'), findsOneWidget);
     await tapSegment('Reviews');
     // From `GET /api/reviews?view=given`, no longer seeded.

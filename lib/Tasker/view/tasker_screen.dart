@@ -1428,6 +1428,17 @@ class _TaskCard extends StatelessWidget {
                               ),
                           ],
                         ),
+                        if (task.completedOnLabel.isNotEmpty) ...[
+                          const SizedBox(height: 5),
+                          MetaChip(
+                            icon: Icons.check_circle_outline_rounded,
+                            label: text.uiCompletedOnDate(
+                              task.completedOnLabel,
+                            ),
+                            color: AppColor.success,
+                            bold: true,
+                          ),
+                        ],
                       ],
                     ),
                   ),
