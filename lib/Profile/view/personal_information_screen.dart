@@ -158,8 +158,21 @@ class _PersonalInformationScreenState extends State<PersonalInformationScreen>
                               controller: model.emailController,
                               hintText: 'you@example.com',
                               icon: Icons.mail_outline_rounded,
-                              keyboardType: TextInputType.emailAddress,
-                              autofillHints: const [AutofillHints.email],
+                              enabled: false,
+                              textColor: AppColor.textSecondary,
+                              suffix: const Icon(
+                                Icons.lock_outline_rounded,
+                                size: 18,
+                                color: AppColor.textSecondary,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              AppLocalizations.of(context).uiEmailCannotChange,
+                              style: AppFonts.body(
+                                fontSize: 12,
+                                color: AppColor.textSecondary,
+                              ),
                             ),
                             const SizedBox(height: 18),
                             FieldLabel(

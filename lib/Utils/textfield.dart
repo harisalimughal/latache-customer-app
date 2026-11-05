@@ -33,6 +33,13 @@ class AppTextField extends StatefulWidget {
   final EdgeInsetsGeometry? contentPadding;
   final double fontSize;
 
+  /// Text colour, for a field that should read as quieter than the rest, like
+  /// a value that cannot be edited.
+  final Color? textColor;
+
+  /// Shown at the end of the field. A password field keeps its show/hide eye.
+  final Widget? suffix;
+
   const AppTextField({
     super.key,
     required this.controller,
@@ -55,6 +62,8 @@ class AppTextField extends StatefulWidget {
     this.borderColor,
     this.contentPadding,
     this.fontSize = 15,
+    this.textColor,
+    this.suffix,
   });
 
   @override
@@ -141,7 +150,7 @@ class _AppTextFieldState extends State<AppTextField> {
         style: AppFonts.body(
           fontSize: widget.fontSize,
           fontWeight: FontWeight.w500,
-          color: AppColor.textPrimary,
+          color: widget.textColor ?? AppColor.textPrimary,
         ),
         decoration: InputDecoration(
           isDense: true,
@@ -176,7 +185,7 @@ class _AppTextFieldState extends State<AppTextField> {
                   ),
                   onPressed: () => setState(() => _obscure = !_obscure),
                 )
-              : null,
+              : widget.suffix,
           border: _border(borderColor),
           enabledBorder: _border(borderColor),
           disabledBorder: _border(borderColor),

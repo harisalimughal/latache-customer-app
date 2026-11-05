@@ -127,7 +127,7 @@ class _TaskerProfileScreenState extends State<TaskerProfileScreen>
                             _AboutCard(tasker: tasker),
                           if (tasker.workImages.isNotEmpty) ...[
                             const SizedBox(height: 28),
-                            _SectionTitle(text.uiRecentWork),
+                            _SectionTitle(text.uiWorkPhotos),
                             const SizedBox(height: 14),
                             _WorkGallery(images: tasker.workImages),
                           ],

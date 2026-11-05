@@ -60,7 +60,7 @@ class _UserManualScreenState extends State<UserManualScreen> {
       t.manualS4Title,
       t.manualS4Summary,
       t.manualS4Steps,
-      t.manualS4Tip,
+      '',
     ),
     _Topic(
       Icons.forward_to_inbox_rounded,

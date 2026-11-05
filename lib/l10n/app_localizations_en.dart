@@ -1534,7 +1534,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get uiWorksIn => 'Works in';
 
   @override
-  String get uiRecentWork => 'Recent Work';
+  String get uiWorkPhotos => 'Work Photos';
 
   @override
   String uiUpToPhotosPerMessage(int count) {
@@ -1661,6 +1661,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get uiEmailAddress => 'Email Address';
+
+  @override
+  String get uiEmailCannotChange => 'Your email address can\'t be changed.';
 
   @override
   String get uiPhoneNumber => 'Phone Number';
@@ -2613,9 +2616,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get errNameEmpty => 'Your name cannot be empty';
-
-  @override
-  String get errEmailLooksWrong => 'That email address does not look right';
 
   @override
   String get errCouldNotSaveProfile => 'Could not save your profile';
@@ -3677,11 +3677,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get manualS4Steps =>
-      'Tap Book Now on a tasker you like.\nSelect Date and Time: choose how urgent the job is (Normal, Same Day or Emergency), pick a date and tap one of the tasker\'s time slots. If no slot suits you, tap Need a different time? and ask for your own. The tasker has to agree to it.\nTask Details: describe the job and add up to 5 photos. Both are optional, but they help the tasker prepare.\nCost Estimate: review your booking summary and the price breakdown, then tap Send Request.\nNothing is charged when you send the request.';
-
-  @override
-  String get manualS4Tip =>
-      'Same Day and Emergency jobs can only be booked for today.';
+      'Tap Book Now on a tasker you like.\nSelect Date and Time: pick a date and tap one of the tasker\'s time slots. If no slot suits you, tap Need a different time? and ask for your own. The tasker has to agree to it.\nTask Details: describe the job and add up to 5 photos. Both are optional, but they help the tasker prepare.\nCost Estimate: review your booking summary and the price breakdown, then tap Send Request.\nNothing is charged when you send the request.';
 
   @override
   String get manualS5Title => 'After you send a request';

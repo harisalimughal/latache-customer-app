@@ -111,5 +111,29 @@ void main() {
       // The delimiter is a separator, never text on screen.
       expect(find.textContaining('||'), findsNothing);
     });
+
+    test('the booking steps never mention urgency, in any language', () {
+      const List<String> urgencyWords = [
+        'urgen',
+        'same day',
+        'emergenc',
+        'mismo día',
+        'le jour même',
+        'الاستعجال',
+        'طارئ',
+        'مستعجل',
+        'نفس النهار',
+        'اليوم نفسه',
+      ];
+
+      for (final Locale locale in AppLocale.supportedLocales) {
+        final String steps = lookupAppLocalizations(
+          locale,
+        ).manualS4Steps.toLowerCase();
+        for (final String word in urgencyWords) {
+          expect(steps, isNot(contains(word)), reason: '$locale: $word');
+        }
+      }
+    });
   });
 }

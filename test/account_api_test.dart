@@ -411,7 +411,6 @@ void main() {
       await model.load();
 
       model.nameController.text = 'Sarah Al-Mansouri';
-      model.emailController.text = 'sarah@example.com';
       model.phoneController.text = '+971 501234567';
 
       expect(await model.saveProfile(), isTrue);
@@ -433,7 +432,6 @@ void main() {
       dio.stub('api/auth/me', FakeDio.notFound('/api/auth/me', status: 422));
 
       model.nameController.text = 'New Name';
-      model.emailController.text = 'sarah@example.com';
       expect(await model.saveProfile(), isFalse);
     });
 

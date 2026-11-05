@@ -1529,7 +1529,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get uiWorksIn => 'يعمل في';
 
   @override
-  String get uiRecentWork => 'أعمال حديثة';
+  String get uiWorkPhotos => 'صور الأعمال';
 
   @override
   String uiUpToPhotosPerMessage(int count) {
@@ -1656,6 +1656,9 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get uiEmailAddress => 'البريد الإلكتروني';
+
+  @override
+  String get uiEmailCannotChange => 'لا يمكن تغيير البريد الإلكتروني.';
 
   @override
   String get uiPhoneNumber => 'رقم الهاتف';
@@ -2614,9 +2617,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get errNameEmpty => 'لا يمكن أن يكون الاسم فارغًا';
-
-  @override
-  String get errEmailLooksWrong => 'عنوان البريد الإلكتروني لا يبدو صحيحًا';
 
   @override
   String get errCouldNotSaveProfile => 'تعذّر حفظ ملفك الشخصي';
@@ -3674,11 +3674,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get manualS4Steps =>
-      'اضغط على احجز الآن عند المحترف الذي أعجبك.\nاختيار التاريخ والوقت: اختر درجة الاستعجال (عادي أو في اليوم نفسه أو طارئ)، ثم اختر تاريخًا واضغط على أحد مواعيد المحترف. إذا لم يناسبك أي موعد فاضغط على تحتاج إلى وقت آخر؟ واطلب وقتك الخاص. على المحترف أن يوافق عليه.\nتفاصيل المهمة: صف العمل وأضف حتى 5 صور. كلاهما اختياري لكنه يساعد المحترف على الاستعداد.\nتقدير التكلفة: راجع ملخص حجزك وتفاصيل السعر ثم اضغط على إرسال الطلب.\nلا يُخصم أي مبلغ عند إرسال الطلب.';
-
-  @override
-  String get manualS4Tip =>
-      'لا يمكن حجز المهام في اليوم نفسه أو الطارئة إلا لليوم الحالي.';
+      'اضغط على احجز الآن عند المحترف الذي أعجبك.\nاختيار التاريخ والوقت: اختر تاريخًا واضغط على أحد مواعيد المحترف. إذا لم يناسبك أي موعد فاضغط على تحتاج إلى وقت آخر؟ واطلب وقتك الخاص. على المحترف أن يوافق عليه.\nتفاصيل المهمة: صف العمل وأضف حتى 5 صور. كلاهما اختياري لكنه يساعد المحترف على الاستعداد.\nتقدير التكلفة: راجع ملخص حجزك وتفاصيل السعر ثم اضغط على إرسال الطلب.\nلا يُخصم أي مبلغ عند إرسال الطلب.';
 
   @override
   String get manualS5Title => 'بعد إرسال الطلب';
@@ -5551,7 +5547,7 @@ class AppLocalizationsArMa extends AppLocalizationsAr {
   String get uiWorksIn => 'كيخدم ف';
 
   @override
-  String get uiRecentWork => 'خدمة جديدة';
+  String get uiWorkPhotos => 'تصاور الخدمة';
 
   @override
   String uiUpToPhotosPerMessage(int count) {
@@ -5677,6 +5673,9 @@ class AppLocalizationsArMa extends AppLocalizationsAr {
 
   @override
   String get uiEmailAddress => 'الإيميل';
+
+  @override
+  String get uiEmailCannotChange => 'الإيميل ما يمكنش يتبدل.';
 
   @override
   String get uiPhoneNumber => 'نمرة التيليفون';
@@ -6632,9 +6631,6 @@ class AppLocalizationsArMa extends AppLocalizationsAr {
 
   @override
   String get errNameEmpty => 'الإسم ماقدرش يكون خاوي';
-
-  @override
-  String get errEmailLooksWrong => 'الإيميل ماشي صحيح';
 
   @override
   String get errCouldNotSaveProfile => 'ماقدرناش نحفظو البروفيل ديالك';
@@ -7685,11 +7681,7 @@ class AppLocalizationsArMa extends AppLocalizationsAr {
 
   @override
   String get manualS4Steps =>
-      'كليكي على حجز دابا عند الخدام لي عجبك.\nختار النهار والوقت: ختار شحال مستعجلة الخدمة (عادي، نفس النهار ولا طارئ)، ختار نهار وكليكي على واحد من أوقات الخدام. إلا ما ناسبك حتى وقت، كليكي على بغيتي وقت آخر؟ وطلب الوقت ديالك. خاص الخدام يوافق عليه.\nتفاصيل الخدمة: وصف الخدمة وزيد حتى 5 تصاور. بحالو اختياري ولكن كيعاون الخدام يتهيأ.\nتقدير الثمن: شوف ملخص الحجز وتفاصيل الثمن وبعدها كليكي على صيفط الطلب.\nما كيتخصم والو منك ملي كتصيفط الطلب.';
-
-  @override
-  String get manualS4Tip =>
-      'الخدمات ديال نفس النهار والطارئة كيتحجزو غير لليوم.';
+      'كليكي على حجز دابا عند الخدام لي عجبك.\nختار النهار والوقت: ختار نهار وكليكي على واحد من أوقات الخدام. إلا ما ناسبك حتى وقت، كليكي على بغيتي وقت آخر؟ وطلب الوقت ديالك. خاص الخدام يوافق عليه.\nتفاصيل الخدمة: وصف الخدمة وزيد حتى 5 تصاور. بحالو اختياري ولكن كيعاون الخدام يتهيأ.\nتقدير الثمن: شوف ملخص الحجز وتفاصيل الثمن وبعدها كليكي على صيفط الطلب.\nما كيتخصم والو منك ملي كتصيفط الطلب.';
 
   @override
   String get manualS5Title => 'من بعد ما تصيفط الطلب';

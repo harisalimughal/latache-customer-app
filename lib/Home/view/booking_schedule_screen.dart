@@ -27,8 +27,8 @@ import 'package:latache/services/uploads_service.dart';
 import 'package:persistent_bottom_nav_bar_v2/persistent_bottom_nav_bar_v2.dart';
 import 'package:provider/provider.dart';
 
-/// Step one of booking: when the job should happen, how urgent it is and
-/// anything the tasker should know before arriving.
+/// Step one of booking: when the job should happen and anything the tasker
+/// should know before arriving.
 class BookingScheduleScreen extends StatelessWidget {
   const BookingScheduleScreen({
     super.key,

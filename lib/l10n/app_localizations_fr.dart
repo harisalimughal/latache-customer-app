@@ -1554,7 +1554,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get uiWorksIn => 'Travaille à';
 
   @override
-  String get uiRecentWork => 'Travaux récents';
+  String get uiWorkPhotos => 'Photos de travaux';
 
   @override
   String uiUpToPhotosPerMessage(int count) {
@@ -1682,6 +1682,10 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get uiEmailAddress => 'Adresse e-mail';
+
+  @override
+  String get uiEmailCannotChange =>
+      'Votre adresse e-mail ne peut pas être modifiée.';
 
   @override
   String get uiPhoneNumber => 'Numéro de téléphone';
@@ -2657,10 +2661,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get errNameEmpty => 'Votre nom ne peut pas être vide';
-
-  @override
-  String get errEmailLooksWrong =>
-      'Cette adresse e-mail ne semble pas correcte';
 
   @override
   String get errCouldNotSaveProfile => 'Impossible d\'enregistrer votre profil';
@@ -3755,11 +3755,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get manualS4Steps =>
-      'Touchez Réserver chez un prestataire qui vous plaît.\nChoisir la date et l\'heure : indiquez l\'urgence (Normal, Le jour même ou Urgence), choisissez une date puis un créneau du prestataire. Aucun créneau ne convient ? Touchez Besoin d\'un autre horaire ? et proposez le vôtre. Le prestataire doit l\'accepter.\nDétails de la mission : décrivez le travail et ajoutez jusqu\'à 5 photos. C\'est facultatif, mais cela aide le prestataire à se préparer.\nEstimation du coût : vérifiez le récapitulatif et le détail du prix, puis touchez Envoyer la demande.\nRien n\'est débité à l\'envoi de la demande.';
-
-  @override
-  String get manualS4Tip =>
-      'Les missions Le jour même et Urgence ne se réservent que pour aujourd\'hui.';
+      'Touchez Réserver chez un prestataire qui vous plaît.\nChoisir la date et l\'heure : choisissez une date puis un créneau du prestataire. Aucun créneau ne convient ? Touchez Besoin d\'un autre horaire ? et proposez le vôtre. Le prestataire doit l\'accepter.\nDétails de la mission : décrivez le travail et ajoutez jusqu\'à 5 photos. C\'est facultatif, mais cela aide le prestataire à se préparer.\nEstimation du coût : vérifiez le récapitulatif et le détail du prix, puis touchez Envoyer la demande.\nRien n\'est débité à l\'envoi de la demande.';
 
   @override
   String get manualS5Title => 'Après l\'envoi de la demande';

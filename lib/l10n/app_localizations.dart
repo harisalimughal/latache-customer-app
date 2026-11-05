@@ -2893,11 +2893,11 @@ abstract class AppLocalizations {
   /// **'Works in'**
   String get uiWorksIn;
 
-  /// No description provided for @uiRecentWork.
+  /// No description provided for @uiWorkPhotos.
   ///
   /// In en, this message translates to:
-  /// **'Recent Work'**
-  String get uiRecentWork;
+  /// **'Work Photos'**
+  String get uiWorkPhotos;
 
   /// No description provided for @uiUpToPhotosPerMessage.
   ///
@@ -3096,6 +3096,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Email Address'**
   String get uiEmailAddress;
+
+  /// No description provided for @uiEmailCannotChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Your email address can\'t be changed.'**
+  String get uiEmailCannotChange;
 
   /// No description provided for @uiPhoneNumber.
   ///
@@ -4582,12 +4588,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your name cannot be empty'**
   String get errNameEmpty;
-
-  /// No description provided for @errEmailLooksWrong.
-  ///
-  /// In en, this message translates to:
-  /// **'That email address does not look right'**
-  String get errEmailLooksWrong;
 
   /// No description provided for @errCouldNotSaveProfile.
   ///
@@ -6469,14 +6469,8 @@ abstract class AppLocalizations {
   /// No description provided for @manualS4Steps.
   ///
   /// In en, this message translates to:
-  /// **'Tap Book Now on a tasker you like.\nSelect Date and Time: choose how urgent the job is (Normal, Same Day or Emergency), pick a date and tap one of the tasker\'s time slots. If no slot suits you, tap Need a different time? and ask for your own. The tasker has to agree to it.\nTask Details: describe the job and add up to 5 photos. Both are optional, but they help the tasker prepare.\nCost Estimate: review your booking summary and the price breakdown, then tap Send Request.\nNothing is charged when you send the request.'**
+  /// **'Tap Book Now on a tasker you like.\nSelect Date and Time: pick a date and tap one of the tasker\'s time slots. If no slot suits you, tap Need a different time? and ask for your own. The tasker has to agree to it.\nTask Details: describe the job and add up to 5 photos. Both are optional, but they help the tasker prepare.\nCost Estimate: review your booking summary and the price breakdown, then tap Send Request.\nNothing is charged when you send the request.'**
   String get manualS4Steps;
-
-  /// No description provided for @manualS4Tip.
-  ///
-  /// In en, this message translates to:
-  /// **'Same Day and Emergency jobs can only be booked for today.'**
-  String get manualS4Tip;
 
   /// No description provided for @manualS5Title.
   ///

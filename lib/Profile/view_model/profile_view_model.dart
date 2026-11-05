@@ -178,14 +178,9 @@ class ProfileViewModel extends ChangeNotifier with AccountBoot {
   /// leave the form open.
   Future<bool> saveProfile() async {
     final String name = nameController.text.trim();
-    final String email = emailController.text.trim();
 
     if (name.isEmpty) {
       _showError(appText.errNameEmpty);
-      return false;
-    }
-    if (!_looksLikeEmail(email)) {
-      _showError(appText.errEmailLooksWrong);
       return false;
     }
 
@@ -232,11 +227,6 @@ class ProfileViewModel extends ChangeNotifier with AccountBoot {
           : match.group(2)?.replaceAll(RegExp(r'[\s-]'), ''),
     );
   }
-
-  /// Deliberately loose: the server is the authority on deliverability, and a
-  /// strict client-side pattern only ever rejects addresses that do work.
-  bool _looksLikeEmail(String value) =>
-      RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(value);
 
   /// Caches what the server returned.
   ///

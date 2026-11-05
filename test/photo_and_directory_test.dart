@@ -293,6 +293,48 @@ void main() {
       await tester.pump(const Duration(seconds: 4));
     });
 
+    testWidgets('the email shows but cannot be edited', (tester) async {
+      tester.view.physicalSize = const Size(320, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      final FakeDio dio = homeDio();
+      final ProfileViewModel profile = profileModel(dio);
+      await profile.load();
+      final String email = profile.profile.email;
+      expect(email, isNotEmpty);
+
+      await tester.pumpWidget(
+        _host(const PersonalInformationScreen(), profile: profile),
+      );
+      await _settle(tester);
+
+      final Finder field = find.widgetWithText(TextField, email);
+      expect(tester.widget<TextField>(field).enabled, isFalse);
+      expect(find.text("Your email address can't be changed."), findsOneWidget);
+      expect(find.byIcon(Icons.lock_outline_rounded), findsOneWidget);
+
+      // Tapping it opens no keyboard.
+      await tester.tap(field, warnIfMissed: false);
+      await tester.pump();
+      expect(tester.testTextInput.isVisible, isFalse);
+      expect(tester.takeException(), isNull);
+    });
+
+    test('a stored email that looks wrong cannot block saving', () async {
+      final FakeDio dio = homeDio();
+      final ProfileViewModel profile = profileModel(dio);
+      await profile.load();
+      profile.beginEdit();
+      // The customer has no way to correct it here, so it must not be checked.
+      profile.emailController.text = 'not-an-email';
+
+      expect(await profile.saveProfile(), isTrue);
+      final Map<String, dynamic> body =
+          dio.patchBodies[AUTH_ME] as Map<String, dynamic>;
+      expect(body.containsKey('email'), isFalse);
+    });
+
     testWidgets('closing the picker changes nothing', (tester) async {
       tester.view.physicalSize = const Size(390, 1200);
       tester.view.devicePixelRatio = 1.0;

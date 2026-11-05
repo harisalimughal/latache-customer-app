@@ -1542,7 +1542,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get uiWorksIn => 'Trabaja en';
 
   @override
-  String get uiRecentWork => 'Trabajos recientes';
+  String get uiWorkPhotos => 'Fotos de trabajos';
 
   @override
   String uiUpToPhotosPerMessage(int count) {
@@ -1669,6 +1669,10 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get uiEmailAddress => 'Correo electrónico';
+
+  @override
+  String get uiEmailCannotChange =>
+      'Tu correo electrónico no se puede cambiar.';
 
   @override
   String get uiPhoneNumber => 'Número de teléfono';
@@ -2630,9 +2634,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get errNameEmpty => 'Tu nombre no puede estar vacío';
-
-  @override
-  String get errEmailLooksWrong => 'Esa dirección de correo no parece correcta';
 
   @override
   String get errCouldNotSaveProfile => 'No se pudo guardar tu perfil';
@@ -3707,11 +3708,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get manualS4Steps =>
-      'Toca Reservar en el profesional que te guste.\nSelecciona fecha y hora: elige la urgencia (Normal, Mismo día o Emergencia), escoge una fecha y toca uno de los horarios del profesional. Si ninguno te conviene, toca ¿Necesitas otro horario? y propón el tuyo. El profesional tiene que aceptarlo.\nDetalles de la tarea: describe el trabajo y añade hasta 5 fotos. Es opcional, pero ayuda al profesional a prepararse.\nEstimación del coste: revisa el resumen y el desglose del precio y toca Enviar solicitud.\nNo se cobra nada al enviar la solicitud.';
-
-  @override
-  String get manualS4Tip =>
-      'Los trabajos Mismo día y Emergencia solo se pueden reservar para hoy.';
+      'Toca Reservar en el profesional que te guste.\nSelecciona fecha y hora: escoge una fecha y toca uno de los horarios del profesional. Si ninguno te conviene, toca ¿Necesitas otro horario? y propón el tuyo. El profesional tiene que aceptarlo.\nDetalles de la tarea: describe el trabajo y añade hasta 5 fotos. Es opcional, pero ayuda al profesional a prepararse.\nEstimación del coste: revisa el resumen y el desglose del precio y toca Enviar solicitud.\nNo se cobra nada al enviar la solicitud.';
 
   @override
   String get manualS5Title => 'Después de enviar la solicitud';
