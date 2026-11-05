@@ -97,7 +97,6 @@ class AuthUser {
   final String phoneCountryCode;
   final String phoneNumber;
   final String preferredLanguage;
-  final String zipCode;
   final String profilePicture;
   final String role;
   final List<String> roles;
@@ -124,7 +123,6 @@ class AuthUser {
     this.phoneCountryCode = '',
     this.phoneNumber = '',
     this.preferredLanguage = '',
-    this.zipCode = '',
     this.profilePicture = '',
     this.role = '',
     this.roles = const [],
@@ -147,7 +145,6 @@ class AuthUser {
     phoneCountryCode: json['phoneCountryCode']?.toString() ?? '',
     phoneNumber: json['phoneNumber']?.toString() ?? '',
     preferredLanguage: json['preferredLanguage']?.toString() ?? '',
-    zipCode: json['zipCode']?.toString() ?? '',
     profilePicture: json['profilePicture']?.toString() ?? '',
     role: json['role']?.toString() ?? json['primaryRole']?.toString() ?? '',
     roles: json['roles'] is List
@@ -177,7 +174,6 @@ class AuthUser {
           'phoneCountryCode': phoneCountryCode,
           'phoneNumber': phoneNumber,
           'preferredLanguage': preferredLanguage,
-          'zipCode': zipCode,
           'profilePicture': profilePicture,
           'role': role,
           'roles': roles,

@@ -69,7 +69,6 @@ const UserLocation _location = UserLocation(
 final BookingDraft _draft = BookingDraft(
   tasker: _tasker,
   serviceName: 'Ceiling Fan Installation',
-  urgency: ServiceUrgency.normal,
   date: DateTime(2025, 6, 2),
   timeSlot: '10:00 AM',
   address: '123 Main St, Apt 4B, Dubai',
@@ -472,7 +471,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('schedule screen gates the CTA until date and time are picked', (
+  testWidgets('schedule screen asks for a day and a time, with no urgency', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(390, 844);
@@ -490,9 +489,32 @@ void main() {
     );
     await _settleFetch(tester);
 
-    // Urgency switches without disturbing the rest of the form.
-    await tester.tap(find.text('Emergency'));
-    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Select Date'), findsOneWidget);
+    expect(find.text('Select Time'), findsOneWidget);
+    expect(find.text('Service Urgency'), findsNothing);
+    expect(find.text('Emergency'), findsNothing);
+    expect(find.text('Same Day'), findsNothing);
+    await tester.pump(const Duration(seconds: 4));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('schedule screen gates the CTA until date and time are picked', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      _host(
+        BookingScheduleScreen(
+          tasker: _tasker,
+          serviceName: 'Electrician',
+          taskerApi: TaskerApiService(homeDio()),
+        ),
+      ),
+    );
+    await _settleFetch(tester);
 
     // Tapping Continue with nothing chosen must not navigate.
     await tester.tap(find.text('Continue'));

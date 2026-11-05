@@ -211,11 +211,6 @@ class _SummaryCard extends StatelessWidget {
           label: AppLocalizations.of(context).homeLocation,
           value: draft.address,
         ),
-        if (draft.urgency != ServiceUrgency.normal)
-          _SummaryRow(
-            label: AppLocalizations.of(context).homeUrgency,
-            value: draft.urgency.label,
-          ),
         if (draft.notes.isNotEmpty)
           _SummaryRow(
             label: AppLocalizations.of(context).homeTaskDetails,

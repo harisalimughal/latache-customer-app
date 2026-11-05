@@ -18,7 +18,6 @@ class UpdateProfileRequest {
     this.lastName,
     this.phoneCountryCode,
     this.phoneNumber,
-    this.zipCode,
     this.profilePicture,
     this.preferredLanguage,
   });
@@ -27,7 +26,6 @@ class UpdateProfileRequest {
   final String? lastName;
   final String? phoneCountryCode;
   final String? phoneNumber;
-  final String? zipCode;
   final String? profilePicture;
   final String? preferredLanguage;
 
@@ -39,7 +37,6 @@ class UpdateProfileRequest {
     if (lastName != null) 'lastName': lastName,
     if (phoneCountryCode != null) 'phoneCountryCode': phoneCountryCode,
     if (phoneNumber != null) 'phoneNumber': phoneNumber,
-    if (zipCode != null) 'zipCode': zipCode,
     if (profilePicture != null) 'profilePicture': profilePicture,
     if (preferredLanguage != null) 'preferredLanguage': preferredLanguage,
   };

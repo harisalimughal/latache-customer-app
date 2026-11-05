@@ -40,6 +40,14 @@ class ApiError {
     return message;
   }
 
+  /// The API words a rejected phone number in its own field names and in
+  /// English ("phoneNumber is not a valid number for the given
+  /// phoneCountryCode"), so the customer gets a sentence they can act on.
+  static String _readable(String field, String message) =>
+      field == 'phoneNumber' && message.startsWith('phoneNumber ')
+      ? appText.errInvalidPhoneNumber
+      : message;
+
   static ApiError fromJson(Map<String, dynamic> json) {
     final Map<String, List<String>> fields = {};
     final errors = json['errors'];
@@ -49,7 +57,9 @@ class ApiError {
           final field = entry['field']?.toString();
           final messages = entry['messages'];
           if (field != null && messages is List) {
-            fields[field] = messages.map((m) => m.toString()).toList();
+            fields[field] = messages
+                .map((m) => _readable(field, m.toString()))
+                .toList();
           }
         }
       }

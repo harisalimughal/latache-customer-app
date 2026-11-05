@@ -60,12 +60,10 @@ const UserLocation _place = UserLocation(
 const String _chat = 'api/conversations/with/42/messages';
 
 BookingDraft _draft({
-  ServiceUrgency urgency = ServiceUrgency.sameDay,
   String notes = 'The kitchen tap drips',
 }) => BookingDraft(
   tasker: _tasker,
   serviceName: 'Plumbing',
-  urgency: urgency,
   date: DateTime(2026, 9, 15),
   timeSlot: '10:00 AM',
   address: 'Dubai Marina, Dubai',
@@ -162,7 +160,6 @@ void main() {
         contains('When: Tuesday, 15 September 2026, 10:00 AM – 12:00 PM'),
       );
       expect(text, contains('Where: Dubai Marina, Dubai'));
-      expect(text, contains('Urgency: ${ServiceUrgency.sameDay.label}'));
       expect(text, contains('Estimate: \$115.80'));
       expect(text, contains('Payment: Latache Wallet'));
       expect(text, contains('Task details:\nThe kitchen tap drips'));
@@ -171,9 +168,8 @@ void main() {
 
     test('leaves out what there is nothing to say about', () {
       final String text = BookingSummaryMessage.build(
-        draft: _draft(urgency: ServiceUrgency.normal, notes: ''),
+        draft: _draft(notes: ''),
       );
-      expect(text, isNot(contains('Urgency:')));
       expect(text, isNot(contains('Task details')));
       expect(text, isNot(contains('Estimate:')));
       expect(text, isNot(contains('Photos')));

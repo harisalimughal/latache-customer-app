@@ -422,7 +422,6 @@ void main() {
       final BookingDraft draft = BookingDraft(
         tasker: _tasker,
         serviceName: 'Plumbing',
-        urgency: ServiceUrgency.normal,
         date: DateTime(2026, 10, 1),
         timeSlot: '10:00 AM',
         address: 'Dubai Marina, Dubai',

@@ -36,7 +36,7 @@ class CostEstimate {
   final double serviceTotal;
   final double platformFee;
 
-  /// An urgency or out-of-hours uplift the backend applied. Zero on an
+  /// A surcharge the backend added. Zero on an
   /// ordinary booking, and the row is hidden when it is.
   final double surcharge;
   final double tax;

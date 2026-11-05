@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:latache/Home/model/booking_draft.dart';
 import 'package:latache/Home/model/currency.dart';
 import 'package:latache/Home/model/tasker.dart';
 import 'package:latache/sdk/network/utils/paged_response.dart';
@@ -8,8 +7,8 @@ import 'package:latache/services/uploads_service.dart';
 /// A booking the customer started and left before sending, kept on the
 /// device so it can be picked up again from Home.
 ///
-/// What the customer chose is kept: the tasker, the service, the urgency, the
-/// day, the time, the job description and the photos. A photo is kept as its
+/// What the customer chose is kept: the tasker, the service, the day, the
+/// time, the job description and the photos. A photo is kept as its
 /// upload (each one goes up the moment it is picked), never as the image; one
 /// still uploading when the customer left is not kept. Nothing here is trusted
 /// on the way back in: the day and the time are checked again against the
@@ -20,7 +19,6 @@ class SavedBookingDraft {
     required this.tasker,
     required this.serviceName,
     required this.savedAt,
-    this.urgency = ServiceUrgency.normal,
     this.date,
     this.slotId = '',
     this.timeLabel = '',
@@ -34,7 +32,6 @@ class SavedBookingDraft {
   final Tasker tasker;
   final String serviceName;
   final DateTime savedAt;
-  final ServiceUrgency urgency;
   final DateTime? date;
 
   /// The chosen slot, or empty for none or a custom time.
@@ -78,7 +75,6 @@ class SavedBookingDraft {
     },
     'serviceName': serviceName,
     'savedAt': savedAt.toIso8601String(),
-    'urgency': urgency.name,
     if (date != null) 'date': date!.toIso8601String(),
     'slotId': slotId,
     'timeLabel': timeLabel,
@@ -115,10 +111,6 @@ class SavedBookingDraft {
       ),
       serviceName: asText(json['serviceName']),
       savedAt: savedAt,
-      urgency: ServiceUrgency.values.firstWhere(
-        (u) => u.name == asText(json['urgency']),
-        orElse: () => ServiceUrgency.normal,
-      ),
       date: DateTime.tryParse(asText(json['date'])),
       slotId: asText(json['slotId']),
       timeLabel: asText(json['timeLabel']),

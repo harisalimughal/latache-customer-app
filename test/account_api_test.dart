@@ -136,7 +136,6 @@ void main() {
         firstName: 'Sarah',
       );
       expect(request.toJson(), {'firstName': 'Sarah'});
-      expect(request.toJson().containsKey('zipCode'), isFalse);
       expect(const UpdateProfileRequest().isEmpty, isTrue);
     });
 

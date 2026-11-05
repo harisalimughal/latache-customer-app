@@ -183,7 +183,7 @@ void main() {
     // The details card picks up the rest of the account.
     expect(find.text('Verified'), findsOneWidget);
     expect(find.text('Customer'), findsOneWidget);
-    expect(find.text('00000'), findsOneWidget);
+    expect(find.text('00000'), findsNothing);
 
     expect(find.text('Personal Information'), findsOneWidget);
     // The saved-address count comes from the same view model as the list.

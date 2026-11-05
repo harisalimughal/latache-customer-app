@@ -236,9 +236,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeTime => 'Time';
 
   @override
-  String get homeUrgency => 'Urgency';
-
-  @override
   String get homeFlexible => 'Flexible';
 
   @override
@@ -587,9 +584,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get authLastName => 'Last Name';
-
-  @override
-  String get authZipCode => 'Zip Code';
 
   @override
   String get authContinueGoogle => 'Continue with Google';
@@ -1218,13 +1212,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get valEnterLastName => 'Please enter your last name';
 
   @override
-  String get valEnterZipCode => 'Please enter your zip code';
-
-  @override
   String get valEnterPhone => 'Please enter your phone number';
 
   @override
   String get valPhoneTooShort => 'Phone number looks too short';
+
+  @override
+  String get errInvalidPhoneNumber =>
+      'Enter a valid phone number for the selected country.';
 
   @override
   String get valAcceptTerms => 'Please accept the Terms and Conditions';
@@ -1430,32 +1425,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get urgencyNormal => 'Normal';
-
-  @override
-  String get urgencySameDay => 'Same Day';
-
-  @override
-  String get urgencyEmergency => 'Emergency';
-
-  @override
-  String uiUrgencyBookedToday(String urgency) {
-    return '$urgency jobs are booked for today';
-  }
-
-  @override
-  String uiUrgencyScheduledToday(String urgency) {
-    return '$urgency jobs are scheduled for today. Switch to Normal to pick another day.';
-  }
-
-  @override
   String get uiServiceLocationTitle => 'Service Location';
 
   @override
   String get uiTaskDetailsLabel => 'Task Details';
-
-  @override
-  String get uiServiceUrgency => 'Service Urgency';
 
   @override
   String get uiSelectDate => 'Select Date';

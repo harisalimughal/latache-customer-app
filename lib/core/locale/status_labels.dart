@@ -1,7 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:latache/Disputes/model/dispute.dart';
 import 'package:latache/Home/model/tasker_query.dart';
-import 'package:latache/Home/model/booking_draft.dart';
 import 'package:latache/Profile/model/app_notification.dart';
 import 'package:latache/Support/model/support_ticket.dart';
 import 'package:latache/Wallet/model/wallet_transaction.dart';
@@ -30,19 +29,6 @@ extension LocalizedBookingStatus on BookingStatus {
     BookingStatus.completed => text.bookingStatusCompleted,
     BookingStatus.cancelled => text.bookingStatusCancelled,
     BookingStatus.disputed => text.bookingStatusDisputed,
-  };
-}
-
-/// The words a booking's urgency is shown in — same split as the status above:
-/// the enum stays the app's vocabulary, this is only how it is written out.
-extension LocalizedServiceUrgency on ServiceUrgency {
-  String localizedLabel(BuildContext context) =>
-      labelIn(AppLocalizations.of(context));
-
-  String labelIn(AppLocalizations text) => switch (this) {
-    ServiceUrgency.normal => text.urgencyNormal,
-    ServiceUrgency.sameDay => text.urgencySameDay,
-    ServiceUrgency.emergency => text.urgencyEmergency,
   };
 }
 

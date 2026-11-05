@@ -431,7 +431,6 @@ void main() {
           hourlyRate: 0,
         ),
         serviceName: 'Cleaning',
-        urgency: ServiceUrgency.normal,
         date: DateTime(2026, 9, 12),
         timeSlot: '9:00 AM',
         address: 'somewhere',
@@ -460,7 +459,6 @@ void main() {
         BookingDraft(
           tasker: marcus,
           serviceName: 'Cleaning',
-          urgency: ServiceUrgency.normal,
           date: DateTime(2026, 9, 12),
           timeSlot: '9:00 AM',
           address: address,

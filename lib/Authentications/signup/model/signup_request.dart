@@ -10,7 +10,6 @@ class SignupRequest {
   /// Digits only, without the country code — e.g. `612345678`.
   final String phoneNumber;
   final String password;
-  final String zipCode;
   final bool acceptedTermsAndPrivacyPolicy;
 
   /// Human readable label for the device signing up, e.g. `Latache app on iOS`.
@@ -26,7 +25,6 @@ class SignupRequest {
     required this.phoneCountryCode,
     required this.phoneNumber,
     required this.password,
-    required this.zipCode,
     required this.acceptedTermsAndPrivacyPolicy,
     required this.device,
     required this.preferredLanguage,
@@ -39,7 +37,6 @@ class SignupRequest {
     'phoneCountryCode': phoneCountryCode,
     'phoneNumber': phoneNumber,
     'password': password,
-    'zipCode': zipCode,
     'acceptedTermsAndPrivacyPolicy': acceptedTermsAndPrivacyPolicy,
     'device': device,
     'preferredLanguage': preferredLanguage,

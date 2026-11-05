@@ -819,7 +819,7 @@ class FieldLabel extends StatelessWidget {
 }
 
 /// The account facts the login response carries that the header has no room
-/// for: whether the email is verified, the role, and the zip code.
+/// for: whether the email is verified and the role.
 ///
 /// Rows with nothing behind them are dropped rather than shown blank, so a
 /// sparse account gets a short card instead of a list of dashes.
@@ -849,12 +849,6 @@ class AccountDetailsCard extends StatelessWidget {
           icon: Icons.badge_outlined,
           label: AppLocalizations.of(context).profileAccountType,
           value: profile.roleLabel,
-        ),
-      if (profile.zipCode.isNotEmpty)
-        _DetailRow(
-          icon: Icons.markunread_mailbox_outlined,
-          label: AppLocalizations.of(context).authZipCode,
-          value: profile.zipCode,
         ),
     ];
 

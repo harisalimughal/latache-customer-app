@@ -3,18 +3,6 @@ import 'package:intl/intl.dart';
 import 'package:latache/services/uploads_service.dart';
 import 'package:latache/Home/model/tasker.dart';
 
-/// How soon the job needs doing. Anything above [normal] bills at a multiplier,
-/// which is why the estimate screen reads this rather than the raw rate.
-enum ServiceUrgency { normal, sameDay, emergency }
-
-extension ServiceUrgencyX on ServiceUrgency {
-  String get label => switch (this) {
-    ServiceUrgency.normal => 'Normal',
-    ServiceUrgency.sameDay => 'Same Day',
-    ServiceUrgency.emergency => 'Emergency',
-  };
-}
-
 /// Everything collected on "Select Date & Time", carried forward to the cost
 /// estimate and finally to the confirmation. Immutable: each edit on the
 /// schedule screen produces a new draft, so no screen downstream can mutate
@@ -24,7 +12,6 @@ class BookingDraft {
   const BookingDraft({
     required this.tasker,
     required this.serviceName,
-    required this.urgency,
     required this.date,
     required this.timeSlot,
     required this.address,
@@ -38,7 +25,6 @@ class BookingDraft {
 
   final Tasker tasker;
   final String serviceName;
-  final ServiceUrgency urgency;
   final DateTime date;
 
   /// Pre-formatted slot picked from the time strip ("10:00 AM"), which is what
@@ -102,7 +88,6 @@ class BookingDraft {
     'tasker_id': tasker.id,
     'service': serviceName,
     'service_slug': serviceSlug,
-    'urgency': urgency.name,
     'date': apiDate,
     'time_slot': timeSlot,
     'slot_id': slotId,

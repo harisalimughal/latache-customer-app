@@ -56,7 +56,7 @@ class QuoteAmounts {
   final double service;
   final double platformFee;
 
-  /// An urgency or out-of-hours uplift. Zero on an ordinary booking, which is
+  /// A surcharge the backend added. Zero on an ordinary booking, which is
   /// why the screen only shows the row when it is not.
   final double serviceSurcharge;
   final double tax;

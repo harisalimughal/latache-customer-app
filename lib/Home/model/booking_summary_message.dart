@@ -36,8 +36,6 @@ class BookingSummaryMessage {
       'Service: ${draft.serviceName}',
       'When: ${_when(draft)}',
       if (draft.address.trim().isNotEmpty) 'Where: ${draft.address.trim()}',
-      if (draft.urgency != ServiceUrgency.normal)
-        'Urgency: ${draft.urgency.label}',
       if (estimate.isNotEmpty)
         'Estimate: $estimate (the final price is set when the job is done)',
       if (payment.isNotEmpty) 'Payment: $payment',

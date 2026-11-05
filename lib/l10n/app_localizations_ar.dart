@@ -242,9 +242,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get homeTime => 'الوقت';
 
   @override
-  String get homeUrgency => 'الاستعجال';
-
-  @override
   String get homeFlexible => 'مرن';
 
   @override
@@ -591,9 +588,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get authLastName => 'اسم العائلة';
-
-  @override
-  String get authZipCode => 'الرمز البريدي';
 
   @override
   String get authContinueGoogle => 'المتابعة عبر جوجل';
@@ -1215,13 +1209,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get valEnterLastName => 'يرجى إدخال اسم العائلة';
 
   @override
-  String get valEnterZipCode => 'يرجى إدخال الرمز البريدي';
-
-  @override
   String get valEnterPhone => 'يرجى إدخال رقم هاتفك';
 
   @override
   String get valPhoneTooShort => 'رقم الهاتف قصير جدًا';
+
+  @override
+  String get errInvalidPhoneNumber => 'أدخل رقم هاتف صحيحًا للبلد المحدد.';
 
   @override
   String get valAcceptTerms => 'يرجى الموافقة على الشروط والأحكام';
@@ -1426,32 +1420,10 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get urgencyNormal => 'عادي';
-
-  @override
-  String get urgencySameDay => 'نفس اليوم';
-
-  @override
-  String get urgencyEmergency => 'طارئ';
-
-  @override
-  String uiUrgencyBookedToday(String urgency) {
-    return 'مهام $urgency تُحجز لليوم';
-  }
-
-  @override
-  String uiUrgencyScheduledToday(String urgency) {
-    return 'مهام $urgency مجدولة لليوم. بدّل إلى «عادي» لاختيار يوم آخر.';
-  }
-
-  @override
   String get uiServiceLocationTitle => 'موقع الخدمة';
 
   @override
   String get uiTaskDetailsLabel => 'تفاصيل المهمة';
-
-  @override
-  String get uiServiceUrgency => 'مدى إلحاح الخدمة';
 
   @override
   String get uiSelectDate => 'اختر التاريخ';
@@ -4294,9 +4266,6 @@ class AppLocalizationsArMa extends AppLocalizationsAr {
   String get homeTime => 'الوقت';
 
   @override
-  String get homeUrgency => 'الاستعجال';
-
-  @override
   String get homeFlexible => 'مرن';
 
   @override
@@ -4643,9 +4612,6 @@ class AppLocalizationsArMa extends AppLocalizationsAr {
 
   @override
   String get authLastName => 'النسب';
-
-  @override
-  String get authZipCode => 'الكود البريدي';
 
   @override
   String get authContinueGoogle => 'كمّل مع جوجل';
@@ -5264,13 +5230,14 @@ class AppLocalizationsArMa extends AppLocalizationsAr {
   String get valEnterLastName => 'عافاك دخّل النسب ديالك';
 
   @override
-  String get valEnterZipCode => 'عافاك دخّل الكود البريدي';
-
-  @override
   String get valEnterPhone => 'عافاك دخّل نمرة التيليفون ديالك';
 
   @override
   String get valPhoneTooShort => 'نمرة التيليفون قصيرة بزاف';
+
+  @override
+  String get errInvalidPhoneNumber =>
+      'دخّل نمرة تيليفون صحيحة للبلاد لي ختاريتي.';
 
   @override
   String get valAcceptTerms => 'عافاك وافق على الشروط والأحكام';
@@ -5475,32 +5442,10 @@ class AppLocalizationsArMa extends AppLocalizationsAr {
   }
 
   @override
-  String get urgencyNormal => 'عادي';
-
-  @override
-  String get urgencySameDay => 'نفس النهار';
-
-  @override
-  String get urgencyEmergency => 'مستعجل';
-
-  @override
-  String uiUrgencyBookedToday(String urgency) {
-    return 'خدمات $urgency كتتحجز لهاد النهار';
-  }
-
-  @override
-  String uiUrgencyScheduledToday(String urgency) {
-    return 'خدمات $urgency مبرمجة لهاد النهار. بدّل لـ «عادي» باش تختار نهار آخر.';
-  }
-
-  @override
   String get uiServiceLocationTitle => 'موقع الخدمة';
 
   @override
   String get uiTaskDetailsLabel => 'تفاصيل الخدمة';
-
-  @override
-  String get uiServiceUrgency => 'استعجال الخدمة';
 
   @override
   String get uiSelectDate => 'اختار التاريخ';

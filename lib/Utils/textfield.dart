@@ -157,6 +157,9 @@ class _AppTextFieldState extends State<AppTextField> {
             color: AppColor.textSecondary,
           ),
           errorStyle: AppFonts.body(fontSize: 12, fontWeight: FontWeight.w500),
+          // A narrow field, like the phone number beside its dial code, would
+          // otherwise cut the message off after a word or two.
+          errorMaxLines: 3,
           prefixIcon: prefix,
           prefixIconConstraints: widget.icon == null
               ? null

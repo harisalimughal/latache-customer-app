@@ -77,7 +77,6 @@ class BookingViewModel extends ChangeNotifier {
        _conversations = conversations ?? ConversationsService(FlutterDio()),
        _drafts = null,
        _downloadPhoto = _download {
-    _urgency = draft.urgency;
     _date = draft.date;
     _timeSlot = draft.timeSlot;
     notesController.text = draft.notes;
@@ -153,12 +152,6 @@ class BookingViewModel extends ChangeNotifier {
   /// time only once the calendar confirms it ([loadSlots]).
   void _restore(SavedBookingDraft draft) {
     final DateTime? day = draft.upcomingDate;
-    final DateTime today = DateUtils.dateOnly(DateTime.now());
-    // Same day and emergency mean today, so a draft for an earlier day goes
-    // back to a normal booking rather than quietly moving to today.
-    _urgency = draft.urgency != ServiceUrgency.normal && day != today
-        ? ServiceUrgency.normal
-        : draft.urgency;
     _date = day;
     notesController.text = draft.notes;
     for (final UploadedFile file in draft.photos.take(maxTaskPhotos)) {
@@ -222,7 +215,6 @@ class BookingViewModel extends ChangeNotifier {
     tasker: tasker,
     serviceName: serviceName,
     savedAt: DateTime.now(),
-    urgency: _urgency,
     date: _date,
     slotId: _slot?.id ?? '',
     timeLabel: _timeSlot ?? '',
@@ -395,14 +387,11 @@ class BookingViewModel extends ChangeNotifier {
   }
 
   // ---------------------------------------------------------------------------
-  // Step one: urgency, the date field, the time strip and the notes box, plus
+  // Step one: the date field, the time strip and the notes box, plus
   // the validation that gates "Continue to Payment".
 
   bool _loading = true;
   bool get loading => _loading;
-
-  ServiceUrgency _urgency = ServiceUrgency.normal;
-  ServiceUrgency get urgency => _urgency;
 
   DateTime? _date;
   DateTime? get date => _date;
@@ -451,22 +440,14 @@ class BookingViewModel extends ChangeNotifier {
   String get formattedDate =>
       _date == null ? '' : DateFormat('MMMM dd, yyyy').format(_date!);
 
-  /// Same-day work cannot be scheduled for a future date, so the picker's
-  /// range tightens with the urgency rather than letting the two contradict.
   DateTime get firstSelectableDate => DateUtils.dateOnly(DateTime.now());
 
   DateTime get lastSelectableDate {
     final DateTime first = firstSelectableDate;
-    if (_urgency != ServiceUrgency.normal) return first;
     // Calendar arithmetic rather than `add(Duration(days: 60))`, which is 60
     // *absolute* days and lands an hour off across a DST change.
     return DateTime(first.year, first.month, first.day + 60);
   }
-
-  /// True when the chosen urgency pins the job to today. The screen reads this
-  /// to say so, instead of opening a calendar with every other day greyed out
-  /// and no explanation for it.
-  bool get isDateFixedToToday => _urgency != ServiceUrgency.normal;
 
   /// True when the tasker has published nothing at all — a different message
   /// from "nothing free on the day you picked".
@@ -485,7 +466,7 @@ class BookingViewModel extends ChangeNotifier {
       _availability = await _taskerApi.availability(tasker.id);
       // Opening on the first day the tasker is actually free saves the user a
       // trip through the calendar in the common case.
-      if (_date == null && !isDateFixedToToday) {
+      if (_date == null) {
         _date = _availability.firstBookableDate;
       }
       // A resumed draft's time, if the tasker still offers it that day.
@@ -524,27 +505,6 @@ class BookingViewModel extends ChangeNotifier {
 
   /// Pull-to-refresh / retry on the schedule step.
   Future<void> refreshSlots() => loadSlots();
-
-  void setUrgency(ServiceUrgency urgency) {
-    if (_urgency == urgency) return;
-    _changed = true;
-    _urgency = urgency;
-    // Urgency narrows the bookable range, so a date chosen under the old range
-    // may now sit outside it. Same-day and emergency snap to today — the only
-    // day they can mean — rather than silently blanking the field, which reads
-    // as the date picker having broken.
-    if (isDateFixedToToday) {
-      _date = firstSelectableDate;
-    } else if (_date != null && _date!.isAfter(lastSelectableDate)) {
-      _date = null;
-    }
-    // The new day may not carry the slot chosen under the old one.
-    if (_slot != null && !slots.any((s) => s.id == _slot!.id)) {
-      _slot = null;
-      _timeSlot = null;
-    }
-    notifyListeners();
-  }
 
   /// Points this booking at a different address. Local to the draft — the
   /// saved default is only changed from the Home header.
@@ -656,7 +616,6 @@ class BookingViewModel extends ChangeNotifier {
     final BookingDraft draft = BookingDraft(
       tasker: tasker,
       serviceName: serviceName,
-      urgency: _urgency,
       date: _date!,
       timeSlot: _timeSlot!,
       address: address,

@@ -43,14 +43,12 @@ class _SignupState extends State<Signup> implements HomeView {
   final _phoneController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmController = TextEditingController();
-  final _zipController = TextEditingController();
 
   final _lastNameFocus = FocusNode();
   final _emailFocus = FocusNode();
   final _phoneFocus = FocusNode();
   final _passwordFocus = FocusNode();
   final _confirmFocus = FocusNode();
-  final _zipFocus = FocusNode();
 
   late final TapGestureRecognizer _termsTap;
   late final TapGestureRecognizer _privacyTap;
@@ -87,7 +85,6 @@ class _SignupState extends State<Signup> implements HomeView {
       _phoneController,
       _passwordController,
       _confirmController,
-      _zipController,
     ]) {
       c.dispose();
     }
@@ -97,7 +94,6 @@ class _SignupState extends State<Signup> implements HomeView {
       _phoneFocus,
       _passwordFocus,
       _confirmFocus,
-      _zipFocus,
     ]) {
       f.dispose();
     }
@@ -173,7 +169,6 @@ class _SignupState extends State<Signup> implements HomeView {
       phoneCountryCode: _country.dialCode,
       phoneNumber: phoneDigits,
       password: _passwordController.text,
-      zipCode: _zipController.text.trim(),
       acceptedTermsAndPrivacyPolicy: _acceptedTerms,
       device: deviceLabel(),
       preferredLanguage: language,
@@ -333,8 +328,19 @@ class _SignupState extends State<Signup> implements HomeView {
                               PhoneField(
                                 controller: _phoneController,
                                 initialCountry: _country,
-                                onCountryChanged: (c) =>
-                                    setState(() => _country = c),
+                                onCountryChanged: (c) {
+                                  // The server judged the number against the
+                                  // old country, so its complaint no longer
+                                  // applies; left in place it would block the
+                                  // retry.
+                                  final bool hadError =
+                                      _serverErrors.remove('phoneNumber') !=
+                                      null;
+                                  setState(() => _country = c);
+                                  if (hadError) {
+                                    _formKey.currentState?.validate();
+                                  }
+                                },
                                 onFieldSubmitted: (_) =>
                                     _passwordFocus.requestFocus(),
                                 validator: (value) {
@@ -402,8 +408,8 @@ class _SignupState extends State<Signup> implements HomeView {
                                 autofillHints: const [
                                   AutofillHints.newPassword,
                                 ],
-                                onFieldSubmitted: (_) =>
-                                    _zipFocus.requestFocus(),
+                                textInputAction: TextInputAction.done,
+                                onFieldSubmitted: (_) => _onCreateAccount(),
                                 validator: (value) {
                                   if (value == null || value.isEmpty) {
                                     return AppLocalizations.of(context)
@@ -415,28 +421,6 @@ class _SignupState extends State<Signup> implements HomeView {
                                   }
                                   return null;
                                 },
-                              ),
-                              const SizedBox(height: 12),
-                              AppTextField(
-                                controller: _zipController,
-                                focusNode: _zipFocus,
-                                hintText: AppLocalizations.of(context)
-                                    .authZipCode,
-                                icon: Icons.location_on_outlined,
-                                keyboardType: TextInputType.streetAddress,
-                                textInputAction: TextInputAction.done,
-                                autofillHints: const [AutofillHints.postalCode],
-                                inputFormatters: [
-                                  LengthLimitingTextInputFormatter(10),
-                                ],
-                                onFieldSubmitted: (_) => _onCreateAccount(),
-                                validator: (v) =>
-                                    _serverError('zipCode', v) ??
-                                    _required(
-                                      v,
-                                      AppLocalizations.of(context)
-                                          .valEnterZipCode,
-                                    ),
                               ),
                               const SizedBox(height: 18),
                               _TermsCheckbox(
@@ -517,7 +501,6 @@ class _SignupState extends State<Signup> implements HomeView {
           'email': _emailController.text.trim(),
           'phoneNumber': _phoneController.text.trim(),
           'password': _passwordController.text.trim(),
-          'zipCode': _zipController.text.trim(),
         };
       });
       _formKey.currentState?.validate();

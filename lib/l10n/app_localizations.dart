@@ -517,12 +517,6 @@ abstract class AppLocalizations {
   /// **'Time'**
   String get homeTime;
 
-  /// No description provided for @homeUrgency.
-  ///
-  /// In en, this message translates to:
-  /// **'Urgency'**
-  String get homeUrgency;
-
   /// No description provided for @homeFlexible.
   ///
   /// In en, this message translates to:
@@ -1218,12 +1212,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Last Name'**
   String get authLastName;
-
-  /// No description provided for @authZipCode.
-  ///
-  /// In en, this message translates to:
-  /// **'Zip Code'**
-  String get authZipCode;
 
   /// No description provided for @authContinueGoogle.
   ///
@@ -2377,12 +2365,6 @@ abstract class AppLocalizations {
   /// **'Please enter your last name'**
   String get valEnterLastName;
 
-  /// No description provided for @valEnterZipCode.
-  ///
-  /// In en, this message translates to:
-  /// **'Please enter your zip code'**
-  String get valEnterZipCode;
-
   /// No description provided for @valEnterPhone.
   ///
   /// In en, this message translates to:
@@ -2394,6 +2376,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Phone number looks too short'**
   String get valPhoneTooShort;
+
+  /// No description provided for @errInvalidPhoneNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid phone number for the selected country.'**
+  String get errInvalidPhoneNumber;
 
   /// No description provided for @valAcceptTerms.
   ///
@@ -2707,36 +2695,6 @@ abstract class AppLocalizations {
   /// **'Tell {name} what the job involves. Photos help them see it before they arrive.'**
   String uiTellWhatJobInvolves(String name);
 
-  /// No description provided for @urgencyNormal.
-  ///
-  /// In en, this message translates to:
-  /// **'Normal'**
-  String get urgencyNormal;
-
-  /// No description provided for @urgencySameDay.
-  ///
-  /// In en, this message translates to:
-  /// **'Same Day'**
-  String get urgencySameDay;
-
-  /// No description provided for @urgencyEmergency.
-  ///
-  /// In en, this message translates to:
-  /// **'Emergency'**
-  String get urgencyEmergency;
-
-  /// No description provided for @uiUrgencyBookedToday.
-  ///
-  /// In en, this message translates to:
-  /// **'{urgency} jobs are booked for today'**
-  String uiUrgencyBookedToday(String urgency);
-
-  /// No description provided for @uiUrgencyScheduledToday.
-  ///
-  /// In en, this message translates to:
-  /// **'{urgency} jobs are scheduled for today. Switch to Normal to pick another day.'**
-  String uiUrgencyScheduledToday(String urgency);
-
   /// No description provided for @uiServiceLocationTitle.
   ///
   /// In en, this message translates to:
@@ -2748,12 +2706,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Task Details'**
   String get uiTaskDetailsLabel;
-
-  /// No description provided for @uiServiceUrgency.
-  ///
-  /// In en, this message translates to:
-  /// **'Service Urgency'**
-  String get uiServiceUrgency;
 
   /// No description provided for @uiSelectDate.
   ///

@@ -19,7 +19,6 @@ class UserProfile {
     this.averageRating = 0,
     this.memberSince,
     this.tier = 'Standard',
-    this.zipCode = '',
     this.role = '',
     this.isVerified = false,
   });
@@ -40,7 +39,6 @@ class UserProfile {
   final String tier;
 
   /// Account details the login response carries, shown on the Account card.
-  final String zipCode;
   final String role;
   final bool isVerified;
 
@@ -77,7 +75,6 @@ class UserProfile {
     averageRating: averageRating,
     memberSince: memberSince,
     tier: tier,
-    zipCode: zipCode,
     role: role,
     isVerified: isVerified,
   );
@@ -95,7 +92,6 @@ class UserProfile {
     averageRating: user.rating,
     memberSince: user.createdAt,
     tier: user.isElite ? 'Elite' : 'Standard',
-    zipCode: user.zipCode,
     role: user.role,
     isVerified: user.isVerified,
   );

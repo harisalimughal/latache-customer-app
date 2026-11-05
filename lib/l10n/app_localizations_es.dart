@@ -236,9 +236,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get homeTime => 'Hora';
 
   @override
-  String get homeUrgency => 'Urgencia';
-
-  @override
   String get homeFlexible => 'Flexible';
 
   @override
@@ -589,9 +586,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get authLastName => 'Apellidos';
-
-  @override
-  String get authZipCode => 'Código postal';
 
   @override
   String get authContinueGoogle => 'Continuar con Google';
@@ -1225,13 +1219,14 @@ class AppLocalizationsEs extends AppLocalizations {
   String get valEnterLastName => 'Introduce tus apellidos';
 
   @override
-  String get valEnterZipCode => 'Introduce tu código postal';
-
-  @override
   String get valEnterPhone => 'Introduce tu número de teléfono';
 
   @override
   String get valPhoneTooShort => 'El número de teléfono parece demasiado corto';
+
+  @override
+  String get errInvalidPhoneNumber =>
+      'Introduce un número de teléfono válido para el país seleccionado.';
 
   @override
   String get valAcceptTerms => 'Acepta los términos y condiciones';
@@ -1438,32 +1433,10 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get urgencyNormal => 'Normal';
-
-  @override
-  String get urgencySameDay => 'El mismo día';
-
-  @override
-  String get urgencyEmergency => 'Urgencia';
-
-  @override
-  String uiUrgencyBookedToday(String urgency) {
-    return 'Los trabajos $urgency se reservan para hoy';
-  }
-
-  @override
-  String uiUrgencyScheduledToday(String urgency) {
-    return 'Los trabajos $urgency se programan para hoy. Cambia a Normal para elegir otro día.';
-  }
-
-  @override
   String get uiServiceLocationTitle => 'Lugar del servicio';
 
   @override
   String get uiTaskDetailsLabel => 'Detalles de la tarea';
-
-  @override
-  String get uiServiceUrgency => 'Urgencia del servicio';
 
   @override
   String get uiSelectDate => 'Elegir fecha';

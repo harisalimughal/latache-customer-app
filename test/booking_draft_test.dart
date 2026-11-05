@@ -2,7 +2,6 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:latache/Home/model/booking_draft.dart';
 import 'package:latache/Home/model/saved_booking_draft.dart';
 import 'package:latache/Home/model/tasker.dart';
 import 'package:latache/Home/view_model/booking_view_model.dart';
@@ -83,7 +82,6 @@ void main() {
       tasker: _tasker,
       serviceName: 'Electrician',
       savedAt: DateTime.now(),
-      urgency: ServiceUrgency.normal,
       date: _tomorrow,
       slotId: '101',
       timeLabel: '9:00 AM',
@@ -172,6 +170,18 @@ void main() {
     },
   );
 
+  test('a draft saved when urgency still existed reads back', () {
+    final SavedBookingDraft? draft = SavedBookingDraft.read({
+      'tasker': {'id': '42', 'name': 'Marcus Jensen'},
+      'serviceName': 'Electrician',
+      'savedAt': DateTime(2026, 11, 1).toIso8601String(),
+      'urgency': 'emergency',
+      'notes': 'Ceiling fan wobbles',
+    });
+    expect(draft?.serviceName, 'Electrician');
+    expect(draft?.notes, 'Ceiling fan wobbles');
+  });
+
   test('a resumed draft for a day gone by keeps the rest, not the day', () {
     final DateTime yesterday = DateUtils.dateOnly(
       DateTime.now().subtract(const Duration(days: 1)),
@@ -182,7 +192,6 @@ void main() {
         tasker: _tasker,
         serviceName: 'Electrician',
         savedAt: DateTime.now(),
-        urgency: ServiceUrgency.sameDay,
         date: yesterday,
         slotId: '101',
         notes: 'Ceiling fan wobbles',
@@ -190,8 +199,6 @@ void main() {
     );
     expect(booking.date, isNull);
     expect(booking.timeSlot, isNull);
-    // Same day meant that day, not today.
-    expect(booking.urgency, ServiceUrgency.normal);
     expect(booking.notesController.text, 'Ceiling fan wobbles');
     booking.dispose();
   });

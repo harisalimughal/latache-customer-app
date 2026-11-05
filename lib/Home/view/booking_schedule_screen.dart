@@ -1,9 +1,7 @@
 import 'package:latache/Utils/app_fonts.dart';
 import 'package:flutter/material.dart';
-import 'package:latache/core/locale/status_labels.dart';
 import 'package:latache/l10n/app_localizations.dart';
 import 'package:latache/Authentications/base/contract.dart';
-import 'package:latache/Home/model/booking_draft.dart';
 import 'package:latache/Home/model/tasker.dart';
 import 'package:latache/Home/model/tasker_availability.dart';
 import 'package:latache/Home/model/user_location.dart';
@@ -130,15 +128,6 @@ class _BookingScheduleViewState extends State<_BookingScheduleView>
   /// dialog in the flow, and it should wear the brand terracotta like
   /// everything around it.
   Future<void> _pickDate() async {
-    // Same-day and emergency are already pinned to today, so opening a
-    // calendar with every other day greyed out would only look broken.
-    if (_provider.isDateFixedToToday) {
-      showError(
-        AppLocalizations.of(context)
-            .uiUrgencyScheduledToday(_provider.urgency.localizedLabel(context)),
-      );
-      return;
-    }
     final DateTime first = _provider.firstSelectableDate;
     final DateTime last = _provider.lastSelectableDate;
     // Both ends move with the wall clock, so a screen left open past midnight
@@ -253,28 +242,12 @@ class _BookingScheduleViewState extends State<_BookingScheduleView>
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           _FieldLabel(
-                            AppLocalizations.of(context).uiServiceUrgency,
-                            icon: Icons.bolt_rounded,
-                          ),
-                          const SizedBox(height: 12),
-                          _UrgencyPicker(
-                            selected: model.urgency,
-                            onSelect: model.setUrgency,
-                          ),
-                          const SizedBox(height: 22),
-                          _FieldLabel(
                             AppLocalizations.of(context).uiSelectDate,
                             icon: Icons.calendar_today_rounded,
                           ),
                           const SizedBox(height: 12),
                           _DateField(
                             label: model.formattedDate,
-                            note: model.isDateFixedToToday
-                                ? AppLocalizations.of(context)
-                                      .uiUrgencyBookedToday(
-                                        model.urgency.localizedLabel(context),
-                                      )
-                                : null,
                             onTap: _pickDate,
                           ),
                           const SizedBox(height: 22),
@@ -385,104 +358,13 @@ class _FieldLabel extends StatelessWidget {
   Widget build(BuildContext context) => BookingSectionTitle(label, icon: icon);
 }
 
-/// Normal / Same Day / Emergency. Three equal columns on a phone; they wrap
-/// into a stack only if the text scale leaves no room for three.
-class _UrgencyPicker extends StatelessWidget {
-  const _UrgencyPicker({required this.selected, required this.onSelect});
-
-  final ServiceUrgency selected;
-  final ValueChanged<ServiceUrgency> onSelect;
-
-  @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, constraints) {
-      final bool stacked =
-          constraints.maxWidth < 300 * clampedTextScale(context);
-      final List<Widget> options = [
-        for (final urgency in ServiceUrgency.values)
-          _UrgencyOption(
-            label: urgency.label,
-            selected: urgency == selected,
-            onTap: () => onSelect(urgency),
-          ),
-      ];
-
-      if (stacked) {
-        return Column(
-          children: [
-            for (final option in options)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: option,
-              ),
-          ],
-        );
-      }
-      return Row(
-        children: [
-          for (int i = 0; i < options.length; i++) ...[
-            if (i > 0) const SizedBox(width: 10),
-            Expanded(child: options[i]),
-          ],
-        ],
-      );
-    },
-  );
-}
-
-class _UrgencyOption extends StatelessWidget {
-  const _UrgencyOption({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => GestureDetector(
-    onTap: onTap,
-    child: AnimatedContainer(
-      duration: const Duration(milliseconds: 180),
-      height: 52,
-      alignment: Alignment.center,
-      padding: const EdgeInsets.symmetric(horizontal: 8),
-      decoration: BoxDecoration(
-        gradient: selected ? AppColor.primaryGradient : null,
-        color: selected ? null : Colors.white,
-        borderRadius: BorderRadius.circular(26),
-        border: Border.all(color: selected ? Colors.transparent : kCardBorder),
-        boxShadow: selected ? AppShadows.primary : AppShadows.card,
-      ),
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        child: Text(
-          label,
-          maxLines: 1,
-          style: AppFonts.body(
-            fontSize: 14.5,
-            fontWeight: FontWeight.w800,
-            color: selected ? Colors.white : AppColor.textPrimary,
-          ),
-        ),
-      ),
-    ),
-  );
-}
-
 /// Read-only field that opens the date picker. Empty until the user chooses,
 /// which is what keeps the CTA honestly disabled.
 class _DateField extends StatelessWidget {
-  const _DateField({required this.label, required this.onTap, this.note});
+  const _DateField({required this.label, required this.onTap});
 
   final String label;
   final VoidCallback onTap;
-
-  /// Why the day cannot be changed, when it cannot. Shown under the field so
-  /// the fixed date reads as a rule rather than a stuck control.
-  final String? note;
 
   @override
   Widget build(BuildContext context) => GestureDetector(
@@ -493,44 +375,22 @@ class _DateField extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  label.isEmpty
-                      ? AppLocalizations.of(context).uiChooseADay
-                      : label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppFonts.body(
-                    fontSize: 14.5,
-                    fontWeight: label.isEmpty
-                        ? FontWeight.w500
-                        : FontWeight.w700,
-                    color: label.isEmpty
-                        ? AppColor.textSecondary
-                        : AppColor.textPrimary,
-                  ),
-                ),
-                if (note != null) ...[
-                  const SizedBox(height: 3),
-                  Text(
-                    note!,
-                    style: AppFonts.body(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w700,
-                      color: AppColor.primary,
-                    ),
-                  ),
-                ],
-              ],
+            child: Text(
+              label.isEmpty ? AppLocalizations.of(context).uiChooseADay : label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppFonts.body(
+                fontSize: 14.5,
+                fontWeight: label.isEmpty ? FontWeight.w500 : FontWeight.w700,
+                color: label.isEmpty
+                    ? AppColor.textSecondary
+                    : AppColor.textPrimary,
+              ),
             ),
           ),
           const SizedBox(width: 8),
-          Icon(
-            note == null
-                ? Icons.calendar_month_rounded
-                : Icons.lock_clock_rounded,
+          const Icon(
+            Icons.calendar_month_rounded,
             size: 20,
             color: AppColor.primary,
           ),

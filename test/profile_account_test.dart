@@ -35,7 +35,6 @@ void main() {
 
       expect(user.fullName, 'atif mehmood');
       expect(user.fullPhoneNumber, '+923125970968');
-      expect(user.zipCode, '44000');
       expect(user.isVerified, isTrue);
 
       /// `rating` arrives as a string, not a number.
@@ -77,7 +76,6 @@ void main() {
       expect(profile.name, 'atif mehmood');
       expect(profile.email, 'atifmehmood255@gmail.com');
       expect(profile.phone, '+923125970968');
-      expect(profile.zipCode, '44000');
       expect(profile.roleLabel, 'Customer');
       expect(profile.isVerified, isTrue);
       expect(profile.tasksDone, 12);
@@ -100,7 +98,6 @@ void main() {
           .copyWith(name: 'Atif M');
 
       expect(profile.name, 'Atif M');
-      expect(profile.zipCode, '44000');
       expect(profile.role, 'customer');
       expect(profile.isVerified, isTrue);
     });
