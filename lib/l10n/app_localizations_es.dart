@@ -2401,6 +2401,26 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String chatLockedNoBooking(String name) {
+    return 'Podrás escribir a $name mientras tengáis una reserva activa.';
+  }
+
+  @override
+  String chatLockedPending(String name) {
+    return 'Los mensajes se abren cuando $name acepte y la reserva esté confirmada.';
+  }
+
+  @override
+  String chatLockedEnded(String name) {
+    return 'Esta reserva ha terminado. Podrás escribir a $name en tu próxima reserva.';
+  }
+
+  @override
+  String uiChatTrackingOpenOnAccept(String name) {
+    return 'Los mensajes y el seguimiento se abren cuando $name acepte.';
+  }
+
+  @override
   String uiUpcomingTasksPosition(int index, int total) {
     return 'Tareas próximas, $index de $total';
   }

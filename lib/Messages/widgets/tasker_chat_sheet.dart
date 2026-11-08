@@ -131,6 +131,9 @@ class _TaskerChatSheetState extends State<TaskerChatSheet>
                   onChanged: model.onInputChanged,
                   onSend: _send,
                   hintText: AppLocalizations.of(context).msgHint,
+                  lockedMessage: model.messagingBlockedReason(
+                    AppLocalizations.of(context),
+                  ),
                 ),
               ],
             ),

@@ -4205,6 +4205,30 @@ abstract class AppLocalizations {
   /// **'Tracking opens once {name} accepts.'**
   String uiTrackingOpensOnAccept(String name);
 
+  /// No description provided for @chatLockedNoBooking.
+  ///
+  /// In en, this message translates to:
+  /// **'You can message {name} while you have an active booking together.'**
+  String chatLockedNoBooking(String name);
+
+  /// No description provided for @chatLockedPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Messaging opens once {name} accepts and the booking is confirmed.'**
+  String chatLockedPending(String name);
+
+  /// No description provided for @chatLockedEnded.
+  ///
+  /// In en, this message translates to:
+  /// **'This booking has ended. You can message {name} again during your next booking with them.'**
+  String chatLockedEnded(String name);
+
+  /// No description provided for @uiChatTrackingOpenOnAccept.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages and tracking open once {name} accepts.'**
+  String uiChatTrackingOpenOnAccept(String name);
+
   /// No description provided for @uiUpcomingTasksPosition.
   ///
   /// In en, this message translates to:

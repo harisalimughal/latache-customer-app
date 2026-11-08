@@ -1,3 +1,5 @@
+import 'package:latache/l10n/app_localizations.dart';
+import 'package:latache/Messages/chat_policy.dart';
 import 'package:latache/core/locale/app_text.dart';
 
 import 'dart:async';
@@ -579,7 +581,27 @@ class ChatViewModel extends ChangeNotifier with AccountBoot {
 
   /// Something to send: typed text, or photos waiting in the tray (a photo
   /// needs no caption).
-  bool get canSend => (_canSend || _draftPhotos.isNotEmpty) && _active != null;
+  bool get canSend =>
+      (_canSend || _draftPhotos.isNotEmpty) && _active != null && canMessage;
+
+  /// Whether the open thread can take a new message: only while the two of
+  /// them have an active booking, the same rule as calls ([ChatPolicy]).
+  /// Earlier messages stay readable either way.
+  bool get canMessage => ChatPolicy.allows(
+    _active?.activeBooking?.status,
+    realtime: _realtime,
+  );
+
+  /// Why the open thread cannot take a message, or null when it can.
+  String? messagingBlockedReason(AppLocalizations text) =>
+      _active == null
+      ? null
+      : ChatPolicy.blockedReason(
+          text,
+          name: _active!.firstName,
+          status: _active!.activeBooking?.status,
+          realtime: _realtime,
+        );
 
   // ---------------------------------------------------------------------------
   // Photos.
@@ -815,6 +837,12 @@ class ChatViewModel extends ChangeNotifier with AccountBoot {
   /// failure marks the bubble failed rather than dropping what the user
   /// typed or picked; tapping it retries.
   Future<void> send() async {
+    // The composer is locked when messaging is closed; this is the backstop.
+    if (_active != null && !canMessage) {
+      final String? reason = messagingBlockedReason(appText);
+      if (reason != null) _showError(reason);
+      return;
+    }
     final Conversation? conversation = _active;
     if (conversation == null) return;
     if (!conversation.exists && conversation.taskerId.isEmpty) return;

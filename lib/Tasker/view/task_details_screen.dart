@@ -1,3 +1,4 @@
+import 'package:latache/Messages/chat_policy.dart';
 import 'package:latache/Utils/app_fonts.dart';
 import 'package:flutter/material.dart';
 import 'package:latache/l10n/app_localizations.dart';
@@ -170,6 +171,14 @@ class _TaskDetailsBodyState extends State<_TaskDetailsBody>
     final ChatViewModel? chat = context.read<ChatViewModel?>();
     if (chat == null) return;
     final BookingCounterparty tasker = booking.counterparty;
+    // Only while the booking is active, the same rule as calls.
+    if (!ChatPolicy.guard(
+      context,
+      name: tasker.firstName,
+      status: booking.status,
+    )) {
+      return;
+    }
     chat.openWithTasker(
       ChatParticipant(
         id: tasker.id,

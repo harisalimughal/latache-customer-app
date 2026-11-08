@@ -2422,6 +2422,26 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String chatLockedNoBooking(String name) {
+    return 'Vous pourrez écrire à $name pendant une réservation active ensemble.';
+  }
+
+  @override
+  String chatLockedPending(String name) {
+    return 'La messagerie s\'ouvre quand $name accepte et que la réservation est confirmée.';
+  }
+
+  @override
+  String chatLockedEnded(String name) {
+    return 'Cette réservation est terminée. Vous pourrez écrire à $name lors de votre prochaine réservation.';
+  }
+
+  @override
+  String uiChatTrackingOpenOnAccept(String name) {
+    return 'Messages et suivi s\'ouvrent quand $name accepte.';
+  }
+
+  @override
   String uiUpcomingTasksPosition(int index, int total) {
     return 'Missions à venir, $index sur $total';
   }

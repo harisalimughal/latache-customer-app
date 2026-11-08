@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:latache/Tasker/model/booking.dart';
 import 'package:latache/core/locale/app_locale.dart';
 import 'package:latache/l10n/app_localizations.dart';
 import 'package:latache/Home/model/booking_draft.dart';
@@ -91,10 +92,15 @@ String _folderOf(FakeDio dio) =>
         .firstWhere((f) => f.key == 'folder')
         .value;
 
+/// A thread with a booking under way: messages, photos included, can only be
+/// sent while the two have an active booking.
 ChatViewModel _chatOn(FakeDio dio) => chatModel(dio)
-  ..openConversationId(
-    chatConversationId,
-    tasker: const ChatParticipant(id: '42', name: 'Marcus Jensen'),
+  ..openConversation(
+    const Conversation(
+      id: chatConversationId,
+      otherParty: ChatParticipant(id: '42', name: 'Marcus Jensen'),
+      activeBooking: ChatBooking(id: '234', status: BookingStatus.confirmed),
+    ),
   );
 
 BookingViewModel _bookingOn(FakeDio dio) => BookingViewModel(

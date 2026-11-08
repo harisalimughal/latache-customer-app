@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:latache/core/locale/app_text.dart';
 import 'package:latache/Messages/model/chat_message.dart';
 import 'package:latache/Messages/model/conversation.dart';
 import 'package:latache/Messages/view_model/chat_view_model.dart';
@@ -341,6 +342,35 @@ void main() {
       expect(model.active!.bookingId, '234');
     });
 
+    test('with no active booking nothing is sent, and the reason is given', () async {
+      for (final Map<String, dynamic>? booking in [
+        null,
+        chatBookingSummary(status: 'pending'),
+        chatBookingSummary(status: 'completed'),
+      ]) {
+        final FakeDio dio = homeDio();
+        dio.stub('api/conversations/with/99/messages', {
+          ...messagesBody,
+          'conversationId': null,
+          'otherParty': {'id': '99', 'name': 'Priya Nair', 'role': 'tasker'},
+          'activeBooking': booking,
+          'totalItems': 0,
+          'items': const [],
+        });
+        final ChatViewModel model = chatModel(dio);
+        model.openWithTasker(const ChatParticipant(id: '99', name: 'Priya Nair'));
+        await model.loadThread();
+
+        expect(model.canMessage, isFalse, reason: '$booking');
+        expect(model.messagingBlockedReason(appText), contains('Priya'));
+        model.inputController.text = 'Hello?';
+        model.onInputChanged('Hello?');
+        expect(model.canSend, isFalse);
+        await model.send();
+        expect(dio.posts, isNot(contains('api/conversations/with/99/messages')));
+      }
+    });
+
     test('the first message to a tasker creates the conversation', () async {
       final FakeDio dio = homeDio();
       // Never spoken: the thread has no id and no messages.
@@ -348,7 +378,8 @@ void main() {
         ...messagesBody,
         'conversationId': null,
         'otherParty': {'id': '99', 'name': 'Priya Nair', 'role': 'tasker'},
-        'activeBooking': null,
+        // Just booked: never spoken, but a job is under way.
+        'activeBooking': chatBookingSummary(id: '501'),
         'totalItems': 0,
         'items': const [],
       });

@@ -1,3 +1,4 @@
+import 'package:latache/Messages/chat_policy.dart';
 import 'package:latache/Utils/app_fonts.dart';
 import 'package:flutter/material.dart';
 import 'package:latache/Authentications/base/contract.dart';
@@ -70,6 +71,14 @@ class _TaskerScreenState extends State<TaskerScreen> implements TaskerView {
   /// it a moment later.
   void _startChat(Booking booking) {
     final BookingCounterparty tasker = booking.counterparty;
+    // Only while the booking is active, the same rule as calls.
+    if (!ChatPolicy.guard(
+      context,
+      name: tasker.firstName,
+      status: booking.status,
+    )) {
+      return;
+    }
     context.read<ChatViewModel>().openWithTasker(
       ChatParticipant(
         id: tasker.id,
@@ -611,11 +620,11 @@ class _ReminderCard extends StatelessWidget {
   List<Widget> _awaitingActions(BuildContext context) => [
     // A pending request moves when the two of them talk, so messaging the
     // tasker is the one thing to do — and the card's main button.
+    // Messages, like calls and tracking, open once the tasker accepts.
     _ReminderAction(
       label: AppLocalizations.of(context).uiMessageName(reminder.taskerName),
-      icon: Icons.chat_bubble_outline_rounded,
-      onTap: onStartChat,
-      filled: true,
+      icon: Icons.lock_outline_rounded,
+      onTap: null,
     ),
     const SizedBox(height: 10),
     // Shown but locked, so the customer learns where tracking will be and
@@ -628,7 +637,7 @@ class _ReminderCard extends StatelessWidget {
     ),
     const SizedBox(height: 8),
     Text(
-      AppLocalizations.of(context).uiTrackingOpensOnAccept(reminder.taskerName),
+      AppLocalizations.of(context).uiChatTrackingOpenOnAccept(reminder.taskerName),
       textAlign: TextAlign.center,
       style: AppFonts.body(
         fontSize: 12,

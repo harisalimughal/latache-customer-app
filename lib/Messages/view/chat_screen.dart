@@ -146,6 +146,9 @@ class _ChatScreenState extends State<ChatScreen> implements HomeScreenView {
             ],
             maxPhotos: ChatViewModel.maxPhotosPerMessage,
             onRemovePhoto: model.removeDraftPhoto,
+            lockedMessage: model.messagingBlockedReason(
+              AppLocalizations.of(context),
+            ),
           ),
         ],
       ),

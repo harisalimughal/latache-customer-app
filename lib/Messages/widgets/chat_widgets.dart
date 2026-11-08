@@ -511,7 +511,12 @@ class ChatComposer extends StatelessWidget {
     this.maxPhotos = 5,
     this.onRemovePhoto,
     this.hintText,
+    this.lockedMessage,
   });
+
+  /// When set, messaging is closed: a locked bar saying why replaces the
+  /// field, so nothing can be typed or sent.
+  final String? lockedMessage;
 
   final TextEditingController controller;
   final bool canSend;
@@ -542,7 +547,9 @@ class ChatComposer extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
         child: MaxWidthBox(
-          child: Column(
+          child: lockedMessage != null
+              ? ChatLockedBar(message: lockedMessage!)
+              : Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               if (photos.isNotEmpty && onAddPhotos != null)
@@ -793,4 +800,54 @@ class ConversationRow extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Stands in for the composer while messaging is closed: a lock and the
+/// reason, in the same place the field was.
+class ChatLockedBar extends StatelessWidget {
+  const ChatLockedBar({super.key, required this.message});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    liveRegion: true,
+    child: Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: AppColor.fieldFill,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColor.fieldBorder),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              color: AppColor.primary.withValues(alpha: 0.12),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              Icons.lock_outline_rounded,
+              size: 18,
+              color: AppColor.primary,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              message,
+              style: AppFonts.body(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                height: 1.35,
+                color: AppColor.textSecondary,
+              ),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
 }

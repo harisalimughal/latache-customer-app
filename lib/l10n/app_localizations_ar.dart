@@ -2391,6 +2391,26 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String chatLockedNoBooking(String name) {
+    return 'يمكنك مراسلة $name أثناء وجود حجز نشط بينكما.';
+  }
+
+  @override
+  String chatLockedPending(String name) {
+    return 'تُفتح المراسلة بعد أن يقبل $name ويتم تأكيد الحجز.';
+  }
+
+  @override
+  String chatLockedEnded(String name) {
+    return 'انتهى هذا الحجز. يمكنك مراسلة $name مجددًا في حجزك القادم معه.';
+  }
+
+  @override
+  String uiChatTrackingOpenOnAccept(String name) {
+    return 'تُفتح الرسائل والتتبع بعد أن يقبل $name.';
+  }
+
+  @override
   String uiUpcomingTasksPosition(int index, int total) {
     return 'المهام القادمة، $index من $total';
   }
@@ -6412,6 +6432,26 @@ class AppLocalizationsArMa extends AppLocalizationsAr {
   @override
   String uiTrackingOpensOnAccept(String name) {
     return 'التتبّع غايتحل ملي يقبل $name.';
+  }
+
+  @override
+  String chatLockedNoBooking(String name) {
+    return 'تقدر تراسل $name ملي يكون عندكم حجز خدام.';
+  }
+
+  @override
+  String chatLockedPending(String name) {
+    return 'المراسلة كتحل ملي $name يقبل والحجز يتأكد.';
+  }
+
+  @override
+  String chatLockedEnded(String name) {
+    return 'هاد الحجز سالا. تقدر تراسل $name مرة أخرى فالحجز الجاي معاه.';
+  }
+
+  @override
+  String uiChatTrackingOpenOnAccept(String name) {
+    return 'الرسائل والتتبع كيتحلو ملي $name يقبل.';
   }
 
   @override

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:latache/Messages/view/chat_screen.dart';
 import 'package:latache/core/locale/app_locale.dart';
 import 'package:latache/l10n/app_localizations.dart';
 import 'package:intl/intl.dart';
@@ -258,7 +259,7 @@ void main() {
       expect(tasker.upcomingBookings.first.id, '500');
     });
 
-    testWidgets('a pending request offers chat, and shows tracking locked', (
+    testWidgets('a pending request shows chat and tracking locked', (
       tester,
     ) async {
       tester.view.physicalSize = const Size(390, 1400);
@@ -278,14 +279,20 @@ void main() {
       expect(find.textContaining('arriving soon'), findsNothing);
       expect(find.text('Marcus accepts'), findsOneWidget);
       expect(find.text('Message Marcus'), findsOneWidget);
-      expect(find.text('Tracking opens once Marcus accepts.'), findsOneWidget);
+      expect(
+        find.text('Messages and tracking open once Marcus accepts.'),
+        findsOneWidget,
+      );
       // A reminder about a booking nobody has agreed to would be nagging.
       expect(find.text('Send Reminder'), findsNothing);
 
-      // Locked: tapping Track opens nothing.
+      // Locked: tapping Track or Message opens nothing.
       await tester.tap(find.text('Track Marcus'));
       await _settle(tester);
       expect(find.byType(TaskDetailsScreen), findsNothing);
+      await tester.tap(find.text('Message Marcus'));
+      await _settle(tester);
+      expect(find.byType(ChatScreen), findsNothing);
       expect(tester.takeException(), isNull);
       await tester.pump(const Duration(seconds: 4));
     });
