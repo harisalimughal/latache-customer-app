@@ -149,7 +149,7 @@ class _SavedTaskersScreenState extends State<SavedTaskersScreen>
                                 onToggleSaved: () => _toggle(tasker),
                               ),
                             if (model.savedLoadingMore)
-                              const Padding(
+                              Padding(
                                 padding: EdgeInsets.symmetric(vertical: 12),
                                 child: Center(
                                   child: SizedBox(
@@ -278,7 +278,7 @@ class _NoneSaved extends StatelessWidget {
                 ],
               ),
             ),
-            child: const Icon(
+            child: Icon(
               Icons.favorite_border_rounded,
               size: 42,
               color: AppColor.primary,
@@ -344,7 +344,7 @@ class _LoadFailed extends StatelessWidget {
         ),
         style: OutlinedButton.styleFrom(
           foregroundColor: AppColor.primary,
-          side: const BorderSide(color: AppColor.primary, width: 1.3),
+          side: BorderSide(color: AppColor.primary, width: 1.3),
           padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),

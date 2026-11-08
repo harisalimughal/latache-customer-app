@@ -142,8 +142,8 @@ class PhotoSourceSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final AppLocalizations text = AppLocalizations.of(context);
     return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
+      decoration: BoxDecoration(
+        color: AppColor.surface,
         borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
       ),
       child: SafeArea(
@@ -241,7 +241,7 @@ class _SourceRow extends StatelessWidget {
               ),
             ),
           ),
-          const Icon(
+          Icon(
             Icons.chevron_right_rounded,
             color: AppColor.textSecondary,
           ),

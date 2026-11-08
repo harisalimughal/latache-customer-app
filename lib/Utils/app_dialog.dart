@@ -40,7 +40,7 @@ class ConfirmDialog extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.fromLTRB(24, 28, 24, 22),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: AppColor.surface,
             borderRadius: BorderRadius.circular(28),
             boxShadow: [
               BoxShadow(
@@ -99,7 +99,7 @@ class ConfirmDialog extends StatelessWidget {
                   style: TextButton.styleFrom(
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(16),
-                      side: const BorderSide(color: AppColor.fieldBorder),
+                      side: BorderSide(color: AppColor.fieldBorder),
                     ),
                   ),
                   child: Text(

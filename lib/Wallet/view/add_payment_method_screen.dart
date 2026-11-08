@@ -67,7 +67,7 @@ class _AddPaymentMethodScreenState extends State<AddPaymentMethodScreen>
                     children: [
                       Row(
                         children: [
-                          const Icon(
+                          Icon(
                             Icons.credit_card_rounded,
                             size: 21,
                             color: AppColor.primary,

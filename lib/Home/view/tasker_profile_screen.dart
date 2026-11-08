@@ -214,8 +214,8 @@ class _ProfileHero extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     width: double.infinity,
-    decoration: const BoxDecoration(
-      gradient: AppColor.primaryGradient,
+    decoration: BoxDecoration(
+      gradient: AppColor.bandGradient,
       borderRadius: BorderRadius.vertical(bottom: Radius.circular(36)),
       boxShadow: [
         BoxShadow(
@@ -405,7 +405,7 @@ class _HeroIdentity extends StatelessWidget {
           spacing: 6,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            const Icon(Icons.star_rounded, size: 18, color: AppColor.sand),
+            Icon(Icons.star_rounded, size: 18, color: AppColor.sand),
             Text(
               tasker.rating.toStringAsFixed(1),
               style: AppFonts.body(
@@ -609,7 +609,7 @@ class _AboutCard extends StatelessWidget {
                     radius: 14,
                     alpha: 0.10,
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.verified_outlined,
                     size: 16,
                     color: AppColor.primary,
@@ -626,7 +626,7 @@ class _AboutCard extends StatelessWidget {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Padding(
+                    Padding(
                       padding: EdgeInsetsDirectional.only(top: 2, end: 9),
                       child: Icon(
                         Icons.check_circle_rounded,
@@ -837,8 +837,8 @@ class _BookingBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    decoration: const BoxDecoration(
-      color: Colors.white,
+    decoration: BoxDecoration(
+      color: AppColor.surface,
       borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       boxShadow: [
         BoxShadow(
@@ -942,7 +942,7 @@ class _WorkGallery extends StatelessWidget {
         final Widget fallback = Container(
           color: AppColor.fieldFill,
           alignment: Alignment.center,
-          child: const Icon(
+          child: Icon(
             Icons.image_outlined,
             size: 22,
             color: AppColor.textSecondary,

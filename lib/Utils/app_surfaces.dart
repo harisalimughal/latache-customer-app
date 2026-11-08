@@ -12,7 +12,11 @@ import 'package:latache/Utils/responsive.dart';
 
 /// Hairline around a card. A hair warmer and lighter than [AppColor.fieldBorder]
 /// so it defines the edge without competing with the shadow underneath.
-const Color kCardBorder = Color(0xFFF0E8DE);
+Color get kCardBorder => AppColor.cardBorder;
+
+/// Stands for "the theme's card border" as [SoftCard]'s default, which has to
+/// be a constant; `null` still means no border.
+const Color _themeBorder = Color(0x00C0FFEE);
 
 /// Warm elevation. The shadows are tinted with the brand brown rather than
 /// black — on a cream page a neutral grey shadow reads as dirt.
@@ -56,9 +60,9 @@ class SoftCard extends StatelessWidget {
     this.padding = const EdgeInsets.all(14),
     this.margin,
     this.radius = 18,
-    this.color = Colors.white,
+    this.color,
     this.gradient,
-    this.borderColor = kCardBorder,
+    this.borderColor = _themeBorder,
     this.shadows = AppShadows.card,
   });
 
@@ -66,24 +70,33 @@ class SoftCard extends StatelessWidget {
   final EdgeInsetsGeometry padding;
   final EdgeInsetsGeometry? margin;
   final double radius;
-  final Color color;
+  final Color? color;
   final Gradient? gradient;
   final Color? borderColor;
   final List<BoxShadow> shadows;
 
   @override
-  Widget build(BuildContext context) => Container(
+  Widget build(BuildContext context) {
+    final Color color = this.color ?? AppColor.surface;
+    return Container(
     margin: margin,
     padding: padding,
     decoration: BoxDecoration(
       color: gradient == null ? color : null,
       gradient: gradient,
       borderRadius: BorderRadius.circular(radius),
-      border: borderColor == null ? null : Border.all(color: borderColor!),
+      border: borderColor == null
+          ? null
+          : Border.all(
+              color: borderColor == _themeBorder
+                  ? kCardBorder
+                  : borderColor!,
+            ),
       boxShadow: shadows,
     ),
     child: child,
   );
+  }
 }
 
 /// Rounded-square icon holder. [solid] fills it with the brand gradient for
@@ -95,7 +108,7 @@ class IconBadge extends StatelessWidget {
     this.size = 46,
     this.iconSize = 22,
     this.radius = 14,
-    this.color = AppColor.primary,
+    this.color,
     this.solid = false,
   });
 
@@ -103,11 +116,13 @@ class IconBadge extends StatelessWidget {
   final double size;
   final double iconSize;
   final double radius;
-  final Color color;
+  final Color? color;
   final bool solid;
 
   @override
-  Widget build(BuildContext context) => Container(
+  Widget build(BuildContext context) {
+    final Color color = this.color ?? AppColor.primary;
+    return Container(
     height: size,
     width: size,
     decoration: BoxDecoration(
@@ -124,6 +139,7 @@ class IconBadge extends StatelessWidget {
     ),
     child: Icon(icon, size: iconSize, color: solid ? Colors.white : color),
   );
+  }
 }
 
 /// The question that opens a step of a flow, with the line of guidance under
@@ -228,10 +244,10 @@ class SectionHeading extends StatelessWidget {
         height: subtitle == null ? 20 : 34,
         margin: const EdgeInsetsDirectional.only(top: 2, end: 10),
         decoration: BoxDecoration(
-          gradient: const LinearGradient(
+          gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [AppColor.primary, AppColor.sand],
+            colors: [AppColor.brand, AppColor.sand],
           ),
           borderRadius: BorderRadius.circular(3),
         ),
@@ -311,7 +327,7 @@ class MetaChip extends StatelessWidget {
     super.key,
     required this.icon,
     required this.label,
-    this.color = AppColor.textSecondary,
+    this.color,
     this.background,
     this.bold = false,
     this.iconSize = 13,
@@ -319,13 +335,14 @@ class MetaChip extends StatelessWidget {
 
   final IconData icon;
   final String label;
-  final Color color;
+  final Color? color;
   final Color? background;
   final bool bold;
   final double iconSize;
 
   @override
   Widget build(BuildContext context) {
+    final Color color = this.color ?? AppColor.textSecondary;
     final Widget row = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -390,8 +407,8 @@ class StickyActionBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    decoration: const BoxDecoration(
-      color: Colors.white,
+    decoration: BoxDecoration(
+      color: AppColor.surface,
       border: Border(top: BorderSide(color: kCardBorder)),
       boxShadow: [
         BoxShadow(

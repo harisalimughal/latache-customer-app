@@ -100,7 +100,7 @@ class _LoginState extends State<Login> implements LoginView {
     const fieldPadding = EdgeInsets.symmetric(vertical: 19, horizontal: 20);
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: AppColor.surface,
       body: SafeArea(
         top: false,
         bottom: false,
@@ -127,9 +127,9 @@ class _LoginState extends State<Login> implements LoginView {
                           begin: Alignment.topCenter,
                           end: Alignment.bottomCenter,
                           colors: [
-                            Colors.white.withValues(alpha: 0.0),
-                            Colors.white.withValues(alpha: 0.55),
-                            Colors.white,
+                            AppColor.surface.withValues(alpha: 0.0),
+                            AppColor.surface.withValues(alpha: 0.55),
+                            AppColor.surface,
                           ],
                           stops: const [0.30, 0.72, 1.0],
                         ),
@@ -185,7 +185,7 @@ class _LoginState extends State<Login> implements LoginView {
                                 hintText: AppLocalizations.of(context)
                                     .authEmail,
                                 borderRadius: fieldRadius,
-                                fillColor: Colors.white,
+                                fillColor: AppColor.surface,
                                 fontSize: 16,
                                 contentPadding: fieldPadding,
                                 keyboardType: TextInputType.emailAddress,
@@ -215,7 +215,7 @@ class _LoginState extends State<Login> implements LoginView {
                                 hintText: AppLocalizations.of(context)
                                     .authPassword,
                                 borderRadius: fieldRadius,
-                                fillColor: Colors.white,
+                                fillColor: AppColor.surface,
                                 fontSize: 16,
                                 contentPadding: fieldPadding,
                                 isPassword: true,
@@ -265,7 +265,7 @@ class _LoginState extends State<Login> implements LoginView {
                                           .authLogin,
                                       height: buttonHeight,
                                       borderRadius: fieldRadius,
-                                      color: AppColor.primary,
+                                      color: AppColor.brand,
                                       shadow: false,
                                       loading: provider.getLoadingLogin,
                                       onPressed: _onLoginPressed,
@@ -327,7 +327,7 @@ class _LoginState extends State<Login> implements LoginView {
                               index: 7,
                               child: Row(
                                 children: [
-                                  const Expanded(
+                                  Expanded(
                                     child: Divider(
                                       color: AppColor.fieldBorder,
                                       thickness: 1,
@@ -348,7 +348,7 @@ class _LoginState extends State<Login> implements LoginView {
                                       ),
                                     ),
                                   ),
-                                  const Expanded(
+                                  Expanded(
                                     child: Divider(
                                       color: AppColor.fieldBorder,
                                       thickness: 1,
@@ -378,9 +378,17 @@ class _LoginState extends State<Login> implements LoginView {
                               index: 9,
                               child: SocialButton(
                                 onTap: () => _provider.appleSignIn(),
-                                backgroundColor: Colors.black,
-                                textColor: Colors.white,
-                                borderColor: Colors.black,
+                                // Apple's own rule: black on a light page,
+                                // white on a dark one.
+                                backgroundColor: AppColor.isDark
+                                    ? Colors.white
+                                    : Colors.black,
+                                textColor: AppColor.isDark
+                                    ? Colors.black
+                                    : Colors.white,
+                                borderColor: AppColor.isDark
+                                    ? Colors.white
+                                    : Colors.black,
                                 label: AppLocalizations.of(context)
                                     .authContinueApple,
                                 height: buttonHeight,
@@ -388,7 +396,7 @@ class _LoginState extends State<Login> implements LoginView {
                                 labelSize: 16,
                                 labelWeight: FontWeight.w700,
                                 gap: 14,
-                                leading: SocialButton.appleMark(size: 24),
+                                leading: SocialButton.appleMark(size: 24, color: AppColor.isDark ? Colors.black : Colors.white),
                               ),
                             ),
                             SizedBox(height: media.padding.bottom + 8),

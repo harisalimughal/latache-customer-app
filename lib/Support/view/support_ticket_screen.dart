@@ -172,7 +172,7 @@ class _TicketBodyState extends State<_TicketBody> {
             child: ticket == null
                 ? Center(
                     child: model.loadError.isEmpty
-                        ? const CircularProgressIndicator(
+                        ? CircularProgressIndicator(
                             color: AppColor.primary,
                           )
                         : Padding(
@@ -267,7 +267,7 @@ Color _statusColor(SupportStatus status) => switch (status) {
   SupportStatus.waiting => AppColor.danger,
   SupportStatus.resolved => AppColor.success,
   SupportStatus.closed => AppColor.textSecondary,
-  _ => const Color(0xFF9A6B21),
+  _ => AppColor.pending,
 };
 
 /// The status chip, shared with the list rows.
@@ -383,7 +383,7 @@ class _Bubble extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
         constraints: const BoxConstraints(maxWidth: 300),
         decoration: BoxDecoration(
-          color: mine ? AppColor.primary : Colors.white,
+          color: mine ? AppColor.brand : AppColor.surface,
           borderRadius: BorderRadius.circular(14),
           border: mine ? null : Border.all(color: AppColor.fieldBorder),
         ),
@@ -535,7 +535,7 @@ class _Composer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    color: Colors.white,
+    color: AppColor.surface,
     padding: EdgeInsets.fromLTRB(
       10,
       8,
@@ -547,7 +547,7 @@ class _Composer extends StatelessWidget {
         IconButton(
           tooltip: AppLocalizations.of(context).msgSendPhotos,
           onPressed: sending ? null : onAttach,
-          icon: const Icon(
+          icon: Icon(
             Icons.add_photo_alternate_outlined,
             color: AppColor.primary,
           ),
@@ -576,7 +576,7 @@ class _Composer extends StatelessWidget {
         IconButton.filled(
           tooltip: AppLocalizations.of(context).msgSend,
           onPressed: sending || controller.text.trim().isEmpty ? null : onSend,
-          style: IconButton.styleFrom(backgroundColor: AppColor.primary),
+          style: IconButton.styleFrom(backgroundColor: AppColor.brand),
           icon: sending
               ? const SizedBox(
                   height: 18,
@@ -605,14 +605,14 @@ class _AgentTyping extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColor.surface,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: kCardBorder),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(
+          Icon(
             Icons.support_agent_rounded,
             size: 16,
             color: AppColor.primary,

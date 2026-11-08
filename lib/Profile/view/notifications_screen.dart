@@ -214,7 +214,7 @@ class _NotificationCard extends StatelessWidget {
       child: Container(
         margin: const EdgeInsets.only(bottom: 12),
         decoration: BoxDecoration(
-          color: unread ? Colors.white : AppColor.fieldFill,
+          color: unread ? AppColor.surface : AppColor.fieldFill,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(color: kCardBorder),
           boxShadow: unread ? AppShadows.card : null,
@@ -291,8 +291,8 @@ class _NotificationCard extends StatelessWidget {
                               height: 8,
                               width: 8,
                               margin: const EdgeInsets.only(top: 5),
-                              decoration: const BoxDecoration(
-                                color: AppColor.primary,
+                              decoration: BoxDecoration(
+                                color: AppColor.brand,
                                 shape: BoxShape.circle,
                               ),
                             ),
@@ -349,7 +349,7 @@ class _CategoryBar extends StatelessWidget {
             alignment: Alignment.center,
             padding: const EdgeInsets.symmetric(horizontal: 16),
             decoration: BoxDecoration(
-              color: isSelected ? AppColor.primary : Colors.white,
+              color: isSelected ? AppColor.brand : AppColor.surface,
               borderRadius: BorderRadius.circular(19),
               border: Border.all(
                 color: isSelected ? AppColor.primary : AppColor.fieldBorder,
@@ -386,12 +386,12 @@ class _LoadMoreButton extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: AppColor.surface,
             borderRadius: BorderRadius.circular(24),
             border: Border.all(color: AppColor.primary, width: 1.2),
           ),
           child: loading
-              ? const SizedBox(
+              ? SizedBox(
                   height: 18,
                   width: 18,
                   child: CircularProgressIndicator(

@@ -108,12 +108,12 @@ class _CallBodyState extends State<_CallBody> {
             if (showRemoteVideo)
               model.media.remoteView()
             else
-              const DecoratedBox(
+              DecoratedBox(
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
-                    colors: [AppColor.primaryDark, Color(0xFF1E1512)],
+                    colors: [AppColor.brandDeep, Color(0xFF1E1512)],
                   ),
                 ),
               ),
@@ -288,8 +288,8 @@ class _PartyAvatarState extends State<_PartyAvatar>
       width: size,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        gradient: const LinearGradient(
-          colors: [AppColor.primaryLight, AppColor.primary],
+        gradient: LinearGradient(
+          colors: [AppColor.primaryLight, AppColor.brand],
         ),
         border: Border.all(
           color: Colors.white.withValues(alpha: 0.9),

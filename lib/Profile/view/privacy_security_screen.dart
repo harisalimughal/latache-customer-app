@@ -278,7 +278,7 @@ class _PrivacyBodyState extends State<_PrivacyBody> {
 
   Widget _devices(PrivacySecurityViewModel model, AppLocalizations text) {
     if (model.loadingSessions && model.sessions.isEmpty) {
-      return const Padding(
+      return Padding(
         padding: EdgeInsets.symmetric(vertical: 28),
         child: Center(
           child: CircularProgressIndicator(color: AppColor.primary),
@@ -351,7 +351,7 @@ class _SessionRow extends StatelessWidget {
         radius: 16,
         child: Row(
           children: [
-            const Icon(
+            Icon(
               Icons.smartphone_rounded,
               size: 22,
               color: AppColor.primary,
@@ -392,7 +392,7 @@ class _SessionRow extends StatelessWidget {
             ),
             const SizedBox(width: 8),
             busy
-                ? const SizedBox(
+                ? SizedBox(
                     height: 20,
                     width: 20,
                     child: CircularProgressIndicator(

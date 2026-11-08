@@ -39,8 +39,8 @@ class BookingHero extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     width: double.infinity,
-    decoration: const BoxDecoration(
-      gradient: AppColor.primaryGradient,
+    decoration: BoxDecoration(
+      gradient: AppColor.bandGradient,
       borderRadius: BorderRadius.vertical(bottom: Radius.circular(32)),
       boxShadow: [
         BoxShadow(
@@ -155,7 +155,7 @@ class _StepPills extends StatelessWidget {
           width: i == step ? 20 : 6,
           decoration: BoxDecoration(
             color: i == step
-                ? AppColor.sandLight
+                ? AppColor.goldSoft
                 : Colors.white.withValues(alpha: i < step ? 0.8 : 0.32),
             borderRadius: BorderRadius.circular(3),
           ),

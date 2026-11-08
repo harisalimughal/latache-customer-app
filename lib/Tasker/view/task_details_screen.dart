@@ -259,7 +259,7 @@ class _TaskDetailsBodyState extends State<_TaskDetailsBody>
       if (model.canReview)
         StageCard(
           icon: Icons.star_outline_rounded,
-          color: const Color(0xFF9A6B21),
+          color: AppColor.pending,
           title: review == null
               ? AppLocalizations.of(context).uiRateName(name)
               : AppLocalizations.of(context).uiYourReview,
@@ -514,7 +514,7 @@ class _TaskDetailsBodyState extends State<_TaskDetailsBody>
       if (proposal != null)
         StageCard(
           icon: Icons.event_repeat_rounded,
-          color: const Color(0xFF9A6B21),
+          color: AppColor.pending,
           title: AppLocalizations.of(context).uiSuggestedNewTime(name),
           message: [
             if (proposal.proposedAt != null)
@@ -565,7 +565,7 @@ class _TaskDetailsBodyState extends State<_TaskDetailsBody>
         BookingStatus.awaitingPayment => [
           StageCard(
             icon: Icons.payments_outlined,
-            color: const Color(0xFF9A6B21),
+            color: AppColor.pending,
             title: AppLocalizations.of(context).uiAcceptedChooseHowToPay(name),
             message:
                 AppLocalizations.of(context).uiPayOrCash(name) +
@@ -968,7 +968,7 @@ class _LoadingOrError extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (model.loadError.isEmpty) {
-      return const Center(
+      return Center(
         child: CircularProgressIndicator(color: AppColor.primary),
       );
     }
@@ -1126,7 +1126,7 @@ class _TaskerCard extends StatelessWidget {
                       MetaChip(
                         icon: Icons.star_rounded,
                         label: tasker.rating.toStringAsFixed(1),
-                        color: const Color(0xFF9A6B21),
+                        color: AppColor.pending,
                         bold: true,
                       ),
                     MetaChip(
@@ -1219,7 +1219,7 @@ class _SmallAction extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
       decoration: softTint(AppColor.primary, radius: 20, alpha: 0.09),
       child: loading
-          ? const SizedBox(
+          ? SizedBox(
               height: 16,
               width: 16,
               child: CircularProgressIndicator(
@@ -1258,7 +1258,7 @@ class _PaymentChip extends StatelessWidget {
         ? (text.uiPaidWord, AppColor.success)
         : payment.needsCustomer
         ? (text.uiActionNeeded, AppColor.danger)
-        : (text.uiPendingWord, const Color(0xFF9A6B21));
+        : (text.uiPendingWord, AppColor.pending);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
       decoration: softTint(color, radius: 20, alpha: 0.12),
@@ -1430,7 +1430,7 @@ class _PriceCard extends StatelessWidget {
               label: AppLocalizations.of(context).taskDiscount,
               value: '−${money(payment.referralDiscountAmount)}',
             ),
-          const Divider(height: 18, color: kCardBorder),
+          Divider(height: 18, color: kCardBorder),
           _PriceRow(
             label: payment.hasTotal
                 ? AppLocalizations.of(context).uiTotalCharged
@@ -1598,7 +1598,7 @@ class _ExtensionRequestCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => StageCard(
     icon: Icons.more_time_rounded,
-    color: const Color(0xFF9A6B21),
+    color: AppColor.pending,
     title: AppLocalizations.of(context)
         .uiNeedsMoreTime(taskerName, request.minutesLabel),
     message: [

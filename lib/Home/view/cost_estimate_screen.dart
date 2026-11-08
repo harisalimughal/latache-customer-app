@@ -268,7 +268,7 @@ class _SummaryPhotos extends StatelessWidget {
                           Container(color: AppColor.fieldFill),
                       errorWidget: (context, url, error) => Container(
                         color: AppColor.fieldFill,
-                        child: const Icon(
+                        child: Icon(
                           Icons.image_outlined,
                           size: 18,
                           color: AppColor.textSecondary,
@@ -391,7 +391,7 @@ class _BreakdownCard extends StatelessWidget {
         // The total, as a plain line under a rule: the Send Request button
         // below already carries it in its own colour, so this does not need a
         // second coloured block of its own.
-        const Divider(height: 22, color: kCardBorder),
+        Divider(height: 22, color: kCardBorder),
         Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
@@ -502,8 +502,8 @@ class _PayBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    decoration: const BoxDecoration(
-      color: Colors.white,
+    decoration: BoxDecoration(
+      color: AppColor.surface,
       border: Border(top: BorderSide(color: kCardBorder)),
       boxShadow: [
         BoxShadow(
@@ -547,14 +547,14 @@ class _HowYouPayNote extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(14),
     decoration: BoxDecoration(
-      color: const Color(0xFFFFFBEB),
+      color: AppColor.pendingSoft,
       borderRadius: BorderRadius.circular(20),
-      border: Border.all(color: const Color(0xFFF3E2B3)),
+      border: Border.all(color: AppColor.pendingBorder),
     ),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Icon(Icons.payments_outlined, size: 20, color: Color(0xFF9A6B21)),
+        Icon(Icons.payments_outlined, size: 20, color: AppColor.pending),
         const SizedBox(width: 10),
         Expanded(
           child: RichText(

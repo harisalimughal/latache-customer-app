@@ -257,7 +257,7 @@ class _StatusPill extends StatelessWidget {
   Widget build(BuildContext context) {
     final Color color = switch (status) {
       TransactionStatus.completed => AppColor.success,
-      TransactionStatus.pending => const Color(0xFF9A6B21),
+      TransactionStatus.pending => AppColor.pending,
       TransactionStatus.failed => AppColor.danger,
     };
     return Container(
@@ -338,7 +338,7 @@ class _DetailRow extends StatelessWidget {
             child: GestureDetector(
               onTap: onCopy,
               behavior: HitTestBehavior.opaque,
-              child: const Padding(
+              child: Padding(
                 padding: EdgeInsetsDirectional.only(start: 8, top: 1),
                 child: Icon(
                   Icons.copy_rounded,
@@ -387,7 +387,7 @@ class _LinkedBooking extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           if (loading && b == null)
-            const Padding(
+            Padding(
               padding: EdgeInsets.symmetric(vertical: 10),
               child: Center(
                 child: SizedBox(
@@ -532,7 +532,7 @@ class _Note extends StatelessWidget {
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Icon(
+        Icon(
           Icons.info_outline_rounded,
           size: 17,
           color: AppColor.textSecondary,

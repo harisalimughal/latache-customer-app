@@ -37,6 +37,9 @@ import 'package:latache/core/notifications/in_app_notifications.dart';
 import 'package:latache/core/notifications/notification_router.dart';
 import 'package:latache/core/notifications/push_notifications.dart';
 import 'package:latache/core/realtime/realtime_service.dart';
+import 'package:latache/core/theme/palette_scope.dart';
+import 'package:latache/core/theme/theme_controller.dart';
+import 'package:latache/core/theme/theme_reveal.dart';
 import 'package:latache/firebase_options.dart';
 
 Future<void> main() async {
@@ -52,6 +55,10 @@ Future<void> main() async {
   // language when they have never chosen one.
   final LocaleController locales = LocaleController();
   await locales.load(deviceLocale: PlatformDispatcher.instance.locale);
+
+  // Likewise light or dark, so the app does not open light and flash to dark.
+  final ThemeController themes = ThemeController();
+  await themes.load();
 
   final GlobalKey<NavigatorState> navigatorKey =
       locator<NavigationService>().navigatorKey;
@@ -80,7 +87,7 @@ Future<void> main() async {
 
   await _startPushNotifications(router);
 
-  runApp(MyApp(mode: mode, locales: locales));
+  runApp(MyApp(mode: mode, locales: locales, themes: themes));
 }
 
 /// Firebase, and this device's push registration.
@@ -161,7 +168,15 @@ class MyApp extends StatelessWidget {
   /// language, and shared rather than recreated so changing it rebuilds.
   final LocaleController locales;
 
-  const MyApp({super.key, required this.mode, required this.locales});
+  /// Light or dark; shared for the same reason as [locales].
+  final ThemeController themes;
+
+  const MyApp({
+    super.key,
+    required this.mode,
+    required this.locales,
+    required this.themes,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -180,15 +195,20 @@ class MyApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => WalletViewModel()),
         ChangeNotifierProvider(create: (_) => ChatViewModel()),
       ],
-      child: ChangeNotifierProvider<LocaleController>.value(
-        value: locales,
-        child: Consumer<LocaleController>(
-          builder: (_, model, __) {
+      child: MultiProvider(
+        providers: [
+          ChangeNotifierProvider<LocaleController>.value(value: locales),
+          ChangeNotifierProvider<ThemeController>.value(value: themes),
+        ],
+        child: Consumer2<LocaleController, ThemeController>(
+          builder: (_, model, theme, __) {
             return MaterialApp(
               debugShowCheckedModeBanner: false,
               // Without this the app runs on stock Material defaults, whose
               // seed colour is purple — see [AppTheme].
               theme: AppTheme.light,
+              darkTheme: AppTheme.dark,
+              themeMode: theme.themeMode,
               // Android's clamp-and-stretch overscroll on every platform, so
               // an iPhone cannot drag a list off the scaffold.
               scrollBehavior: const AppScrollBehavior(),
@@ -203,9 +223,16 @@ class MyApp extends StatelessWidget {
                   AppLocale.resolve(device).locale,
               // Re-fetches server-translated content when the language
               // changes, so the catalogue does not stay in the old one.
-              builder: (_, child) => child == null
-                  ? const SizedBox.shrink()
-                  : LocaleRefresher(child: child),
+              builder: (_, child) => ThemeReveal(
+                child: PaletteScope(
+                  child: child == null
+                      ? const SizedBox.shrink()
+                      : LocaleRefresher(child: child),
+                ),
+              ),
+              // The switch is drawn by ThemeReveal; an animated theme would
+              // repaint every screen once per frame for nothing.
+              themeAnimationDuration: Duration.zero,
               home: Splashscreen(mode: mode),
               navigatorKey: locator<NavigationService>().navigatorKey,
               onGenerateRoute: routes.generateRoute,

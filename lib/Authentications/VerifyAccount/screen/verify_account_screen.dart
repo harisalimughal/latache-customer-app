@@ -176,7 +176,7 @@ class _VerifyAccountScreenState extends State<VerifyAccountScreen> {
       _startTimer();
       ToastMessages.showToast(
         context: context,
-        bgColor: AppColor.primary,
+        bgColor: AppColor.brand,
         icon: const Icon(Icons.mark_email_read_outlined, color: Colors.white),
         text: AppLocalizations.of(context).uiNewCodeOnWay,
       );
@@ -193,7 +193,7 @@ class _VerifyAccountScreenState extends State<VerifyAccountScreen> {
     return Scaffold(
       resizeToAvoidBottomInset: true,
       body: Container(
-        decoration: const BoxDecoration(gradient: AppColor.authBackdrop),
+        decoration: BoxDecoration(gradient: AppColor.authBackdrop),
         child: Stack(
           children: [
             const AuthBackdropGlow(),
@@ -223,7 +223,7 @@ class _VerifyAccountScreenState extends State<VerifyAccountScreen> {
                           width: double.infinity,
                           padding: const EdgeInsets.fromLTRB(24, 30, 24, 28),
                           decoration: BoxDecoration(
-                            color: Colors.white,
+                            color: AppColor.surface,
                             borderRadius: BorderRadius.circular(28),
                             boxShadow: [
                               BoxShadow(
@@ -247,7 +247,7 @@ class _VerifyAccountScreenState extends State<VerifyAccountScreen> {
                                   ),
                                   shape: BoxShape.circle,
                                 ),
-                                child: const Icon(
+                                child: Icon(
                                   Icons.mark_email_unread_outlined,
                                   color: AppColor.primary,
                                   size: 27,
@@ -362,7 +362,7 @@ class _ResendRow extends StatelessWidget {
       return Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const Icon(
+          Icon(
             Icons.timer_outlined,
             size: 15,
             color: AppColor.textSecondary,

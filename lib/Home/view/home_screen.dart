@@ -360,7 +360,7 @@ class _ViewBalanceLink extends StatelessWidget {
               color: AppColor.primary,
             ),
           ),
-          const Icon(
+          Icon(
             Icons.chevron_right_rounded,
             size: 18,
             color: AppColor.primary,
@@ -389,7 +389,7 @@ class _SearchField extends StatelessWidget {
       controller: controller,
       hintText: AppLocalizations.of(context).homeWhatService,
       icon: Icons.search_rounded,
-      fillColor: Colors.white,
+      fillColor: AppColor.surface,
       borderColor: kCardBorder,
       borderRadius: 28,
       textInputAction: TextInputAction.search,
@@ -445,11 +445,11 @@ class _PressableState extends State<_Pressable> {
   );
 }
 
-const List<LinearGradient> _discGradients = [
+final List<LinearGradient> _discGradients = [
   LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [AppColor.primary, AppColor.primaryLight],
+    colors: [AppColor.brand, AppColor.primaryLight],
   ),
   LinearGradient(
     begin: Alignment.topLeft,
@@ -459,7 +459,7 @@ const List<LinearGradient> _discGradients = [
   LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [AppColor.primaryDark, AppColor.primary],
+    colors: [AppColor.brandDeep, AppColor.brand],
   ),
 ];
 
@@ -674,7 +674,7 @@ class _TaskerStats extends StatelessWidget {
       MetaChip(
         icon: Icons.star_rounded,
         label: tasker.rating.toStringAsFixed(1),
-        color: const Color(0xFF9A6B21),
+        color: AppColor.pending,
         background: AppColor.sand.withValues(alpha: 0.16),
         bold: true,
       ),
@@ -747,7 +747,7 @@ class _NearbyChip extends StatelessWidget {
           duration: const Duration(milliseconds: 180),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
           decoration: BoxDecoration(
-            color: selected ? AppColor.primary : Colors.white,
+            color: selected ? AppColor.brand : AppColor.surface,
             borderRadius: BorderRadius.circular(22),
             border: Border.all(
               color: selected ? AppColor.primary : AppColor.fieldBorder,
@@ -873,7 +873,7 @@ class _DraftCard extends StatelessWidget {
             onPressed: onDiscard,
             tooltip: text.homeDraftDiscard,
             visualDensity: VisualDensity.compact,
-            icon: const Icon(
+            icon: Icon(
               Icons.close_rounded,
               size: 20,
               color: AppColor.textSecondary,

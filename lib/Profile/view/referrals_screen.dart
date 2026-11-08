@@ -155,7 +155,7 @@ class _ReferralsBodyState extends State<_ReferralsBody> {
           ],
         );
       }
-      return const Padding(
+      return Padding(
         padding: EdgeInsets.symmetric(vertical: 40),
         child: Center(
           child: CircularProgressIndicator(color: AppColor.primary),
@@ -222,7 +222,7 @@ class _ReferralsBodyState extends State<_ReferralsBody> {
         radius: 18,
         child: Row(
           children: [
-            const Icon(
+            Icon(
               Icons.favorite_rounded,
               color: AppColor.primary,
               size: 22,
@@ -447,7 +447,7 @@ class _LightButton extends StatelessWidget {
       height: 46,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: filled ? Colors.white : Colors.transparent,
+        color: filled ? AppColor.surface : Colors.transparent,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: Colors.white.withValues(alpha: 0.7)),
       ),
@@ -599,7 +599,7 @@ class _RewardRow extends StatelessWidget {
     final (String label, Color color) = switch (reward.status) {
       RewardStatus.pending => (
         text.referralRewardPending,
-        const Color(0xFF9A6B21),
+        AppColor.pending,
       ),
       RewardStatus.settled => (text.referralRewardSettled, AppColor.success),
       RewardStatus.reversed => (text.referralRewardReversed, AppColor.danger),

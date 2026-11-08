@@ -118,7 +118,7 @@ class AccountAvatar extends StatelessWidget {
                   height: 28,
                   width: 28,
                   decoration: BoxDecoration(
-                    color: AppColor.primary,
+                    color: AppColor.brand,
                     shape: BoxShape.circle,
                     border: Border.all(color: Colors.white, width: 2),
                   ),
@@ -154,8 +154,8 @@ class ProfileHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     width: double.infinity,
-    decoration: const BoxDecoration(
-      gradient: AppColor.primaryGradient,
+    decoration: BoxDecoration(
+      gradient: AppColor.bandGradient,
       borderRadius: BorderRadius.vertical(bottom: Radius.circular(36)),
       boxShadow: [
         BoxShadow(
@@ -229,7 +229,7 @@ class _Identity extends StatelessWidget {
           // terracotta.
           Container(
             padding: const EdgeInsets.all(3),
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               shape: BoxShape.circle,
               color: Colors.white,
               boxShadow: [
@@ -256,7 +256,7 @@ class _Identity extends StatelessWidget {
                   width: 34,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: Colors.white,
+                    color: AppColor.surface,
                     border: Border.all(
                       color: AppColor.primary.withValues(alpha: 0.15),
                     ),
@@ -268,7 +268,7 @@ class _Identity extends StatelessWidget {
                       ),
                     ],
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.edit_rounded,
                     size: 16,
                     color: AppColor.primary,
@@ -445,10 +445,10 @@ class MemberCard extends StatelessWidget {
     padding: const EdgeInsets.fromLTRB(16, 15, 14, 15),
     decoration: BoxDecoration(
       borderRadius: BorderRadius.circular(24),
-      gradient: const LinearGradient(
+      gradient: LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: [AppColor.primaryDark, Color(0xFFB4562F)],
+        colors: [AppColor.brandDeep, Color(0xFFB4562F)],
       ),
       boxShadow: AppShadows.primary,
     ),
@@ -473,14 +473,14 @@ class MemberCard extends StatelessWidget {
               Container(
                 height: 44,
                 width: 44,
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   gradient: AppColor.goldGradient,
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.workspace_premium_rounded,
                   size: 23,
-                  color: AppColor.primaryDark,
+                  color: AppColor.onGold,
                 ),
               ),
               const SizedBox(width: 13),
@@ -528,7 +528,7 @@ class MemberCard extends StatelessWidget {
                   style: AppFonts.body(
                     fontSize: 11.5,
                     fontWeight: FontWeight.w800,
-                    color: AppColor.primaryDark,
+                    color: AppColor.onGold,
                   ),
                 ),
               ),
@@ -588,7 +588,7 @@ class SettingsGroup extends StatelessWidget {
       ),
       Container(
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: AppColor.surface,
           borderRadius: BorderRadius.circular(24),
           border: Border.all(color: kCardBorder),
           boxShadow: AppShadows.card,
@@ -644,7 +644,7 @@ class SettingsRow extends StatelessWidget {
         margin: flat ? EdgeInsets.zero : const EdgeInsets.only(bottom: 10),
         padding: EdgeInsets.symmetric(horizontal: 14, vertical: flat ? 12 : 13),
         radius: flat ? 0 : 16,
-        color: flat ? Colors.transparent : Colors.white,
+        color: flat ? Colors.transparent : AppColor.surface,
         borderColor: flat ? null : kCardBorder,
         shadows: flat ? const [] : AppShadows.card,
         child: Row(
@@ -690,7 +690,7 @@ class SettingsRow extends StatelessWidget {
             if (trailing != null) ...[const SizedBox(width: 8), trailing!],
             if (trailing == null && !danger) ...[
               const SizedBox(width: 8),
-              const Icon(
+              Icon(
                 Icons.keyboard_arrow_right_rounded,
                 size: 22,
                 color: AppColor.textSecondary,
@@ -762,7 +762,7 @@ class DashedAddTile extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.symmetric(vertical: 22, horizontal: 14),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.5),
+        color: AppColor.surface.withValues(alpha: 0.5),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: AppColor.primary.withValues(alpha: 0.35),
@@ -775,7 +775,7 @@ class DashedAddTile extends StatelessWidget {
             height: 34,
             width: 34,
             decoration: softTint(AppColor.primary, radius: 17),
-            child: const Icon(
+            child: Icon(
               Icons.add_rounded,
               size: 20,
               color: AppColor.primary,
@@ -862,7 +862,7 @@ class AccountDetailsCard extends StatelessWidget {
           for (int i = 0; i < rows.length; i++) ...[
             rows[i],
             if (i < rows.length - 1)
-              const Divider(
+              Divider(
                 height: 1,
                 thickness: 1,
                 color: AppColor.fieldBorder,
@@ -946,7 +946,7 @@ class _VerifiedPill extends StatelessWidget {
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        const Icon(Icons.verified_rounded, size: 13, color: AppColor.success),
+        Icon(Icons.verified_rounded, size: 13, color: AppColor.success),
         const SizedBox(width: 4),
         Text(
           AppLocalizations.of(context).uiVerified,

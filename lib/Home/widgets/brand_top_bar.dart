@@ -7,6 +7,10 @@ import 'package:latache/Profile/view_model/profile_view_model.dart';
 import 'package:latache/Utils/brand_logo.dart';
 import 'package:latache/Utils/colors.dart';
 import 'package:latache/Utils/responsive.dart';
+import 'package:latache/core/locale/language_sheet.dart';
+import 'package:latache/core/theme/theme_controller.dart';
+import 'package:latache/core/theme/theme_toggle_button.dart';
+import 'package:latache/l10n/app_localizations.dart';
 import 'package:persistent_bottom_nav_bar_v2/persistent_bottom_nav_bar_v2.dart';
 import 'package:provider/provider.dart';
 
@@ -31,6 +35,7 @@ class BrandBarRow extends StatelessWidget {
     this.onNotificationsTap,
     this.onAvatarTap,
     this.showAvatar = true,
+    this.showLanguage = false,
   });
 
   /// Overrides the live unread count. Left null on real screens; passed only
@@ -47,6 +52,10 @@ class BrandBarRow extends StatelessWidget {
   /// photo below it and link to the tab already open.
   final bool showAvatar;
 
+  /// On the Home tab only: the first screen anyone sees, signed in or not, so
+  /// the language can be changed before anything else.
+  final bool showLanguage;
+
   /// Position of the Profile tab in the dashboard's nav bar.
   static const int profileTabIndex = 4;
 
@@ -58,6 +67,12 @@ class BrandBarRow extends StatelessWidget {
     final ProfileViewModel? profile = context.watch<ProfileViewModel?>();
     final HomeViewModel? home = context.read<HomeViewModel?>();
     final int count = notificationCount ?? profile?.unreadCount ?? 0;
+    final ThemeController? themes = showLanguage
+        ? context.read<ThemeController?>()
+        : null;
+    final AppLocalizations? text = showLanguage
+        ? AppLocalizations.of(context)
+        : null;
 
     return Row(
       children: [
@@ -65,6 +80,20 @@ class BrandBarRow extends StatelessWidget {
         const SizedBox(width: 10),
         TextLogo(height: compact ? 23 : 26, color: Colors.white),
         const Spacer(),
+        if (showLanguage) ...[
+          LanguageChip(compact: compact),
+          SizedBox(width: compact ? 8 : 10),
+        ],
+        if (themes != null) ...[
+          ThemeToggleButton(
+            controller: themes,
+            size: compact ? 34 : 38,
+            radius: compact ? 11 : 13,
+            semanticLabelDark: text!.themeSwitchToDark,
+            semanticLabelLight: text.themeSwitchToLight,
+          ),
+          SizedBox(width: compact ? 8 : 10),
+        ],
         GestureDetector(
           onTap: onNotificationsTap ?? () => _openNotifications(context),
           behavior: HitTestBehavior.opaque,
@@ -122,7 +151,7 @@ class BrandTopBar extends StatelessWidget {
     children: [
       Container(
         width: double.infinity,
-        decoration: const BoxDecoration(gradient: AppColor.primaryGradient),
+        decoration: BoxDecoration(gradient: AppColor.bandGradient),
         child: SafeArea(
           bottom: false,
           child: Padding(
@@ -164,7 +193,7 @@ class ScreenTitleBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     width: double.infinity,
-    color: Colors.white,
+    color: AppColor.surface,
     padding: EdgeInsets.fromLTRB(showBack ? 8 : 20, 10, 16, 12),
     child: MaxWidthBox(
       child: Row(
@@ -173,7 +202,7 @@ class ScreenTitleBar extends StatelessWidget {
             IconButton(
               onPressed: onBack ?? () => Navigator.of(context).maybePop(),
               splashRadius: 22,
-              icon: const Icon(
+              icon: Icon(
                 Icons.arrow_back_ios_new_rounded,
                 size: 19,
                 color: AppColor.primary,
@@ -202,6 +231,41 @@ class ScreenTitleBar extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// Globe in the same glass chip as the bell; opens the language list.
+class LanguageChip extends StatelessWidget {
+  const LanguageChip({super.key, this.compact = false});
+
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final double size = compact ? 34 : 38;
+    return Semantics(
+      button: true,
+      label: AppLocalizations.of(context).languageName,
+      excludeSemantics: true,
+      child: GestureDetector(
+        onTap: () => showLanguageSheet(context),
+        behavior: HitTestBehavior.opaque,
+        child: Container(
+          height: size,
+          width: size,
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.16),
+            borderRadius: BorderRadius.circular(compact ? 11 : 13),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.22)),
+          ),
+          child: Icon(
+            Icons.language_rounded,
+            color: Colors.white,
+            size: compact ? 19 : 21,
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 /// Bell in a translucent glass chip, with the unread count riding its corner.

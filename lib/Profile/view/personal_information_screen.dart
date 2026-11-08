@@ -160,7 +160,7 @@ class _PersonalInformationScreenState extends State<PersonalInformationScreen>
                               icon: Icons.mail_outline_rounded,
                               enabled: false,
                               textColor: AppColor.textSecondary,
-                              suffix: const Icon(
+                              suffix: Icon(
                                 Icons.lock_outline_rounded,
                                 size: 18,
                                 color: AppColor.textSecondary,

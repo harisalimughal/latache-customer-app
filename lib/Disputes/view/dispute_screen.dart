@@ -149,7 +149,7 @@ class _DisputeBodyState extends State<_DisputeBody> {
     final String? message = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: Colors.white,
+        backgroundColor: AppColor.surface,
         title: Text(
           AppLocalizations.of(context).uiAppealDecision,
           style: AppFonts.body(fontWeight: FontWeight.w800),
@@ -191,7 +191,7 @@ class _DisputeBodyState extends State<_DisputeBody> {
             child: dispute == null
                 ? Center(
                     child: model.loadError.isEmpty
-                        ? const CircularProgressIndicator(
+                        ? CircularProgressIndicator(
                             color: AppColor.primary,
                           )
                         : Padding(
@@ -233,7 +233,7 @@ class _DisputeBodyState extends State<_DisputeBody> {
       if (proposal != null && proposal.status == 'proposed')
         StageCard(
           icon: Icons.handshake_outlined,
-          color: const Color(0xFF9A6B21),
+          color: AppColor.pending,
           title: AppLocalizations.of(context).uiProposedResolution(
             localizedDisputeOutcome(
               AppLocalizations.of(context),
@@ -488,7 +488,7 @@ class _StatusCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final Color color = dispute.isActive
-        ? const Color(0xFF9A6B21)
+        ? AppColor.pending
         : dispute.status == 'resolved'
         ? AppColor.success
         : AppColor.textSecondary;
@@ -601,7 +601,7 @@ class _CommentsCard extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
               constraints: const BoxConstraints(maxWidth: 300),
               decoration: BoxDecoration(
-                color: comment.mine ? AppColor.primary : AppColor.fieldFill,
+                color: comment.mine ? AppColor.brand : AppColor.fieldFill,
                 borderRadius: BorderRadius.circular(14),
               ),
               child: Column(
@@ -656,7 +656,7 @@ class _CommentsCard extends StatelessWidget {
               IconButton.filled(
                 tooltip: AppLocalizations.of(context).uiSendComment,
                 onPressed: sending ? null : onSend,
-                style: IconButton.styleFrom(backgroundColor: AppColor.primary),
+                style: IconButton.styleFrom(backgroundColor: AppColor.brand),
                 icon: sending
                     ? const SizedBox(
                         height: 18,

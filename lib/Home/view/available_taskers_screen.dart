@@ -317,7 +317,7 @@ class _FilterBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     width: double.infinity,
-    color: Colors.white,
+    color: AppColor.surface,
     padding: const EdgeInsets.only(bottom: 16),
     child: SingleChildScrollView(
       scrollDirection: Axis.horizontal,
@@ -372,7 +372,7 @@ class _FilterChip extends StatelessWidget {
         duration: const Duration(milliseconds: 180),
         padding: EdgeInsets.fromLTRB(20, 11, onClear == null ? 20 : 10, 11),
         decoration: BoxDecoration(
-          color: selected ? AppColor.primary : Colors.white,
+          color: selected ? AppColor.brand : AppColor.surface,
           borderRadius: BorderRadius.circular(24),
           border: Border.all(
             color: selected ? AppColor.primary : AppColor.fieldBorder,
@@ -529,7 +529,7 @@ class _Identity extends StatelessWidget {
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.star_rounded, size: 16, color: AppColor.sand),
+              Icon(Icons.star_rounded, size: 16, color: AppColor.sand),
               const SizedBox(width: 4),
               Flexible(
                 child: Text(
@@ -644,12 +644,12 @@ class _LoadMoreButton extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: AppColor.surface,
             borderRadius: BorderRadius.circular(24),
             border: Border.all(color: AppColor.primary, width: 1.2),
           ),
           child: loading
-              ? const SizedBox(
+              ? SizedBox(
                   height: 18,
                   width: 18,
                   child: CircularProgressIndicator(
@@ -728,7 +728,7 @@ class _ActionButton extends StatelessWidget {
       alignment: Alignment.center,
       padding: const EdgeInsets.symmetric(horizontal: 10),
       decoration: BoxDecoration(
-        color: filled ? AppColor.primary : Colors.white,
+        color: filled ? AppColor.brand : AppColor.surface,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: AppColor.primary, width: 1.3),
       ),

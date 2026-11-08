@@ -119,7 +119,7 @@ class _SignupState extends State<Signup> implements HomeView {
         : text.uiPrivacyPolicy;
     ToastMessages.showToast(
       context: context,
-      bgColor: AppColor.primary,
+      bgColor: AppColor.brand,
       icon: const Icon(Icons.description_outlined, color: Colors.white),
       text: text.uiWillOpenHere(which),
     );
@@ -182,7 +182,7 @@ class _SignupState extends State<Signup> implements HomeView {
     return Scaffold(
       resizeToAvoidBottomInset: true,
       body: Container(
-        decoration: const BoxDecoration(gradient: AppColor.authBackdrop),
+        decoration: BoxDecoration(gradient: AppColor.authBackdrop),
         child: SafeArea(
           child: Column(
             children: [
@@ -208,7 +208,7 @@ class _SignupState extends State<Signup> implements HomeView {
                     child: Container(
                       padding: const EdgeInsets.fromLTRB(22, 28, 22, 26),
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: AppColor.surface,
                         borderRadius: BorderRadius.circular(28),
                         boxShadow: [
                           BoxShadow(
@@ -583,7 +583,7 @@ class _TermsCheckbox extends StatelessWidget {
               width: 21,
               height: 21,
               decoration: BoxDecoration(
-                color: value ? AppColor.primary : Colors.transparent,
+                color: value ? AppColor.brand : Colors.transparent,
                 borderRadius: BorderRadius.circular(6),
                 border: Border.all(
                   color: value

@@ -140,7 +140,7 @@ class _TaskerFilterSheetState extends State<TaskerFilterSheet> {
       lastDate: DateTime(first.year, first.month, first.day + 60),
       builder: (context, child) => Theme(
         data: Theme.of(context).copyWith(
-          colorScheme: const ColorScheme.light(
+          colorScheme: ColorScheme.light(
             primary: AppColor.primary,
             onPrimary: Colors.white,
             onSurface: AppColor.textPrimary,
@@ -217,8 +217,8 @@ class _TaskerFilterSheetState extends State<TaskerFilterSheet> {
     constraints: BoxConstraints(
       maxHeight: MediaQuery.of(context).size.height * 0.9,
     ),
-    decoration: const BoxDecoration(
-      color: Colors.white,
+    decoration: BoxDecoration(
+      color: AppColor.surface,
       borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
     ),
     child: SafeArea(
@@ -268,7 +268,7 @@ class _TaskerFilterSheetState extends State<TaskerFilterSheet> {
                       min: _floor,
                       max: _ceiling,
                       divisions: _priceDivisions,
-                      activeColor: AppColor.primary,
+                      activeColor: AppColor.brand,
                       inactiveColor: AppColor.fieldBorder,
                       onChanged: (values) => setState(() => _price = values),
                     ),
@@ -333,7 +333,7 @@ class _TaskerFilterSheetState extends State<TaskerFilterSheet> {
                       min: 1,
                       max: 50,
                       divisions: 49,
-                      activeColor: AppColor.primary,
+                      activeColor: AppColor.brand,
                       inactiveColor: AppColor.fieldBorder,
                       onChanged: (value) => setState(
                         () => _query = _query.copyWith(radiusKm: value.round()),
@@ -380,7 +380,7 @@ class _Header extends StatelessWidget {
       children: [
         IconButton(
           onPressed: () => Navigator.of(context).pop(),
-          icon: const Icon(Icons.arrow_back_rounded, color: AppColor.primary),
+          icon: Icon(Icons.arrow_back_rounded, color: AppColor.primary),
         ),
         Expanded(
           child: Text(
@@ -566,7 +566,7 @@ class _AvailabilityTile extends StatelessWidget {
       decoration: BoxDecoration(
         color: selected
             ? AppColor.primary.withValues(alpha: 0.08)
-            : Colors.white,
+            : AppColor.surface,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
           color: selected ? AppColor.primary : AppColor.fieldBorder,
@@ -632,7 +632,7 @@ class _TimeWindowRow extends StatelessWidget {
         ),
         child: Row(
           children: [
-            const Icon(
+            Icon(
               Icons.schedule_rounded,
               size: 18,
               color: AppColor.primary,
@@ -654,7 +654,7 @@ class _TimeWindowRow extends StatelessWidget {
               GestureDetector(
                 onTap: onClear,
                 behavior: HitTestBehavior.opaque,
-                child: const Padding(
+                child: Padding(
                   padding: EdgeInsets.all(4),
                   child: Icon(
                     Icons.close_rounded,
@@ -694,7 +694,7 @@ class _Chip extends StatelessWidget {
         duration: const Duration(milliseconds: 160),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
         decoration: BoxDecoration(
-          color: selected ? AppColor.primary : Colors.white,
+          color: selected ? AppColor.brand : AppColor.surface,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
             color: selected ? AppColor.primary : AppColor.fieldBorder,

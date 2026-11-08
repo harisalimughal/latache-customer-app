@@ -198,7 +198,7 @@ class TaskerProfileSkeleton extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 18),
-          const Divider(height: 1, color: kCardBorder),
+          Divider(height: 1, color: kCardBorder),
           const SizedBox(height: 16),
           Row(
             children: const [
@@ -208,7 +208,7 @@ class TaskerProfileSkeleton extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 16),
-          const Divider(height: 1, color: kCardBorder),
+          Divider(height: 1, color: kCardBorder),
           const SizedBox(height: 18),
           const ShimmerLine(widthFactor: 0.22, height: 14),
           const SizedBox(height: 12),
@@ -364,7 +364,7 @@ class CostBreakdownSkeleton extends StatelessWidget {
             ),
           ],
           const SizedBox(height: 20),
-          const Divider(height: 1, color: kCardBorder),
+          Divider(height: 1, color: kCardBorder),
           const SizedBox(height: 18),
           Row(
             children: const [
@@ -393,7 +393,7 @@ class PaymentMethodSkeleton extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColor.surface,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: AppColor.fieldBorder),
       ),
@@ -489,10 +489,10 @@ class BalanceCardSkeleton extends StatelessWidget {
             : null,
         gradient: glass
             ? null
-            : const LinearGradient(
+            : LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [Colors.white, AppColor.cream],
+                colors: [AppColor.surface, AppColor.cream],
               ),
         boxShadow: glass ? null : AppShadows.onHeader,
       ),

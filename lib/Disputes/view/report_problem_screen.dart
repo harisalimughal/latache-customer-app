@@ -211,16 +211,16 @@ class _ReportProblemScreenState extends State<ReportProblemScreen> {
                                 )
                               : null,
                           filled: true,
-                          fillColor: Colors.white,
+                          fillColor: AppColor.surface,
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(14),
-                            borderSide: const BorderSide(
+                            borderSide: BorderSide(
                               color: AppColor.fieldBorder,
                             ),
                           ),
                           enabledBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(14),
-                            borderSide: const BorderSide(
+                            borderSide: BorderSide(
                               color: AppColor.fieldBorder,
                             ),
                           ),
@@ -276,13 +276,13 @@ class _ReportProblemScreenState extends State<ReportProblemScreen> {
                                 width: 76,
                                 height: 76,
                                 decoration: BoxDecoration(
-                                  color: Colors.white,
+                                  color: AppColor.surface,
                                   borderRadius: BorderRadius.circular(12),
                                   border: Border.all(
                                     color: AppColor.fieldBorder,
                                   ),
                                 ),
-                                child: const Icon(
+                                child: Icon(
                                   Icons.add_a_photo_outlined,
                                   color: AppColor.primary,
                                 ),

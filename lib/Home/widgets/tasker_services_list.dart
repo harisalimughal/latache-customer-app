@@ -30,7 +30,7 @@ class TaskerServicesList extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     children: [
       for (int i = 0; i < services.length; i++) ...[
-        if (i > 0) const Divider(height: 1, color: AppColor.fieldBorder),
+        if (i > 0) Divider(height: 1, color: AppColor.fieldBorder),
         _ServiceRow(service: services[i], currency: currency),
       ],
     ],

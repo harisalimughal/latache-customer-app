@@ -144,7 +144,7 @@ class _SupportBody extends StatelessWidget {
                         ),
                         const SizedBox(height: 10),
                         if (model.loading)
-                          const Padding(
+                          Padding(
                             padding: EdgeInsets.all(24),
                             child: Center(
                               child: CircularProgressIndicator(
@@ -312,7 +312,7 @@ class _RowCard extends StatelessWidget {
                       vertical: 2,
                     ),
                     decoration: BoxDecoration(
-                      color: AppColor.primary,
+                      color: AppColor.brand,
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Text(
@@ -494,7 +494,7 @@ class _LiveChatCard extends StatelessWidget {
                     style: AppFonts.body(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w800,
-                      color: AppColor.primaryDark,
+                      color: AppColor.onGold,
                     ),
                   ),
                 ),
@@ -539,8 +539,8 @@ class _StartLiveChatSheetState extends State<_StartLiveChatSheet> {
     final AppLocalizations text = AppLocalizations.of(context);
     final SupportViewModel model = context.watch<SupportViewModel>();
     return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
+      decoration: BoxDecoration(
+        color: AppColor.surface,
         borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
       ),
       padding: EdgeInsets.fromLTRB(
@@ -657,7 +657,7 @@ class _DisputeFilters extends StatelessWidget {
                   vertical: 7,
                 ),
                 decoration: BoxDecoration(
-                  color: filter == selected ? AppColor.primary : Colors.white,
+                  color: filter == selected ? AppColor.brand : AppColor.surface,
                   borderRadius: BorderRadius.circular(20),
                   border: Border.all(
                     color: filter == selected

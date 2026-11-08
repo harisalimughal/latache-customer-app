@@ -156,7 +156,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen>
     return Scaffold(
       resizeToAvoidBottomInset: true,
       body: Container(
-        decoration: const BoxDecoration(gradient: AppColor.authBackdrop),
+        decoration: BoxDecoration(gradient: AppColor.authBackdrop),
         child: Stack(
           children: [
             const AuthBackdropGlow(),
@@ -186,7 +186,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen>
                           width: double.infinity,
                           padding: const EdgeInsets.fromLTRB(24, 30, 24, 28),
                           decoration: BoxDecoration(
-                            color: Colors.white,
+                            color: AppColor.surface,
                             borderRadius: BorderRadius.circular(28),
                             boxShadow: [
                               BoxShadow(
@@ -210,7 +210,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen>
                                   ),
                                   shape: BoxShape.circle,
                                 ),
-                                child: const Icon(
+                                child: Icon(
                                   Icons.password_rounded,
                                   color: AppColor.primary,
                                   size: 27,
@@ -459,7 +459,7 @@ class _ResendRow extends StatelessWidget {
       return Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const Icon(
+          Icon(
             Icons.timer_outlined,
             size: 15,
             color: AppColor.textSecondary,

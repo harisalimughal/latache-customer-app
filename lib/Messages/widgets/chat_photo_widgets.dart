@@ -34,7 +34,7 @@ class ChatPhoto {
       errorWidget: (context, url, error) => Container(
         color: AppColor.fieldFill,
         alignment: Alignment.center,
-        child: const Icon(
+        child: Icon(
           Icons.broken_image_outlined,
           color: AppColor.textSecondary,
         ),
@@ -338,7 +338,7 @@ class ChatPhotoTray extends StatelessWidget {
                         borderRadius: BorderRadius.circular(14),
                         border: Border.all(color: AppColor.fieldBorder),
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.add_photo_alternate_outlined,
                         color: AppColor.primary,
                       ),

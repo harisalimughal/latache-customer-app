@@ -213,11 +213,11 @@ class _Topic {
 }
 
 /// The disc colours, cycled down the page so the topics read as a set.
-const List<LinearGradient> _discs = [
+final List<LinearGradient> _discs = [
   LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [AppColor.primary, AppColor.primaryLight],
+    colors: [AppColor.brand, AppColor.primaryLight],
   ),
   LinearGradient(
     begin: Alignment.topLeft,
@@ -227,7 +227,7 @@ const List<LinearGradient> _discs = [
   LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [AppColor.primaryDark, AppColor.primary],
+    colors: [AppColor.brandDeep, AppColor.brand],
   ),
 ];
 
@@ -252,7 +252,7 @@ class _TopicCard extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColor.surface,
         borderRadius: BorderRadius.circular(24),
         border: Border.all(
           color: open ? AppColor.primary.withValues(alpha: 0.35) : kCardBorder,
@@ -318,7 +318,7 @@ class _TopicCard extends StatelessWidget {
                     AnimatedRotation(
                       turns: open ? 0.5 : 0,
                       duration: const Duration(milliseconds: 220),
-                      child: const Icon(
+                      child: Icon(
                         Icons.keyboard_arrow_down_rounded,
                         size: 26,
                         color: AppColor.primary,
@@ -339,7 +339,7 @@ class _TopicCard extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        const Divider(height: 1, color: kCardBorder),
+                        Divider(height: 1, color: kCardBorder),
                         const SizedBox(height: 14),
                         if (topic.faq)
                           for (final String line in topic.lines)
@@ -430,7 +430,7 @@ class _Question extends StatelessWidget {
             height: 26,
             width: 26,
             decoration: softTint(AppColor.primary, radius: 13, alpha: 0.10),
-            child: const Icon(
+            child: Icon(
               Icons.question_mark_rounded,
               size: 15,
               color: AppColor.primary,
@@ -488,10 +488,10 @@ class _TipBox extends StatelessWidget {
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Icon(
+        Icon(
           Icons.lightbulb_outline_rounded,
           size: 20,
-          color: Color(0xFF9A6B21),
+          color: AppColor.pending,
         ),
         const SizedBox(width: 10),
         Expanded(
@@ -502,7 +502,7 @@ class _TipBox extends StatelessWidget {
                   text: '$label  ',
                   style: AppFonts.body(
                     fontWeight: FontWeight.w800,
-                    color: const Color(0xFF9A6B21),
+                    color: AppColor.pending,
                   ),
                 ),
                 TextSpan(text: tip),
@@ -572,10 +572,10 @@ class _HelpCard extends StatelessWidget {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.support_agent_rounded,
                     size: 20,
-                    color: AppColor.primaryDark,
+                    color: AppColor.onGold,
                   ),
                   const SizedBox(width: 9),
                   Flexible(
@@ -586,7 +586,7 @@ class _HelpCard extends StatelessWidget {
                       style: AppFonts.body(
                         fontSize: 15,
                         fontWeight: FontWeight.w800,
-                        color: AppColor.primaryDark,
+                        color: AppColor.onGold,
                       ),
                     ),
                   ),

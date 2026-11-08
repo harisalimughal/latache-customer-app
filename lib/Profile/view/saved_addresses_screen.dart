@@ -104,7 +104,7 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen>
     final bool? confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        backgroundColor: Colors.white,
+        backgroundColor: AppColor.surface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Text(
           'Remove ${address.label}?',
@@ -303,7 +303,7 @@ class _AddButton extends StatelessWidget {
       height: 34,
       width: 34,
       decoration: softTint(AppColor.primary, radius: 11),
-      child: const Icon(Icons.add_rounded, size: 20, color: AppColor.primary),
+      child: Icon(Icons.add_rounded, size: 20, color: AppColor.primary),
     ),
   );
 }
@@ -520,7 +520,7 @@ class _EditAddressDialogState extends State<_EditAddressDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    backgroundColor: Colors.white,
+    backgroundColor: AppColor.surface,
     surfaceTintColor: Colors.transparent,
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
     titlePadding: const EdgeInsets.fromLTRB(22, 22, 22, 0),
@@ -610,7 +610,7 @@ class _EditAddressDialogState extends State<_EditAddressDialog> {
           ),
           child: Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.place_rounded,
                 size: 20,
                 color: AppColor.primary,
@@ -661,7 +661,7 @@ class _EditAddressDialogState extends State<_EditAddressDialog> {
       TextButton(
         onPressed: _save,
         style: TextButton.styleFrom(
-          backgroundColor: AppColor.primary,
+          backgroundColor: AppColor.brand,
           foregroundColor: Colors.white,
           padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
           shape: RoundedRectangleBorder(

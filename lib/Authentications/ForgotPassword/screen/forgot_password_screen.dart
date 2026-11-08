@@ -73,7 +73,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
     return Scaffold(
       resizeToAvoidBottomInset: true,
       body: Container(
-        decoration: const BoxDecoration(gradient: AppColor.authBackdrop),
+        decoration: BoxDecoration(gradient: AppColor.authBackdrop),
         child: Stack(
           children: [
             const AuthBackdropGlow(),
@@ -103,7 +103,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
                           width: double.infinity,
                           padding: const EdgeInsets.fromLTRB(24, 30, 24, 28),
                           decoration: BoxDecoration(
-                            color: Colors.white,
+                            color: AppColor.surface,
                             borderRadius: BorderRadius.circular(28),
                             boxShadow: [
                               BoxShadow(
@@ -129,7 +129,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
                                     ),
                                     shape: BoxShape.circle,
                                   ),
-                                  child: const Icon(
+                                  child: Icon(
                                     Icons.lock_reset_rounded,
                                     color: AppColor.primary,
                                     size: 28,

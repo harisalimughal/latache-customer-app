@@ -223,7 +223,7 @@ class _DescriptionCard extends StatelessWidget {
               height: 30,
               width: 30,
               decoration: softTint(AppColor.primary, radius: 15, alpha: 0.10),
-              child: const Icon(
+              child: Icon(
                 Icons.edit_note_rounded,
                 size: 18,
                 color: AppColor.primary,
@@ -439,11 +439,11 @@ class _PhotoTile extends StatelessWidget {
                         child: Container(
                           height: 20,
                           width: 20,
-                          decoration: const BoxDecoration(
-                            color: Colors.white,
+                          decoration: BoxDecoration(
+                            color: AppColor.surface,
                             shape: BoxShape.circle,
                           ),
-                          child: const Icon(
+                          child: Icon(
                             Icons.check_rounded,
                             size: 13,
                             color: AppColor.success,
@@ -517,7 +517,7 @@ class _AddPhotoTile extends StatelessWidget {
             Container(
               height: 38,
               width: 38,
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 gradient: AppColor.primaryGradient,
               ),

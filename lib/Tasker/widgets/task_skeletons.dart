@@ -1,3 +1,4 @@
+import 'package:latache/Utils/colors.dart';
 import 'package:flutter/material.dart';
 import 'package:latache/Utils/app_surfaces.dart';
 import 'package:latache/Utils/shimmer.dart';
@@ -33,7 +34,7 @@ class _StatTileSkeleton extends StatelessWidget {
     height: 78,
     padding: const EdgeInsets.fromLTRB(12, 11, 10, 11),
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: AppColor.surface,
       borderRadius: BorderRadius.circular(20),
       border: Border.all(color: kCardBorder),
     ),

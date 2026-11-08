@@ -33,11 +33,11 @@ import 'package:latache/Utils/colors.dart';
 /// from the card under it — the placeholders read as a faint smudge rather
 /// than as the shape of what is coming. This is a step darker, so it shows on
 /// white and on the cream page alike while staying inside the warm palette.
-const Color kSkeletonBase = Color(0xFFE8DFD4);
+Color get kSkeletonBase => AppColor.shimmerBase;
 
 /// The lighter band that travels across the base. Far enough above it that the
 /// sweep is legible, and still warm rather than a grey-white flash.
-const Color kSkeletonHighlight = Color(0xFFF9F4ED);
+Color get kSkeletonHighlight => AppColor.shimmerHighlight;
 
 /// Wraps a subtree of [ShimmerBox]es and sweeps a highlight across them.
 ///
@@ -50,15 +50,16 @@ class Shimmer extends StatefulWidget {
     required this.child,
     this.enabled = true,
     this.duration = const Duration(milliseconds: 1400),
-    this.baseColor = kSkeletonBase,
-    this.highlightColor = kSkeletonHighlight,
+    this.baseColor,
+    this.highlightColor,
   });
 
   final Widget child;
   final bool enabled;
   final Duration duration;
-  final Color baseColor;
-  final Color highlightColor;
+  /// The skeleton's colours; the theme's when not given.
+  final Color? baseColor;
+  final Color? highlightColor;
 
   @override
   State<Shimmer> createState() => _ShimmerState();
@@ -98,7 +99,7 @@ class _ShimmerState extends State<Shimmer> with SingleTickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) => _ShimmerScope(
-    baseColor: widget.baseColor,
+    baseColor: (widget.baseColor ?? kSkeletonBase),
     child: AnimatedBuilder(
       animation: _controller,
       // The subtree is built once and reused every frame — only the shader
@@ -109,7 +110,7 @@ class _ShimmerState extends State<Shimmer> with SingleTickerProviderStateMixin {
         shaderCallback: (Rect bounds) => LinearGradient(
           begin: Alignment.centerLeft,
           end: Alignment.centerRight,
-          colors: [widget.baseColor, widget.highlightColor, widget.baseColor],
+          colors: [(widget.baseColor ?? kSkeletonBase), (widget.highlightColor ?? kSkeletonHighlight), (widget.baseColor ?? kSkeletonBase)],
           stops: const [0.25, 0.5, 0.75],
           // Slides a full width to either side, so the highlight enters and
           // leaves off-screen instead of appearing in the middle.

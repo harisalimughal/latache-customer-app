@@ -127,6 +127,60 @@ abstract class AppLocalizations {
   /// **'Latache will use this for the app, and for the notifications and emails we send you.'**
   String get languagePickerSubtitle;
 
+  /// No description provided for @appearanceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Appearance'**
+  String get appearanceTitle;
+
+  /// No description provided for @appearanceSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose how Latache looks on this phone.'**
+  String get appearanceSubtitle;
+
+  /// No description provided for @appearanceSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'System'**
+  String get appearanceSystem;
+
+  /// No description provided for @appearanceLight.
+  ///
+  /// In en, this message translates to:
+  /// **'Light'**
+  String get appearanceLight;
+
+  /// No description provided for @appearanceDark.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark'**
+  String get appearanceDark;
+
+  /// No description provided for @appearanceFollowsPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Latache switches with your phone\'s light or dark setting.'**
+  String get appearanceFollowsPhone;
+
+  /// No description provided for @appearanceStays.
+  ///
+  /// In en, this message translates to:
+  /// **'Latache stays this way whatever your phone is set to.'**
+  String get appearanceStays;
+
+  /// No description provided for @themeSwitchToDark.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch to dark mode'**
+  String get themeSwitchToDark;
+
+  /// No description provided for @themeSwitchToLight.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch to light mode'**
+  String get themeSwitchToLight;
+
   /// No description provided for @navHome.
   ///
   /// In en, this message translates to:

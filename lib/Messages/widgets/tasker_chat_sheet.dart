@@ -177,8 +177,8 @@ class _SheetHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     width: double.infinity,
-    decoration: const BoxDecoration(
-      gradient: AppColor.primaryGradient,
+    decoration: BoxDecoration(
+      gradient: AppColor.bandGradient,
       borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
     ),
     padding: const EdgeInsets.fromLTRB(16, 14, 12, 16),
@@ -263,7 +263,7 @@ class ChatPromptBubble extends StatelessWidget {
     child: Container(
       padding: const EdgeInsets.fromLTRB(6, 6, 16, 6),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColor.surface,
         borderRadius: BorderRadius.circular(30),
         boxShadow: AppShadows.card,
         border: Border.all(color: kCardBorder),

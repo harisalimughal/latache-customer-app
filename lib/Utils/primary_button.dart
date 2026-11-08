@@ -127,8 +127,8 @@ class SocialButton extends StatelessWidget {
   final VoidCallback onTap;
   final String label;
   final Widget leading;
-  final Color backgroundColor;
-  final Color textColor;
+  final Color? backgroundColor;
+  final Color? textColor;
   final Color? borderColor;
   final double height;
   final double borderRadius;
@@ -141,9 +141,9 @@ class SocialButton extends StatelessWidget {
     required this.onTap,
     required this.label,
     required this.leading,
-    this.backgroundColor = Colors.white,
-    this.textColor = AppColor.textPrimary,
-    this.borderColor = AppColor.fieldBorder,
+    this.backgroundColor,
+    this.textColor,
+    this.borderColor,
     this.height = 52,
     this.borderRadius = 14,
     this.labelSize = 15,
@@ -165,13 +165,15 @@ class SocialButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final Color textColor = this.textColor ?? AppColor.textPrimary;
+    final Color backgroundColor = this.backgroundColor ?? AppColor.surface;
     return SizedBox(
       height: height,
       child: OutlinedButton(
         onPressed: onTap,
         style: OutlinedButton.styleFrom(
           backgroundColor: backgroundColor,
-          side: BorderSide(color: borderColor ?? Colors.transparent),
+          side: BorderSide(color: borderColor ?? AppColor.fieldBorder),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(borderRadius),
           ),

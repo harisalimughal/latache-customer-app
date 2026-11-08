@@ -171,7 +171,7 @@ class _WalletScreenState extends State<WalletScreen> implements HomeScreenView {
                             // rather than four cards stacked.
                             Container(
                               decoration: BoxDecoration(
-                                color: Colors.white,
+                                color: AppColor.surface,
                                 borderRadius: BorderRadius.circular(24),
                                 border: Border.all(color: kCardBorder),
                                 boxShadow: AppShadows.card,
@@ -377,7 +377,7 @@ class _LinkPill extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColor.surface,
         borderRadius: BorderRadius.circular(22),
         border: Border.all(color: AppColor.primary.withValues(alpha: 0.28)),
       ),
@@ -397,7 +397,7 @@ class _LinkPill extends StatelessWidget {
               ),
             ),
           ),
-          const Icon(
+          Icon(
             Icons.chevron_right_rounded,
             size: 20,
             color: AppColor.primary,

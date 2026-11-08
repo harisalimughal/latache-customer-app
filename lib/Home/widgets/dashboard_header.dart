@@ -41,8 +41,8 @@ class DashboardHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     width: double.infinity,
-    decoration: const BoxDecoration(
-      gradient: AppColor.primaryGradient,
+    decoration: BoxDecoration(
+      gradient: AppColor.bandGradient,
       borderRadius: BorderRadius.vertical(bottom: Radius.circular(30)),
       boxShadow: [
         BoxShadow(
@@ -82,7 +82,10 @@ class DashboardHeader extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    BrandBarRow(notificationCount: notificationCount),
+                    BrandBarRow(
+                      notificationCount: notificationCount,
+                      showLanguage: true,
+                    ),
                     const SizedBox(height: 24),
                     if (loading)
                       const GreetingSkeleton()
@@ -171,10 +174,10 @@ class BalanceCard extends StatelessWidget {
     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
     decoration: BoxDecoration(
       borderRadius: BorderRadius.circular(18),
-      gradient: const LinearGradient(
+      gradient: LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: [Colors.white, AppColor.cream],
+        colors: [AppColor.surface, AppColor.cream],
       ),
       boxShadow: AppShadows.onHeader,
     ),
@@ -301,7 +304,7 @@ class LocationChip extends StatelessWidget {
               color: AppColor.sandLight,
             ),
           ),
-          const Icon(
+          Icon(
             Icons.keyboard_arrow_right_rounded,
             size: 18,
             color: AppColor.sandLight,

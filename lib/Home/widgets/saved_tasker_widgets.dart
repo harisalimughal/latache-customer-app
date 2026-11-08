@@ -224,7 +224,7 @@ class _TrackRecord extends StatelessWidget {
                   ? '${tasker.rating.toStringAsFixed(1)} (${tasker.reviewCount})'
                   : tasker.rating.toStringAsFixed(1)
             : 'New',
-        color: const Color(0xFF9A6B21),
+        color: AppColor.pending,
         background: AppColor.sand.withValues(alpha: 0.16),
         bold: true,
       ),
@@ -299,7 +299,7 @@ class _CardButton extends StatelessWidget {
         alignment: Alignment.center,
         padding: const EdgeInsets.symmetric(horizontal: 10),
         decoration: BoxDecoration(
-          color: filled ? AppColor.primary : Colors.white,
+          color: filled ? AppColor.brand : AppColor.surface,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(color: AppColor.primary, width: 1.3),
         ),
@@ -347,7 +347,7 @@ class _RemovedBar extends StatelessWidget {
     ),
     child: Row(
       children: [
-        const Icon(
+        Icon(
           Icons.heart_broken_outlined,
           size: 16,
           color: AppColor.textSecondary,
@@ -488,11 +488,11 @@ class SavedTaskerRailCard extends StatelessWidget {
                     height: 22,
                     width: 22,
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: AppColor.surface,
                       shape: BoxShape.circle,
                       boxShadow: AppShadows.card,
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.favorite_rounded,
                       size: 13,
                       color: AppColor.primary,
@@ -564,7 +564,7 @@ class SavedTaskerRailCard extends StatelessWidget {
                     child: Container(
                       height: 3,
                       width: 3,
-                      decoration: const BoxDecoration(
+                      decoration: BoxDecoration(
                         color: AppColor.fieldBorder,
                         shape: BoxShape.circle,
                       ),

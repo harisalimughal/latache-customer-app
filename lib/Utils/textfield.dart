@@ -158,7 +158,7 @@ class _AppTextFieldState extends State<AppTextField> {
               widget.contentPadding ??
               const EdgeInsets.symmetric(vertical: 17, horizontal: 18),
           filled: true,
-          fillColor: _focused ? Colors.white : fill,
+          fillColor: _focused ? AppColor.surface : fill,
           hintText: widget.hintText,
           hintStyle: AppFonts.body(
             fontSize: widget.fontSize - 0.5,

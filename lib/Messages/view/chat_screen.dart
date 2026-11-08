@@ -114,7 +114,7 @@ class _ChatScreenState extends State<ChatScreen> implements HomeScreenView {
     // Nothing to show once the thread has been closed on the way out; the
     // screen is already being popped.
     if (conversation == null) {
-      return const Scaffold(backgroundColor: AppColor.cream);
+      return Scaffold(backgroundColor: AppColor.cream);
     }
 
     return Scaffold(
@@ -211,8 +211,8 @@ class _ChatHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     width: double.infinity,
-    decoration: const BoxDecoration(
-      color: Colors.white,
+    decoration: BoxDecoration(
+      color: AppColor.surface,
       border: Border(bottom: BorderSide(color: kCardBorder)),
     ),
     child: SafeArea(
@@ -225,7 +225,7 @@ class _ChatHeader extends StatelessWidget {
               IconButton(
                 onPressed: () => Navigator.of(context).maybePop(),
                 splashRadius: 22,
-                icon: const Icon(
+                icon: Icon(
                   Icons.arrow_back_ios_new_rounded,
                   size: 19,
                   color: AppColor.primary,

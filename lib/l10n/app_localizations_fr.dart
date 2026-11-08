@@ -23,6 +23,36 @@ class AppLocalizationsFr extends AppLocalizations {
       'Latache l\'utilisera pour l\'application, ainsi que pour les notifications et les e-mails que nous vous envoyons.';
 
   @override
+  String get appearanceTitle => 'Apparence';
+
+  @override
+  String get appearanceSubtitle =>
+      'Choisissez l\'apparence de Latache sur ce téléphone.';
+
+  @override
+  String get appearanceSystem => 'Système';
+
+  @override
+  String get appearanceLight => 'Clair';
+
+  @override
+  String get appearanceDark => 'Sombre';
+
+  @override
+  String get appearanceFollowsPhone =>
+      'Latache suit le mode clair ou sombre de votre téléphone.';
+
+  @override
+  String get appearanceStays =>
+      'Latache reste ainsi, quel que soit le réglage de votre téléphone.';
+
+  @override
+  String get themeSwitchToDark => 'Passer en mode sombre';
+
+  @override
+  String get themeSwitchToLight => 'Passer en mode clair';
+
+  @override
   String get navHome => 'Accueil';
 
   @override

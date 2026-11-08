@@ -23,6 +23,34 @@ class AppLocalizationsAr extends AppLocalizations {
       'ستستخدم لاتاش هذه اللغة في التطبيق، وفي الإشعارات ورسائل البريد الإلكتروني التي نرسلها إليك.';
 
   @override
+  String get appearanceTitle => 'المظهر';
+
+  @override
+  String get appearanceSubtitle => 'اختر مظهر لاتاش على هذا الهاتف.';
+
+  @override
+  String get appearanceSystem => 'النظام';
+
+  @override
+  String get appearanceLight => 'فاتح';
+
+  @override
+  String get appearanceDark => 'داكن';
+
+  @override
+  String get appearanceFollowsPhone =>
+      'يتبع لاتاش الوضع الفاتح أو الداكن في هاتفك.';
+
+  @override
+  String get appearanceStays => 'يبقى لاتاش هكذا مهما كان إعداد هاتفك.';
+
+  @override
+  String get themeSwitchToDark => 'التبديل إلى الوضع الداكن';
+
+  @override
+  String get themeSwitchToLight => 'التبديل إلى الوضع الفاتح';
+
+  @override
   String get navHome => 'الرئيسية';
 
   @override
@@ -4017,6 +4045,35 @@ class AppLocalizationsArMa extends AppLocalizationsAr {
   @override
   String get languagePickerSubtitle =>
       'لاتاش غادي تستعمل هاد اللغة فالتطبيق، وفالإشعارات والإيميلات لي كنصيفطو ليك.';
+
+  @override
+  String get appearanceTitle => 'الشكل';
+
+  @override
+  String get appearanceSubtitle => 'ختار كيفاش يبان لاتاش فهاد التيليفون.';
+
+  @override
+  String get appearanceSystem => 'بحال التيليفون';
+
+  @override
+  String get appearanceLight => 'فاتح';
+
+  @override
+  String get appearanceDark => 'غامق';
+
+  @override
+  String get appearanceFollowsPhone =>
+      'لاتاش كيتبدل مع الوضع الفاتح ولا الغامق ديال التيليفون ديالك.';
+
+  @override
+  String get appearanceStays =>
+      'لاتاش غادي يبقى هكا كيفما كان الإعداد ديال التيليفون.';
+
+  @override
+  String get themeSwitchToDark => 'دوز للوضع الغامق';
+
+  @override
+  String get themeSwitchToLight => 'دوز للوضع الفاتح';
 
   @override
   String get navHome => 'الرئيسية';

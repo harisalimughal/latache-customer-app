@@ -54,8 +54,8 @@ class WalletHero extends StatelessWidget {
     final AppLocalizations text = AppLocalizations.of(context);
     return Container(
       width: double.infinity,
-      decoration: const BoxDecoration(
-        gradient: AppColor.primaryGradient,
+      decoration: BoxDecoration(
+        gradient: AppColor.bandGradient,
         borderRadius: BorderRadius.vertical(bottom: Radius.circular(36)),
         boxShadow: [
           BoxShadow(
@@ -125,14 +125,14 @@ class WalletHero extends StatelessWidget {
                             Container(
                               height: 36,
                               width: 36,
-                              decoration: const BoxDecoration(
+                              decoration: BoxDecoration(
                                 shape: BoxShape.circle,
                                 gradient: AppColor.goldGradient,
                               ),
-                              child: const Icon(
+                              child: Icon(
                                 Icons.account_balance_wallet_rounded,
                                 size: 18,
-                                color: AppColor.primaryDark,
+                                color: AppColor.onGold,
                               ),
                             ),
                           ],
@@ -241,10 +241,10 @@ class _AddFundsButton extends StatelessWidget {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(
+            Icon(
               Icons.add_circle_rounded,
               size: 22,
-              color: AppColor.primaryDark,
+              color: AppColor.onGold,
             ),
             const SizedBox(width: 9),
             Flexible(
@@ -255,7 +255,7 @@ class _AddFundsButton extends StatelessWidget {
                 style: AppFonts.body(
                   fontSize: 15.5,
                   fontWeight: FontWeight.w800,
-                  color: AppColor.primaryDark,
+                  color: AppColor.onGold,
                 ),
               ),
             ),
@@ -596,7 +596,7 @@ class PaymentCardRow extends StatelessWidget {
         margin: const EdgeInsets.only(bottom: 12),
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: AppColor.surface,
           borderRadius: BorderRadius.circular(22),
           border: Border.all(
             color: selected ? AppColor.primary : kCardBorder,
@@ -720,7 +720,7 @@ class TransactionRow extends StatelessWidget {
             ? const EdgeInsets.symmetric(horizontal: 14, vertical: 12)
             : const EdgeInsets.all(13),
         radius: flat ? 0 : 16,
-        color: flat ? Colors.transparent : Colors.white,
+        color: flat ? Colors.transparent : AppColor.surface,
         borderColor: flat ? null : kCardBorder,
         shadows: flat ? const [] : AppShadows.card,
         child: Row(
@@ -802,7 +802,7 @@ class TransactionRow extends StatelessWidget {
             // The cue that the row opens something.
             if (onTap != null) ...[
               const SizedBox(width: 4),
-              const Icon(
+              Icon(
                 Icons.chevron_right_rounded,
                 size: 20,
                 color: AppColor.textSecondary,
@@ -873,8 +873,8 @@ class _AmountSheetState extends State<AmountSheet> {
     // Lifts the sheet above the keyboard so the field stays visible.
     padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
     child: Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
+      decoration: BoxDecoration(
+        color: AppColor.surface,
         borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
       ),
       child: SafeArea(
@@ -956,15 +956,15 @@ class _AmountSheetState extends State<AmountSheet> {
                     ),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(14),
-                      borderSide: const BorderSide(color: AppColor.fieldBorder),
+                      borderSide: BorderSide(color: AppColor.fieldBorder),
                     ),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(14),
-                      borderSide: const BorderSide(color: AppColor.fieldBorder),
+                      borderSide: BorderSide(color: AppColor.fieldBorder),
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(14),
-                      borderSide: const BorderSide(
+                      borderSide: BorderSide(
                         color: AppColor.primary,
                         width: 1.4,
                       ),
@@ -1011,7 +1011,7 @@ class _PresetChip extends StatelessWidget {
       duration: const Duration(milliseconds: 160),
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 11),
       decoration: BoxDecoration(
-        color: selected ? AppColor.primary : AppColor.fieldFill,
+        color: selected ? AppColor.brand : AppColor.fieldFill,
         borderRadius: BorderRadius.circular(22),
         border: Border.all(
           color: selected ? AppColor.primary : AppColor.fieldBorder,
@@ -1108,8 +1108,8 @@ class _TopUpMethodSheetState extends State<TopUpMethodSheet> {
     return Container(
       // Tall enough for a handful of cards; a longer list scrolls inside it.
       constraints: BoxConstraints(maxHeight: media.size.height * 0.85),
-      decoration: const BoxDecoration(
-        color: Colors.white,
+      decoration: BoxDecoration(
+        color: AppColor.surface,
         borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
       ),
       child: SafeArea(
@@ -1176,7 +1176,7 @@ class _TopUpMethodSheetState extends State<TopUpMethodSheet> {
                 const SizedBox(height: 6),
                 Row(
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.lock_outline_rounded,
                       size: 14,
                       color: AppColor.textSecondary,
@@ -1252,7 +1252,7 @@ class _NewCardRow extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: selected ? Colors.white : AppColor.fieldFill,
+        color: selected ? AppColor.surface : AppColor.fieldFill,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
           color: selected ? AppColor.primary : AppColor.fieldBorder,
@@ -1346,14 +1346,14 @@ class TopUpProgress extends StatelessWidget {
               constraints: const BoxConstraints(maxWidth: 320),
               padding: const EdgeInsets.fromLTRB(24, 26, 24, 24),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: AppColor.surface,
                 borderRadius: BorderRadius.circular(22),
                 boxShadow: AppShadows.card,
               ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const SizedBox(
+                  SizedBox(
                     height: 38,
                     width: 38,
                     child: CircularProgressIndicator(

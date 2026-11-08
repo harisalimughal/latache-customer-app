@@ -27,8 +27,8 @@ class _SheetFrame extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    decoration: const BoxDecoration(
-      color: Colors.white,
+    decoration: BoxDecoration(
+      color: AppColor.surface,
       borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
     ),
     child: SafeArea(
@@ -118,7 +118,7 @@ class ChoiceTile extends StatelessWidget {
       duration: const Duration(milliseconds: 150),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
       decoration: BoxDecoration(
-        color: selected ? AppColor.primary : AppColor.fieldFill,
+        color: selected ? AppColor.brand : AppColor.fieldFill,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
           color: selected ? AppColor.primary : AppColor.fieldBorder,
@@ -450,7 +450,7 @@ class _RescheduleSheetState extends State<RescheduleSheet> {
           .uiPickAnotherSlot(widget.taskerName),
       children: [
         if (_loading)
-          const Padding(
+          Padding(
             padding: EdgeInsets.symmetric(vertical: 28),
             child: Center(
               child: CircularProgressIndicator(color: AppColor.primary),

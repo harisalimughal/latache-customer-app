@@ -175,7 +175,7 @@ class _BookingConfirmedScreenState extends State<BookingConfirmedScreen> {
         await showDialog<bool>(
           context: context,
           builder: (context) => AlertDialog(
-            backgroundColor: Colors.white,
+            backgroundColor: AppColor.surface,
             title: Text(
               AppLocalizations.of(context).uiWithdrawRequestQ,
               style: AppFonts.body(fontWeight: FontWeight.w800),
@@ -482,7 +482,7 @@ class _ReceiptCard extends StatelessWidget {
     final AppLocalizations text = AppLocalizations.of(context);
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColor.surface,
         borderRadius: BorderRadius.circular(26),
         border: Border.all(color: kCardBorder),
         boxShadow: AppShadows.card,
@@ -495,7 +495,7 @@ class _ReceiptCard extends StatelessWidget {
             Container(
               width: double.infinity,
               padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 18),
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 gradient: AppColor.primaryGradient,
               ),
               child: Column(
@@ -576,7 +576,7 @@ class _ReceiptCard extends StatelessWidget {
                       ),
                     ],
                   ),
-                  const Divider(height: 20, color: kCardBorder),
+                  Divider(height: 20, color: kCardBorder),
                   _ReceiptRow(
                     icon: Icons.calendar_today_rounded,
                     label: text.homeDateTime,
@@ -689,7 +689,7 @@ class _ConfirmButton extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 12),
       decoration: BoxDecoration(
         gradient: filled ? AppColor.primaryGradient : null,
-        color: filled ? null : Colors.white,
+        color: filled ? null : AppColor.surface,
         borderRadius: BorderRadius.circular(27),
         border: filled
             ? null
@@ -734,7 +734,7 @@ class _SentToChatNote extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const Icon(
+          Icon(
             Icons.mark_chat_read_outlined,
             size: 20,
             color: AppColor.primary,
@@ -751,7 +751,7 @@ class _SentToChatNote extends StatelessWidget {
               ),
             ),
           ),
-          const Icon(
+          Icon(
             Icons.chevron_right_rounded,
             size: 20,
             color: AppColor.primary,

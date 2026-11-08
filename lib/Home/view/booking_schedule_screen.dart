@@ -147,7 +147,7 @@ class _BookingScheduleViewState extends State<_BookingScheduleView>
       lastDate: last,
       builder: (context, child) => Theme(
         data: Theme.of(context).copyWith(
-          colorScheme: const ColorScheme.light(
+          colorScheme: ColorScheme.light(
             primary: AppColor.primary,
             onPrimary: Colors.white,
             onSurface: AppColor.textPrimary,
@@ -166,7 +166,7 @@ class _BookingScheduleViewState extends State<_BookingScheduleView>
       initialTime: const TimeOfDay(hour: 9, minute: 0),
       builder: (BuildContext context, Widget? child) => Theme(
         data: Theme.of(context).copyWith(
-          colorScheme: const ColorScheme.light(
+          colorScheme: ColorScheme.light(
             primary: AppColor.primary,
             onPrimary: Colors.white,
             onSurface: AppColor.textPrimary,
@@ -389,7 +389,7 @@ class _DateField extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8),
-          const Icon(
+          Icon(
             Icons.calendar_month_rounded,
             size: 20,
             color: AppColor.primary,
@@ -429,7 +429,7 @@ class _CustomTimeRow extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 4),
           child: Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.more_time_rounded,
                 size: 17,
                 color: AppColor.primary,
@@ -462,7 +462,7 @@ class _CustomTimeRow extends StatelessWidget {
         ),
         child: Row(
           children: [
-            const Icon(
+            Icon(
               Icons.schedule_send_rounded,
               size: 22,
               color: AppColor.primary,
@@ -571,7 +571,7 @@ class _TimeStrip extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 16),
               decoration: BoxDecoration(
                 gradient: isSelected ? AppColor.primaryGradient : null,
-                color: isSelected ? null : Colors.white,
+                color: isSelected ? null : AppColor.surface,
                 borderRadius: BorderRadius.circular(25),
                 border: Border.all(
                   color: isSelected ? Colors.transparent : kCardBorder,

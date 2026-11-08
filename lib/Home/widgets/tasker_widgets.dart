@@ -98,7 +98,7 @@ class EliteBadge extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.fromLTRB(7, 3, 9, 3),
     decoration: BoxDecoration(
-      gradient: const LinearGradient(
+      gradient: LinearGradient(
         colors: [AppColor.sand, Color(0xFFC98A3E)],
       ),
       borderRadius: BorderRadius.circular(9),

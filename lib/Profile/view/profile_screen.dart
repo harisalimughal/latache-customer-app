@@ -1,3 +1,5 @@
+import 'package:latache/core/theme/appearance_sheet.dart';
+import 'package:latache/core/theme/theme_controller.dart';
 import 'package:latache/Utils/app_fonts.dart';
 import 'package:flutter/material.dart';
 import 'package:latache/Authentications/base/contract.dart';
@@ -87,7 +89,7 @@ class _ProfileScreenState extends State<ProfileScreen>
 
   void _toast(String message, {required bool error}) => ToastMessages.showToast(
     context: context,
-    bgColor: error ? AppColor.danger : AppColor.primary,
+    bgColor: error ? AppColor.danger : AppColor.brand,
     icon: Icon(
       error ? Icons.error_outline : Icons.star_rounded,
       color: Colors.white,
@@ -149,6 +151,7 @@ class _ProfileScreenState extends State<ProfileScreen>
     // over in a harness that has not. Its only use here is the subtitle.
     final LocaleController? locales = context.watch<LocaleController?>();
     final AppLocalizations text = AppLocalizations.of(context);
+    final ThemeController? themes = context.watch<ThemeController?>();
 
     return Scaffold(
       backgroundColor: AppColor.cream,
@@ -231,6 +234,16 @@ class _ProfileScreenState extends State<ProfileScreen>
                               .nativeName,
                           onTap: () => _open(const LanguageScreen()),
                         ),
+                        // Hidden until every screen follows the theme; see
+                        // docs/DARK_THEME.md.
+                        if (kDarkModeReady && themes != null)
+                          SettingsRow(
+                            flat: true,
+                            icon: Icons.dark_mode_outlined,
+                            title: text.appearanceTitle,
+                            subtitle: appearanceLabel(text, themes.preference),
+                            onTap: () => showAppearanceSheet(context),
+                          ),
                         SettingsRow(
                           flat: true,
                           icon: Icons.shield_outlined,
@@ -349,7 +362,7 @@ class _LogOutButton extends StatelessWidget {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.logout_rounded, size: 19, color: AppColor.danger),
+            Icon(Icons.logout_rounded, size: 19, color: AppColor.danger),
             const SizedBox(width: 9),
             Flexible(
               child: Text(

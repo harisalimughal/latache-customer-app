@@ -58,7 +58,7 @@ class _PaymentMethodsScreenState extends State<PaymentMethodsScreen>
     final bool? confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        backgroundColor: Colors.white,
+        backgroundColor: AppColor.surface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Text(
           AppLocalizations.of(context).uiRemoveCard,
@@ -205,7 +205,7 @@ class _AddButton extends StatelessWidget {
       height: 34,
       width: 34,
       decoration: softTint(AppColor.primary, radius: 11),
-      child: const Icon(Icons.add_rounded, size: 20, color: AppColor.primary),
+      child: Icon(Icons.add_rounded, size: 20, color: AppColor.primary),
     ),
   );
 }

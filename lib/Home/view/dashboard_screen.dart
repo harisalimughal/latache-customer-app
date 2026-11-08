@@ -319,8 +319,8 @@ class _DashboardScreenState extends State<DashboardScreen>
         },
       ),
       height: 68,
-      navBarDecoration: const NavBarDecoration(
-        color: Colors.white,
+      navBarDecoration: NavBarDecoration(
+        color: AppColor.surface,
         padding: EdgeInsets.symmetric(horizontal: 6, vertical: 6),
         borderRadius: BorderRadius.only(
           topLeft: Radius.circular(22),

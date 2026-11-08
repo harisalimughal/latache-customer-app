@@ -186,7 +186,7 @@ class DayDivider extends StatelessWidget {
     padding: const EdgeInsets.only(bottom: 16),
     child: Row(
       children: [
-        const Expanded(child: Divider(height: 1, color: kCardBorder)),
+        Expanded(child: Divider(height: 1, color: kCardBorder)),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12),
           child: Text(
@@ -198,7 +198,7 @@ class DayDivider extends StatelessWidget {
             ),
           ),
         ),
-        const Expanded(child: Divider(height: 1, color: kCardBorder)),
+        Expanded(child: Divider(height: 1, color: kCardBorder)),
       ],
     ),
   );
@@ -279,7 +279,7 @@ class ChatBubble extends StatelessWidget {
                                     vertical: 11,
                                   ),
                             decoration: BoxDecoration(
-                              color: mine ? AppColor.primary : Colors.white,
+                              color: mine ? AppColor.brand : AppColor.surface,
                               border: mine
                                   ? null
                                   : Border.all(color: kCardBorder),
@@ -372,7 +372,7 @@ class _BubbleStatus extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(
+              Icon(
                 Icons.error_outline_rounded,
                 size: 13,
                 color: AppColor.danger,
@@ -406,7 +406,7 @@ class _BubbleStatus extends StatelessWidget {
       return Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(
+          Icon(
             Icons.schedule_rounded,
             size: 11,
             color: AppColor.textSecondary,
@@ -462,7 +462,7 @@ class TypingBubble extends StatelessWidget {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: AppColor.surface,
             border: Border.all(color: kCardBorder),
             borderRadius: const BorderRadius.only(
               topLeft: Radius.circular(16),
@@ -533,8 +533,8 @@ class ChatComposer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    decoration: const BoxDecoration(
-      color: Colors.white,
+    decoration: BoxDecoration(
+      color: AppColor.surface,
       border: Border(top: BorderSide(color: kCardBorder)),
     ),
     child: SafeArea(
@@ -768,7 +768,7 @@ class ConversationRow extends StatelessWidget {
                           ),
                           constraints: const BoxConstraints(minWidth: 22),
                           decoration: BoxDecoration(
-                            color: AppColor.primary,
+                            color: AppColor.brand,
                             borderRadius: BorderRadius.circular(11),
                           ),
                           child: Text(

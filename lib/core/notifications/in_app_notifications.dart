@@ -211,7 +211,7 @@ class _NotificationBannerState extends State<_NotificationBanner>
                         ],
                       ),
                     ),
-                    const Icon(
+                    Icon(
                       Icons.chevron_right_rounded,
                       color: AppColor.textSecondary,
                     ),

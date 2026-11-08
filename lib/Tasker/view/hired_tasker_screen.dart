@@ -280,7 +280,7 @@ class _Header extends StatelessWidget {
                               ? '${tasker.rating.toStringAsFixed(1)} '
                                     '(${tasker.reviewCount})'
                               : tasker.rating.toStringAsFixed(1),
-                          color: const Color(0xFF9A6B21),
+                          color: AppColor.pending,
                           background: AppColor.sand.withValues(alpha: 0.16),
                           bold: true,
                         ),
@@ -305,7 +305,7 @@ class _Header extends StatelessWidget {
           decoration: softTint(AppColor.primary, radius: 12, alpha: 0.06),
           child: Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.handshake_outlined,
                 size: 17,
                 color: AppColor.primary,
@@ -351,7 +351,7 @@ class _OutlinedAction extends StatelessWidget {
       alignment: Alignment.center,
       padding: const EdgeInsets.symmetric(horizontal: 10),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColor.surface,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: AppColor.primary, width: 1.3),
       ),
@@ -388,7 +388,7 @@ class _JobRow extends StatelessWidget {
     BookingStatus.completed => AppColor.success,
     BookingStatus.cancelled || BookingStatus.disputed => AppColor.danger,
     BookingStatus.pending ||
-    BookingStatus.awaitingPayment => const Color(0xFF9A6B21),
+    BookingStatus.awaitingPayment => AppColor.pending,
     _ => AppColor.primary,
   };
 

@@ -130,7 +130,7 @@ class TaskProgressSteps extends StatelessWidget {
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     color: i <= reached
-                        ? Colors.white
+                        ? AppColor.surface
                         : Colors.white.withValues(alpha: 0.18),
                     border: i == reached
                         ? Border.all(color: AppColor.sandLight, width: 2.5)
@@ -178,7 +178,7 @@ class StageCard extends StatelessWidget {
     required this.icon,
     required this.title,
     this.message,
-    this.color = AppColor.primary,
+    this.color,
     this.children = const [],
     this.trailing,
   });
@@ -186,12 +186,14 @@ class StageCard extends StatelessWidget {
   final IconData icon;
   final String title;
   final String? message;
-  final Color color;
+  final Color? color;
   final List<Widget> children;
   final Widget? trailing;
 
   @override
-  Widget build(BuildContext context) => SoftCard(
+  Widget build(BuildContext context) {
+    final Color color = this.color ?? AppColor.primary;
+    return SoftCard(
     margin: const EdgeInsets.only(bottom: 14),
     padding: const EdgeInsets.all(16),
     radius: 20,
@@ -243,6 +245,7 @@ class StageCard extends StatelessWidget {
       ],
     ),
   );
+  }
 }
 
 /// White button with a terracotta outline, for the secondary action beside a
@@ -253,7 +256,7 @@ class OutlineAction extends StatelessWidget {
     required this.label,
     required this.icon,
     required this.onTap,
-    this.color = AppColor.primary,
+    this.color,
     this.loading = false,
     this.height = 46,
   });
@@ -261,12 +264,13 @@ class OutlineAction extends StatelessWidget {
   final String label;
   final IconData icon;
   final VoidCallback? onTap;
-  final Color color;
+  final Color? color;
   final bool loading;
   final double height;
 
   @override
   Widget build(BuildContext context) {
+    final Color color = this.color ?? AppColor.primary;
     final bool enabled = onTap != null && !loading;
     return Semantics(
       button: true,
@@ -283,7 +287,7 @@ class OutlineAction extends StatelessWidget {
             alignment: Alignment.center,
             padding: const EdgeInsets.symmetric(horizontal: 12),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: AppColor.surface,
               borderRadius: BorderRadius.circular(14),
               border: Border.all(color: color, width: 1.3),
             ),
@@ -603,7 +607,7 @@ class _MapButton extends StatelessWidget {
         width: 40,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: highlighted ? AppColor.primary : Colors.white,
+          color: highlighted ? AppColor.brand : AppColor.surface,
           boxShadow: const [
             BoxShadow(
               color: Color(0x33000000),
@@ -632,7 +636,7 @@ class _DistanceChip extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: AppColor.surface,
       borderRadius: BorderRadius.circular(20),
       boxShadow: const [
         BoxShadow(
@@ -645,7 +649,7 @@ class _DistanceChip extends StatelessWidget {
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        const Icon(Icons.near_me_rounded, size: 16, color: AppColor.primary),
+        Icon(Icons.near_me_rounded, size: 16, color: AppColor.primary),
         const SizedBox(width: 6),
         Text(
           label,
@@ -668,7 +672,7 @@ class _DestinationPin extends StatelessWidget {
   Widget build(BuildContext context) => Stack(
     alignment: Alignment.topCenter,
     children: [
-      const Icon(
+      Icon(
         Icons.location_on_rounded,
         size: 58,
         color: AppColor.primaryDark,
@@ -681,11 +685,11 @@ class _DestinationPin extends StatelessWidget {
         child: Container(
           height: 24,
           width: 24,
-          decoration: const BoxDecoration(
-            color: Colors.white,
+          decoration: BoxDecoration(
+            color: AppColor.surface,
             shape: BoxShape.circle,
           ),
-          child: const Icon(
+          child: Icon(
             Icons.home_rounded,
             size: 16,
             color: AppColor.primaryDark,
@@ -854,7 +858,7 @@ class _TimerStatusChip extends StatelessWidget {
     final AppLocalizations text = AppLocalizations.of(context);
     final (String label, Color color) = switch (timer.status) {
       'running' => (text.uiTimerRunning, AppColor.success),
-      'paused' => (text.uiTimerPaused, const Color(0xFF9A6B21)),
+      'paused' => (text.uiTimerPaused, AppColor.pending),
       'stopped' => (text.uiTimerStoppedWord, AppColor.textSecondary),
       _ => (text.uiTimerNotStarted, AppColor.textSecondary),
     };
@@ -941,7 +945,7 @@ class WorkCodePanel extends StatelessWidget {
                       margin: const EdgeInsets.symmetric(horizontal: 3),
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: AppColor.surface,
                         borderRadius: BorderRadius.circular(11),
                         border: Border.all(color: kCardBorder),
                       ),

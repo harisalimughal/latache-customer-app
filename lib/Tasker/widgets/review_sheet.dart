@@ -105,8 +105,8 @@ class _ReviewSheetState extends State<ReviewSheet> {
 
   @override
   Widget build(BuildContext context) => Container(
-    decoration: const BoxDecoration(
-      color: Colors.white,
+    decoration: BoxDecoration(
+      color: AppColor.surface,
       borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
     ),
     child: SafeArea(
@@ -185,11 +185,11 @@ class _ReviewSheetState extends State<ReviewSheet> {
                     fillColor: AppColor.fieldFill,
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(14),
-                      borderSide: const BorderSide(color: AppColor.fieldBorder),
+                      borderSide: BorderSide(color: AppColor.fieldBorder),
                     ),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(14),
-                      borderSide: const BorderSide(color: AppColor.fieldBorder),
+                      borderSide: BorderSide(color: AppColor.fieldBorder),
                     ),
                   ),
                 ),

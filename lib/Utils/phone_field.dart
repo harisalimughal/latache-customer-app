@@ -128,7 +128,7 @@ class _PhoneFieldState extends State<PhoneField> {
                     color: AppColor.textPrimary,
                   ),
                 ),
-                const Icon(
+                Icon(
                   Icons.keyboard_arrow_down_rounded,
                   size: 20,
                   color: AppColor.textSecondary,
@@ -202,7 +202,7 @@ class _CountryPickerSheetState extends State<_CountryPickerSheet> {
       expand: false,
       builder: (context, scrollController) {
         return Material(
-          color: Colors.white,
+          color: AppColor.surface,
           clipBehavior: Clip.antiAlias,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
           child: Column(
@@ -245,7 +245,7 @@ class _CountryPickerSheetState extends State<_CountryPickerSheet> {
                   controller: scrollController,
                   padding: const EdgeInsets.only(bottom: 24),
                   itemCount: _results.length,
-                  separatorBuilder: (_, __) => const Divider(
+                  separatorBuilder: (_, __) => Divider(
                     height: 1,
                     color: AppColor.fieldBorder,
                     indent: 20,

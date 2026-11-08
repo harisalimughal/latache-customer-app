@@ -23,7 +23,7 @@ class _DataLoadingState extends State<DataLoading> {
             ? Container(
                 width: size.width,
                 height: size.height,
-                color: Colors.white,
+                color: AppColor.surface,
                 child: Center(
                   child: SpinKitThreeInOut(
                     itemBuilder: (BuildContext context, int index) {

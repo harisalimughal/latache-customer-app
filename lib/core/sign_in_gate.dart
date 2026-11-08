@@ -56,8 +56,8 @@ class _SignInSheet extends StatelessWidget {
       width: double.infinity,
       margin: const EdgeInsets.all(12),
       padding: const EdgeInsets.fromLTRB(22, 20, 22, 22),
-      decoration: const BoxDecoration(
-        color: Colors.white,
+      decoration: BoxDecoration(
+        color: AppColor.surface,
         borderRadius: BorderRadius.all(Radius.circular(24)),
       ),
       child: Column(
@@ -69,7 +69,7 @@ class _SignInSheet extends StatelessWidget {
               height: 54,
               width: 54,
               decoration: softTint(AppColor.primary, radius: 17),
-              child: const Icon(
+              child: Icon(
                 Icons.lock_outline_rounded,
                 color: AppColor.primary,
                 size: 26,

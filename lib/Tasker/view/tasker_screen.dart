@@ -278,8 +278,8 @@ class _TasksHero extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     width: double.infinity,
-    decoration: const BoxDecoration(
-      gradient: AppColor.primaryGradient,
+    decoration: BoxDecoration(
+      gradient: AppColor.bandGradient,
       borderRadius: BorderRadius.vertical(bottom: Radius.circular(36)),
       boxShadow: [
         BoxShadow(
@@ -365,7 +365,7 @@ class _StatsRow extends StatelessWidget {
               label: text.tasksTotalBookings,
               hint: text.tasksStatActiveHint,
               value: '${stats.totalBookings}',
-              colors: const [AppColor.primary, AppColor.primaryLight],
+              colors: [AppColor.brand, AppColor.primaryLight],
             ),
           ),
           const SizedBox(width: 10),
@@ -376,7 +376,7 @@ class _StatsRow extends StatelessWidget {
               hint: text.tasksStatRatingHint,
               value: stats.averageRating.toStringAsFixed(1),
               caption: '/5',
-              colors: const [Color(0xFFC98A3E), AppColor.sand],
+              colors: [Color(0xFFC98A3E), AppColor.sand],
             ),
           ),
           const SizedBox(width: 10),
@@ -536,63 +536,77 @@ class _ReminderCard extends StatelessWidget {
   final VoidCallback onSendReminder;
 
   @override
-  Widget build(BuildContext context) => GestureDetector(
-    onTap: onOpen,
-    behavior: HitTestBehavior.opaque,
-    child: Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(22),
-        boxShadow: AppShadows.card,
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(22),
-        child: Container(
-          decoration: const BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [_reminderTop, _reminderBottom],
+  Widget build(BuildContext context) {
+    // By day a terracotta card; by night a warm dark card with a terracotta
+    // edge and glow, so the brightest thing on screen is its one main button.
+    final bool dark = AppColor.isDark;
+    return GestureDetector(
+      onTap: onOpen,
+      behavior: HitTestBehavior.opaque,
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(22),
+          boxShadow: AppShadows.card,
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(22),
+          child: Container(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: dark
+                    ? const [Color(0xFF33221A), Color(0xFF1E1915)]
+                    : const [_reminderTop, _reminderBottom],
+              ),
+              borderRadius: BorderRadius.circular(22),
+              border: dark
+                  ? Border.all(color: AppColor.brand.withValues(alpha: 0.55))
+                  : null,
             ),
-          ),
-          child: Stack(
-            children: [
-              Positioned(
-                top: -50,
-                right: -40,
-                child: SoftGlow(
-                  size: 170,
-                  color: AppColor.sand.withValues(alpha: 0.28),
+            child: Stack(
+              children: [
+                Positioned(
+                  top: -50,
+                  right: -40,
+                  child: SoftGlow(
+                    size: 170,
+                    color: dark
+                        ? AppColor.brand.withValues(alpha: 0.35)
+                        : AppColor.sand.withValues(alpha: 0.28),
+                  ),
                 ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 18),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  // In the carousel every card is as tall as the tallest, so a
-                  // shorter card's buttons settle at the bottom, level with the
-                  // cards either side of it.
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    _ReminderDetails(reminder: reminder),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        const SizedBox(height: 16),
-                        if (reminder.stage == ReminderStage.awaitingAcceptance)
-                          ..._awaitingActions(context)
-                        else
-                          ..._bookedActions(context),
-                      ],
-                    ),
-                  ],
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 18),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    // In the carousel every card is as tall as the tallest, so a
+                    // shorter card's buttons settle at the bottom, level with the
+                    // cards either side of it.
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      _ReminderDetails(reminder: reminder),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          const SizedBox(height: 16),
+                          if (reminder.stage ==
+                              ReminderStage.awaitingAcceptance)
+                            ..._awaitingActions(context)
+                          else
+                            ..._bookedActions(context),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 
   List<Widget> _awaitingActions(BuildContext context) => [
     // A pending request moves when the two of them talk, so messaging the
@@ -660,7 +674,9 @@ class _ReminderDetails extends StatelessWidget {
       Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
         decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.16),
+          color: AppColor.isDark
+              ? AppColor.brand.withValues(alpha: 0.22)
+              : Colors.white.withValues(alpha: 0.16),
           borderRadius: BorderRadius.circular(20),
         ),
         child: Row(
@@ -673,7 +689,9 @@ class _ReminderDetails extends StatelessWidget {
                 ReminderStage.underway => Icons.handyman_rounded,
               },
               size: 15,
-              color: AppColor.sandLight,
+              color: AppColor.isDark
+                  ? AppColor.primaryDark
+                  : AppColor.sandLight,
             ),
             const SizedBox(width: 6),
             Flexible(
@@ -685,7 +703,9 @@ class _ReminderDetails extends StatelessWidget {
                   fontSize: 12.5,
                   fontWeight: FontWeight.w800,
                   letterSpacing: 0.1,
-                  color: AppColor.sandLight,
+                  color: AppColor.isDark
+                      ? AppColor.primaryDark
+                      : AppColor.sandLight,
                 ),
               ),
             ),
@@ -865,7 +885,7 @@ class _PageDots extends StatelessWidget {
           width: i == index ? 20 : 7,
           decoration: BoxDecoration(
             color: i == index
-                ? AppColor.primary
+                ? AppColor.brand
                 : AppColor.primary.withValues(alpha: 0.22),
             borderRadius: BorderRadius.circular(4),
           ),
@@ -953,7 +973,7 @@ class _ProgressStep extends StatelessWidget {
               size: 14,
               color: Colors.white,
             ),
-            _StepState.current => const Icon(
+            _StepState.current => Icon(
               Icons.more_horiz_rounded,
               size: 14,
               color: AppColor.sand,
@@ -1010,13 +1030,20 @@ class _ReminderSlip extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
     decoration: BoxDecoration(
-      color: Colors.white.withValues(alpha: 0.14),
+      color: Colors.white.withValues(alpha: AppColor.isDark ? 0.06 : 0.14),
       borderRadius: BorderRadius.circular(11),
+      border: AppColor.isDark
+          ? Border.all(color: Colors.white.withValues(alpha: 0.08))
+          : null,
     ),
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: 14, color: AppColor.sandLight),
+        Icon(
+          icon,
+          size: 14,
+          color: AppColor.isDark ? AppColor.primary : AppColor.sandLight,
+        ),
         const SizedBox(width: 6),
         Text(
           label,
@@ -1052,11 +1079,20 @@ class _ReminderAction extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bool enabled = onTap != null;
+    // By day white pills and a gold main button on the terracotta card. By
+    // night the card is dark: quiet outlined buttons, and the main one in
+    // terracotta with white text.
+    final bool glass = AppColor.isDark;
     final Color foreground = filled
-        ? AppColor.primaryDark
-        : enabled
+        ? (glass ? Colors.white : AppColor.onGold)
+        : !enabled
+        ? Colors.white.withValues(alpha: 0.6)
+        : glass
         ? AppColor.textPrimary
-        : Colors.white.withValues(alpha: 0.6);
+        : AppColor.onLight;
+    final Color iconColor = !filled && enabled && glass
+        ? AppColor.primary
+        : foreground;
 
     return Semantics(
       button: true,
@@ -1073,15 +1109,21 @@ class _ReminderAction extends StatelessWidget {
           decoration: BoxDecoration(
             color: filled
                 ? null
-                : Colors.white.withValues(alpha: enabled ? 1 : 0.12),
-            gradient: filled ? AppColor.goldGradient : null,
+                : Colors.white.withValues(
+                    alpha: !enabled ? 0.08 : (glass ? 0.05 : 1),
+                  ),
+            gradient: filled
+                ? (glass ? AppColor.primaryGradient : AppColor.goldGradient)
+                : null,
             borderRadius: BorderRadius.circular(24),
-            border: enabled
+            border: filled || (enabled && !glass)
                 ? null
-                : Border.all(color: Colors.white.withValues(alpha: 0.25)),
+                : Border.all(
+                    color: Colors.white.withValues(alpha: glass ? 0.14 : 0.25),
+                  ),
             boxShadow: filled
                 ? AppShadows.primary
-                : enabled
+                : enabled && !glass
                 ? const [
                     BoxShadow(
                       color: Color(0x14000000),
@@ -1094,7 +1136,7 @@ class _ReminderAction extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon, size: 17, color: foreground),
+              Icon(icon, size: 17, color: iconColor),
               const SizedBox(width: 8),
               Flexible(
                 child: Text(
@@ -1162,7 +1204,7 @@ class _SegmentBar extends StatelessWidget {
                   width: constraints.maxWidth / labels.length,
                   height: 42,
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: AppColor.surface,
                     borderRadius: BorderRadius.circular(23),
                     boxShadow: const [
                       BoxShadow(
@@ -1257,7 +1299,7 @@ Color _statusColor(BookingStatus status) => switch (status) {
   BookingStatus.cancelled => AppColor.danger,
   BookingStatus.disputed => AppColor.danger,
   // Waiting on the customer: it should stand out from the booked ones.
-  BookingStatus.awaitingPayment => const Color(0xFF9A6B21),
+  BookingStatus.awaitingPayment => AppColor.pending,
   BookingStatus.enRoute ||
   BookingStatus.arrived ||
   BookingStatus.inProgress ||
@@ -1296,7 +1338,7 @@ class _TaskCard extends StatelessWidget {
         margin: const EdgeInsets.only(bottom: 14),
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: AppColor.surface,
           borderRadius: BorderRadius.circular(26),
           border: Border.all(color: kCardBorder),
           boxShadow: AppShadows.card,
@@ -1514,7 +1556,7 @@ class _EditPill extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.edit_outlined, size: 14, color: AppColor.primary),
+          Icon(Icons.edit_outlined, size: 14, color: AppColor.primary),
           const SizedBox(width: 6),
           Text(
             AppLocalizations.of(context).tasksEdit,
@@ -1671,7 +1713,7 @@ class _RatingStars extends StatelessWidget {
           style: AppFonts.body(
             fontSize: 12,
             fontWeight: FontWeight.w800,
-            color: const Color(0xFF9A6B21),
+            color: AppColor.pending,
           ),
         ),
       ],
@@ -1733,7 +1775,7 @@ class _PreviousTaskerRow extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Colors.white, AppColor.sand.withValues(alpha: 0.16)],
+          colors: [AppColor.surface, AppColor.sand.withValues(alpha: 0.16)],
         ),
         border: Border.all(color: kCardBorder),
         boxShadow: AppShadows.card,
@@ -1801,7 +1843,7 @@ class _PreviousTaskerRow extends StatelessWidget {
           Container(
             height: 34,
             width: 34,
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               shape: BoxShape.circle,
               gradient: AppColor.primaryGradient,
             ),
@@ -1835,12 +1877,12 @@ class _LoadMoreButton extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: AppColor.surface,
             borderRadius: BorderRadius.circular(24),
             border: Border.all(color: AppColor.primary, width: 1.2),
           ),
           child: loading
-              ? const SizedBox(
+              ? SizedBox(
                   height: 18,
                   width: 18,
                   child: CircularProgressIndicator(

@@ -174,7 +174,7 @@ class OtpInputState extends State<OtpInput>
             color: _invalid
                 ? AppColor.danger.withValues(alpha: 0.06)
                 : focused
-                ? Colors.white
+                ? AppColor.surface
                 : AppColor.fieldFill,
             borderRadius: BorderRadius.circular(14),
             border: Border.all(

@@ -255,7 +255,7 @@ class _PickerHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     width: double.infinity,
-    decoration: const BoxDecoration(gradient: AppColor.primaryGradient),
+    decoration: BoxDecoration(gradient: AppColor.bandGradient),
     padding: const EdgeInsets.fromLTRB(20, 18, 12, 20),
     child: MaxWidthBox(
       child: Row(
@@ -335,14 +335,14 @@ class _SearchField extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 14),
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: AppColor.surface,
       borderRadius: BorderRadius.circular(14),
       border: Border.all(color: kCardBorder),
       boxShadow: AppShadows.card,
     ),
     child: Row(
       children: [
-        const Icon(Icons.search_rounded, size: 20, color: AppColor.primary),
+        Icon(Icons.search_rounded, size: 20, color: AppColor.primary),
         const SizedBox(width: 10),
         Expanded(
           child: TextField(
@@ -372,7 +372,7 @@ class _SearchField extends StatelessWidget {
           GestureDetector(
             onTap: onClear,
             behavior: HitTestBehavior.opaque,
-            child: const Padding(
+            child: Padding(
               padding: EdgeInsetsDirectional.only(start: 6),
               child: Icon(
                 Icons.close_rounded,
@@ -439,7 +439,7 @@ class _CurrentLocationTile extends StatelessWidget {
           ),
           const SizedBox(width: 8),
           if (busy)
-            const SizedBox(
+            SizedBox(
               height: 18,
               width: 18,
               child: CircularProgressIndicator(
@@ -448,7 +448,7 @@ class _CurrentLocationTile extends StatelessWidget {
               ),
             )
           else
-            const Icon(
+            Icon(
               Icons.chevron_right_rounded,
               size: 22,
               color: AppColor.primary,
@@ -475,7 +475,7 @@ class _Results extends StatelessWidget {
       );
     }
     if (model.searching && model.suggestions.isEmpty) {
-      return const Center(
+      return Center(
         child: CircularProgressIndicator(color: AppColor.primary),
       );
     }
@@ -511,7 +511,7 @@ class _Results extends StatelessWidget {
                     height: 36,
                     width: 36,
                     decoration: softTint(AppColor.primary, radius: 11),
-                    child: const Icon(
+                    child: Icon(
                       Icons.place_outlined,
                       size: 18,
                       color: AppColor.primary,
@@ -785,7 +785,7 @@ class _PlaceCard extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsetsDirectional.fromSTEB(12, 10, 16, 10),
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: AppColor.surface,
       borderRadius: BorderRadius.circular(16),
       boxShadow: const [
         BoxShadow(
@@ -798,7 +798,7 @@ class _PlaceCard extends StatelessWidget {
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        const Icon(Icons.place_rounded, size: 22, color: AppColor.primary),
+        Icon(Icons.place_rounded, size: 22, color: AppColor.primary),
         const SizedBox(width: 10),
         Flexible(
           child: Column(
@@ -858,9 +858,9 @@ class _MapButton extends StatelessWidget {
         child: Container(
           height: 46,
           width: 46,
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: Colors.white,
+            color: AppColor.surface,
             boxShadow: [
               BoxShadow(
                 color: Color(0x33000000),
@@ -884,7 +884,7 @@ class _Pin extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     decoration: BoxDecoration(
       shape: BoxShape.circle,
-      color: AppColor.primary,
+      color: AppColor.brand,
       border: Border.all(color: Colors.white, width: 4),
       boxShadow: const [
         BoxShadow(

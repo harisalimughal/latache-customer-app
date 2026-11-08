@@ -93,7 +93,7 @@ class _HistoryBody extends StatelessWidget {
     AppLocalizations text,
   ) {
     if (model.loading && model.records.isEmpty) {
-      return const Padding(
+      return Padding(
         padding: EdgeInsets.symmetric(vertical: 40),
         child: Center(
           child: CircularProgressIndicator(color: AppColor.primary),
@@ -163,7 +163,7 @@ class _KindChip extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 16),
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: selected ? AppColor.primary : Colors.white,
+        color: selected ? AppColor.brand : AppColor.surface,
         borderRadius: BorderRadius.circular(19),
         border: Border.all(
           color: selected ? AppColor.primary : AppColor.fieldBorder,
@@ -201,11 +201,11 @@ class _RecordRow extends StatelessWidget {
         ),
         PaymentOutcome.processing => (
           label: text.paymentStatusProcessing,
-          color: const Color(0xFF9A6B21),
+          color: AppColor.pending,
         ),
         PaymentOutcome.needsAction => (
           label: text.uiActionNeeded,
-          color: const Color(0xFF9A6B21),
+          color: AppColor.pending,
         ),
         PaymentOutcome.failed => (
           label: text.txStatusFailed,
