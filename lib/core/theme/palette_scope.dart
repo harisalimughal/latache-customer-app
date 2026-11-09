@@ -38,14 +38,21 @@ class _PaletteScopeState extends State<PaletteScope> {
     AppPalette.current = palette;
     if (_shown != null && _shown != palette) _rebuildBelow();
     _shown = palette;
-    // Every page opens with a terracotta header, in light and in dark, so the
-    // clock and battery are white over it (dark icons vanished into the orange).
+    // A solid strip for the system status bar (white in light, the dark surface
+    // in dark) with the app below it, so the terracotta headers never run behind
+    // the clock and battery. The content gets no top inset of its own: the strip
+    // already took it.
+    final MediaQueryData media = MediaQuery.of(context);
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: AppTheme.overlayFor(palette).copyWith(
-        statusBarIconBrightness: Brightness.light,
-        statusBarBrightness: Brightness.dark,
+      value: AppTheme.overlayFor(palette),
+      child: Column(
+        children: [
+          Container(height: media.padding.top, width: double.infinity, color: palette.surface),
+          Expanded(
+            child: MediaQuery.removePadding(context: context, removeTop: true, child: widget.child),
+          ),
+        ],
       ),
-      child: widget.child,
     );
   }
 }

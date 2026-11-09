@@ -25,7 +25,7 @@ enum AppLocale {
   darija(
     code: 'ary',
     nativeName: 'الدارجة',
-    englishName: 'Moroccan Darija',
+    englishName: 'Darija',
     isRightToLeft: true,
     // Flutter and intl have no `ary`; Arabic as written in Morocco is the
     // closest thing they do have, and it carries the right direction.
