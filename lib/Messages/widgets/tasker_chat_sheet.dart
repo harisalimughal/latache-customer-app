@@ -4,6 +4,7 @@ import 'package:latache/l10n/app_localizations.dart';
 import 'package:latache/Authentications/base/contract.dart';
 import 'package:latache/Home/model/tasker.dart';
 import 'package:latache/Home/widgets/tasker_widgets.dart';
+import 'package:latache/Messages/open_tasker_profile.dart';
 import 'package:latache/Messages/model/conversation.dart';
 import 'package:latache/Messages/view_model/chat_view_model.dart';
 import 'package:latache/Messages/widgets/chat_widgets.dart';
@@ -188,49 +189,64 @@ class _SheetHeader extends StatelessWidget {
     child: MaxWidthBox(
       child: Row(
         children: [
-          ChatAvatar(
-            photoUrl: conversation.photoUrl,
-            initials: conversation.initials,
-            size: 48,
-          ),
-          const SizedBox(width: 12),
+          // The photo and name open the tasker's profile.
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Tasker ${conversation.firstName}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppFonts.body(
-                    fontSize: 19,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.3,
-                    color: Colors.white,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(14),
+              onTap: () => openChatTaskerProfile(
+                context,
+                conversation,
+                withNavBar: false,
+              ),
+              child: Row(
+                children: [
+                  ChatAvatar(
+                    photoUrl: conversation.photoUrl,
+                    initials: conversation.initials,
+                    size: 48,
                   ),
-                ),
-                const SizedBox(height: 3),
-                Row(
-                  children: [
-                    const Icon(
-                      Icons.chat_bubble_outline_rounded,
-                      size: 13,
-                      color: Colors.white,
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Tasker ${conversation.firstName}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppFonts.body(
+                            fontSize: 19,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.3,
+                            color: Colors.white,
+                          ),
+                        ),
+                        const SizedBox(height: 3),
+                        Row(
+                          children: [
+                            const Icon(
+                              Icons.chat_bubble_outline_rounded,
+                              size: 13,
+                              color: Colors.white,
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              conversation.profession.isEmpty
+                                  ? AppLocalizations.of(context).uiBookingChat
+                                  : conversation.profession,
+                              style: AppFonts.body(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w600,
+                                color: Colors.white.withValues(alpha: 0.9),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
                     ),
-                    const SizedBox(width: 6),
-                    Text(
-                      conversation.profession.isEmpty
-                          ? AppLocalizations.of(context).uiBookingChat
-                          : conversation.profession,
-                      style: AppFonts.body(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.white.withValues(alpha: 0.9),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
+                  ),
+                ],
+              ),
             ),
           ),
           IconButton(

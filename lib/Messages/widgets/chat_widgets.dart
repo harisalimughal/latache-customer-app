@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:latache/l10n/app_localizations.dart';
+import 'package:latache/Messages/open_tasker_profile.dart';
 import 'package:latache/Messages/widgets/chat_photo_widgets.dart';
 import 'package:latache/Tasker/model/booking.dart';
 import 'package:latache/Messages/model/chat_message.dart';
@@ -249,10 +250,13 @@ class ChatBubble extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               if (!mine) ...[
-                ChatAvatar(
-                  photoUrl: conversation.photoUrl,
-                  initials: conversation.initials,
-                  size: 30,
+                GestureDetector(
+                  onTap: () => openChatTaskerProfile(context, conversation),
+                  child: ChatAvatar(
+                    photoUrl: conversation.photoUrl,
+                    initials: conversation.initials,
+                    size: 30,
+                  ),
                 ),
                 const SizedBox(width: 8),
               ],

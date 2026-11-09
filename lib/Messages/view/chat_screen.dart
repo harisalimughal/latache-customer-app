@@ -6,6 +6,7 @@ import 'package:latache/Authentications/base/contract.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:latache/Calls/call_launcher.dart';
 import 'package:latache/Calls/model/call.dart';
+import 'package:latache/Messages/open_tasker_profile.dart';
 import 'package:latache/Messages/model/conversation.dart';
 import 'package:latache/Messages/view_model/chat_view_model.dart';
 import 'package:latache/Messages/widgets/chat_widgets.dart';
@@ -234,42 +235,53 @@ class _ChatHeader extends StatelessWidget {
                   color: AppColor.primary,
                 ),
               ),
-              ChatAvatar(
-                photoUrl: conversation.photoUrl,
-                initials: conversation.initials,
-                size: 42,
-                online: online,
-              ),
-              const SizedBox(width: 11),
+              // The photo and name open the tasker's profile.
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      conversation.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppFonts.body(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -0.2,
-                        color: AppColor.textPrimary,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(14),
+                  onTap: () => openChatTaskerProfile(context, conversation),
+                  child: Row(
+                    children: [
+                      ChatAvatar(
+                        photoUrl: conversation.photoUrl,
+                        initials: conversation.initials,
+                        size: 42,
+                        online: online,
                       ),
-                    ),
-                    const SizedBox(height: 1),
-                    Text(
-                      _status(AppLocalizations.of(context)),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppFonts.body(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: online
-                            ? AppColor.success
-                            : AppColor.textSecondary,
+                      const SizedBox(width: 11),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              conversation.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppFonts.body(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: -0.2,
+                                color: AppColor.textPrimary,
+                              ),
+                            ),
+                            const SizedBox(height: 1),
+                            Text(
+                              _status(AppLocalizations.of(context)),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppFonts.body(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: online
+                                    ? AppColor.success
+                                    : AppColor.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
               const SizedBox(width: 6),

@@ -38,11 +38,13 @@ class _PaletteScopeState extends State<PaletteScope> {
     AppPalette.current = palette;
     if (_shown != null && _shown != palette) _rebuildBelow();
     _shown = palette;
-    // Light keeps the system bars as they always were (white icons over the
-    // terracotta headers); dark lightens them over the dark pages too.
-    if (!palette.isDark) return widget.child;
+    // Every page opens with a terracotta header, in light and in dark, so the
+    // clock and battery are white over it (dark icons vanished into the orange).
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: AppTheme.overlayFor(palette).copyWith(statusBarIconBrightness: Brightness.light),
+      value: AppTheme.overlayFor(palette).copyWith(
+        statusBarIconBrightness: Brightness.light,
+        statusBarBrightness: Brightness.dark,
+      ),
       child: widget.child,
     );
   }
