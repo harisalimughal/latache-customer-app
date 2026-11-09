@@ -37,6 +37,7 @@ import 'package:latache/core/notifications/in_app_notifications.dart';
 import 'package:latache/core/notifications/notification_router.dart';
 import 'package:latache/core/notifications/push_notifications.dart';
 import 'package:latache/core/realtime/realtime_service.dart';
+import 'package:latache/core/theme/page_backdrop.dart';
 import 'package:latache/core/theme/palette_scope.dart';
 import 'package:latache/core/theme/theme_controller.dart';
 import 'package:latache/core/theme/theme_reveal.dart';
@@ -225,9 +226,12 @@ class MyApp extends StatelessWidget {
               // changes, so the catalogue does not stay in the old one.
               builder: (_, child) => ThemeReveal(
                 child: PaletteScope(
-                  child: child == null
-                      ? const SizedBox.shrink()
-                      : LocaleRefresher(child: child),
+                  // The dark gradient behind every page.
+                  child: PageBackdrop(
+                    child: child == null
+                        ? const SizedBox.shrink()
+                        : LocaleRefresher(child: child),
+                  ),
                 ),
               ),
               // The switch is drawn by ThemeReveal; an animated theme would

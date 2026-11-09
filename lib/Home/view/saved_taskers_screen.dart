@@ -110,7 +110,7 @@ class _SavedTaskersScreenState extends State<SavedTaskersScreen>
     final List<Tasker> taskers = model.savedTaskers;
 
     return Scaffold(
-      backgroundColor: AppColor.cream,
+      backgroundColor: AppColor.page,
       body: Column(
         children: [
           BrandTopBar(title: AppLocalizations.of(context).homeSavedTaskers),

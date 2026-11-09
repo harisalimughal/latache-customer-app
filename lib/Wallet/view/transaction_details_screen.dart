@@ -87,7 +87,7 @@ class _TransactionDetailsScreenState extends State<TransactionDetailsScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: AppColor.cream,
+    backgroundColor: AppColor.page,
     body: Column(
       children: [
         BrandTopBar(title: AppLocalizations.of(context).uiTransactionDetails),

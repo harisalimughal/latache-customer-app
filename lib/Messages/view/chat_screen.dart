@@ -114,11 +114,11 @@ class _ChatScreenState extends State<ChatScreen> implements HomeScreenView {
     // Nothing to show once the thread has been closed on the way out; the
     // screen is already being popped.
     if (conversation == null) {
-      return Scaffold(backgroundColor: AppColor.cream);
+      return Scaffold(backgroundColor: AppColor.page);
     }
 
     return Scaffold(
-      backgroundColor: AppColor.cream,
+      backgroundColor: AppColor.page,
       body: Column(
         children: [
           _ChatHeader(

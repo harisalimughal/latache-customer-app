@@ -152,7 +152,7 @@ class _AvailableTaskersScreenState extends State<AvailableTaskersScreen>
     final HomeViewModel model = context.watch<HomeViewModel>();
 
     return Scaffold(
-      backgroundColor: AppColor.cream,
+      backgroundColor: AppColor.page,
       body: Column(
         children: [
           BrandTopBar(

@@ -79,7 +79,7 @@ class HiredTaskerScreen extends StatelessWidget {
         .length;
 
     return Scaffold(
-      backgroundColor: AppColor.cream,
+      backgroundColor: AppColor.page,
       body: Column(
         children: [
           BrandTopBar(title: previous.name),

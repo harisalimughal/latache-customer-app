@@ -181,7 +181,7 @@ class _NewSupportRequestScreenState extends State<NewSupportRequestScreen> {
   Widget build(BuildContext context) {
     final int length = _description.text.trim().length;
     return Scaffold(
-      backgroundColor: AppColor.cream,
+      backgroundColor: AppColor.page,
       body: Column(
         children: [
           BrandTopBar(title: AppLocalizations.of(context).supportContact),

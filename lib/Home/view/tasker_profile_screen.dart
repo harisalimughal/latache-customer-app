@@ -95,7 +95,7 @@ class _TaskerProfileScreenState extends State<TaskerProfileScreen>
     final AppLocalizations text = AppLocalizations.of(context);
 
     return Scaffold(
-      backgroundColor: AppColor.cream,
+      backgroundColor: AppColor.page,
       body: Column(
         children: [
           Expanded(

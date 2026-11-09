@@ -116,7 +116,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeScreenView {
     final AppLocalizations text = AppLocalizations.of(context);
 
     return Scaffold(
-      backgroundColor: AppColor.cream,
+      backgroundColor: AppColor.page,
       body: RefreshIndicator(
         color: AppColor.primary,
         onRefresh: model.refresh,

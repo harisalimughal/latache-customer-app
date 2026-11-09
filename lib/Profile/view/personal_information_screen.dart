@@ -91,7 +91,7 @@ class _PersonalInformationScreenState extends State<PersonalInformationScreen>
     final ProfileViewModel model = context.watch<ProfileViewModel>();
 
     return Scaffold(
-      backgroundColor: AppColor.cream,
+      backgroundColor: AppColor.page,
       body: Column(
         children: [
           BrandTopBar(

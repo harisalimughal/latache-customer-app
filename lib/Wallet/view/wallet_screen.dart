@@ -97,7 +97,7 @@ class _WalletScreenState extends State<WalletScreen> implements HomeScreenView {
     final AppLocalizations text = AppLocalizations.of(context);
 
     return Scaffold(
-      backgroundColor: AppColor.cream,
+      backgroundColor: AppColor.page,
       body: Stack(
         children: [
           RefreshIndicator(
@@ -417,7 +417,7 @@ class _AllTransactionsScreen extends StatelessWidget {
     final WalletViewModel model = context.watch<WalletViewModel>();
 
     return Scaffold(
-      backgroundColor: AppColor.cream,
+      backgroundColor: AppColor.page,
       body: Column(
         children: [
           BrandTopBar(title: AppLocalizations.of(context).uiTransactions),

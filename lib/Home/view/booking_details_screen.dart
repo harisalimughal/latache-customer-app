@@ -120,7 +120,7 @@ class _BookingDetailsViewState extends State<_BookingDetailsView>
     final String name = model.tasker.name.split(' ').first;
 
     return Scaffold(
-      backgroundColor: AppColor.cream,
+      backgroundColor: AppColor.page,
       body: Column(
         children: [
           BookingHero(

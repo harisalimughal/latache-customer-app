@@ -6,6 +6,7 @@ import 'package:latache/Authentications/VerifyAccount/screen/verify_account_scre
 import 'package:latache/Authentications/signup/screen/Registration.dart';
 import 'package:latache/Home/view/dashboard_screen.dart';
 
+import 'package:latache/core/theme/page_backdrop.dart';
 import 'package:page_transition/page_transition.dart';
 
 import 'router_path.dart' as routes;
@@ -18,7 +19,7 @@ Route<dynamic> generateRoute(RouteSettings settings) {
         duration: const Duration(milliseconds: 500),
         type: PageTransitionType.rightToLeft,
 
-        child: const Signup(),
+        child: const PageBackdrop(child: Signup()),
       );
 
     case routes.Login:
@@ -26,7 +27,7 @@ Route<dynamic> generateRoute(RouteSettings settings) {
         settings: settings,
         duration: const Duration(milliseconds: 500),
         type: PageTransitionType.rightToLeft,
-        child: const Login(),
+        child: const PageBackdrop(child: Login()),
       );
 
     case routes.Homescreen:
@@ -34,7 +35,7 @@ Route<dynamic> generateRoute(RouteSettings settings) {
         settings: settings,
         duration: const Duration(milliseconds: 400),
         type: PageTransitionType.fade,
-        child: const DashboardScreen(),
+        child: const PageBackdrop(child: DashboardScreen()),
       );
 
     case routes.ForgotPassword:
@@ -43,7 +44,9 @@ Route<dynamic> generateRoute(RouteSettings settings) {
         settings: settings,
         duration: const Duration(milliseconds: 500),
         type: PageTransitionType.rightToLeft,
-        child: ForgotPasswordScreen(email: args is String ? args : ''),
+        child: PageBackdrop(
+          child: ForgotPasswordScreen(email: args is String ? args : ''),
+        ),
       );
 
     case routes.ResetPassword:
@@ -52,7 +55,9 @@ Route<dynamic> generateRoute(RouteSettings settings) {
         settings: settings,
         duration: const Duration(milliseconds: 500),
         type: PageTransitionType.rightToLeft,
-        child: ResetPasswordScreen(email: args is String ? args : ''),
+        child: PageBackdrop(
+          child: ResetPasswordScreen(email: args is String ? args : ''),
+        ),
       );
 
     case routes.VerifyAccount:
@@ -64,9 +69,11 @@ Route<dynamic> generateRoute(RouteSettings settings) {
         settings: settings,
         duration: const Duration(milliseconds: 500),
         type: PageTransitionType.rightToLeft,
-        child: VerifyAccountScreen(
-          email: verifyArgs.email,
-          sendCodeOnOpen: verifyArgs.sendCode,
+        child: PageBackdrop(
+          child: VerifyAccountScreen(
+            email: verifyArgs.email,
+            sendCodeOnOpen: verifyArgs.sendCode,
+          ),
         ),
       );
 

@@ -96,7 +96,7 @@ class _SupportBody extends StatelessWidget {
   Widget build(BuildContext context) {
     final SupportViewModel model = context.watch<SupportViewModel>();
     return Scaffold(
-      backgroundColor: AppColor.cream,
+      backgroundColor: AppColor.page,
       body: Column(
         children: [
           BrandTopBar(title: AppLocalizations.of(context).supportTitle),

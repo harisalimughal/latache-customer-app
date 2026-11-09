@@ -157,7 +157,7 @@ class _TicketBodyState extends State<_TicketBody> {
     _followNewMessages(model.messages.length + (model.agentTyping ? 1 : 0));
 
     return Scaffold(
-      backgroundColor: AppColor.cream,
+      backgroundColor: AppColor.page,
       body: Column(
         children: [
           BrandTopBar(

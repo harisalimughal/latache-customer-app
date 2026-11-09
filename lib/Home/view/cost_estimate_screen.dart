@@ -1,3 +1,4 @@
+import 'package:latache/core/theme/page_backdrop.dart';
 import 'package:latache/Utils/app_fonts.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
@@ -75,9 +76,11 @@ class _CostEstimateViewState extends State<_CostEstimateView>
       PageTransition(
         duration: const Duration(milliseconds: 350),
         type: PageTransitionType.fade,
-        child: BookingConfirmedScreen(
-          confirmation: confirmation,
-          bookingApi: _provider.bookingApi,
+        child: PageBackdrop(
+          child: BookingConfirmedScreen(
+            confirmation: confirmation,
+            bookingApi: _provider.bookingApi,
+          ),
         ),
       ),
     );
@@ -93,7 +96,7 @@ class _CostEstimateViewState extends State<_CostEstimateView>
     final CostEstimate? estimate = model.estimate;
 
     return Scaffold(
-      backgroundColor: AppColor.cream,
+      backgroundColor: AppColor.page,
       body: Column(
         children: [
           BookingHero(

@@ -4,6 +4,9 @@
 
 import 'dart:math' as math;
 
+import 'dart:ui' as ui;
+import 'dart:typed_data';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latache/Utils/app_theme.dart';
@@ -16,6 +19,7 @@ import 'package:provider/provider.dart';
 import 'package:latache/core/theme/palette_scope.dart';
 import 'package:latache/core/theme/theme_reveal.dart';
 import 'package:latache/core/theme/theme_toggle_button.dart';
+import 'package:latache/core/theme/page_backdrop.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 double _luminance(Color c) {
@@ -100,7 +104,8 @@ void main() {
 
     test('dark paints Material\'s own surfaces from the palette', () {
       final ThemeData dark = AppTheme.dark;
-      expect(dark.scaffoldBackgroundColor, AppPalette.dark.background);
+      // Clear: the terracotta gradient behind every page shows through.
+      expect(dark.scaffoldBackgroundColor, Colors.transparent);
       expect(dark.colorScheme.surface, AppPalette.dark.surface);
       expect(dark.colorScheme.onSurface, AppPalette.dark.textPrimary);
       expect(dark.dialogTheme.backgroundColor, AppPalette.dark.surfaceRaised);
@@ -299,6 +304,86 @@ void main() {
       await tester.pumpAndSettle();
       expect(controller.preference, AppThemePreference.light);
       expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('the dark page gradient', () {
+    bool hasBackdrop(WidgetTester tester) => tester
+        .widgetList<CustomPaint>(find.byType(CustomPaint))
+        .any((paint) => paint.painter.runtimeType.toString() == '_PagePainter');
+
+    Future<void> pump(WidgetTester tester, ThemeMode mode) async {
+      tester.view.physicalSize = const Size(300, 600);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(MaterialApp(
+        theme: AppTheme.light,
+        darkTheme: AppTheme.dark,
+        themeMode: mode,
+        themeAnimationDuration: Duration.zero,
+        home: RepaintBoundary(
+          key: const ValueKey('shot'),
+          child: PageBackdrop(child: const SizedBox.expand()),
+        ),
+      ));
+    }
+
+    testWidgets('is painted in dark and left out of light', (tester) async {
+      await pump(tester, ThemeMode.dark);
+      expect(hasBackdrop(tester), isTrue);
+      await pump(tester, ThemeMode.light);
+      expect(hasBackdrop(tester), isFalse);
+    });
+
+    testWidgets('runs from terracotta at the top to near-black at the bottom, never flat black', (tester) async {
+      await pump(tester, ThemeMode.dark);
+      final RenderRepaintBoundary boundary =
+          tester.renderObject(find.byKey(const ValueKey('shot'))) as RenderRepaintBoundary;
+      late ByteData bytes;
+      late int width;
+      late int height;
+      await tester.runAsync(() async {
+        final ui.Image image = await boundary.toImage();
+        width = image.width;
+        height = image.height;
+        bytes = (await image.toByteData())!;
+        image.dispose();
+      });
+      Color at(int x, int y) {
+        final int i = (y * width + x) * 4;
+        return Color.fromARGB(255, bytes.getUint8(i), bytes.getUint8(i + 1), bytes.getUint8(i + 2));
+      }
+
+      final Color top = at(width ~/ 2, 4);
+      final Color bottom = at(width ~/ 2, height - 4);
+      expect(top.r, greaterThan(bottom.r), reason: 'warmer and lighter at the top');
+      expect(top.r, greaterThan(top.b * 1.8), reason: 'terracotta, not grey');
+      expect(bottom, isNot(const Color(0xFF000000)), reason: 'not black');
+      expect(bottom.r + bottom.g + bottom.b, greaterThan(0));
+      // The orange glow on the right edge is warmer than the same height at the left.
+      expect(at(width - 4, height ~/ 3).r, greaterThan(at(4, height ~/ 3).r));
+    });
+
+    test('pages are clear in dark, so it shows through, and flat cream in light', () {
+      addTearDown(() => AppPalette.current = AppPalette.light);
+      AppPalette.current = AppPalette.dark;
+      expect(AppColor.page, Colors.transparent);
+      AppPalette.current = AppPalette.light;
+      expect(AppColor.page, AppPalette.light.background);
+    });
+
+    test('keeps the grey caption text readable where it sits straight on the gradient', () {
+      // The lightest places: the top stop, and the stops with each glow laid on.
+      Color over(Color base, Color glow, double strength) => Color.alphaBlend(glow.withValues(alpha: strength), base);
+      final List<Color> lightest = [
+        kPageWash.first,
+        over(kPageWash[1], kPageGlowOrange, kPageGlowOrangeStrength),
+        over(kPageWash[1], kPageGlowCream, kPageGlowCreamStrength),
+      ];
+      for (final Color ground in lightest) {
+        expect(_contrast(AppPalette.dark.textSecondary, ground), greaterThanOrEqualTo(4.5), reason: '$ground');
+        expect(_contrast(AppPalette.dark.textPrimary, ground), greaterThanOrEqualTo(7), reason: '$ground');
+      }
     });
   });
 }

@@ -417,7 +417,7 @@ class _TaskDetailsBodyState extends State<_TaskDetailsBody>
     final Booking? booking = model.booking;
 
     return Scaffold(
-      backgroundColor: AppColor.cream,
+      backgroundColor: AppColor.page,
       body: Column(
         children: [
           BrandTopBar(

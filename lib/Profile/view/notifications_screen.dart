@@ -64,7 +64,7 @@ class _NotificationsScreenState extends State<NotificationsScreen>
     final List<AppNotification> earlier = model.readNotifications;
 
     return Scaffold(
-      backgroundColor: AppColor.cream,
+      backgroundColor: AppColor.page,
       body: Column(
         children: [
           BrandTopBar(

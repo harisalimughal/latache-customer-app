@@ -174,12 +174,21 @@ class BalanceCard extends StatelessWidget {
     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
     decoration: BoxDecoration(
       borderRadius: BorderRadius.circular(18),
+      // By night frosted glass on the terracotta rather than a black slab.
       gradient: LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: [AppColor.surface, AppColor.cream],
+        colors: AppColor.isDark
+            ? [
+                Colors.white.withValues(alpha: 0.12),
+                Colors.white.withValues(alpha: 0.05),
+              ]
+            : [AppColor.surface, AppColor.cream],
       ),
-      boxShadow: AppShadows.onHeader,
+      border: AppColor.isDark
+          ? Border.all(color: Colors.white.withValues(alpha: 0.14))
+          : null,
+      boxShadow: AppColor.isDark ? null : AppShadows.onHeader,
     ),
     child: Row(
       children: [
@@ -202,7 +211,9 @@ class BalanceCard extends StatelessWidget {
                   fontSize: 11.5,
                   fontWeight: FontWeight.w700,
                   letterSpacing: 0.4,
-                  color: AppColor.textSecondary,
+                  color: AppColor.isDark
+                      ? Colors.white.withValues(alpha: 0.75)
+                      : AppColor.textSecondary,
                 ),
               ),
               const SizedBox(height: 3),
@@ -219,7 +230,7 @@ class BalanceCard extends StatelessWidget {
                   style: AppFonts.heading(
                     fontSize: 28,
                     height: 1.1,
-                    color: AppColor.primaryDark,
+                    color: AppColor.isDark ? Colors.white : AppColor.primaryDark,
                   ),
                 ),
               ),

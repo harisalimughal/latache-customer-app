@@ -51,7 +51,7 @@ class _AddPaymentMethodScreenState extends State<AddPaymentMethodScreen>
     final WalletViewModel model = context.watch<WalletViewModel>();
 
     return Scaffold(
-      backgroundColor: AppColor.cream,
+      backgroundColor: AppColor.page,
       body: Column(
         children: [
           BrandTopBar(

@@ -18,7 +18,7 @@ class TabPlaceholderScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: AppColor.cream,
+    backgroundColor: AppColor.page,
     appBar: AppBar(
       backgroundColor: AppColor.cream,
       elevation: 0,

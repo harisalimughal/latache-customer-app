@@ -50,7 +50,7 @@ class _MessagesScreenState extends State<MessagesScreen>
     final ChatViewModel model = context.watch<ChatViewModel>();
 
     return Scaffold(
-      backgroundColor: AppColor.cream,
+      backgroundColor: AppColor.page,
       body: Column(
         children: [
           BrandTopBar(

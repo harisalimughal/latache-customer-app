@@ -117,7 +117,7 @@ class _TaskerScreenState extends State<TaskerScreen> implements TaskerView {
     final HomeViewModel home = context.watch<HomeViewModel>();
 
     return Scaffold(
-      backgroundColor: AppColor.cream,
+      backgroundColor: AppColor.page,
       body: RefreshIndicator(
         color: AppColor.primary,
         onRefresh: model.refresh,

@@ -26,7 +26,7 @@ class LanguageScreen extends StatelessWidget {
     final bool signedIn = context.read<SessionViewModel?>()?.isMember ?? false;
 
     return Scaffold(
-      backgroundColor: AppColor.cream,
+      backgroundColor: AppColor.page,
       body: Column(
         children: [
           BrandTopBar(title: text.languageName),

@@ -154,7 +154,7 @@ class _ProfileScreenState extends State<ProfileScreen>
     final ThemeController? themes = context.watch<ThemeController?>();
 
     return Scaffold(
-      backgroundColor: AppColor.cream,
+      backgroundColor: AppColor.page,
       body: RefreshIndicator(
         color: AppColor.primary,
         onRefresh: model.refresh,

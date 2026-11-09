@@ -111,7 +111,7 @@ class _PaymentMethodsScreenState extends State<PaymentMethodsScreen>
     final String holder = context.watch<ProfileViewModel>().profile.name;
 
     return Scaffold(
-      backgroundColor: AppColor.cream,
+      backgroundColor: AppColor.page,
       body: Column(
         children: [
           BrandTopBar(

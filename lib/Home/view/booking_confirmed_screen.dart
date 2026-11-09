@@ -268,7 +268,7 @@ class _BookingConfirmedScreenState extends State<BookingConfirmedScreen> {
         : text.uiAcceptedTaskBooked(_firstName);
 
     return Scaffold(
-      backgroundColor: AppColor.cream,
+      backgroundColor: AppColor.page,
       body: Column(
         children: [
           // The state is said once, in the banner — mark, headline and the one

@@ -150,7 +150,7 @@ class _PrivacyBodyState extends State<_PrivacyBody> {
     final AppLocalizations text = AppLocalizations.of(context);
 
     return Scaffold(
-      backgroundColor: AppColor.cream,
+      backgroundColor: AppColor.page,
       body: Column(
         children: [
           BrandTopBar(title: text.profilePrivacy),

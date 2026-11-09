@@ -306,7 +306,7 @@ class _DashboardScreenState extends State<DashboardScreen>
   Widget build(BuildContext context) => PersistentTabView(
     controller: _provider.tabController,
     tabs: _tabs(AppLocalizations.of(context)),
-    backgroundColor: AppColor.cream,
+    backgroundColor: AppColor.page,
     handleAndroidBackButtonPress: true,
     stateManagement: true,
     onTabChanged: _onTabChanged,

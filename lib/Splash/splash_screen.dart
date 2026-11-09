@@ -1,3 +1,4 @@
+import 'package:latache/core/theme/page_backdrop.dart';
 import 'package:latache/Authentications/VerifyAccount/screen/verify_account_screen.dart';
 
 import 'dart:developer';
@@ -152,7 +153,7 @@ class _SplashscreenState extends State<Splashscreen>
         settings: const RouteSettings(name: routes.Login),
         duration: const Duration(milliseconds: 500),
         type: PageTransitionType.fade,
-        child: const Login(),
+        child: const PageBackdrop(child: Login()),
       ),
     );
   }

@@ -183,7 +183,7 @@ class _DisputeBodyState extends State<_DisputeBody> {
     final Dispute? dispute = model.dispute;
 
     return Scaffold(
-      backgroundColor: AppColor.cream,
+      backgroundColor: AppColor.page,
       body: Column(
         children: [
           BrandTopBar(title: AppLocalizations.of(context).disputeTitle),

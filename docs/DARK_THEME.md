@@ -13,6 +13,22 @@ Every screen follows the theme.
   "reduce motion" on, it switches instantly.
 - **Profile → Appearance:** System / Light / Dark, with live previews.
 
+## The page gradient
+
+By night every page stands on a terracotta → warm-black gradient with an
+orange glow and a soft cream glow, painted by `lib/core/theme/page_backdrop.dart`
+(its colours are the constants at the top of that file). Pages opt in by using
+`AppColor.page` as their scaffold colour (clear in dark, flat cream in light);
+the theme's default scaffold colour is clear in dark too. The gradient is
+painted once behind the whole app (`MaterialApp.builder`) and again behind each
+page that slides in (`PageBackdropTransitions` for Material routes, and
+`PageBackdrop(child: …)` around the pages of `PageTransition` routes in
+`router.dart`), so a see-through page never shows the one beneath it.
+
+New pages: `Scaffold(backgroundColor: AppColor.page, …)`. Custom routes:
+wrap the page in `PageBackdrop`. Keep glows soft: a test checks the grey
+caption text still passes WCAG AA on the lightest points.
+
 ## How it works
 
 ```

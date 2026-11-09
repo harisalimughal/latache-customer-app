@@ -221,7 +221,7 @@ class _BookingScheduleViewState extends State<_BookingScheduleView>
     final BookingViewModel model = context.watch<BookingViewModel>();
 
     return Scaffold(
-      backgroundColor: AppColor.cream,
+      backgroundColor: AppColor.page,
       body: Column(
         children: [
           BookingHero(

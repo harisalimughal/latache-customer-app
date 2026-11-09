@@ -214,7 +214,7 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen>
     final ProfileViewModel model = context.watch<ProfileViewModel>();
 
     return Scaffold(
-      backgroundColor: AppColor.cream,
+      backgroundColor: AppColor.page,
       body: Column(
         children: [
           BrandTopBar(

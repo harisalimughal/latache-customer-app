@@ -134,7 +134,7 @@ class _UserManualScreenState extends State<UserManualScreen> {
     final List<_Topic> topics = _topics(text);
 
     return Scaffold(
-      backgroundColor: AppColor.cream,
+      backgroundColor: AppColor.page,
       body: Column(
         children: [
           BookingHero(

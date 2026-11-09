@@ -2,6 +2,7 @@ import 'package:latache/Utils/app_fonts.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:latache/core/theme/app_palette.dart';
+import 'package:latache/core/theme/page_backdrop.dart';
 
 /// The app-wide [ThemeData].
 ///
@@ -91,7 +92,16 @@ class AppTheme {
       extensions: <ThemeExtension<dynamic>>[p],
 
       // Dark-only defaults: in light these are already what Material picks.
-      scaffoldBackgroundColor: p.isDark ? p.background : null,
+      // Clear in dark, so the gradient behind every page (page_backdrop.dart)
+      // shows through; light keeps Material's default.
+      scaffoldBackgroundColor: p.isDark ? Colors.transparent : null,
+      // Each page that slides in brings the gradient with it.
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: {
+          TargetPlatform.android: PageBackdropTransitions(),
+          TargetPlatform.iOS: PageBackdropTransitions(),
+        },
+      ),
       dividerColor: p.isDark ? p.border : null,
       cardColor: p.isDark ? p.surface : null,
       canvasColor: p.isDark ? p.surfaceRaised : null,
