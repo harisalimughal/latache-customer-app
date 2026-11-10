@@ -51,8 +51,13 @@ class PageBackdrop extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppPalette palette = Theme.of(context).extension<AppPalette>() ?? AppPalette.light;
-    if (!palette.isDark) return child;
-    return CustomPaint(painter: _PagePainter(MediaQuery.sizeOf(context)), child: child);
+    // The same widgets in light and dark, only the painter differs: returning the
+    // bare child in light would change the tree on every theme switch and
+    // remount the whole app, so each screen would load its data again.
+    return CustomPaint(
+      painter: palette.isDark ? _PagePainter(MediaQuery.sizeOf(context)) : null,
+      child: child,
+    );
   }
 }
 

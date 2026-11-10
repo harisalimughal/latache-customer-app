@@ -533,7 +533,13 @@ class HomeViewModel extends ChangeNotifier {
   /// would land mid-build, so the load is deferred to after the frame, which
   /// keeps the loading state honest without marking the provider dirty while
   /// it is building.
+  ///
+  /// Not repeated once Home has loaded: a screen that is built again (a theme
+  /// switch rebuilds what is on screen) must keep what it shows, not fall back
+  /// to skeletons and call the API again. Changes that do need fresh data
+  /// (language, location, pull to refresh) call [load] themselves.
   void bootHome() {
+    if (_homeLoaded) return;
     WidgetsBinding.instance.addPostFrameCallback((_) => load());
   }
 
