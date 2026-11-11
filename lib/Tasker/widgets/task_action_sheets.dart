@@ -354,6 +354,7 @@ class RescheduleSheet extends StatefulWidget {
     required this.api,
     this.currentDate = '',
     this.currentTime = '',
+    this.onMessage,
   });
 
   final String taskerId;
@@ -362,6 +363,10 @@ class RescheduleSheet extends StatefulWidget {
   final String currentDate;
   final String currentTime;
 
+  /// Opens the chat with the tasker, for a customer who cannot find a time that
+  /// suits. The sheet closes first. Without it, the link is not shown.
+  final VoidCallback? onMessage;
+
   static Future<({String date, String time})?> show(
     BuildContext context, {
     required String taskerId,
@@ -369,6 +374,7 @@ class RescheduleSheet extends StatefulWidget {
     required TaskerApiService api,
     String currentDate = '',
     String currentTime = '',
+    VoidCallback? onMessage,
   }) => _showSheet<({String date, String time})>(
     context,
     RescheduleSheet(
@@ -377,6 +383,7 @@ class RescheduleSheet extends StatefulWidget {
       api: api,
       currentDate: currentDate,
       currentTime: currentTime,
+      onMessage: onMessage,
     ),
   );
 
@@ -531,6 +538,49 @@ class _RescheduleSheetState extends State<RescheduleSheet> {
                 : () =>
                       Navigator.of(context)
                           .pop((date: _date, time: _slot!.startTime)),
+          ),
+        ],
+        // Nothing suits? Say so to the tasker: it opens the chat.
+        if (!_loading && widget.onMessage != null) ...[
+          const SizedBox(height: 14),
+          Center(
+            child: GestureDetector(
+              onTap: () {
+                Navigator.of(context).pop();
+                widget.onMessage!();
+              },
+              behavior: HitTestBehavior.opaque,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Text.rich(
+                  textAlign: TextAlign.center,
+                  TextSpan(
+                    style: AppFonts.body(
+                      fontSize: 13.5,
+                      height: 1.4,
+                      fontWeight: FontWeight.w600,
+                      color: AppColor.textSecondary,
+                    ),
+                    children: [
+                      TextSpan(
+                        text: '${AppLocalizations.of(context).customTimeCantFind} ',
+                      ),
+                      TextSpan(
+                        text: AppLocalizations.of(context).taskMessageYourTasker,
+                        style: AppFonts.body(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w800,
+                          color: AppColor.primary,
+                        ).copyWith(
+                          decoration: TextDecoration.underline,
+                          decorationColor: AppColor.primary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
           ),
         ],
       ],

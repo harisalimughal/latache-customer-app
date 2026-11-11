@@ -73,8 +73,7 @@ class BookingDetailsRequest {
 
   final String venueAddress;
 
-  /// "Apt 4B". Nothing on the booking form collects one yet, so it is normally
-  /// absent — the whole address arrives on [venueAddress] instead.
+  /// "Apt 4B", from the Task Details step. Optional: left out when empty.
   final String apartmentSuite;
 
   /// What the job is. Taken from "Additional notes" when the customer wrote
@@ -224,6 +223,7 @@ class BookingRequest {
               : BookingLocation(label: draft.address)),
     details: BookingDetailsRequest(
       venueAddress: draft.address,
+      apartmentSuite: draft.apartmentSuite,
       // "Additional notes" is optional on the schedule screen, but the
       // endpoint insists on a description. The service being booked is the
       // honest fallback — it is what the job is, and it is what the customer

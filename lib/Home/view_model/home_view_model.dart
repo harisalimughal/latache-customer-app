@@ -770,10 +770,36 @@ class HomeViewModel extends ChangeNotifier {
   /// Whether the results are the whole directory rather than one trade.
   bool get showingAllTaskers => _category == null;
 
+  /// A place the results screen is searching around for now, picked on the map
+  /// or by search. It is not the app's location: it is forgotten when the
+  /// screen is left, and the next search starts from the app's location again.
+  UserLocation? _resultsPlace;
+
+  /// What the results are centred on: the temporary place, else the app's
+  /// location.
+  UserLocation? get resultsLocation => _resultsPlace ?? _location;
+
+  /// Searches the open results around [place], or around the app's own
+  /// location when it is null.
+  Future<void> searchAround(UserLocation? place) async {
+    _resultsPlace = place;
+    final UserLocation? centre = resultsLocation;
+    _query = _query.copyWith(
+      latitude: centre?.latitude ?? FALLBACK_LATITUDE,
+      longitude: centre?.longitude ?? FALLBACK_LONGITUDE,
+    );
+    await loadCategory();
+  }
+
+  /// The results screen was left: the next search is around the app's
+  /// location again. Quiet, because it runs while the screen is torn down.
+  void forgetResultsPlace() => _resultsPlace = null;
+
   void _openSearch(
     ServiceCategory? category, {
     TaskerFilter filter = TaskerFilter.nearest,
   }) {
+    _resultsPlace = null;
     _category = category;
     _categoryResults = const [];
     _totalResults = 0;

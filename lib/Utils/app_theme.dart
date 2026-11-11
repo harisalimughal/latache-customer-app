@@ -49,7 +49,7 @@ class AppTheme {
       seedColor: p.isDark ? p.brand : p.primary,
       brightness: brightness,
     );
-    final ColorScheme scheme = p.isDark
+    final ColorScheme seeded = p.isDark
         ? base.copyWith(
             primary: p.primary,
             // Dark text on the lifted terracotta, for Material's own filled
@@ -78,6 +78,16 @@ class AppTheme {
             surface: p.surface,
             onSurface: p.textPrimary,
           );
+
+    // Material derives a teal "tertiary" from the seed colour, and the clock's
+    // AM/PM toggle and a few other controls are painted with it. Keep every one
+    // of them in the app's orange.
+    final ColorScheme scheme = seeded.copyWith(
+      tertiary: p.primary,
+      onTertiary: seeded.onPrimary,
+      tertiaryContainer: p.primary.withValues(alpha: p.isDark ? 0.28 : 0.16),
+      onTertiaryContainer: p.primary,
+    );
 
     return ThemeData(
       brightness: brightness,

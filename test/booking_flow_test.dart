@@ -72,6 +72,8 @@ final BookingDraft _draft = BookingDraft(
   date: DateTime(2025, 6, 2),
   timeSlot: '10:00 AM',
   address: '123 Main St, Apt 4B, Dubai',
+  notes: 'The tap drips and the cabinet under the sink is damp.',
+  apartmentSuite: '232',
 );
 
 /// The booking screens, each in the state the flow hands it.
@@ -432,12 +434,13 @@ void main() {
       dio.gets.single.url,
       'api/taskers/42/availability',
     );
-    // The AM/PM labels the backend sent, not times parsed on the client.
-    expect(find.text('9:00 AM'), findsOneWidget);
-    expect(find.text('11:00 AM'), findsOneWidget);
+    // The AM/PM labels the backend sent, not times parsed on the client, and
+    // the whole window of each slot rather than only when it starts.
+    expect(find.text('9:00 AM – 11:00 AM'), findsOneWidget);
+    expect(find.text('11:00 AM – 1:00 PM'), findsOneWidget);
     expect(find.text('Times shown in Africa/Casablanca'), findsOneWidget);
 
-    await tester.tap(find.text('9:00 AM'));
+    await tester.tap(find.text('9:00 AM – 11:00 AM'));
     await tester.pump(const Duration(milliseconds: 300));
     expect(tester.takeException(), isNull);
   });
@@ -489,8 +492,8 @@ void main() {
     );
     await _settleFetch(tester);
 
-    expect(find.text('Select Date'), findsOneWidget);
-    expect(find.text('Select Time'), findsOneWidget);
+    expect(find.text('Available Date'), findsOneWidget);
+    expect(find.text('Available Time'), findsOneWidget);
     expect(find.text('Service Urgency'), findsNothing);
     expect(find.text('Emergency'), findsNothing);
     expect(find.text('Same Day'), findsNothing);
@@ -519,9 +522,9 @@ void main() {
     // Tapping Continue with nothing chosen must not navigate.
     await tester.tap(find.text('Continue'));
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('Select Date & Time'), findsOneWidget);
+    expect(find.text('Schedule Your Task'), findsOneWidget);
     expect(find.text('Task Details'), findsNothing);
-    expect(find.text('Cost Estimate'), findsNothing);
+    expect(find.text('Review Your Booking'), findsNothing);
     // Let the "pick a date" toast expire so it does not outlive the test.
     await tester.pump(const Duration(seconds: 4));
     expect(tester.takeException(), isNull);
@@ -556,7 +559,7 @@ void main() {
 
     await tester.tap(find.text('Back to booking'));
     await tester.pumpAndSettle();
-    expect(find.text('Select Date & Time'), findsOneWidget);
+    expect(find.text('Schedule Your Task'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -577,6 +580,13 @@ void main() {
 
     expect(find.text('Ceiling Fan Installation'), findsOneWidget);
     expect(find.text('June 02, 2025'), findsOneWidget);
+    // What the customer wrote about the job, and the apartment, are on the
+    // review.
+    expect(
+      find.text('The tap drips and the cabinet under the sink is damp.'),
+      findsOneWidget,
+    );
+    expect(find.text('232'), findsOneWidget);
     // Every figure is the backend's, not the client's arithmetic.
     expect(find.text('\$45.00'), findsOneWidget);   // hourly rate
     expect(find.text('\$90.00'), findsOneWidget);   // service total
@@ -584,7 +594,7 @@ void main() {
     expect(find.text('Tip'), findsNothing);         // tipping is not offered
     expect(find.text('\$5.00'), findsOneWidget);    // donation
     expect(find.text('\$115.80'), findsOneWidget);  // total
-    expect(find.text('Send Request · \$115.80'), findsOneWidget);
+    expect(find.text('Send Booking Request · \$115.80'), findsOneWidget);
     // A 0% tax rate drops the row instead of printing a zero.
     expect(find.textContaining('Tax ('), findsNothing);
     expect(tester.takeException(), isNull);
@@ -617,13 +627,13 @@ void main() {
     // Nothing picked yet, so nothing has been priced.
     expect(dio.posts, isEmpty);
 
-    await tester.tap(find.text('9:00 AM'));
+    await tester.tap(find.text('9:00 AM – 11:00 AM'));
     await tester.pump(const Duration(milliseconds: 300));
     // Date and time first, then the job's details, then the price.
     await tester.tap(find.text('Continue'));
     await _settleFetch(tester);
     expect(find.text('Task Details'), findsOneWidget);
-    await tester.tap(find.text('Continue to Payment'));
+    await tester.tap(find.text('Continue Booking'));
     await _settleFetch(tester);
 
     // The quote went out with the slot's 24-hour start, not its caption.
@@ -637,10 +647,10 @@ void main() {
     expect(body['time'], '09:00');
 
     // And only a priced booking moves on.
-    expect(find.text('Cost Estimate'), findsOneWidget);
+    expect(find.text('Review Your Booking'), findsOneWidget);
     // Every figure on it is the backend's.
     expect(find.text('\$115.80'), findsOneWidget);
-    expect(find.text('Send Request · \$115.80'), findsOneWidget);
+    expect(find.text('Send Booking Request · \$115.80'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -666,7 +676,7 @@ void main() {
     );
     await _settleFetch(tester);
 
-    await tester.tap(find.text('Send Request · \$115.80'));
+    await tester.tap(find.text('Send Booking Request · \$115.80'));
     await tester.pumpAndSettle();
 
     // The request went to the bookings endpoint, carrying the moment the quote
@@ -896,20 +906,20 @@ void main() {
     );
     await _settleFetch(tester);
 
-    await tester.tap(find.text('9:00 AM'));
+    await tester.tap(find.text('9:00 AM – 11:00 AM'));
     await tester.pump(const Duration(milliseconds: 300));
     // Date and time first, then the job's details, then the price.
     await tester.tap(find.text('Continue'));
     await _settleFetch(tester);
     expect(find.text('Task Details'), findsOneWidget);
-    await tester.tap(find.text('Continue to Payment'));
+    await tester.tap(find.text('Continue Booking'));
     await _settleFetch(tester);
 
     // The quote was attempted and refused, so the flow stays put rather than
     // opening a Cost Estimate screen that cannot state a cost.
     expect(dio.posts, contains('api/bookings/quote'));
     expect(find.text('Task Details'), findsOneWidget);
-    expect(find.text('Cost Estimate'), findsNothing);
+    expect(find.text('Review Your Booking'), findsNothing);
     await tester.pump(const Duration(seconds: 4));
     expect(tester.takeException(), isNull);
   });
@@ -994,8 +1004,8 @@ void main() {
     // 45/hr for 2 hours plus 10% fee and 10% tax is what the old local
     // fallback would have invented.
     expect(find.text('\$108.90'), findsNothing);
-    expect(find.textContaining('Send Request ·'), findsNothing);
-    expect(find.text('Send Request'), findsOneWidget);
+    expect(find.textContaining('Send Booking Request ·'), findsNothing);
+    expect(find.text('Send Booking Request'), findsOneWidget);
 
     // Trying again, with the service back, shows the backend's figures.
     dio.routes['api/bookings/quote'] = quote;
@@ -1006,7 +1016,7 @@ void main() {
 
     expect(model.hasEstimate, isTrue);
     expect(find.text('\$115.80'), findsOneWidget);
-    expect(find.text('Send Request · \$115.80'), findsOneWidget);
+    expect(find.text('Send Booking Request · \$115.80'), findsOneWidget);
     await tester.pump(const Duration(seconds: 4));
     expect(tester.takeException(), isNull);
   });

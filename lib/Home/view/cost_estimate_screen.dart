@@ -214,11 +214,35 @@ class _SummaryCard extends StatelessWidget {
           label: AppLocalizations.of(context).homeLocation,
           value: draft.address,
         ),
-        if (draft.notes.isNotEmpty)
+        if (draft.apartmentSuite.isNotEmpty)
           _SummaryRow(
-            label: AppLocalizations.of(context).homeTaskDetails,
-            value: draft.notes,
+            label: AppLocalizations.of(context).bookingSuiteLabel,
+            value: draft.apartmentSuite,
           ),
+        // What the customer wrote about the job, full width: a long note would
+        // be squeezed into a narrow right-hand column as a row.
+        if (draft.notes.isNotEmpty) ...[
+          Divider(height: 22, color: AppColor.cardBorder),
+          Text(
+            AppLocalizations.of(context).homeTaskDetails,
+            style: AppFonts.body(
+              fontSize: 13.5,
+              fontWeight: FontWeight.w600,
+              color: AppColor.textSecondary,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            draft.notes,
+            style: AppFonts.body(
+              fontSize: 14,
+              height: 1.45,
+              fontWeight: FontWeight.w600,
+              color: AppColor.textPrimary,
+            ),
+          ),
+          const SizedBox(height: 14),
+        ],
         if (draft.photos.isNotEmpty) _SummaryPhotos(photos: draft.photos),
       ],
     ),

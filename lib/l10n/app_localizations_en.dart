@@ -253,7 +253,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Start typing an address, or use your current location.';
 
   @override
-  String get homeSelectDateTime => 'Select Date & Time';
+  String get homeSelectDateTime => 'Schedule Your Task';
 
   @override
   String get homeDateTime => 'Date & Time';
@@ -280,10 +280,32 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeRemovePhoto => 'Remove photo';
 
   @override
-  String get homeContinueToPayment => 'Continue to Payment';
+  String get homeContinueToPayment => 'Continue Booking';
 
   @override
-  String get homeCostEstimate => 'Cost Estimate';
+  String get bookingVenueTitle => 'Where is the job?';
+
+  @override
+  String get bookingVenueLabel => 'Venue address';
+
+  @override
+  String get bookingVenueHint => 'Street, building, area';
+
+  @override
+  String get bookingVenueNote =>
+      'Filled in from your service location. Change it if the job is somewhere else.';
+
+  @override
+  String get bookingSuiteLabel => 'Apartment / Suite';
+
+  @override
+  String get bookingSuiteHint => 'Apt 4B, floor 2 (optional)';
+
+  @override
+  String get errEnterVenueAddress => 'Enter the address where the job is';
+
+  @override
+  String get homeCostEstimate => 'Review Your Booking';
 
   @override
   String get homeService => 'Service';
@@ -552,6 +574,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get taskReschedule => 'Reschedule';
 
   @override
+  String get taskMessageYourTasker => 'Message your Tasker';
+
+  @override
   String get taskRequestNewTime => 'Request new time';
 
   @override
@@ -734,6 +759,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get uiChange => 'Change';
+
+  @override
+  String get serviceChooseTitle => 'Choose a service location';
+
+  @override
+  String get serviceNoSavedAddresses =>
+      'You have no saved addresses yet. Search or pick a place on the map.';
+
+  @override
+  String get servicePickOnMap => 'Search or pick on the map';
+
+  @override
+  String get serviceDefaultTag => 'Default';
 
   @override
   String get uiRemove => 'Remove';
@@ -1456,10 +1494,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get uiTaskDetailsLabel => 'Task Details';
 
   @override
-  String get uiSelectDate => 'Select Date';
+  String get uiSelectDate => 'Available Date';
 
   @override
-  String get uiSelectTime => 'Select Time';
+  String get uiSelectTime => 'Available Time';
 
   @override
   String get uiChooseAnAddress => 'Choose an address';
@@ -1502,11 +1540,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get uiSendRequest => 'Send Request';
+  String get uiSendRequest => 'Send Booking Request';
 
   @override
   String uiSendRequestWith(String label) {
-    return 'Send Request · $label';
+    return 'Send Booking Request · $label';
   }
 
   @override
@@ -3236,6 +3274,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get customTimeAsk => 'Need a different time? Ask for one';
+
+  @override
+  String get customTimeCantFind => 'Can\'t find a time that works?';
+
+  @override
+  String get customTimeRequest => 'Request a custom time';
 
   @override
   String customTimeRequested(String time) {

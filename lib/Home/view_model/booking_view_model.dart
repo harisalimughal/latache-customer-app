@@ -56,8 +56,11 @@ class BookingViewModel extends ChangeNotifier {
        _conversations = conversations ?? ConversationsService(FlutterDio()),
        _drafts = drafts ?? BookingDraftStore.shared,
        _downloadPhoto = downloadPhoto ?? _download {
+    venueController.text = initialLocation?.displayAddress ?? '';
     if (resume != null) _restore(resume);
     notesController.addListener(_markChanged);
+    venueController.addListener(_venueTyped);
+    suiteController.addListener(_markChanged);
   }
 
   /// Direct entry on the estimate step with a finished draft — used by tests
@@ -80,6 +83,8 @@ class BookingViewModel extends ChangeNotifier {
     _date = draft.date;
     _timeSlot = draft.timeSlot;
     notesController.text = draft.notes;
+    venueController.text = draft.address;
+    suiteController.text = draft.apartmentSuite;
     _draft = draft;
     // No price yet, and none is invented: the estimate screen asks the quote
     // endpoint on open and shows the backend's figures when they arrive.
@@ -111,6 +116,35 @@ class BookingViewModel extends ChangeNotifier {
   final ConversationsService _conversations;
 
   final TextEditingController notesController = TextEditingController();
+
+  /// Where the job is, in words: starts as the service location's address and
+  /// is the customer's to correct. It is what the tasker is sent as
+  /// `bookingDetails.venueAddress`.
+  final TextEditingController venueController = TextEditingController();
+
+  /// "Apt 4B, floor 2": optional, `bookingDetails.apartmentSuite`.
+  final TextEditingController suiteController = TextEditingController();
+
+  /// Set once the customer has typed in the venue, so a later change of
+  /// location does not write over their words.
+  bool _venueEdited = false;
+
+  /// Guards the listener while the venue is being filled in by the app.
+  bool _fillingVenue = false;
+
+  void _venueTyped() {
+    if (!_fillingVenue) _venueEdited = true;
+    _markChanged();
+  }
+
+  void _fillVenue(String text) {
+    _fillingVenue = true;
+    venueController.text = text;
+    _fillingVenue = false;
+  }
+
+  /// A venue address is required by the booking endpoint.
+  bool get hasVenue => venueController.text.trim().isNotEmpty;
 
   // ---------------------------------------------------------------------------
   // The unfinished-booking draft. The backend has no draft endpoint, so a
@@ -154,6 +188,11 @@ class BookingViewModel extends ChangeNotifier {
     final DateTime? day = draft.upcomingDate;
     _date = day;
     notesController.text = draft.notes;
+    if (draft.venue.isNotEmpty) {
+      _fillVenue(draft.venue);
+      _venueEdited = true;
+    }
+    suiteController.text = draft.suite;
     for (final UploadedFile file in draft.photos.take(maxTaskPhotos)) {
       _photoRestores.add(_restorePhoto(file));
     }
@@ -212,6 +251,8 @@ class BookingViewModel extends ChangeNotifier {
 
   /// What is kept if the customer leaves now.
   SavedBookingDraft _snapshot(String notes) => SavedBookingDraft(
+    venue: venueController.text.trim(),
+    suite: suiteController.text.trim(),
     tasker: tasker,
     serviceName: serviceName,
     savedAt: DateTime.now(),
@@ -425,7 +466,10 @@ class BookingViewModel extends ChangeNotifier {
   UserLocation? _location;
   UserLocation? get location => _location;
 
-  String get address => _location?.displayAddress ?? _draft?.address ?? '';
+  /// The venue the customer confirmed, else the service location's address.
+  String get address => venueController.text.trim().isNotEmpty
+      ? venueController.text.trim()
+      : (_location?.displayAddress ?? _draft?.address ?? '');
 
   /// True when this booking is going somewhere other than the saved default,
   /// which the screen calls out so the difference is never a surprise.
@@ -510,6 +554,9 @@ class BookingViewModel extends ChangeNotifier {
   /// saved default is only changed from the Home header.
   void setLocation(UserLocation location) {
     _location = location;
+    // The venue follows the place unless the customer has put their own words
+    // there.
+    if (!_venueEdited) _fillVenue(location.displayAddress);
     _locationOverridden = true;
     notifyListeners();
   }
@@ -592,6 +639,10 @@ class BookingViewModel extends ChangeNotifier {
       _showError(appText.errPickDateTimeFirst);
       return null;
     }
+    if (!hasVenue) {
+      _showError(appText.errEnterVenueAddress);
+      return null;
+    }
 
     // Photos still going up are waited for here — the button spins — rather
     // than sent without, which would leave the tasker a request missing the
@@ -620,6 +671,7 @@ class BookingViewModel extends ChangeNotifier {
       timeSlot: _timeSlot!,
       address: address,
       notes: notesController.text.trim(),
+      apartmentSuite: suiteController.text.trim(),
       photos: [
         for (final TaskPhoto photo in _taskPhotos)
           if (photo.uploaded != null) photo.uploaded!,
@@ -949,6 +1001,10 @@ class BookingViewModel extends ChangeNotifier {
     }
     notesController.removeListener(_markChanged);
     notesController.dispose();
+    venueController.removeListener(_venueTyped);
+    venueController.dispose();
+    suiteController.removeListener(_markChanged);
+    suiteController.dispose();
     super.dispose();
   }
 }

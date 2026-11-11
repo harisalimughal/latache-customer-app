@@ -258,7 +258,7 @@ class AppLocalizationsFr extends AppLocalizations {
       'Commencez à saisir une adresse ou utilisez votre position actuelle.';
 
   @override
-  String get homeSelectDateTime => 'Choisir la date et l\'heure';
+  String get homeSelectDateTime => 'Planifiez votre tâche';
 
   @override
   String get homeDateTime => 'Date et heure';
@@ -285,10 +285,32 @@ class AppLocalizationsFr extends AppLocalizations {
   String get homeRemovePhoto => 'Supprimer la photo';
 
   @override
-  String get homeContinueToPayment => 'Passer au paiement';
+  String get homeContinueToPayment => 'Continuer la réservation';
 
   @override
-  String get homeCostEstimate => 'Estimation du coût';
+  String get bookingVenueTitle => 'Où a lieu la tâche ?';
+
+  @override
+  String get bookingVenueLabel => 'Adresse du lieu';
+
+  @override
+  String get bookingVenueHint => 'Rue, immeuble, quartier';
+
+  @override
+  String get bookingVenueNote =>
+      'Remplie depuis votre lieu de prestation. Modifiez-la si la tâche a lieu ailleurs.';
+
+  @override
+  String get bookingSuiteLabel => 'Appartement / Étage';
+
+  @override
+  String get bookingSuiteHint => 'Appt 4B, 2e étage (facultatif)';
+
+  @override
+  String get errEnterVenueAddress => 'Saisissez l\'adresse où a lieu la tâche';
+
+  @override
+  String get homeCostEstimate => 'Vérifiez votre réservation';
 
   @override
   String get homeService => 'Service';
@@ -560,6 +582,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get taskReschedule => 'Reprogrammer';
 
   @override
+  String get taskMessageYourTasker => 'Écrivez à votre prestataire';
+
+  @override
   String get taskRequestNewTime => 'Demander un autre horaire';
 
   @override
@@ -745,6 +770,19 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get uiChange => 'Modifier';
+
+  @override
+  String get serviceChooseTitle => 'Choisir un lieu de prestation';
+
+  @override
+  String get serviceNoSavedAddresses =>
+      'Vous n\'avez pas encore d\'adresse enregistrée. Cherchez ou choisissez un lieu sur la carte.';
+
+  @override
+  String get servicePickOnMap => 'Rechercher ou choisir sur la carte';
+
+  @override
+  String get serviceDefaultTag => 'Par défaut';
 
   @override
   String get uiRemove => 'Supprimer';
@@ -1476,10 +1514,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get uiTaskDetailsLabel => 'Détails de la mission';
 
   @override
-  String get uiSelectDate => 'Choisir la date';
+  String get uiSelectDate => 'Date disponible';
 
   @override
-  String get uiSelectTime => 'Choisir l\'heure';
+  String get uiSelectTime => 'Heure disponible';
 
   @override
   String get uiChooseAnAddress => 'Choisir une adresse';
@@ -1524,11 +1562,11 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String get uiSendRequest => 'Envoyer la demande';
+  String get uiSendRequest => 'Envoyer la demande de réservation';
 
   @override
   String uiSendRequestWith(String label) {
-    return 'Envoyer la demande · $label';
+    return 'Envoyer la demande de réservation · $label';
   }
 
   @override
@@ -3312,6 +3350,12 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get customTimeAsk => 'Besoin d\'un autre horaire ? Demandez-en un';
+
+  @override
+  String get customTimeCantFind => 'Aucun horaire ne convient ?';
+
+  @override
+  String get customTimeRequest => 'Demander un horaire personnalisé';
 
   @override
   String customTimeRequested(String time) {

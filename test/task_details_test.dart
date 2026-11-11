@@ -400,6 +400,36 @@ void main() {
       await _finish(tester);
     });
 
+    testWidgets('the reschedule sheet offers a way to message the tasker', (
+      tester,
+    ) async {
+      _tallScreen(tester);
+      final FakeDio dio = _taskDio(
+        'confirmed',
+        extra: {'api/taskers/42/availability': availabilityBody()},
+      );
+
+      await tester.pumpWidget(_screen(dio, RealtimeService.inert()));
+      await _settle(tester);
+
+      await tester.ensureVisible(find.text('Reschedule'));
+      await tester.tap(find.text('Reschedule'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.textContaining("Can't find a time that works?", findRichText: true),
+        findsOneWidget,
+      );
+      await tester.tap(
+        find.textContaining('Message your Tasker', findRichText: true),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+
+      // The sheet has closed on its way to the chat.
+      expect(find.text('Request new time'), findsNothing);
+    });
+
     testWidgets('a time the tasker proposes arrives live and is accepted', (
       tester,
     ) async {

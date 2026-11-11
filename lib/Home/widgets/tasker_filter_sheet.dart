@@ -141,6 +141,11 @@ class _TaskerFilterSheetState extends State<TaskerFilterSheet> {
       builder: (context, child) => Theme(
         data: Theme.of(context).copyWith(
           colorScheme: ColorScheme.light(
+            // The clock's AM/PM toggle is painted with tertiaryContainer, which
+            // would otherwise be Material's teal.
+            tertiary: AppColor.primary,
+            tertiaryContainer: AppColor.primary.withValues(alpha: 0.16),
+            onTertiaryContainer: AppColor.primary,
             primary: AppColor.primary,
             onPrimary: Colors.white,
             onSurface: AppColor.textPrimary,

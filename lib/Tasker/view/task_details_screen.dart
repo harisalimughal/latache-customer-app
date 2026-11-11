@@ -403,6 +403,10 @@ class _TaskDetailsBodyState extends State<_TaskDetailsBody>
       api: widget.taskerApi,
       currentDate: booking.date,
       currentTime: booking.startTime,
+      // No time fits: talk to the tasker.
+      onMessage: () {
+        if (mounted) _message(booking);
+      },
     );
     if (slot != null) {
       await _provider.reschedule(date: slot.date, time: slot.time);
@@ -1323,12 +1327,41 @@ class _JobDetailsCard extends StatelessWidget {
                       ? ' ${AppLocalizations.of(context).uiMinAdded(booking.timing.extensionMinutes)}'
                       : ''),
             ),
-          if (details.description.isNotEmpty)
-            _DetailRow(icon: Icons.notes_rounded, text: details.description),
+          // What the customer wrote about the job, with room to read it.
+          if (details.description.isNotEmpty) ...[
+            const SizedBox(height: 2),
+            Text(
+              AppLocalizations.of(context).homeTaskDetails,
+              style: AppFonts.body(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: AppColor.textSecondary,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              details.description,
+              style: AppFonts.body(
+                fontSize: 14,
+                height: 1.45,
+                fontWeight: FontWeight.w600,
+                color: AppColor.textPrimary,
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
           if (photos.isNotEmpty) ...[
-            const SizedBox(height: 6),
+            Text(
+              AppLocalizations.of(context).disputePhotos,
+              style: AppFonts.body(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: AppColor.textSecondary,
+              ),
+            ),
+            const SizedBox(height: 8),
             SizedBox(
-              height: 72,
+              height: 84,
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
                 itemCount: photos.length,
@@ -1341,7 +1374,7 @@ class _JobDetailsCard extends StatelessWidget {
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(12),
                     child: SizedBox(
-                      width: 72,
+                      width: 84,
                       child: ChatPhoto(url: photos[index].url).build(),
                     ),
                   ),

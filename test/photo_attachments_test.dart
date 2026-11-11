@@ -537,6 +537,57 @@ void main() {
       expect(draft?.photos, isEmpty);
     });
 
+    testWidgets('the photos are on screen without scrolling, and the venue opens on tap', (
+      tester,
+    ) async {
+      // A small phone: the page has to fit the venue, the description and the
+      // photos without the customer scrolling to reach them.
+      tester.view.physicalSize = const Size(360, 740);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      final FakeDio dio = homeDio();
+      await tester.pumpWidget(
+        _host(BookingDetailsScreen(model: _bookingOn(dio)), dio: dio),
+      );
+      await _settle(tester);
+
+      final Rect add = tester.getRect(find.text('Add photos'));
+      expect(add.center.dy, lessThan(740 - 30), reason: 'the add button starts on screen');
+      expect(find.text('Venue address'), findsOneWidget);
+
+      // Collapsed to a line, which still says there is an apartment / suite
+      // to add; tapping opens the two fields.
+      expect(find.byType(TextField), findsOneWidget);
+      expect(find.text('Apartment / Suite'), findsOneWidget);
+      await tester.tap(find.text('Change'));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byType(TextField), findsNWidgets(3));
+      expect(find.text('Apartment / Suite'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('on a tall phone both address fields are showing from the start', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(390, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      final FakeDio dio = homeDio();
+      await tester.pumpWidget(
+        _host(BookingDetailsScreen(model: _bookingOn(dio)), dio: dio),
+      );
+      await _settle(tester);
+
+      // Venue address, Apartment / Suite and the description.
+      expect(find.byType(TextField), findsNWidgets(3));
+      expect(find.text('Venue address'), findsOneWidget);
+      expect(find.text('Apartment / Suite'), findsOneWidget);
+      expect(find.text('Add photos'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('the Task Details step adds photos and shows them landing', (
       tester,
     ) async {

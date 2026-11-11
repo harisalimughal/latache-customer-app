@@ -16,6 +16,7 @@ class BookingDraft {
     required this.timeSlot,
     required this.address,
     this.notes = '',
+    this.apartmentSuite = '',
     this.photos = const [],
     this.slotId = '',
     this.startTime = '',
@@ -30,8 +31,13 @@ class BookingDraft {
   /// Pre-formatted slot picked from the time strip ("10:00 AM"), which is what
   /// the summary and the receipt print.
   final String timeSlot;
+  /// The venue address: where the tasker is to come. Starts as the service
+  /// location and may be corrected by the customer.
   final String address;
   final String notes;
+
+  /// "Apt 4B" — sent as `bookingDetails.apartmentSuite` when given.
+  final String apartmentSuite;
 
   /// Photos of the job, already uploaded — they travel with the request as
   /// `bookingDetails.attachments`, so the tasker sees the job before saying
@@ -94,6 +100,7 @@ class BookingDraft {
     'start_time': startTime,
     'end_time': endTime,
     'address': address,
+    'apartment_suite': apartmentSuite,
     'notes': notes,
     'photos': photos.length,
   };

@@ -148,6 +148,11 @@ class _BookingScheduleViewState extends State<_BookingScheduleView>
       builder: (context, child) => Theme(
         data: Theme.of(context).copyWith(
           colorScheme: ColorScheme.light(
+            // The clock's AM/PM toggle is painted with tertiaryContainer, which
+            // would otherwise be Material's teal.
+            tertiary: AppColor.primary,
+            tertiaryContainer: AppColor.primary.withValues(alpha: 0.16),
+            onTertiaryContainer: AppColor.primary,
             primary: AppColor.primary,
             onPrimary: Colors.white,
             onSurface: AppColor.textPrimary,
@@ -167,6 +172,11 @@ class _BookingScheduleViewState extends State<_BookingScheduleView>
       builder: (BuildContext context, Widget? child) => Theme(
         data: Theme.of(context).copyWith(
           colorScheme: ColorScheme.light(
+            // The clock's AM/PM toggle is painted with tertiaryContainer, which
+            // would otherwise be Material's teal.
+            tertiary: AppColor.primary,
+            tertiaryContainer: AppColor.primary.withValues(alpha: 0.16),
+            onTertiaryContainer: AppColor.primary,
             primary: AppColor.primary,
             onPrimary: Colors.white,
             onSurface: AppColor.textPrimary,
@@ -422,30 +432,53 @@ class _CustomTimeRow extends StatelessWidget {
     final AppLocalizations text = AppLocalizations.of(context);
     final String? time = requested;
     if (time == null) {
+      // Centred under the times: a question, and the way out of it.
       return GestureDetector(
         onTap: onPick,
         behavior: HitTestBehavior.opaque,
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 4),
-          child: Row(
-            children: [
-              Icon(
-                Icons.more_time_rounded,
-                size: 17,
-                color: AppColor.primary,
-              ),
-              const SizedBox(width: 7),
-              Flexible(
-                child: Text(
-                  text.customTimeAsk,
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          child: Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.help_outline_rounded,
+                      size: 17,
+                      color: AppColor.textSecondary,
+                    ),
+                    const SizedBox(width: 7),
+                    Flexible(
+                      child: Text(
+                        text.customTimeCantFind,
+                        textAlign: TextAlign.center,
+                        style: AppFonts.body(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w600,
+                          color: AppColor.textSecondary,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  text.customTimeRequest,
+                  textAlign: TextAlign.center,
                   style: AppFonts.body(
-                    fontSize: 13,
+                    fontSize: 14.5,
                     fontWeight: FontWeight.w800,
                     color: AppColor.primary,
+                  ).copyWith(
+                    decoration: TextDecoration.underline,
+                    decorationColor: AppColor.primary,
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       );
@@ -579,7 +612,9 @@ class _TimeStrip extends StatelessWidget {
                 boxShadow: isSelected ? AppShadows.primary : AppShadows.card,
               ),
               child: Text(
-                slot.label,
+                // The whole window the tasker set (9:00 AM – 11:00 AM), not just
+                // when it starts.
+                slot.rangeLabel,
                 style: AppFonts.body(
                   fontSize: 13.5,
                   fontWeight: FontWeight.w700,

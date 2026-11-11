@@ -228,7 +228,16 @@ class BookingAttachment {
   final int bytes;
   final String mimeType;
 
-  bool get isImage => resourceType == 'image' || mimeType.startsWith('image/');
+  /// A photo, whichever way the file was described: by Cloudinary's resource
+  /// type, by its MIME type, or — when the booking only kept the name, size and
+  /// type it was sent with — by what the address itself says.
+  bool get isImage {
+    if (resourceType == 'image' || mimeType.startsWith('image/')) return true;
+    if (resourceType.isNotEmpty || mimeType.isNotEmpty) return false;
+    final String address = url.toLowerCase().split('?').first;
+    return address.contains('/image/upload/') ||
+        RegExp(r'\.(jpe?g|png|gif|webp|heic|heif)$').hasMatch(address);
+  }
 
   /// "240 KB" / "3.4 MB" — one unit, no decimals below a megabyte.
   String get sizeLabel {
@@ -242,9 +251,11 @@ class BookingAttachment {
         publicId: asText(json['publicId']),
         url: asText(json['secureUrl']),
         resourceType: asText(json['resourceType']),
-        fileName: asText(json['originalFileName']),
-        bytes: asInt(json['bytes']),
-        mimeType: asText(json['mimeType']),
+        // The booking is written with name / size / type and may be read back
+        // the same way, or in the upload's own words: both are understood.
+        fileName: asText(json['originalFileName'] ?? json['name']),
+        bytes: asInt(json['bytes'] ?? json['size']),
+        mimeType: asText(json['mimeType'] ?? json['type']),
       );
 }
 

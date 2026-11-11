@@ -258,7 +258,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get homeAddressHint => 'ابدأ بكتابة عنوان، أو استخدم موقعك الحالي.';
 
   @override
-  String get homeSelectDateTime => 'اختر التاريخ والوقت';
+  String get homeSelectDateTime => 'جدول مهمتك';
 
   @override
   String get homeDateTime => 'التاريخ والوقت';
@@ -285,10 +285,32 @@ class AppLocalizationsAr extends AppLocalizations {
   String get homeRemovePhoto => 'إزالة الصورة';
 
   @override
-  String get homeContinueToPayment => 'المتابعة إلى الدفع';
+  String get homeContinueToPayment => 'متابعة الحجز';
 
   @override
-  String get homeCostEstimate => 'تقدير التكلفة';
+  String get bookingVenueTitle => 'أين ستتم المهمة؟';
+
+  @override
+  String get bookingVenueLabel => 'عنوان المكان';
+
+  @override
+  String get bookingVenueHint => 'الشارع، المبنى، الحي';
+
+  @override
+  String get bookingVenueNote =>
+      'تمت تعبئته من موقع الخدمة. غيّره إذا كانت المهمة في مكان آخر.';
+
+  @override
+  String get bookingSuiteLabel => 'الشقة / الجناح';
+
+  @override
+  String get bookingSuiteHint => 'شقة 4ب، الطابق 2 (اختياري)';
+
+  @override
+  String get errEnterVenueAddress => 'أدخل عنوان مكان المهمة';
+
+  @override
+  String get homeCostEstimate => 'مراجعة حجزك';
 
   @override
   String get homeService => 'الخدمة';
@@ -555,6 +577,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get taskReschedule => 'إعادة الجدولة';
 
   @override
+  String get taskMessageYourTasker => 'راسل العامل الخاص بك';
+
+  @override
   String get taskRequestNewTime => 'طلب وقت جديد';
 
   @override
@@ -737,6 +762,19 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get uiChange => 'تغيير';
+
+  @override
+  String get serviceChooseTitle => 'اختر موقع الخدمة';
+
+  @override
+  String get serviceNoSavedAddresses =>
+      'ليس لديك عناوين محفوظة بعد. ابحث أو اختر مكانًا على الخريطة.';
+
+  @override
+  String get servicePickOnMap => 'ابحث أو اختر على الخريطة';
+
+  @override
+  String get serviceDefaultTag => 'الافتراضي';
 
   @override
   String get uiRemove => 'إزالة';
@@ -1451,10 +1489,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get uiTaskDetailsLabel => 'تفاصيل المهمة';
 
   @override
-  String get uiSelectDate => 'اختر التاريخ';
+  String get uiSelectDate => 'التاريخ المتاح';
 
   @override
-  String get uiSelectTime => 'اختر الوقت';
+  String get uiSelectTime => 'الوقت المتاح';
 
   @override
   String get uiChooseAnAddress => 'اختر عنوانًا';
@@ -1497,11 +1535,11 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get uiSendRequest => 'إرسال الطلب';
+  String get uiSendRequest => 'إرسال طلب الحجز';
 
   @override
   String uiSendRequestWith(String label) {
-    return 'إرسال الطلب · $label';
+    return 'إرسال طلب الحجز · $label';
   }
 
   @override
@@ -3233,6 +3271,12 @@ class AppLocalizationsAr extends AppLocalizations {
   String get customTimeAsk => 'تحتاج وقتًا آخر؟ اطلب واحدًا';
 
   @override
+  String get customTimeCantFind => 'لا تجد وقتًا مناسبًا؟';
+
+  @override
+  String get customTimeRequest => 'اطلب وقتًا مخصصًا';
+
+  @override
   String customTimeRequested(String time) {
     return 'تم طلب الساعة $time';
   }
@@ -4305,7 +4349,7 @@ class AppLocalizationsArMa extends AppLocalizationsAr {
       'بدا كتب العنوان، ولا استعمل الموقع ديالك دابا.';
 
   @override
-  String get homeSelectDateTime => 'ختار النهار والوقت';
+  String get homeSelectDateTime => 'برمج المهمة ديالك';
 
   @override
   String get homeDateTime => 'النهار والوقت';
@@ -4332,10 +4376,32 @@ class AppLocalizationsArMa extends AppLocalizationsAr {
   String get homeRemovePhoto => 'حيّد التصويرة';
 
   @override
-  String get homeContinueToPayment => 'كمّل للخلاص';
+  String get homeContinueToPayment => 'كمّل الحجز';
 
   @override
-  String get homeCostEstimate => 'تقدير الثمن';
+  String get bookingVenueTitle => 'فين غادي تكون الخدمة؟';
+
+  @override
+  String get bookingVenueLabel => 'عنوان البلاصة';
+
+  @override
+  String get bookingVenueHint => 'الزنقة، العمارة، الحي';
+
+  @override
+  String get bookingVenueNote =>
+      'تعمّر من موقع الخدمة. بدّلو إلا كانت الخدمة فبلاصة أخرى.';
+
+  @override
+  String get bookingSuiteLabel => 'الشقة / الطابق';
+
+  @override
+  String get bookingSuiteHint => 'شقة 4ب، الطابق 2 (اختياري)';
+
+  @override
+  String get errEnterVenueAddress => 'كتب العنوان فين غادي تكون الخدمة';
+
+  @override
+  String get homeCostEstimate => 'راجع الحجز ديالك';
 
   @override
   String get homeService => 'الخدمة';
@@ -4602,6 +4668,9 @@ class AppLocalizationsArMa extends AppLocalizationsAr {
   String get taskReschedule => 'بدّل الوقت';
 
   @override
+  String get taskMessageYourTasker => 'صيفط ميساج للخدّام ديالك';
+
+  @override
   String get taskRequestNewTime => 'طلب وقت جديد';
 
   @override
@@ -4783,6 +4852,19 @@ class AppLocalizationsArMa extends AppLocalizationsAr {
 
   @override
   String get uiChange => 'بدّل';
+
+  @override
+  String get serviceChooseTitle => 'ختار موقع الخدمة';
+
+  @override
+  String get serviceNoSavedAddresses =>
+      'ما عندك حتى عنوان محفوظ. قلّب ولا ختار بلاصة فالخريطة.';
+
+  @override
+  String get servicePickOnMap => 'قلّب ولا ختار فالخريطة';
+
+  @override
+  String get serviceDefaultTag => 'الافتراضي';
 
   @override
   String get uiRemove => 'حيّد';
@@ -5496,10 +5578,10 @@ class AppLocalizationsArMa extends AppLocalizationsAr {
   String get uiTaskDetailsLabel => 'تفاصيل الخدمة';
 
   @override
-  String get uiSelectDate => 'اختار التاريخ';
+  String get uiSelectDate => 'النهار المتاح';
 
   @override
-  String get uiSelectTime => 'اختار الوقت';
+  String get uiSelectTime => 'الوقت المتاح';
 
   @override
   String get uiChooseAnAddress => 'اختار عنوان';
@@ -5542,11 +5624,11 @@ class AppLocalizationsArMa extends AppLocalizationsAr {
   }
 
   @override
-  String get uiSendRequest => 'صيفط الطلب';
+  String get uiSendRequest => 'صيفط طلب الحجز';
 
   @override
   String uiSendRequestWith(String label) {
-    return 'صيفط الطلب · $label';
+    return 'صيفط طلب الحجز · $label';
   }
 
   @override
@@ -7264,6 +7346,12 @@ class AppLocalizationsArMa extends AppLocalizationsAr {
 
   @override
   String get customTimeAsk => 'خاصك وقت آخر؟ طلبو';
+
+  @override
+  String get customTimeCantFind => 'ما لقيتيش وقت يناسبك؟';
+
+  @override
+  String get customTimeRequest => 'طلب وقت خاص';
 
   @override
   String customTimeRequested(String time) {

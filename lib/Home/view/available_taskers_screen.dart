@@ -10,6 +10,7 @@ import 'package:latache/Home/view_model/home_view_model.dart';
 import 'package:latache/Home/model/tasker_query.dart';
 import 'package:latache/Home/widgets/brand_top_bar.dart';
 import 'package:latache/Home/widgets/home_skeletons.dart';
+import 'package:latache/Home/widgets/service_location_bar.dart';
 import 'package:latache/Home/widgets/tasker_filter_sheet.dart';
 import 'package:latache/Home/widgets/tasker_widgets.dart';
 import 'package:latache/Utils/app_surfaces.dart';
@@ -75,6 +76,8 @@ class _AvailableTaskersScreenState extends State<AvailableTaskersScreen>
 
   @override
   void dispose() {
+    // A place picked here was for this search only.
+    _provider.forgetResultsPlace();
     _provider.detach(this);
     super.dispose();
   }
@@ -185,6 +188,10 @@ class _AvailableTaskersScreenState extends State<AvailableTaskersScreen>
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
+                          // Where the search is around, and a way to change it:
+                          // a saved address, or a place found on the map.
+                          const ServiceLocationBar(),
+                          const SizedBox(height: 14),
                           Text(
                             model.categoryLoading
                                 ? AppLocalizations.of(context)

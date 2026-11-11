@@ -550,7 +550,7 @@ abstract class AppLocalizations {
   /// No description provided for @homeSelectDateTime.
   ///
   /// In en, this message translates to:
-  /// **'Select Date & Time'**
+  /// **'Schedule Your Task'**
   String get homeSelectDateTime;
 
   /// No description provided for @homeDateTime.
@@ -604,13 +604,55 @@ abstract class AppLocalizations {
   /// No description provided for @homeContinueToPayment.
   ///
   /// In en, this message translates to:
-  /// **'Continue to Payment'**
+  /// **'Continue Booking'**
   String get homeContinueToPayment;
+
+  /// No description provided for @bookingVenueTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Where is the job?'**
+  String get bookingVenueTitle;
+
+  /// No description provided for @bookingVenueLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Venue address'**
+  String get bookingVenueLabel;
+
+  /// No description provided for @bookingVenueHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Street, building, area'**
+  String get bookingVenueHint;
+
+  /// No description provided for @bookingVenueNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Filled in from your service location. Change it if the job is somewhere else.'**
+  String get bookingVenueNote;
+
+  /// No description provided for @bookingSuiteLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Apartment / Suite'**
+  String get bookingSuiteLabel;
+
+  /// No description provided for @bookingSuiteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Apt 4B, floor 2 (optional)'**
+  String get bookingSuiteHint;
+
+  /// No description provided for @errEnterVenueAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the address where the job is'**
+  String get errEnterVenueAddress;
 
   /// No description provided for @homeCostEstimate.
   ///
   /// In en, this message translates to:
-  /// **'Cost Estimate'**
+  /// **'Review Your Booking'**
   String get homeCostEstimate;
 
   /// No description provided for @homeService.
@@ -1141,6 +1183,12 @@ abstract class AppLocalizations {
   /// **'Reschedule'**
   String get taskReschedule;
 
+  /// No description provided for @taskMessageYourTasker.
+  ///
+  /// In en, this message translates to:
+  /// **'Message your Tasker'**
+  String get taskMessageYourTasker;
+
   /// No description provided for @taskRequestNewTime.
   ///
   /// In en, this message translates to:
@@ -1506,6 +1554,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Change'**
   String get uiChange;
+
+  /// No description provided for @serviceChooseTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a service location'**
+  String get serviceChooseTitle;
+
+  /// No description provided for @serviceNoSavedAddresses.
+  ///
+  /// In en, this message translates to:
+  /// **'You have no saved addresses yet. Search or pick a place on the map.'**
+  String get serviceNoSavedAddresses;
+
+  /// No description provided for @servicePickOnMap.
+  ///
+  /// In en, this message translates to:
+  /// **'Search or pick on the map'**
+  String get servicePickOnMap;
+
+  /// No description provided for @serviceDefaultTag.
+  ///
+  /// In en, this message translates to:
+  /// **'Default'**
+  String get serviceDefaultTag;
 
   /// No description provided for @uiRemove.
   ///
@@ -2758,13 +2830,13 @@ abstract class AppLocalizations {
   /// No description provided for @uiSelectDate.
   ///
   /// In en, this message translates to:
-  /// **'Select Date'**
+  /// **'Available Date'**
   String get uiSelectDate;
 
   /// No description provided for @uiSelectTime.
   ///
   /// In en, this message translates to:
-  /// **'Select Time'**
+  /// **'Available Time'**
   String get uiSelectTime;
 
   /// No description provided for @uiChooseAnAddress.
@@ -2842,13 +2914,13 @@ abstract class AppLocalizations {
   /// No description provided for @uiSendRequest.
   ///
   /// In en, this message translates to:
-  /// **'Send Request'**
+  /// **'Send Booking Request'**
   String get uiSendRequest;
 
   /// No description provided for @uiSendRequestWith.
   ///
   /// In en, this message translates to:
-  /// **'Send Request · {label}'**
+  /// **'Send Booking Request · {label}'**
   String uiSendRequestWith(String label);
 
   /// No description provided for @uiNoPaymentNow.
@@ -5692,6 +5764,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Need a different time? Ask for one'**
   String get customTimeAsk;
+
+  /// No description provided for @customTimeCantFind.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t find a time that works?'**
+  String get customTimeCantFind;
+
+  /// No description provided for @customTimeRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'Request a custom time'**
+  String get customTimeRequest;
 
   /// No description provided for @customTimeRequested.
   ///

@@ -118,6 +118,8 @@ class _LocationPickerViewState extends State<_LocationPickerView>
   void _preview(UserLocation location) {
     FocusScope.of(context).unfocus();
     _provider.clearQuery();
+    // The search bar then says where the map is, in full.
+    _provider.searchController.text = location.displayAddress;
     // An address still on its way for an earlier drag is not this place's.
     _pinMoves++;
     setState(() {
@@ -153,6 +155,9 @@ class _LocationPickerViewState extends State<_LocationPickerView>
       spot.longitude,
     );
     if (!mounted || move != _pinMoves) return;
+    // The search bar follows the pin, so the address written there is always
+    // the one the map is on.
+    _provider.searchController.text = place.displayAddress;
     setState(() {
       _picked = place;
       _findingAddress = false;

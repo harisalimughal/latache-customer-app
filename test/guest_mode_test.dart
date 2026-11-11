@@ -295,7 +295,7 @@ void main() {
       expect(find.text('Sign in to book a tasker'), findsOneWidget);
       expect(find.text('Keep browsing'), findsOneWidget);
       // The booking screen is not behind the sheet.
-      expect(find.text('Select Date & Time'), findsNothing);
+      expect(find.text('Schedule Your Task'), findsNothing);
     });
 
     testWidgets('a member goes straight through', (tester) async {

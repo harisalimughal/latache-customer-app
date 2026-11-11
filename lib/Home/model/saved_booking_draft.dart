@@ -24,6 +24,8 @@ class SavedBookingDraft {
     this.timeLabel = '',
     this.customStart = '',
     this.notes = '',
+    this.venue = '',
+    this.suite = '',
     this.photos = const [],
   });
 
@@ -43,6 +45,10 @@ class SavedBookingDraft {
   /// A time the customer asked for off the calendar, as 24-hour "HH:mm".
   final String customStart;
   final String notes;
+
+  /// The venue address and apartment / suite as the customer left them.
+  final String venue;
+  final String suite;
 
   /// The job's photos, as their uploads.
   final List<UploadedFile> photos;
@@ -80,6 +86,8 @@ class SavedBookingDraft {
     'timeLabel': timeLabel,
     'customStart': customStart,
     'notes': notes,
+    'venue': venue,
+    'suite': suite,
     'photos': [for (final UploadedFile photo in photos) photo.toJson()],
   };
 
@@ -116,6 +124,8 @@ class SavedBookingDraft {
       timeLabel: asText(json['timeLabel']),
       customStart: asText(json['customStart']),
       notes: asText(json['notes']),
+      venue: asText(json['venue']),
+      suite: asText(json['suite']),
       photos: [
         if (json['photos'] is List)
           for (final Object? photo in json['photos'] as List)

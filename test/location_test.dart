@@ -572,7 +572,7 @@ void main() {
     expect(find.text('Change'), findsNothing);
     // ... but the booking is still headed for the account's default address.
     final BookingViewModel booking = Provider.of<BookingViewModel>(
-      tester.element(find.text('Select Date')),
+      tester.element(find.text('Available Date')),
       listen: false,
     );
     expect(booking.address, 'Al-Malqa District, Building 42, Riyadh');
