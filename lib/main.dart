@@ -38,6 +38,8 @@ import 'package:latache/core/notifications/notification_router.dart';
 import 'package:latache/core/notifications/push_notifications.dart';
 import 'package:latache/core/realtime/realtime_service.dart';
 import 'package:latache/core/theme/page_backdrop.dart';
+import 'package:latache/core/active_timer_overlay.dart';
+import 'package:latache/core/active_timer_view_model.dart';
 import 'package:latache/core/theme/palette_scope.dart';
 import 'package:latache/core/theme/theme_controller.dart';
 import 'package:latache/core/theme/theme_reveal.dart';
@@ -186,6 +188,8 @@ class MyApp extends StatelessWidget {
         // Provided first: every gate in the app reads it, and the splash
         // decides it before anything else is built.
         ChangeNotifierProvider(create: (_) => SessionViewModel()),
+        // Which job has its timer running, for the floating timer over every screen.
+        ChangeNotifierProvider(create: (_) => ActiveTimerViewModel()),
         ChangeNotifierProvider(create: (_) => SignUpViewModel()),
         ChangeNotifierProvider(create: (_) => SignInViewModel()),
         ChangeNotifierProvider(create: (_) => ForgotPasswordViewModel()),
@@ -228,9 +232,11 @@ class MyApp extends StatelessWidget {
                 child: PaletteScope(
                   // The dark gradient behind every page.
                   child: PageBackdrop(
+                    // The running timer floats over whatever screen the customer
+                    // goes to, and takes them back to it.
                     child: child == null
                         ? const SizedBox.shrink()
-                        : LocaleRefresher(child: child),
+                        : ActiveTimerOverlay(child: LocaleRefresher(child: child)),
                   ),
                 ),
               ),

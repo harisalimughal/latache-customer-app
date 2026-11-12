@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:latache/Calls/model/call_record.dart';
 import 'package:latache/Home/model/currency.dart';
 import 'package:latache/Home/model/tasker_service.dart';
 import 'package:latache/Messages/model/chat_message.dart';
@@ -186,6 +187,7 @@ class Conversation {
     this.otherParty = ChatParticipant.none,
     this.lastMessage,
     this.lastMessageAt,
+    this.lastCall,
     this.unreadCount = 0,
     this.activeBooking,
     this.bookingHistory = const [],
@@ -198,6 +200,9 @@ class Conversation {
   /// it was ours to draw a read tick beside it.
   final ChatMessage? lastMessage;
   final DateTime? lastMessageAt;
+
+  /// The most recent call that finished, from `lastCall` on the row.
+  final CallRecord? lastCall;
   final int unreadCount;
 
   /// The job under way between these two, if any.
@@ -250,6 +255,7 @@ class Conversation {
     String? id,
     ChatMessage? lastMessage,
     DateTime? lastMessageAt,
+    CallRecord? lastCall,
     int? unreadCount,
     ChatParticipant? otherParty,
     ChatBooking? activeBooking,
@@ -259,6 +265,7 @@ class Conversation {
     otherParty: otherParty ?? this.otherParty,
     lastMessage: lastMessage ?? this.lastMessage,
     lastMessageAt: lastMessageAt ?? this.lastMessageAt,
+    lastCall: lastCall ?? this.lastCall,
     unreadCount: unreadCount ?? this.unreadCount,
     activeBooking: activeBooking ?? this.activeBooking,
     bookingHistory: bookingHistory ?? this.bookingHistory,
@@ -269,6 +276,9 @@ class Conversation {
     otherParty: ChatParticipant.read(json['otherParty']),
     lastMessage: ChatMessage.read(json['lastMessage']),
     lastMessageAt: DateTime.tryParse(asText(json['lastMessageAt']))?.toLocal(),
+    lastCall: json['lastCall'] is Map
+        ? CallRecord.fromJson(Map<String, dynamic>.from(json['lastCall'] as Map))
+        : null,
     unreadCount: asInt(json['unreadCount']),
     activeBooking: ChatBooking.read(json['activeBooking']),
     bookingHistory: ChatBooking.readAll(json['bookingHistory']),

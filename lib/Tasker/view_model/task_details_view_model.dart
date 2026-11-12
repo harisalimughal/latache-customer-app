@@ -10,6 +10,7 @@ import 'package:latache/Tasker/model/booking.dart';
 import 'package:latache/Tasker/model/task_review.dart';
 import 'package:latache/Tasker/model/task_live.dart';
 import 'package:latache/core/realtime/realtime_models.dart';
+import 'package:latache/core/work_code_store.dart';
 import 'package:latache/core/realtime/realtime_service.dart';
 import 'package:latache/sdk/network/flutter_dio.dart';
 import 'package:latache/sdk/network/utils/api_error.dart';
@@ -201,6 +202,27 @@ class TaskDetailsViewModel extends ChangeNotifier {
 
   bool get canExtend => status == BookingStatus.inProgress;
 
+  /// The time booked, plus any the customer has already added: what the clock is
+  /// counted against. Zero when it is not known.
+  Duration get authorizedDuration {
+    final int minutes = _timer?.authorizedDurationMinutes ?? 0;
+    return Duration(
+      minutes: minutes > 0 ? minutes : (_booking?.timing.authorizedDurationMinutes ?? 0),
+    );
+  }
+
+  /// Time can be added only once the booked time is used up, the same rule as
+  /// for the tasker asking for it: before that, there is time left, and adding
+  /// more would only be paid for without being needed. When the booked time is
+  /// not known there is nothing to wait for.
+  bool canExtendAt(DateTime now) {
+    if (!canExtend || (_timer?.isStopped ?? false)) return false;
+    final Duration booked = authorizedDuration;
+    final TaskTimer? timer = _timer;
+    if (booked <= Duration.zero || timer == null) return true;
+    return timer.elapsedAt(now) >= booked;
+  }
+
   /// A job the tasker submitted, or — without work verification — a stopped
   /// job, that the customer signs off themselves.
   bool get canApproveCompletion =>
@@ -309,6 +331,28 @@ class TaskDetailsViewModel extends ChangeNotifier {
             );
         }),
     ]);
+    _restoreCode(s);
+  }
+
+  /// A code issued earlier and still good is shown again, rather than the screen
+  /// asking for a new one (which would cancel it). The server says whether one is
+  /// still waiting to be used; if not, the kept copy is dropped.
+  void _restoreCode(BookingStatus s) {
+    if (_code != null) return;
+    final WorkCodePurpose? purpose = switch (s) {
+      BookingStatus.arrived => WorkCodePurpose.start,
+      BookingStatus.inProgress => WorkCodePurpose.completion,
+      _ => null,
+    };
+    if (purpose == null) return;
+    final bool pending = purpose == WorkCodePurpose.start
+        ? _verification.startCodePending
+        : _verification.completionCodePending;
+    if (!pending) {
+      WorkCodeStore.shared.forget(bookingId, purpose);
+      return;
+    }
+    _code = WorkCodeStore.shared.read(bookingId, purpose);
   }
 
   /// A piece that fails to load costs that piece, not the screen.
@@ -470,14 +514,21 @@ class TaskDetailsViewModel extends ChangeNotifier {
 
   Future<void> generateStartCode() => _run(
     TaskAction.startCode,
-    () async => _code = await _tasks.startCode(bookingId),
+    () async {
+      _code = await _tasks.startCode(bookingId);
+      // Kept, so coming back to this screen shows it and does not ask again.
+      WorkCodeStore.shared.save(bookingId, _code!);
+    },
     fallback: appText.errCouldNotCreateStartCode,
     reload: false,
   );
 
   Future<void> generateCompletionCode() => _run(
     TaskAction.completionCode,
-    () async => _code = await _tasks.completionCode(bookingId),
+    () async {
+      _code = await _tasks.completionCode(bookingId);
+      WorkCodeStore.shared.save(bookingId, _code!);
+    },
     fallback: appText.errCouldNotCreateCompletionCode,
     reload: false,
   );
@@ -496,6 +547,10 @@ class TaskDetailsViewModel extends ChangeNotifier {
   }
 
   Future<void> extend(int minutes) async {
+    if (!canExtendAt(DateTime.now())) {
+      _view?.showError(appText.taskAddTimeWhenUp);
+      return;
+    }
     final bool done = await _run(
       TaskAction.extend,
       () => _tasks.extend(bookingId, minutes: minutes),

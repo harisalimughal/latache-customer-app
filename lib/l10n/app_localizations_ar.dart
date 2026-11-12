@@ -571,6 +571,84 @@ class AppLocalizationsAr extends AppLocalizations {
   String get taskAddTime => 'إضافة وقت';
 
   @override
+  String get taskAddTimeWhenUp => 'يمكنك إضافة وقت بعد انتهاء الوقت المحجوز.';
+
+  @override
+  String get uiTaskTimerTag => 'المؤقت';
+
+  @override
+  String get uiTaskNotes => 'ملاحظات المهمة';
+
+  @override
+  String get uiFileComplaint => 'تقديم شكوى';
+
+  @override
+  String get uiElapsedTime => 'الوقت المنقضي';
+
+  @override
+  String get uiWorkUnderway => 'العمل جارٍ.';
+
+  @override
+  String get uiTimerStoppedLine => 'توقف المؤقت.';
+
+  @override
+  String get activeTimerOpen => 'افتح مؤقت المهمة';
+
+  @override
+  String get activeTimerRunning => 'المؤقت يعمل';
+
+  @override
+  String get activeTimerPaused => 'المؤقت متوقف';
+
+  @override
+  String get activeTimerOver => 'تجاوز الوقت المحجوز';
+
+  @override
+  String activeTimersCount(int count) {
+    return '$count مؤقتات تعمل';
+  }
+
+  @override
+  String get activeTimersHide => 'إخفاء';
+
+  @override
+  String get scheduleMoreDates => 'مزيد من التواريخ';
+
+  @override
+  String get scheduleNoSlotsDay => 'لا أوقات';
+
+  @override
+  String get customSheetTitle => 'اطلب وقتًا مخصصًا';
+
+  @override
+  String customSheetNote(String name) {
+    return 'اختر أي يوم ووقت. سيقبله $name أو يرفضه.';
+  }
+
+  @override
+  String get customSheetDate => 'التاريخ';
+
+  @override
+  String get customSheetTime => 'الوقت';
+
+  @override
+  String get customSheetConfirm => 'اطلب هذا الوقت';
+
+  @override
+  String get uiChooseATime => 'اختر وقتًا';
+
+  @override
+  String scheduleSlotsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count أوقات',
+      one: 'وقت واحد',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get taskAddMoreTime => 'إضافة مزيد من الوقت';
 
   @override
@@ -584,6 +662,12 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get taskNewCode => 'رمز جديد';
+
+  @override
+  String get taskCopyCode => 'نسخ الرمز';
+
+  @override
+  String get taskCodeCopied => 'تم نسخ الرمز';
 
   @override
   String get taskGetCompletionCode => 'احصل على رمز الإنهاء';
@@ -3881,6 +3965,12 @@ class AppLocalizationsAr extends AppLocalizations {
   String get uiMapRecenter => 'إظهار الموقعين';
 
   @override
+  String get uiMapExpand => 'توسيع الخريطة';
+
+  @override
+  String get uiMapMinimize => 'تصغير الخريطة';
+
+  @override
   String get pwdStrengthTitle => 'قوة كلمة المرور';
 
   @override
@@ -4088,6 +4178,80 @@ class AppLocalizationsAr extends AppLocalizations {
       two: 'سنتان خبرة',
       one: 'سنة خبرة واحدة',
       zero: '$count سنة خبرة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get callPillMissedVoice => 'مكالمة صوتية فائتة';
+
+  @override
+  String get callPillMissedVideo => 'مكالمة فيديو فائتة';
+
+  @override
+  String get callPillNoAnswerVoice => 'مكالمة صوتية بدون رد';
+
+  @override
+  String get callPillNoAnswerVideo => 'مكالمة فيديو بدون رد';
+
+  @override
+  String get callPillCancelledVoice => 'تم إلغاء المكالمة الصوتية';
+
+  @override
+  String get callPillCancelledVideo => 'تم إلغاء مكالمة الفيديو';
+
+  @override
+  String get callPillDeclinedVoice => 'تم رفض المكالمة الصوتية';
+
+  @override
+  String get callPillDeclinedVideo => 'تم رفض مكالمة الفيديو';
+
+  @override
+  String get cancelReasonHeading => 'السبب';
+
+  @override
+  String get cancelReasonOther => 'أخرى';
+
+  @override
+  String get cancelReasonHint => 'اكتب سببك الخاص…';
+
+  @override
+  String get cancelReasonTooShort => 'يرجى كتابة المزيد قليلًا';
+
+  @override
+  String get reqCardTitle => 'طلب حجز جديد';
+
+  @override
+  String get reqCardService => 'الخدمة';
+
+  @override
+  String get reqCardWhen => 'الوقت';
+
+  @override
+  String get reqCardWhere => 'المكان';
+
+  @override
+  String get reqCardEstimate => 'التقدير';
+
+  @override
+  String get reqCardPayment => 'الدفع';
+
+  @override
+  String get reqCardFinalPrice => 'يُحدَّد السعر النهائي عند إنهاء العمل';
+
+  @override
+  String get reqCardDetails => 'تفاصيل المهمة';
+
+  @override
+  String get reqCardPhotosAttached => 'تم إرفاق صور للعمل.';
+
+  @override
+  String reqCardPhotosOnRequest(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count صور للعمل في طلب الحجز.',
+      one: 'صورة واحدة للعمل في طلب الحجز.',
     );
     return '$_temp0';
   }
@@ -4662,6 +4826,84 @@ class AppLocalizationsArMa extends AppLocalizationsAr {
   String get taskAddTime => 'زيد وقت';
 
   @override
+  String get taskAddTimeWhenUp => 'تقدر تزيد الوقت من يسالي الوقت المحجوز.';
+
+  @override
+  String get uiTaskTimerTag => 'الكرونو';
+
+  @override
+  String get uiTaskNotes => 'ملاحظات الخدمة';
+
+  @override
+  String get uiFileComplaint => 'دير شكاية';
+
+  @override
+  String get uiElapsedTime => 'الوقت اللي دازّ';
+
+  @override
+  String get uiWorkUnderway => 'الخدمة جارية.';
+
+  @override
+  String get uiTimerStoppedLine => 'الكرونو وقف.';
+
+  @override
+  String get activeTimerOpen => 'حلّ الكرونو د الخدمة';
+
+  @override
+  String get activeTimerRunning => 'الكرونو خدّام';
+
+  @override
+  String get activeTimerPaused => 'الكرونو موقّف';
+
+  @override
+  String get activeTimerOver => 'فات الوقت المحجوز';
+
+  @override
+  String activeTimersCount(int count) {
+    return '$count كرونوات خدّامين';
+  }
+
+  @override
+  String get activeTimersHide => 'خبّي';
+
+  @override
+  String get scheduleMoreDates => 'تواريخ أخرى';
+
+  @override
+  String get scheduleNoSlotsDay => 'ما كاين حتى وقت';
+
+  @override
+  String get customSheetTitle => 'طلب وقت خاص';
+
+  @override
+  String customSheetNote(String name) {
+    return 'ختار أي نهار وأي وقت. $name غادي يقبلو ولا يرفضو.';
+  }
+
+  @override
+  String get customSheetDate => 'النهار';
+
+  @override
+  String get customSheetTime => 'الوقت';
+
+  @override
+  String get customSheetConfirm => 'طلب هاد الوقت';
+
+  @override
+  String get uiChooseATime => 'ختار وقت';
+
+  @override
+  String scheduleSlotsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count د الأوقات',
+      one: 'وقت واحد',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get taskAddMoreTime => 'زيد وقت آخر';
 
   @override
@@ -4675,6 +4917,12 @@ class AppLocalizationsArMa extends AppLocalizationsAr {
 
   @override
   String get taskNewCode => 'كود جديد';
+
+  @override
+  String get taskCopyCode => 'كوبي الكود';
+
+  @override
+  String get taskCodeCopied => 'تنسخ الكود';
 
   @override
   String get taskGetCompletionCode => 'جيب كود السالي';
@@ -7958,6 +8206,12 @@ class AppLocalizationsArMa extends AppLocalizationsAr {
   String get uiMapRecenter => 'بين المكانين';
 
   @override
+  String get uiMapExpand => 'كبّر الخريطة';
+
+  @override
+  String get uiMapMinimize => 'صغّر الخريطة';
+
+  @override
   String get pwdStrengthTitle => 'قوة كلمة السر';
 
   @override
@@ -8166,6 +8420,80 @@ class AppLocalizationsArMa extends AppLocalizationsAr {
       two: 'عامين ديال التجربة',
       one: 'عام ديال التجربة',
       zero: '$count عام ديال التجربة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get callPillMissedVoice => 'مكالمة صوتية فاتتك';
+
+  @override
+  String get callPillMissedVideo => 'مكالمة فيديو فاتتك';
+
+  @override
+  String get callPillNoAnswerVoice => 'مكالمة صوتية ما جاوب عليها حد';
+
+  @override
+  String get callPillNoAnswerVideo => 'مكالمة فيديو ما جاوب عليها حد';
+
+  @override
+  String get callPillCancelledVoice => 'المكالمة الصوتية تلغات';
+
+  @override
+  String get callPillCancelledVideo => 'مكالمة الفيديو تلغات';
+
+  @override
+  String get callPillDeclinedVoice => 'المكالمة الصوتية ترفضات';
+
+  @override
+  String get callPillDeclinedVideo => 'مكالمة الفيديو ترفضات';
+
+  @override
+  String get cancelReasonHeading => 'السبب';
+
+  @override
+  String get cancelReasonOther => 'آخر';
+
+  @override
+  String get cancelReasonHint => 'كتب السبب ديالك…';
+
+  @override
+  String get cancelReasonTooShort => 'عافاك زيد شوية د التفاصيل';
+
+  @override
+  String get reqCardTitle => 'طلب حجز جديد';
+
+  @override
+  String get reqCardService => 'الخدمة';
+
+  @override
+  String get reqCardWhen => 'فاش';
+
+  @override
+  String get reqCardWhere => 'فين';
+
+  @override
+  String get reqCardEstimate => 'التقدير';
+
+  @override
+  String get reqCardPayment => 'الخلاص';
+
+  @override
+  String get reqCardFinalPrice => 'الثمن النهائي كيتحدد منين تسالي الخدمة';
+
+  @override
+  String get reqCardDetails => 'تفاصيل الخدمة';
+
+  @override
+  String get reqCardPhotosAttached => 'تصاور الخدمة مرفقين.';
+
+  @override
+  String reqCardPhotosOnRequest(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count د التصاور د الخدمة فطلب الحجز.',
+      one: 'تصويرة وحدة د الخدمة فطلب الحجز.',
     );
     return '$_temp0';
   }

@@ -4,6 +4,9 @@ import 'dart:typed_data';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:latache/Calls/model/call_record.dart';
+import 'package:latache/Calls/widgets/call_notice.dart';
+import 'package:latache/Messages/widgets/booking_request_card.dart';
 import 'package:latache/l10n/app_localizations.dart';
 import 'package:latache/Messages/open_tasker_profile.dart';
 import 'package:latache/Messages/widgets/chat_photo_widgets.dart';
@@ -106,9 +109,13 @@ class ChatThread extends StatelessWidget {
     this.typing = false,
     this.padding = const EdgeInsets.fromLTRB(16, 18, 16, 10),
     this.onRetry,
+    this.calls = const [],
   });
 
   final List<ChatMessage> messages;
+
+  /// Calls that have finished, shown between the messages where they happened.
+  final List<CallRecord> calls;
   final Conversation conversation;
   final ScrollController controller;
   final bool typing;
@@ -119,7 +126,14 @@ class ChatThread extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (messages.isEmpty) {
+    // Messages and finished calls, in the order they happened.
+    final List<({DateTime at, ChatMessage? message, CallRecord? call})> items = [
+      for (final ChatMessage m in messages) (at: m.sentAt, message: m, call: null),
+      for (final CallRecord c in calls)
+        if (callIsHistory(c)) (at: c.createdAt, message: null, call: c),
+    ]..sort((a, b) => a.at.compareTo(b.at));
+
+    if (items.isEmpty) {
       return EmptyStateBox(
         icon: Icons.chat_bubble_outline_rounded,
         message: AppLocalizations.of(context).msgEmpty,
@@ -128,7 +142,7 @@ class ChatThread extends StatelessWidget {
 
     // One extra row for the typing bubble, so it scrolls with the thread
     // rather than floating over the last message.
-    final int rowCount = messages.length + (typing ? 1 : 0);
+    final int rowCount = items.length + (typing ? 1 : 0);
 
     // Drawn bottom-up (`reverse`), as chats are: the thread opens on the
     // newest message rather than the first one ever sent, and a reply that
@@ -151,24 +165,27 @@ class ChatThread extends StatelessWidget {
         if (typing && row == 0) {
           return TypingBubble(conversation: conversation);
         }
-        final int index = messages.length - 1 - (row - (typing ? 1 : 0));
+        final int index = items.length - 1 - (row - (typing ? 1 : 0));
 
-        final ChatMessage message = messages[index];
+        final item = items[index];
         // A separator goes in wherever the day changes — and above the first
-        // message, which always starts a day.
+        // item, which always starts a day.
         final bool startsDay =
-            index == 0 ||
-            !DateUtils.isSameDay(messages[index - 1].sentAt, message.sentAt);
+            index == 0 || !DateUtils.isSameDay(items[index - 1].at, item.at);
+        final ChatMessage? message = item.message;
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (startsDay) DayDivider(label: chatDayLabel(message.sentAt)),
-            ChatBubble(
-              message: message,
-              conversation: conversation,
-              onRetry: onRetry == null ? null : () => onRetry!(message),
-            ),
+            if (startsDay) DayDivider(label: chatDayLabel(item.at)),
+            if (message != null)
+              ChatBubble(
+                message: message,
+                conversation: conversation,
+                onRetry: onRetry == null ? null : () => onRetry!(message),
+              )
+            else
+              CallNotice(call: item.call!),
           ],
         );
       },
@@ -229,6 +246,9 @@ class ChatBubble extends StatelessWidget {
         if (!file.isImage) file,
     ];
     final bool hasText = message.text.trim().isNotEmpty;
+    final BookingRequestSummary? summary = BookingRequestSummary.tryParse(
+      message.text,
+    );
     final TextStyle textStyle = AppFonts.body(
       fontSize: 13.5,
       height: 1.45,
@@ -273,7 +293,20 @@ class ChatBubble extends StatelessWidget {
                         opacity: message.hasFailed ? 0.6 : 1,
                         child: ConstrainedBox(
                           constraints: BoxConstraints(maxWidth: maxBubble),
-                          child: Container(
+                          child: summary != null
+                              ? BookingRequestCard(
+                                  summary: summary,
+                                  photos: hasPhotos
+                                      ? Padding(
+                                          padding: const EdgeInsets.all(8),
+                                          child: MessagePhotos(
+                                            message: message,
+                                            width: maxBubble - 16,
+                                          ),
+                                        )
+                                      : null,
+                                )
+                              : Container(
                             // Photos run nearly to the bubble's edge, framed by
                             // a thin border of its colour; text keeps its air.
                             padding: hasPhotos
@@ -685,6 +718,15 @@ class ConversationRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bool unread = conversation.unreadCount > 0;
+    // A call that came after the last message is what the row shows.
+    final CallRecord? call = conversation.lastCall;
+    final DateTime? messageAt = conversation.lastMessageAt;
+    final CallRecord? lastCall =
+        call != null &&
+            callIsHistory(call) &&
+            (messageAt == null || call.createdAt.isAfter(messageAt))
+        ? call
+        : null;
 
     return GestureDetector(
       onTap: onTap,
@@ -723,9 +765,11 @@ class ConversationRow extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 8),
-                      if (conversation.lastMessageAt != null)
+                      if ((lastCall?.createdAt ?? conversation.lastMessageAt) != null)
                         Text(
-                          shortRelativeTime(conversation.lastMessageAt!),
+                          shortRelativeTime(
+                            lastCall?.createdAt ?? conversation.lastMessageAt!,
+                          ),
                           maxLines: 1,
                           style: AppFonts.body(
                             fontSize: 11,
@@ -750,9 +794,24 @@ class ConversationRow extends StatelessWidget {
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
+                      if (lastCall != null) ...[
+                        Icon(
+                          callIcon(lastCall),
+                          size: 15,
+                          color: callConnected(lastCall)
+                              ? AppColor.textSecondary
+                              : AppColor.danger,
+                        ),
+                        const SizedBox(width: 5),
+                      ],
                       Expanded(
                         child: Text(
-                          conversation.lastMessageText,
+                          lastCall != null
+                              ? callSummaryText(
+                                  AppLocalizations.of(context),
+                                  lastCall,
+                                )
+                              : conversation.lastMessageText,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: AppFonts.body(
@@ -764,7 +823,9 @@ class ConversationRow extends StatelessWidget {
                             fontWeight: unread
                                 ? FontWeight.w800
                                 : FontWeight.w500,
-                            color: unread
+                            color: lastCall != null && !callConnected(lastCall)
+                                ? AppColor.danger
+                                : unread
                                 ? AppColor.textPrimary
                                 : AppColor.textSecondary,
                           ),

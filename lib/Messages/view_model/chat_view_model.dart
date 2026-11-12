@@ -7,6 +7,8 @@ import 'dart:developer';
 
 import 'package:flutter/material.dart';
 import 'package:latache/Authentications/base/contract.dart';
+import 'package:latache/Calls/model/call_record.dart';
+import 'package:latache/Calls/widgets/call_notice.dart';
 import 'package:latache/Messages/model/chat_message.dart';
 import 'package:latache/Messages/model/conversation.dart';
 import 'package:latache/sdk/network/flutter_dio.dart';
@@ -116,6 +118,9 @@ class ChatViewModel extends ChangeNotifier with AccountBoot {
       case RealtimeServerEvent.presenceOnline:
       case RealtimeServerEvent.presenceOffline:
         _receivePresence(event);
+      case RealtimeServerEvent.callState:
+        // A call finished: it joins the thread, and the row.
+        _loadCalls();
     }
   }
 
@@ -547,6 +552,44 @@ class ChatViewModel extends ChangeNotifier with AccountBoot {
   List<ChatMessage> get messages =>
       _active == null ? const [] : (_threads[_active!.threadKey] ?? const []);
 
+  /// Calls that have finished with the tasker in the open thread, shown in it
+  /// between the messages (missed, cancelled, declined, or how long it lasted).
+  final Map<String, CallRecord> _calls = {};
+  String _callsFor = '';
+
+  List<CallRecord> get calls => _callsFor == _active?.threadKey
+      ? (_calls.values.toList()..sort((a, b) => a.createdAt.compareTo(b.createdAt)))
+      : const [];
+
+  /// Reads the call history of the jobs this thread covers. Failures are
+  /// ignored: the thread reads fine without it.
+  Future<void> _loadCalls() async {
+    final Conversation? conversation = _active;
+    if (conversation == null) return;
+    final String key = conversation.threadKey;
+    final Set<String> bookingIds = {
+      if (conversation.activeBooking != null) conversation.activeBooking!.id,
+      for (final ChatBooking b in conversation.bookingHistory.take(3)) b.id,
+    }..remove('');
+    if (_callsFor != key) {
+      _calls.clear();
+      _callsFor = key;
+    }
+    bool changed = false;
+    for (final String id in bookingIds) {
+      try {
+        for (final CallRecord call in await _api.callHistory(id)) {
+          if (!callIsHistory(call)) continue;
+          if (_calls[call.id]?.status != call.status) changed = true;
+          _calls[call.id] = call;
+        }
+      } catch (_) {
+        // Not fatal; see above.
+      }
+    }
+    if (changed && _active?.threadKey == key) notifyListeners();
+  }
+
   bool _threadLoading = false;
   bool get threadLoading => _threadLoading;
 
@@ -761,6 +804,7 @@ class ChatViewModel extends ChangeNotifier with AccountBoot {
       _threadCursor = page.nextCursor;
       _threadHasMore = page.canLoadMore;
       _replaceActive(loaded, previousKey: conversation.threadKey);
+      _loadCalls();
       await _markThreadRead();
     } catch (e) {
       _showApiError(e, appText.errCouldNotLoadConversation);

@@ -568,6 +568,85 @@ class AppLocalizationsEn extends AppLocalizations {
   String get taskAddTime => 'Add time';
 
   @override
+  String get taskAddTimeWhenUp =>
+      'You can add time once the booked time is up.';
+
+  @override
+  String get uiTaskTimerTag => 'TASK TIMER';
+
+  @override
+  String get uiTaskNotes => 'Task notes';
+
+  @override
+  String get uiFileComplaint => 'File a complaint';
+
+  @override
+  String get uiElapsedTime => 'Elapsed Time';
+
+  @override
+  String get uiWorkUnderway => 'Work is underway.';
+
+  @override
+  String get uiTimerStoppedLine => 'The timer has stopped.';
+
+  @override
+  String get activeTimerOpen => 'Open your task timer';
+
+  @override
+  String get activeTimerRunning => 'Timer running';
+
+  @override
+  String get activeTimerPaused => 'Timer paused';
+
+  @override
+  String get activeTimerOver => 'Over the booked time';
+
+  @override
+  String activeTimersCount(int count) {
+    return '$count timers running';
+  }
+
+  @override
+  String get activeTimersHide => 'Hide';
+
+  @override
+  String get scheduleMoreDates => 'More dates';
+
+  @override
+  String get scheduleNoSlotsDay => 'No slots';
+
+  @override
+  String get customSheetTitle => 'Request a custom time';
+
+  @override
+  String customSheetNote(String name) {
+    return 'Pick any day and time. $name will accept or decline it.';
+  }
+
+  @override
+  String get customSheetDate => 'Date';
+
+  @override
+  String get customSheetTime => 'Time';
+
+  @override
+  String get customSheetConfirm => 'Request this time';
+
+  @override
+  String get uiChooseATime => 'Choose a time';
+
+  @override
+  String scheduleSlotsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count slots',
+      one: '1 slot',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get taskAddMoreTime => 'Add more time';
 
   @override
@@ -581,6 +660,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get taskNewCode => 'New code';
+
+  @override
+  String get taskCopyCode => 'Copy code';
+
+  @override
+  String get taskCodeCopied => 'Code copied';
 
   @override
   String get taskGetCompletionCode => 'Get completion code';
@@ -3889,6 +3974,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get uiMapRecenter => 'Show both locations';
 
   @override
+  String get uiMapExpand => 'Expand map';
+
+  @override
+  String get uiMapMinimize => 'Minimize map';
+
+  @override
   String get pwdStrengthTitle => 'Password strength';
 
   @override
@@ -4090,6 +4181,80 @@ class AppLocalizationsEn extends AppLocalizations {
       locale: localeName,
       other: '$count yrs experience',
       one: '1 yr experience',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get callPillMissedVoice => 'Missed voice call';
+
+  @override
+  String get callPillMissedVideo => 'Missed video call';
+
+  @override
+  String get callPillNoAnswerVoice => 'Voice call not answered';
+
+  @override
+  String get callPillNoAnswerVideo => 'Video call not answered';
+
+  @override
+  String get callPillCancelledVoice => 'Voice call cancelled';
+
+  @override
+  String get callPillCancelledVideo => 'Video call cancelled';
+
+  @override
+  String get callPillDeclinedVoice => 'Voice call declined';
+
+  @override
+  String get callPillDeclinedVideo => 'Video call declined';
+
+  @override
+  String get cancelReasonHeading => 'Reason';
+
+  @override
+  String get cancelReasonOther => 'Other';
+
+  @override
+  String get cancelReasonHint => 'Write your own reason…';
+
+  @override
+  String get cancelReasonTooShort => 'Please say a little more';
+
+  @override
+  String get reqCardTitle => 'New booking request';
+
+  @override
+  String get reqCardService => 'Service';
+
+  @override
+  String get reqCardWhen => 'When';
+
+  @override
+  String get reqCardWhere => 'Where';
+
+  @override
+  String get reqCardEstimate => 'Estimate';
+
+  @override
+  String get reqCardPayment => 'Payment';
+
+  @override
+  String get reqCardFinalPrice => 'The final price is set when the job is done';
+
+  @override
+  String get reqCardDetails => 'Task details';
+
+  @override
+  String get reqCardPhotosAttached => 'Photos of the job are attached.';
+
+  @override
+  String reqCardPhotosOnRequest(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count photos of the job are on the booking request.',
+      one: '1 photo of the job is on the booking request.',
     );
     return '$_temp0';
   }

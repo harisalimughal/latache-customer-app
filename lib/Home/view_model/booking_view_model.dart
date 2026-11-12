@@ -455,6 +455,16 @@ class BookingViewModel extends ChangeNotifier {
   /// what the strip renders as its "pick a date first" state.
   List<AvailabilitySlot> get slots => _availability.slotsOn(_date);
 
+  /// The days the tasker has published time on, from today on: the row of dates
+  /// the customer chooses from.
+  List<AvailabilityDay> get availableDays {
+    final DateTime today = firstSelectableDate;
+    return [
+      for (final AvailabilityDay day in _availability.bookableDays)
+        if (day.dateTime != null && !DateUtils.dateOnly(day.dateTime!).isBefore(today)) day,
+    ];
+  }
+
   /// The tasker's timezone, printed beside the strip so a slot is never
   /// silently read as the customer's local time.
   String get timezone => _availability.timezone;
@@ -502,6 +512,19 @@ class BookingViewModel extends ChangeNotifier {
   /// everything else, so a day with nothing free cannot be chosen and then
   /// leave the user staring at an empty time strip.
   bool isBookableDay(DateTime day) => _availability.slotsOn(day).isNotEmpty;
+
+  /// The first day on or after [from] that the tasker has time on, or null when
+  /// there is none: where the calendar of published days opens.
+  DateTime? nearestBookableDay(DateTime from) {
+    final DateTime start = DateUtils.dateOnly(from);
+    DateTime? best;
+    for (final AvailabilityDay day in availableDays) {
+      final DateTime? date = day.dateTime == null ? null : DateUtils.dateOnly(day.dateTime!);
+      if (date == null || date.isBefore(start)) continue;
+      if (best == null || date.isBefore(best)) best = date;
+    }
+    return best;
+  }
 
   Future<void> loadSlots() async {
     try {

@@ -17,6 +17,7 @@ import 'package:latache/Messages/view_model/chat_view_model.dart';
 import 'package:latache/Messages/widgets/chat_photo_widgets.dart';
 import 'package:latache/Support/view/new_support_request_screen.dart';
 import 'package:latache/Tasker/model/booking.dart';
+import 'package:latache/core/active_timer_view_model.dart';
 import 'package:latache/Tasker/model/task_live.dart';
 import 'package:latache/Tasker/view_model/task_details_view_model.dart';
 import 'package:latache/Tasker/view_model/tasker_view_model.dart';
@@ -152,15 +153,27 @@ class _TaskDetailsBodyState extends State<_TaskDetailsBody>
     super.initState();
     _provider = context.read<TaskDetailsViewModel>();
     _provider.init(view: this);
+    // This job's own screen: the floating timer steps aside while it is open.
+    _floatingTimer = context.read<ActiveTimerViewModel?>();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _floatingTimer?.setViewing(_provider.bookingId));
     final String proposalId = context
         .findAncestorWidgetOfExactType<TaskDetailsScreen>()!
         .proposalId;
     if (proposalId.isNotEmpty) _provider.showProposal(proposalId);
   }
 
+  ActiveTimerViewModel? _floatingTimer;
+
   @override
   void dispose() {
     _provider.detach(this);
+    // Leaving: the floating timer comes back, fresh. Not while the tree is
+    // being torn down, so after the frame.
+    final ActiveTimerViewModel? floating = _floatingTimer;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      floating?.setViewing(null);
+      floating?.refresh();
+    });
     super.dispose();
   }
 
@@ -335,7 +348,10 @@ class _TaskDetailsBodyState extends State<_TaskDetailsBody>
             ),
           ),
         ),
-      Padding(
+      // While the work is under way the timer card is the whole screen: help is
+      // there (the complaint button on it), so no extra support link below.
+      if (booking.status != BookingStatus.inProgress)
+        Padding(
         padding: const EdgeInsets.only(bottom: 14),
         child: Center(
           child: TextButton.icon(
@@ -376,6 +392,39 @@ class _TaskDetailsBodyState extends State<_TaskDetailsBody>
     Navigator.of(context).popUntil((route) => route.isFirst);
     context.read<HomeViewModel?>()?.goToTab(_walletTabIndex);
   }
+
+  /// What the tasker wrote about the work, in a sheet.
+  Future<void> _showNotes(String notes) => showModalBottomSheet<void>(
+    context: context,
+    backgroundColor: AppColor.surface,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+    ),
+    builder: (_) => SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(22, 20, 22, 22),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              AppLocalizations.of(context).uiTaskNotes,
+              style: AppFonts.heading(fontSize: 22, color: AppColor.textPrimary),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              notes,
+              style: AppFonts.body(
+                fontSize: 14.5,
+                height: 1.5,
+                color: AppColor.textPrimary,
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
 
   Future<void> _extend(Booking booking) async {
     final int? minutes = await ExtendTimeSheet.show(
@@ -443,8 +492,12 @@ class _TaskDetailsBodyState extends State<_TaskDetailsBody>
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              _StatusHero(booking: booking),
-                              const SizedBox(height: 16),
+                              // While the work is under way the timer card is the
+                              // screen: the status banner above it adds nothing.
+                              if (booking.status != BookingStatus.inProgress) ...[
+                                _StatusHero(booking: booking),
+                                const SizedBox(height: 16),
+                              ],
                               ..._stageCards(model, booking),
                               ..._afterCareCards(model, booking),
                               _TaskerCard(
@@ -683,72 +736,89 @@ class _TaskDetailsBodyState extends State<_TaskDetailsBody>
         ? model.code
         : null;
 
-    return [
-      StageCard(
-        icon: arrived
-            ? Icons.door_front_door_outlined
-            : Icons.directions_car_filled_outlined,
-        title: arrived
-            ? AppLocalizations.of(context).uiNameHasArrived(name)
-            : AppLocalizations.of(context).uiNameIsOnTheWay(name),
-        message: arrived
-            ? null
-            : navigation?.tasker?.capturedAt == null
-            ? AppLocalizations.of(context).uiLivePositionSoon
-            : null,
-        children: [
-          if (navigation != null &&
-              (navigation.tasker != null || navigation.hasDestination))
-            LiveTrackingMap(
-              navigation: navigation,
-              taskerInitials: booking.counterparty.initials,
-              showTiles: widget.showMapTiles,
-            ),
-        ],
-      ),
-      if (arrived && verification.required)
-        StageCard(
-          icon: Icons.pin_rounded,
-          title: verification.frontDoor == null
-              ? AppLocalizations.of(context).uiWaitingArrivalPhoto(name)
-              : AppLocalizations.of(context).uiShareStartCode,
-          message: verification.frontDoor == null
-              ? AppLocalizations.of(context).uiPhotographsFrontDoor(name)
-              : AppLocalizations.of(context).uiCheckPhotoGiveCode(name),
-          children: [
-            if (verification.frontDoor != null) ...[
-              ProofPhoto(
-                proof: verification.frontDoor!,
-                caption: AppLocalizations.of(context)
-                    .uiFrontDoorAt(_time(verification.frontDoor!.capturedAt)),
-              ),
-              const SizedBox(height: 12),
+    final StageCard mapCard = StageCard(
+      icon: arrived
+          ? Icons.door_front_door_outlined
+          : Icons.directions_car_filled_outlined,
+      title: arrived
+          ? AppLocalizations.of(context).uiNameHasArrived(name)
+          : AppLocalizations.of(context).uiNameIsOnTheWay(name),
+      message: arrived
+          ? null
+          : navigation?.tasker?.capturedAt == null
+          ? AppLocalizations.of(context).uiLivePositionSoon
+          : null,
+      children: [
+        if (navigation != null &&
+            (navigation.tasker != null || navigation.hasDestination))
+          LiveTrackingMap(
+            navigation: navigation,
+            taskerInitials: booking.counterparty.initials,
+            showTiles: widget.showMapTiles,
+            // The photo of the door is in: the map folds down to a strip.
+            autoMinimize: arrived && verification.frontDoor != null,
+          ),
+      ],
+    );
+
+    // The photo is in, so the thing to do is the code: it comes first, with the
+    // photo as a small picture, and the map follows. Nothing to scroll for.
+    final bool codeFirst =
+        arrived && verification.required && verification.frontDoor != null;
+
+    final Widget? codeCard = arrived && verification.required
+        ? StageCard(
+            icon: Icons.pin_rounded,
+            title: verification.frontDoor == null
+                ? AppLocalizations.of(context).uiWaitingArrivalPhoto(name)
+                : AppLocalizations.of(context).uiShareStartCode,
+            message: verification.frontDoor == null
+                ? AppLocalizations.of(context).uiPhotographsFrontDoor(name)
+                : AppLocalizations.of(context).uiCheckPhotoGiveCode(name),
+            // The photo sits in the corner, small: it has been looked at, and the
+            // code is what is needed now.
+            trailing: verification.frontDoor == null
+                ? null
+                : ProofThumbnail(
+                    proof: verification.frontDoor!,
+                    caption: AppLocalizations.of(context)
+                        .uiFrontDoorAt(_time(verification.frontDoor!.capturedAt)),
+                  ),
+            children: [
+              if (code != null)
+                WorkCodePanel(
+                  code: code,
+                  taskerName: name,
+                  regenerating: model.isBusy(TaskAction.startCode),
+                  onRegenerate: model.generateStartCode,
+                )
+              else if (verification.canIssueStartCode)
+                PrimaryButton(
+                  label: verification.startCodePending
+                      ? AppLocalizations.of(context).uiShowNewStartCode
+                      : AppLocalizations.of(context).uiGetStartCode,
+                  icon: Icons.password_rounded,
+                  height: 50,
+                  loading: model.isBusy(TaskAction.startCode),
+                  onPressed: model.generateStartCode,
+                ),
             ],
-            if (code != null)
-              WorkCodePanel(
-                code: code,
-                taskerName: name,
-                regenerating: model.isBusy(TaskAction.startCode),
-                onRegenerate: model.generateStartCode,
-              )
-            else if (verification.canIssueStartCode)
-              PrimaryButton(
-                label: verification.startCodePending
-                    ? AppLocalizations.of(context).uiShowNewStartCode
-                    : AppLocalizations.of(context).uiGetStartCode,
-                icon: Icons.password_rounded,
-                height: 50,
-                loading: model.isBusy(TaskAction.startCode),
-                onPressed: model.generateStartCode,
-              ),
-          ],
-        )
-      else if (arrived)
-        StageCard(
-          icon: Icons.timer_outlined,
-          title: AppLocalizations.of(context).uiAboutToStart,
-          message: AppLocalizations.of(context).uiStartsTimerWhenWork(name),
-        ),
+          )
+        : null;
+
+    final Widget? aboutToStart = arrived && !verification.required
+        ? StageCard(
+            icon: Icons.timer_outlined,
+            title: AppLocalizations.of(context).uiAboutToStart,
+            message: AppLocalizations.of(context).uiStartsTimerWhenWork(name),
+          )
+        : null;
+
+    return [
+      if (codeFirst && codeCard != null) codeCard,
+      mapCard,
+      if (!codeFirst && codeCard != null) codeCard,
+      ?aboutToStart,
     ];
   }
 
@@ -763,28 +833,41 @@ class _TaskDetailsBodyState extends State<_TaskDetailsBody>
         : null;
     final bool proofIn = verification.completionProof != null;
 
+    final TaskTimer? timer = model.timer;
     return [
-      StageCard(
-        icon: Icons.handyman_outlined,
-        title: proofIn ? '$name has finished' : '$name is working',
-        trailing: model.canExtend && !(model.timer?.isStopped ?? false)
-            ? _SmallAction(
-                label: AppLocalizations.of(context).taskAddTime,
-                icon: Icons.more_time_rounded,
-                loading: model.isBusy(TaskAction.extend),
-                onTap: () => _extend(booking),
-              )
-            : null,
-        children: [
-          if (model.timer != null)
-            TaskTimerPanel(timer: model.timer!)
-          else
+      if (timer != null)
+        // The same card as on the tasker's side: one design for the job under way.
+        Padding(
+          padding: const EdgeInsets.only(bottom: 14),
+          child: WorkTimerHero(
+            timer: timer,
+            serviceName: booking.serviceName,
+            address: booking.details.fullAddress.isEmpty
+                ? booking.location.displayAddress
+                : booking.details.fullAddress,
+            onNotes: timer.notes.trim().isEmpty
+                ? null
+                : () => _showNotes(timer.notes),
+            onComplaint: () => _reportProblem(booking),
+            // Time can be added only once the booked time is used up.
+            canAddTimeAt: model.canExtend && !timer.isStopped
+                ? model.canExtendAt
+                : null,
+            addingTime: model.isBusy(TaskAction.extend),
+            onAddTime: () => _extend(booking),
+          ),
+        )
+      else
+        StageCard(
+          icon: Icons.handyman_outlined,
+          title: proofIn ? '$name has finished' : '$name is working',
+          children: [
             Text(
               AppLocalizations.of(context).uiTimerLoading,
               style: AppFonts.body(color: AppColor.textSecondary),
             ),
-        ],
-      ),
+          ],
+        ),
       if (verification.required && proofIn)
         StageCard(
           icon: Icons.fact_check_outlined,

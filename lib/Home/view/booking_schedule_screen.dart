@@ -1,5 +1,7 @@
 import 'package:latache/Utils/app_fonts.dart';
 import 'package:flutter/material.dart';
+import 'package:latache/Home/widgets/schedule_pickers.dart';
+import 'package:intl/intl.dart';
 import 'package:latache/l10n/app_localizations.dart';
 import 'package:latache/Authentications/base/contract.dart';
 import 'package:latache/Home/model/tasker.dart';
@@ -124,68 +126,91 @@ class _BookingScheduleViewState extends State<_BookingScheduleView>
     super.dispose();
   }
 
-  /// The picker is themed here rather than app-wide: it is the only Material
-  /// dialog in the flow, and it should wear the brand terracotta like
+  /// The pickers are themed here rather than app-wide: they are the only Material
+  /// dialogs in the flow, and they should wear the brand terracotta like
   /// everything around it.
-  Future<void> _pickDate() async {
-    final DateTime first = _provider.firstSelectableDate;
-    final DateTime last = _provider.lastSelectableDate;
+  ThemeData _pickerTheme(BuildContext context) => Theme.of(context).copyWith(
+    colorScheme: ColorScheme.light(
+      // The clock's AM/PM toggle is painted with tertiaryContainer, which would
+      // otherwise be Material's teal.
+      tertiary: AppColor.primary,
+      tertiaryContainer: AppColor.primary.withValues(alpha: 0.16),
+      onTertiaryContainer: AppColor.primary,
+      primary: AppColor.primary,
+      onPrimary: Colors.white,
+      onSurface: AppColor.textPrimary,
+    ),
+  );
+
+  /// The calendar, for any day in range, including ones the tasker has published
+  /// nothing on: the customer can ask for a time of their own there (see
+  /// [_pickCustomTime]), which the tasker then accepts or declines.
+  Future<DateTime?> _showCalendar(
+    DateTime initial,
+    DateTime first,
+    DateTime last, {
+    bool Function(DateTime day)? selectable,
+  }) {
     // Both ends move with the wall clock, so a screen left open past midnight
     // can hold a date that now sits outside them — which trips showDatePicker's
     // range assertion instead of opening.
-    DateTime initial = _provider.date ?? first;
-    if (initial.isBefore(first)) initial = first;
-    if (initial.isAfter(last)) initial = last;
-
-    // Any day can be picked, including ones the tasker has published nothing
-    // on: the customer can ask for a time of their own there (see
-    // [_pickCustomTime]), which the tasker then accepts or declines.
-    final DateTime? picked = await showDatePicker(
+    DateTime start = initial;
+    if (start.isBefore(first)) start = first;
+    if (start.isAfter(last)) start = last;
+    // The picker will not open on a day it would grey out.
+    if (selectable != null && !selectable(start)) {
+      start = _provider.nearestBookableDay(start) ?? start;
+    }
+    return showDatePicker(
       context: context,
-      initialDate: initial,
+      initialDate: start,
       firstDate: first,
       lastDate: last,
-      builder: (context, child) => Theme(
-        data: Theme.of(context).copyWith(
-          colorScheme: ColorScheme.light(
-            // The clock's AM/PM toggle is painted with tertiaryContainer, which
-            // would otherwise be Material's teal.
-            tertiary: AppColor.primary,
-            tertiaryContainer: AppColor.primary.withValues(alpha: 0.16),
-            onTertiaryContainer: AppColor.primary,
-            primary: AppColor.primary,
-            onPrimary: Colors.white,
-            onSurface: AppColor.textPrimary,
-          ),
-        ),
-        child: child!,
-      ),
+      selectableDayPredicate: selectable,
+      builder: (context, child) => Theme(data: _pickerTheme(context), child: child!),
+    );
+  }
+
+  Future<TimeOfDay?> _showClock(TimeOfDay initial) => showTimePicker(
+    context: context,
+    initialTime: initial,
+    builder: (BuildContext context, Widget? child) => Theme(data: _pickerTheme(context), child: child!),
+  );
+
+  /// "More dates": the calendar of the days the tasker has time on, the rest
+  /// greyed out. A day with nothing published is for a custom time, which has a
+  /// calendar of its own (see [_pickCustomTime]).
+  Future<void> _pickDate() async {
+    final DateTime first = _provider.firstSelectableDate;
+    // With nothing published at all there is nothing to grey out.
+    final bool anyPublished = _provider.availableDays.isNotEmpty;
+    final DateTime? picked = await _showCalendar(
+      _provider.date ?? first,
+      first,
+      _provider.lastSelectableDate,
+      selectable: anyPublished ? _provider.isBookableDay : null,
     );
     if (picked != null) _provider.setDate(picked);
   }
 
-  /// Asks for a time that is not one of the tasker's listed slots.
+  /// Asks for a time that is not one of the tasker's listed slots, on any day:
+  /// the day and the time are chosen together, in one sheet.
   Future<void> _pickCustomTime() async {
-    final TimeOfDay? picked = await showTimePicker(
-      context: context,
-      initialTime: const TimeOfDay(hour: 9, minute: 0),
-      builder: (BuildContext context, Widget? child) => Theme(
-        data: Theme.of(context).copyWith(
-          colorScheme: ColorScheme.light(
-            // The clock's AM/PM toggle is painted with tertiaryContainer, which
-            // would otherwise be Material's teal.
-            tertiary: AppColor.primary,
-            tertiaryContainer: AppColor.primary.withValues(alpha: 0.16),
-            onTertiaryContainer: AppColor.primary,
-            primary: AppColor.primary,
-            onPrimary: Colors.white,
-            onSurface: AppColor.textPrimary,
-          ),
-        ),
-        child: child!,
-      ),
+    final DateTime first = _provider.firstSelectableDate;
+    final CustomTimeChoice? choice = await CustomTimeSheet.show(
+      context,
+      taskerName: _provider.tasker.name.split(' ').first,
+      firstDay: first,
+      lastDay: _provider.lastSelectableDate,
+      initialDay: _provider.date ?? first,
+      // Any day: this calendar is for a time the tasker has not published.
+      pickDay: (initial, first, last) => _showCalendar(initial, first, last),
+      pickTime: _showClock,
     );
-    if (picked != null) _provider.setCustomTime(picked);
+    if (choice == null) return;
+    // The day first: the time is checked against it.
+    _provider.setDate(choice.day);
+    _provider.setCustomTime(choice.time);
   }
 
   void _openChat() => TaskerChatSheet.show(context, tasker: _provider.tasker);
@@ -256,10 +281,50 @@ class _BookingScheduleViewState extends State<_BookingScheduleView>
                             icon: Icons.calendar_today_rounded,
                           ),
                           const SizedBox(height: 12),
-                          _DateField(
-                            label: model.formattedDate,
-                            onTap: _pickDate,
-                          ),
+                          // Every day the tasker has published, side by side.
+                          if (model.loading)
+                            const TimeSlotSkeleton()
+                          else if (model.availableDays.isNotEmpty ||
+                              model.date != null) ...[
+                            AvailableDatesStrip(
+                              days: model.availableDays,
+                              selected: model.date,
+                              onSelect: model.setDate,
+                              onMore: _pickDate,
+                            ),
+                            if (model.date != null) ...[
+                              const SizedBox(height: 10),
+                              Row(
+                                children: [
+                                  Icon(
+                                    Icons.event_rounded,
+                                    size: 16,
+                                    color: AppColor.primary,
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Expanded(
+                                    child: Text(
+                                    DateFormat.yMMMMEEEEd(
+                                      Localizations.localeOf(context)
+                                          .toString(),
+                                    ).format(model.date!),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: AppFonts.body(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w700,
+                                      color: AppColor.textSecondary,
+                                    ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ] else
+                            _DateField(
+                              label: model.formattedDate,
+                              onTap: _pickDate,
+                            ),
                           const SizedBox(height: 22),
                           _FieldLabel(
                             AppLocalizations.of(context).uiSelectTime,
@@ -286,7 +351,9 @@ class _BookingScheduleViewState extends State<_BookingScheduleView>
                                   : AppLocalizations.of(context)
                                         .uiNoSlotsThatDay,
                             ),
-                          if (!model.loading && model.date != null) ...[
+                          // On any day, not only the one chosen: the sheet has its
+                          // own calendar.
+                          if (!model.loading) ...[
                             const SizedBox(height: 10),
                             _CustomTimeRow(
                               requested: model.isCustomTime

@@ -273,73 +273,156 @@ class CancelBookingSheet extends StatefulWidget {
 }
 
 class _CancelBookingSheetState extends State<CancelBookingSheet> {
-  String _reason = CancelBookingSheet.reasons.first;
+  /// The API wants at least three characters (`CancelBookingDto`).
+  static const int _minLength = 3;
+
+  final TextEditingController _field = TextEditingController();
+  final FocusNode _focus = FocusNode();
+
+  /// The reason as the customer sees it — a preset or their own words.
+  String get _reason => _field.text.trim();
+
+  bool _isPreset(BuildContext context, String reason) =>
+      _reason == CancelBookingSheet.reasonLabel(context, reason);
 
   @override
-  Widget build(BuildContext context) => _SheetFrame(
-    title: widget.pending
-        ? AppLocalizations.of(context).uiWithdrawThisRequestQ
-        : AppLocalizations.of(context).uiCancelThisBookingQ,
-    subtitle: AppLocalizations.of(context)
-        .uiToldStraightAway(widget.taskerName),
-    children: [
-      for (final String reason in CancelBookingSheet.reasons)
-        GestureDetector(
-          onTap: () => setState(() => _reason = reason),
-          behavior: HitTestBehavior.opaque,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 4),
-            child: Row(
-              children: [
-                Icon(
-                  _reason == reason
-                      ? Icons.radio_button_checked_rounded
-                      : Icons.radio_button_off_rounded,
-                  size: 21,
-                  color: _reason == reason
-                      ? AppColor.danger
-                      : AppColor.textSecondary,
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    CancelBookingSheet.reasonLabel(context, reason),
-                    style: AppFonts.body(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      color: AppColor.textPrimary,
-                    ),
-                  ),
-                ),
-              ],
+  void initState() {
+    super.initState();
+    // Starts on the first reason, as the sheet always has.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        _field.text = CancelBookingSheet.reasonLabel(
+          context,
+          CancelBookingSheet.reasons.first,
+        );
+        setState(() {});
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _field.dispose();
+    _focus.dispose();
+    super.dispose();
+  }
+
+  Widget _chip(BuildContext context, String label, bool selected, VoidCallback onTap) =>
+      GestureDetector(
+        onTap: onTap,
+        behavior: HitTestBehavior.opaque,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+          decoration: BoxDecoration(
+            color: selected ? AppColor.dangerLight : AppColor.surface,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: selected ? AppColor.danger : AppColor.fieldBorder,
+              width: selected ? 1.4 : 1,
+            ),
+          ),
+          child: Text(
+            label,
+            style: AppFonts.body(
+              fontSize: 13,
+              fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+              color: selected ? AppColor.danger : AppColor.textPrimary,
             ),
           ),
         ),
-      const SizedBox(height: 16),
-      PrimaryButton(
-        label: widget.pending
-            ? AppLocalizations.of(context).uiWithdrawRequest
-            : AppLocalizations.of(context).uiCancelBooking,
-        color: AppColor.danger,
-        shadow: false,
-        height: 50,
-        onPressed: () => Navigator.of(context).pop(_reason),
-      ),
-      const SizedBox(height: 6),
-      TextButton(
-        onPressed: () => Navigator.of(context).pop(),
-        child: Text(
-          widget.pending
-              ? AppLocalizations.of(context).uiKeepRequest
-              : AppLocalizations.of(context).uiKeepBooking,
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLocalizations text = AppLocalizations.of(context);
+    final bool presetChosen = [
+      for (final String r in CancelBookingSheet.reasons) _isPreset(context, r),
+    ].contains(true);
+    final bool tooShort = _reason.isNotEmpty && _reason.length < _minLength;
+
+    return _SheetFrame(
+      title: widget.pending ? text.uiWithdrawThisRequestQ : text.uiCancelThisBookingQ,
+      subtitle: text.uiToldStraightAway(widget.taskerName),
+      children: [
+        Text(
+          text.cancelReasonHeading,
           style: AppFonts.body(
-            fontWeight: FontWeight.w700,
+            fontSize: 13,
+            fontWeight: FontWeight.w800,
             color: AppColor.textSecondary,
           ),
         ),
-      ),
-    ],
-  );
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final String reason in CancelBookingSheet.reasons)
+              _chip(
+                context,
+                CancelBookingSheet.reasonLabel(context, reason),
+                _isPreset(context, reason),
+                () => setState(() {
+                  _field.text = CancelBookingSheet.reasonLabel(context, reason);
+                }),
+              ),
+            _chip(context, text.cancelReasonOther, !presetChosen, () {
+              setState(_field.clear);
+              _focus.requestFocus();
+            }),
+          ],
+        ),
+        const SizedBox(height: 12),
+        TextField(
+          controller: _field,
+          focusNode: _focus,
+          minLines: 2,
+          maxLines: 4,
+          maxLength: 300,
+          textCapitalization: TextCapitalization.sentences,
+          onChanged: (_) => setState(() {}),
+          style: AppFonts.body(fontSize: 14, color: AppColor.textPrimary),
+          decoration: InputDecoration(
+            hintText: text.cancelReasonHint,
+            hintStyle: AppFonts.body(fontSize: 14, color: AppColor.textSecondary),
+            filled: true,
+            fillColor: AppColor.fieldFill,
+            errorText: tooShort ? text.cancelReasonTooShort : null,
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(14),
+              borderSide: BorderSide(color: AppColor.fieldBorder),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(14),
+              borderSide: BorderSide(color: AppColor.fieldBorder),
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        PrimaryButton(
+          label: widget.pending ? text.uiWithdrawRequest : text.uiCancelBooking,
+          color: AppColor.danger,
+          shadow: false,
+          height: 50,
+          onPressed: _reason.length < _minLength
+              ? null
+              : () => Navigator.of(context).pop(_reason),
+        ),
+        const SizedBox(height: 6),
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(
+            widget.pending ? text.uiKeepRequest : text.uiKeepBooking,
+            style: AppFonts.body(
+              fontWeight: FontWeight.w700,
+              color: AppColor.textSecondary,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
 }
 
 // -----------------------------------------------------------------------------
@@ -499,7 +582,7 @@ class _RescheduleSheetState extends State<RescheduleSheet> {
                   label: parsed == null
                       ? day.date
                       : TaskerAvailability.dayLabel(parsed),
-                  caption: '${day.slots.length} slots',
+                  caption: AppLocalizations.of(context).scheduleSlotsCount(day.slots.length),
                   selected: day.date == _date,
                   onTap: () => setState(() {
                     _date = day.date;
@@ -522,7 +605,7 @@ class _RescheduleSheetState extends State<RescheduleSheet> {
               children: [
                 for (final AvailabilitySlot slot in _slots)
                   ChoiceTile(
-                    label: slot.label,
+                    label: slot.rangeLabel,
                     selected: _slot?.id == slot.id,
                     onTap: () => setState(() => _slot = slot),
                   ),

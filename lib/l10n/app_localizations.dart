@@ -1171,6 +1171,138 @@ abstract class AppLocalizations {
   /// **'Add time'**
   String get taskAddTime;
 
+  /// No description provided for @taskAddTimeWhenUp.
+  ///
+  /// In en, this message translates to:
+  /// **'You can add time once the booked time is up.'**
+  String get taskAddTimeWhenUp;
+
+  /// No description provided for @uiTaskTimerTag.
+  ///
+  /// In en, this message translates to:
+  /// **'TASK TIMER'**
+  String get uiTaskTimerTag;
+
+  /// No description provided for @uiTaskNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Task notes'**
+  String get uiTaskNotes;
+
+  /// No description provided for @uiFileComplaint.
+  ///
+  /// In en, this message translates to:
+  /// **'File a complaint'**
+  String get uiFileComplaint;
+
+  /// No description provided for @uiElapsedTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Elapsed Time'**
+  String get uiElapsedTime;
+
+  /// No description provided for @uiWorkUnderway.
+  ///
+  /// In en, this message translates to:
+  /// **'Work is underway.'**
+  String get uiWorkUnderway;
+
+  /// No description provided for @uiTimerStoppedLine.
+  ///
+  /// In en, this message translates to:
+  /// **'The timer has stopped.'**
+  String get uiTimerStoppedLine;
+
+  /// No description provided for @activeTimerOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open your task timer'**
+  String get activeTimerOpen;
+
+  /// No description provided for @activeTimerRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'Timer running'**
+  String get activeTimerRunning;
+
+  /// No description provided for @activeTimerPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Timer paused'**
+  String get activeTimerPaused;
+
+  /// No description provided for @activeTimerOver.
+  ///
+  /// In en, this message translates to:
+  /// **'Over the booked time'**
+  String get activeTimerOver;
+
+  /// No description provided for @activeTimersCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} timers running'**
+  String activeTimersCount(int count);
+
+  /// No description provided for @activeTimersHide.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide'**
+  String get activeTimersHide;
+
+  /// No description provided for @scheduleMoreDates.
+  ///
+  /// In en, this message translates to:
+  /// **'More dates'**
+  String get scheduleMoreDates;
+
+  /// No description provided for @scheduleNoSlotsDay.
+  ///
+  /// In en, this message translates to:
+  /// **'No slots'**
+  String get scheduleNoSlotsDay;
+
+  /// No description provided for @customSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Request a custom time'**
+  String get customSheetTitle;
+
+  /// No description provided for @customSheetNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick any day and time. {name} will accept or decline it.'**
+  String customSheetNote(String name);
+
+  /// No description provided for @customSheetDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get customSheetDate;
+
+  /// No description provided for @customSheetTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Time'**
+  String get customSheetTime;
+
+  /// No description provided for @customSheetConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Request this time'**
+  String get customSheetConfirm;
+
+  /// No description provided for @uiChooseATime.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a time'**
+  String get uiChooseATime;
+
+  /// No description provided for @scheduleSlotsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 slot} other{{count} slots}}'**
+  String scheduleSlotsCount(int count);
+
   /// No description provided for @taskAddMoreTime.
   ///
   /// In en, this message translates to:
@@ -1200,6 +1332,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'New code'**
   String get taskNewCode;
+
+  /// No description provided for @taskCopyCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy code'**
+  String get taskCopyCode;
+
+  /// No description provided for @taskCodeCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Code copied'**
+  String get taskCodeCopied;
 
   /// No description provided for @taskGetCompletionCode.
   ///
@@ -6832,6 +6976,18 @@ abstract class AppLocalizations {
   /// **'Show both locations'**
   String get uiMapRecenter;
 
+  /// No description provided for @uiMapExpand.
+  ///
+  /// In en, this message translates to:
+  /// **'Expand map'**
+  String get uiMapExpand;
+
+  /// No description provided for @uiMapMinimize.
+  ///
+  /// In en, this message translates to:
+  /// **'Minimize map'**
+  String get uiMapMinimize;
+
   /// No description provided for @pwdStrengthTitle.
   ///
   /// In en, this message translates to:
@@ -7191,6 +7347,138 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{1 yr experience} other{{count} yrs experience}}'**
   String uiExperienceYears(int count);
+
+  /// No description provided for @callPillMissedVoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Missed voice call'**
+  String get callPillMissedVoice;
+
+  /// No description provided for @callPillMissedVideo.
+  ///
+  /// In en, this message translates to:
+  /// **'Missed video call'**
+  String get callPillMissedVideo;
+
+  /// No description provided for @callPillNoAnswerVoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice call not answered'**
+  String get callPillNoAnswerVoice;
+
+  /// No description provided for @callPillNoAnswerVideo.
+  ///
+  /// In en, this message translates to:
+  /// **'Video call not answered'**
+  String get callPillNoAnswerVideo;
+
+  /// No description provided for @callPillCancelledVoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice call cancelled'**
+  String get callPillCancelledVoice;
+
+  /// No description provided for @callPillCancelledVideo.
+  ///
+  /// In en, this message translates to:
+  /// **'Video call cancelled'**
+  String get callPillCancelledVideo;
+
+  /// No description provided for @callPillDeclinedVoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice call declined'**
+  String get callPillDeclinedVoice;
+
+  /// No description provided for @callPillDeclinedVideo.
+  ///
+  /// In en, this message translates to:
+  /// **'Video call declined'**
+  String get callPillDeclinedVideo;
+
+  /// No description provided for @cancelReasonHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason'**
+  String get cancelReasonHeading;
+
+  /// No description provided for @cancelReasonOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get cancelReasonOther;
+
+  /// No description provided for @cancelReasonHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Write your own reason…'**
+  String get cancelReasonHint;
+
+  /// No description provided for @cancelReasonTooShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Please say a little more'**
+  String get cancelReasonTooShort;
+
+  /// No description provided for @reqCardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New booking request'**
+  String get reqCardTitle;
+
+  /// No description provided for @reqCardService.
+  ///
+  /// In en, this message translates to:
+  /// **'Service'**
+  String get reqCardService;
+
+  /// No description provided for @reqCardWhen.
+  ///
+  /// In en, this message translates to:
+  /// **'When'**
+  String get reqCardWhen;
+
+  /// No description provided for @reqCardWhere.
+  ///
+  /// In en, this message translates to:
+  /// **'Where'**
+  String get reqCardWhere;
+
+  /// No description provided for @reqCardEstimate.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimate'**
+  String get reqCardEstimate;
+
+  /// No description provided for @reqCardPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment'**
+  String get reqCardPayment;
+
+  /// No description provided for @reqCardFinalPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'The final price is set when the job is done'**
+  String get reqCardFinalPrice;
+
+  /// No description provided for @reqCardDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Task details'**
+  String get reqCardDetails;
+
+  /// No description provided for @reqCardPhotosAttached.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos of the job are attached.'**
+  String get reqCardPhotosAttached;
+
+  /// No description provided for @reqCardPhotosOnRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 photo of the job is on the booking request.} other{{count} photos of the job are on the booking request.}}'**
+  String reqCardPhotosOnRequest(int count);
 }
 
 class _AppLocalizationsDelegate

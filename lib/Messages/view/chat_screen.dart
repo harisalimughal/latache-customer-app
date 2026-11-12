@@ -130,6 +130,7 @@ class _ChatScreenState extends State<ChatScreen> implements HomeScreenView {
           Expanded(
             child: ChatThread(
               messages: model.messages,
+              calls: model.calls,
               conversation: conversation,
               controller: _scrollController,
               typing: model.taskerTyping,

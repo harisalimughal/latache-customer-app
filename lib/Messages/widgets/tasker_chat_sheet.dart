@@ -121,6 +121,7 @@ class _TaskerChatSheetState extends State<TaskerChatSheet>
                 Expanded(
                   child: ChatThread(
                     messages: model.messages,
+              calls: model.calls,
                     conversation: conversation,
                     controller: _scrollController,
                     typing: model.taskerTyping,

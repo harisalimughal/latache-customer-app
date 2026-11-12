@@ -1,17 +1,20 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latache/core/locale/app_locale.dart';
 import 'package:latache/l10n/app_localizations.dart';
 import 'package:latache/Authentications/base/contract.dart';
 import 'package:latache/Tasker/model/booking.dart';
+import 'package:latache/Tasker/model/task_live.dart';
 import 'package:latache/Tasker/view/task_details_screen.dart';
 import 'package:latache/Tasker/view/tasker_screen.dart';
 import 'package:latache/Tasker/view_model/task_details_view_model.dart';
 import 'package:latache/Tasker/view_model/tasker_view_model.dart';
 import 'package:latache/Tasker/widgets/task_live_widgets.dart';
 import 'package:latache/core/realtime/realtime_service.dart';
+import 'package:latache/core/work_code_store.dart';
 import 'package:latache/core/session.dart';
 import 'package:latache/services/bookings_service.dart';
 import 'package:latache/services/stripe_checkout.dart';
@@ -173,7 +176,115 @@ void main() {
     });
   });
 
+  group('the start code', () {
+    FakeDio dioWithPendingCode({required bool pending}) {
+      final FakeDio dio = _taskDio(
+        'arrived',
+        extra: {
+          'api/bookings/234/navigation': navigationBody(status: 'arrived'),
+          'api/bookings/234/work-verification': {
+            ...workVerificationBody(),
+            'startCodePending': pending,
+          },
+        },
+      );
+      dio.postRoutes['api/bookings/234/work/start-code'] = codeBody(code: '482193');
+      return dio;
+    }
+
+    TaskDetailsViewModel open(FakeDio dio) => TaskDetailsViewModel(
+      bookingId: '234',
+      tasks: TaskService(dio),
+      realtime: RealtimeService.inert(),
+    );
+
+    setUp(() => WorkCodeStore.shared.clear());
+
+    test('coming back to the screen shows the same code, and asks for no new one', () async {
+      final FakeDio dio = dioWithPendingCode(pending: true);
+
+      final TaskDetailsViewModel first = open(dio);
+      await first.load();
+      await first.generateStartCode();
+      expect(first.code?.code, '482193');
+      first.dispose(); // the customer goes back
+
+      final TaskDetailsViewModel second = open(dio); // and comes back
+      await second.load();
+      expect(second.code?.code, '482193');
+      expect(second.code?.purpose, WorkCodePurpose.start);
+      expect(
+        dio.posts.where((url) => url.endsWith('work/start-code')),
+        hasLength(1),
+        reason: 'a second request would cancel the code the tasker was given',
+      );
+      second.dispose();
+    });
+
+    test('a code the server no longer has waiting is not shown again', () async {
+      final FakeDio first = dioWithPendingCode(pending: true);
+      final TaskDetailsViewModel a = open(first);
+      await a.load();
+      await a.generateStartCode();
+      a.dispose();
+
+      // The tasker has used it: the server reports none pending.
+      final TaskDetailsViewModel b = open(dioWithPendingCode(pending: false));
+      await b.load();
+      expect(b.code, isNull);
+      expect(WorkCodeStore.shared.read('234', WorkCodePurpose.start), isNull);
+      b.dispose();
+    });
+
+    test('a code that has run out is not kept', () {
+      final WorkCode old = WorkCode(
+        purpose: WorkCodePurpose.start,
+        code: '111111',
+        expiresAt: DateTime.now().subtract(const Duration(seconds: 1)),
+      );
+      WorkCodeStore.shared.save('234', old);
+      expect(WorkCodeStore.shared.read('234', WorkCodePurpose.start), isNull);
+    });
+  });
+
   group('TaskDetailsScreen', () {
+    testWidgets('once the photo is in, the way to get the code is on screen without scrolling', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final FakeDio dio = _taskDio(
+        'arrived',
+        extra: {
+          'api/bookings/234/navigation': navigationBody(status: 'arrived'),
+          'api/bookings/234/work-verification': workVerificationBody(),
+        },
+      );
+
+      await tester.pumpWidget(_screen(dio, RealtimeService.inert()));
+      await _settle(tester);
+
+      final Finder button = find.text('Get start code');
+      expect(button, findsOneWidget);
+      // Above the tab bar, with no scrolling: the code comes before the map.
+      expect(tester.getRect(button).bottom, lessThan(844 - 90));
+      expect(
+        tester.getTopLeft(find.byType(ProofThumbnail)).dy,
+        lessThan(tester.getTopLeft(find.byType(LiveTrackingMap)).dy),
+        reason: 'the photo and the code come before the map',
+      );
+      // Getting the code shows it where the button was, still without scrolling.
+      dio.postRoutes['api/bookings/234/work/start-code'] = codeBody(code: '482193');
+      await tester.tap(button);
+      await _settle(tester);
+      expect(find.text('Read this code to Marcus'), findsOneWidget);
+      // The tab bar and the gesture area take about 80 of the 844.
+      expect(tester.getRect(find.text('Copy code')).bottom, lessThan(844 - 80));
+      expect(tester.takeException(), isNull);
+      await _finish(tester);
+    });
+
     testWidgets('at the door: check the photo, then share the start code', (
       tester,
     ) async {
@@ -194,8 +305,16 @@ void main() {
 
       expect(find.text('Marcus has arrived'), findsWidgets);
       expect(find.text('Share the start code'), findsOneWidget);
-      expect(find.byType(ProofPhoto), findsOneWidget);
+      expect(find.byType(ProofThumbnail), findsOneWidget);
       expect(find.byType(LiveTrackingMap), findsOneWidget);
+
+      // The photo of the door is in, so the map has folded down to a strip...
+      expect(tester.getSize(find.byType(LiveTrackingMap)).height, 120);
+      // ...and the customer can open it up again.
+      await tester.ensureVisible(find.byIcon(Icons.open_in_full_rounded));
+      await tester.tap(find.byIcon(Icons.open_in_full_rounded));
+      await tester.pumpAndSettle();
+      expect(tester.getSize(find.byType(LiveTrackingMap)).height, 300);
 
       await tester.ensureVisible(find.text('Get start code'));
       await tester.tap(find.text('Get start code'));
@@ -206,6 +325,18 @@ void main() {
       for (final String digit in ['4', '8', '2', '1', '9', '3']) {
         expect(find.text(digit), findsOneWidget);
       }
+
+      // The code can be copied.
+      String? copied;
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'Clipboard.setData') copied = (call.arguments as Map)['text'] as String?;
+        return null;
+      });
+      addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
+      await tester.ensureVisible(find.text('Copy code'));
+      await tester.tap(find.text('Copy code'));
+      await tester.pump();
+      expect(copied, '482193');
       expect(tester.takeException(), isNull);
       await _finish(tester);
     });
@@ -232,12 +363,45 @@ void main() {
       await tester.pumpWidget(_screen(dio, RealtimeService.inert()));
       await _settle(tester);
 
-      expect(find.text('Marcus is working'), findsWidgets);
+      expect(find.text('Work is underway.'), findsOneWidget);
+      // The timer card is the screen: no status banner (with its steps) above it.
+      expect(find.text('Marcus is working'), findsNothing);
+      expect(find.text('Requested'), findsNothing);
+      expect(find.text('Contact support about this booking'), findsNothing);
       // Elapsed as the server stated it, counting on while it runs.
       expect(find.text('01:05'), findsOneWidget);
-      expect(find.text('Running'), findsOneWidget);
       expect(find.text('2h authorised'), findsOneWidget);
 
+      // The booked time is not used up, so time cannot be added yet.
+      expect(find.text('Add time'), findsNothing);
+      expect(find.text('You can add time once the booked time is up.'), findsOneWidget);
+      await _finish(tester);
+    });
+
+    testWidgets('once the booked time is used up, time can be added', (
+      tester,
+    ) async {
+      _tallScreen(tester);
+      final FakeDio dio = _taskDio(
+        'in_progress',
+        extra: {
+          // Two hours and a bit worked of the two booked.
+          'api/bookings/234/timer': timerBody(elapsedSeconds: 7300),
+          'api/bookings/234/work-verification': workVerificationBody(
+            status: 'in_progress',
+            started: true,
+            timerStatus: 'running',
+          ),
+        },
+      );
+      dio.postRoutes['api/bookings/234/extend'] = {
+        'authorizedDurationMinutes': 150,
+      };
+
+      await tester.pumpWidget(_screen(dio, RealtimeService.inert()));
+      await _settle(tester);
+
+      expect(find.text('You can add time once the booked time is up.'), findsNothing);
       await tester.tap(find.text('Add time'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Add 30 minutes'));
@@ -388,7 +552,7 @@ void main() {
       await tester.ensureVisible(find.text('Reschedule'));
       await tester.tap(find.text('Reschedule'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('11:00 AM'));
+      await tester.tap(find.text('11:00 AM – 1:00 PM'));
       await tester.pump();
       await tester.tap(find.text('Request new time'));
       await _settle(tester);

@@ -570,6 +570,85 @@ class AppLocalizationsEs extends AppLocalizations {
   String get taskAddTime => 'Añadir tiempo';
 
   @override
+  String get taskAddTimeWhenUp =>
+      'Podrás añadir tiempo cuando se acabe el tiempo reservado.';
+
+  @override
+  String get uiTaskTimerTag => 'TEMPORIZADOR';
+
+  @override
+  String get uiTaskNotes => 'Notas de la tarea';
+
+  @override
+  String get uiFileComplaint => 'Presentar una queja';
+
+  @override
+  String get uiElapsedTime => 'Tiempo transcurrido';
+
+  @override
+  String get uiWorkUnderway => 'El trabajo está en curso.';
+
+  @override
+  String get uiTimerStoppedLine => 'El temporizador se ha detenido.';
+
+  @override
+  String get activeTimerOpen => 'Abrir el temporizador de la tarea';
+
+  @override
+  String get activeTimerRunning => 'Temporizador en marcha';
+
+  @override
+  String get activeTimerPaused => 'Temporizador en pausa';
+
+  @override
+  String get activeTimerOver => 'Tiempo reservado superado';
+
+  @override
+  String activeTimersCount(int count) {
+    return '$count temporizadores en marcha';
+  }
+
+  @override
+  String get activeTimersHide => 'Ocultar';
+
+  @override
+  String get scheduleMoreDates => 'Más fechas';
+
+  @override
+  String get scheduleNoSlotsDay => 'Sin horarios';
+
+  @override
+  String get customSheetTitle => 'Solicitar una hora personalizada';
+
+  @override
+  String customSheetNote(String name) {
+    return 'Elige cualquier día y hora. $name la aceptará o la rechazará.';
+  }
+
+  @override
+  String get customSheetDate => 'Fecha';
+
+  @override
+  String get customSheetTime => 'Hora';
+
+  @override
+  String get customSheetConfirm => 'Solicitar esta hora';
+
+  @override
+  String get uiChooseATime => 'Elegir una hora';
+
+  @override
+  String scheduleSlotsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count horarios',
+      one: '1 horario',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get taskAddMoreTime => 'Añadir más tiempo';
 
   @override
@@ -583,6 +662,12 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get taskNewCode => 'Nuevo código';
+
+  @override
+  String get taskCopyCode => 'Copiar código';
+
+  @override
+  String get taskCodeCopied => 'Código copiado';
 
   @override
   String get taskGetCompletionCode => 'Obtener código de finalización';
@@ -3923,6 +4008,12 @@ class AppLocalizationsEs extends AppLocalizations {
   String get uiMapRecenter => 'Ver ambas ubicaciones';
 
   @override
+  String get uiMapExpand => 'Ampliar el mapa';
+
+  @override
+  String get uiMapMinimize => 'Reducir el mapa';
+
+  @override
   String get pwdStrengthTitle => 'Seguridad de la contraseña';
 
   @override
@@ -4125,6 +4216,81 @@ class AppLocalizationsEs extends AppLocalizations {
       locale: localeName,
       other: '$count años de experiencia',
       one: '1 año de experiencia',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get callPillMissedVoice => 'Llamada de voz perdida';
+
+  @override
+  String get callPillMissedVideo => 'Videollamada perdida';
+
+  @override
+  String get callPillNoAnswerVoice => 'Llamada de voz sin respuesta';
+
+  @override
+  String get callPillNoAnswerVideo => 'Videollamada sin respuesta';
+
+  @override
+  String get callPillCancelledVoice => 'Llamada de voz cancelada';
+
+  @override
+  String get callPillCancelledVideo => 'Videollamada cancelada';
+
+  @override
+  String get callPillDeclinedVoice => 'Llamada de voz rechazada';
+
+  @override
+  String get callPillDeclinedVideo => 'Videollamada rechazada';
+
+  @override
+  String get cancelReasonHeading => 'Motivo';
+
+  @override
+  String get cancelReasonOther => 'Otro';
+
+  @override
+  String get cancelReasonHint => 'Escribe tu propio motivo…';
+
+  @override
+  String get cancelReasonTooShort => 'Cuéntanos un poco más';
+
+  @override
+  String get reqCardTitle => 'Nueva solicitud de reserva';
+
+  @override
+  String get reqCardService => 'Servicio';
+
+  @override
+  String get reqCardWhen => 'Cuándo';
+
+  @override
+  String get reqCardWhere => 'Dónde';
+
+  @override
+  String get reqCardEstimate => 'Estimación';
+
+  @override
+  String get reqCardPayment => 'Pago';
+
+  @override
+  String get reqCardFinalPrice =>
+      'El precio final se fija al terminar el trabajo';
+
+  @override
+  String get reqCardDetails => 'Detalles de la tarea';
+
+  @override
+  String get reqCardPhotosAttached => 'Se adjuntan fotos del trabajo.';
+
+  @override
+  String reqCardPhotosOnRequest(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count fotos del trabajo están en la solicitud de reserva.',
+      one: '1 foto del trabajo está en la solicitud de reserva.',
     );
     return '$_temp0';
   }

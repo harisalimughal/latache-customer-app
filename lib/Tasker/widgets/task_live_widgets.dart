@@ -3,6 +3,8 @@ import 'package:latache/Utils/app_fonts.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:latache/core/toast_message.dart';
 import 'package:latache/l10n/app_localizations.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latache/Messages/widgets/chat_photo_widgets.dart';
@@ -194,57 +196,57 @@ class StageCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final Color color = this.color ?? AppColor.primary;
     return SoftCard(
-    margin: const EdgeInsets.only(bottom: 14),
-    padding: const EdgeInsets.all(16),
-    radius: 20,
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            IconBadge(
-              icon: icon,
-              size: 40,
-              iconSize: 20,
-              radius: 12,
-              color: color,
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: AppFonts.body(
-                      fontSize: 15.5,
-                      fontWeight: FontWeight.w800,
-                      height: 1.25,
-                      color: AppColor.textPrimary,
-                    ),
-                  ),
-                  if (message != null && message!.isNotEmpty) ...[
-                    const SizedBox(height: 4),
+      margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.all(16),
+      radius: 20,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              IconBadge(
+                icon: icon,
+                size: 40,
+                iconSize: 20,
+                radius: 12,
+                color: color,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
                     Text(
-                      message!,
+                      title,
                       style: AppFonts.body(
-                        fontSize: 13,
-                        height: 1.45,
-                        color: AppColor.textSecondary,
+                        fontSize: 15.5,
+                        fontWeight: FontWeight.w800,
+                        height: 1.25,
+                        color: AppColor.textPrimary,
                       ),
                     ),
+                    if (message != null && message!.isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        message!,
+                        style: AppFonts.body(
+                          fontSize: 13,
+                          height: 1.45,
+                          color: AppColor.textSecondary,
+                        ),
+                      ),
+                    ],
                   ],
-                ],
+                ),
               ),
-            ),
-            if (trailing != null) ...[const SizedBox(width: 8), trailing!],
-          ],
-        ),
-        if (children.isNotEmpty) ...[const SizedBox(height: 14), ...children],
-      ],
-    ),
-  );
+              if (trailing != null) ...[const SizedBox(width: 8), trailing!],
+            ],
+          ),
+          if (children.isNotEmpty) ...[const SizedBox(height: 14), ...children],
+        ],
+      ),
+    );
   }
 }
 
@@ -350,10 +352,18 @@ class LiveTrackingMap extends StatefulWidget {
     required this.taskerInitials,
     this.showTiles = true,
     this.height = 300,
+    this.minimizedHeight = 120,
+    this.autoMinimize = false,
   });
 
   final BookingNavigation navigation;
   final String taskerInitials;
+
+  /// True once the map has done its job for now (the tasker has arrived and
+  /// shared the photo of the door): it folds down to a strip to leave room for
+  /// the photo and the code, until the customer opens it again.
+  final bool autoMinimize;
+  final double minimizedHeight;
 
   /// Off in tests, which have no network to fetch tiles from — and no pulsing
   /// pin either, which would keep `pumpAndSettle` from ever settling.
@@ -375,6 +385,24 @@ class _LiveTrackingMapState extends State<LiveTrackingMap> {
 
   /// True until the customer moves the map; then the camera stops chasing.
   bool _following = true;
+
+  late bool _minimized = widget.autoMinimize;
+
+  /// Once the customer has opened or folded the map themselves, it is theirs:
+  /// it no longer folds or opens on its own.
+  bool _chosen = false;
+
+  void _setMinimized(bool value, {bool byCustomer = false}) {
+    if (byCustomer) _chosen = true;
+    setState(() {
+      _minimized = value;
+      _following = true;
+    });
+    // Frame both again once the map has its new size.
+    Future<void>.delayed(const Duration(milliseconds: 300), () {
+      if (mounted && _ready) _showBoth();
+    });
+  }
 
   LatLng? get _tasker {
     final TaskerPosition? position = widget.navigation.tasker;
@@ -417,6 +445,11 @@ class _LiveTrackingMapState extends State<LiveTrackingMap> {
   @override
   void didUpdateWidget(LiveTrackingMap oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (!_chosen &&
+        oldWidget.autoMinimize != widget.autoMinimize &&
+        _minimized != widget.autoMinimize) {
+      _setMinimized(widget.autoMinimize);
+    }
     if (_ready &&
         _following &&
         oldWidget.navigation.tasker != widget.navigation.tasker) {
@@ -452,8 +485,10 @@ class _LiveTrackingMapState extends State<LiveTrackingMap> {
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(20),
-      child: SizedBox(
-        height: widget.height,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 260),
+        curve: Curves.easeInOut,
+        height: _minimized ? widget.minimizedHeight : widget.height,
         child: Stack(
           children: [
             FlutterMap(
@@ -547,31 +582,44 @@ class _LiveTrackingMapState extends State<LiveTrackingMap> {
                 start: 12,
                 child: _DistanceChip(label: _distanceLabel(text, metres)),
               ),
+            // Fold the map down, or open it up again.
             PositionedDirectional(
+              top: 10,
               end: 12,
-              bottom: 36,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  _MapButton(icon: Icons.add_rounded, onTap: () => _zoom(1)),
-                  const SizedBox(height: 8),
-                  _MapButton(
-                    icon: Icons.remove_rounded,
-                    onTap: () => _zoom(-1),
-                  ),
-                  const SizedBox(height: 8),
-                  _MapButton(
-                    icon: Icons.my_location_rounded,
-                    tooltip: text.uiMapRecenter,
-                    highlighted: !_following,
-                    onTap: () {
-                      setState(() => _following = true);
-                      _showBoth();
-                    },
-                  ),
-                ],
+              child: _MapButton(
+                icon: _minimized
+                    ? Icons.open_in_full_rounded
+                    : Icons.close_fullscreen_rounded,
+                tooltip: _minimized ? text.uiMapExpand : text.uiMapMinimize,
+                onTap: () => _setMinimized(!_minimized, byCustomer: true),
               ),
             ),
+            if (!_minimized)
+              PositionedDirectional(
+                end: 12,
+                bottom: 36,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _MapButton(icon: Icons.add_rounded, onTap: () => _zoom(1)),
+                    const SizedBox(height: 8),
+                    _MapButton(
+                      icon: Icons.remove_rounded,
+                      onTap: () => _zoom(-1),
+                    ),
+                    const SizedBox(height: 8),
+                    _MapButton(
+                      icon: Icons.my_location_rounded,
+                      tooltip: text.uiMapRecenter,
+                      highlighted: !_following,
+                      onTap: () {
+                        setState(() => _following = true);
+                        _showBoth();
+                      },
+                    ),
+                  ],
+                ),
+              ),
           ],
         ),
       ),
@@ -913,7 +961,7 @@ class WorkCodePanel extends StatelessWidget {
     builder: (context, now) {
       final bool expired = code.isExpiredAt(now);
       return Container(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
         decoration: BoxDecoration(
           color: AppColor.cream,
           borderRadius: BorderRadius.circular(16),
@@ -931,7 +979,7 @@ class WorkCodePanel extends StatelessWidget {
                 color: AppColor.textSecondary,
               ),
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 8),
             FittedBox(
               fit: BoxFit.scaleDown,
               child: Row(
@@ -941,7 +989,7 @@ class WorkCodePanel extends StatelessWidget {
                     if (i == 3) const SizedBox(width: 10),
                     Container(
                       width: 40,
-                      height: 52,
+                      height: 48,
                       margin: const EdgeInsets.symmetric(horizontal: 3),
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
@@ -964,7 +1012,7 @@ class WorkCodePanel extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 8),
             if (expired)
               OutlineAction(
                 label: AppLocalizations.of(context).taskNewCode,
@@ -973,15 +1021,23 @@ class WorkCodePanel extends StatelessWidget {
                 onTap: onRegenerate,
               )
             else
-              Text(
-                AppLocalizations.of(context)
-                    .uiExpiresIn(clockLabel(code.remainingAt(now))),
-                style: AppFonts.body(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w700,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                  color: AppColor.primaryDark,
-                ),
+              // How long it has left, and the way to copy it, on one line.
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      AppLocalizations.of(context)
+                          .uiExpiresIn(clockLabel(code.remainingAt(now))),
+                      style: AppFonts.body(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                        color: AppColor.primaryDark,
+                      ),
+                    ),
+                  ),
+                  _CopyCodeButton(code: code.code),
+                ],
               ),
           ],
         ),
@@ -990,8 +1046,106 @@ class WorkCodePanel extends StatelessWidget {
   );
 }
 
+/// "Copy code": puts the digits on the clipboard and says so.
+class _CopyCodeButton extends StatelessWidget {
+  const _CopyCodeButton({required this.code});
+
+  final String code;
+
+  Future<void> _copy(BuildContext context) async {
+    await Clipboard.setData(ClipboardData(text: code));
+    if (!context.mounted) return;
+    ToastMessages.showToast(
+      context: context,
+      bgColor: AppColor.toastSuccess,
+      icon: const Icon(Icons.check_circle_outline, color: Colors.white),
+      text: AppLocalizations.of(context).taskCodeCopied,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    label: AppLocalizations.of(context).taskCopyCode,
+    child: Material(
+      color: AppColor.surface,
+      borderRadius: BorderRadius.circular(22),
+      child: InkWell(
+        onTap: () => _copy(context),
+        borderRadius: BorderRadius.circular(22),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(color: AppColor.primary.withValues(alpha: 0.5)),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.copy_rounded, size: 17, color: AppColor.primary),
+              const SizedBox(width: 8),
+              Text(
+                AppLocalizations.of(context).taskCopyCode,
+                style: AppFonts.body(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w800,
+                  color: AppColor.primary,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
 // -----------------------------------------------------------------------------
 // Proof photos.
+
+/// The proof photo as a small picture with a tick on it, for the corner of a
+/// card whose job is now the next step. Tapping it opens it full screen; the
+/// caption (what it is, and when) is its spoken label.
+class ProofThumbnail extends StatelessWidget {
+  const ProofThumbnail({super.key, required this.proof, required this.caption, this.size = 64});
+
+  final WorkProof proof;
+  final String caption;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    label: caption,
+    child: GestureDetector(
+      onTap: () => ChatPhotoViewer.show(context, [ChatPhoto(url: proof.url)], 0),
+      behavior: HitTestBehavior.opaque,
+      child: SizedBox(
+        width: size,
+        height: size,
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(14),
+                child: ChatPhoto(url: proof.url).build(),
+              ),
+            ),
+            PositionedDirectional(
+              end: 4,
+              bottom: 4,
+              child: Container(
+                padding: const EdgeInsets.all(2),
+                decoration: BoxDecoration(color: AppColor.success, shape: BoxShape.circle),
+                child: const Icon(Icons.check_rounded, size: 12, color: Colors.white),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
 
 /// A photo the tasker attached as proof, tappable to view full screen.
 class ProofPhoto extends StatelessWidget {
@@ -1055,4 +1209,406 @@ class ProofPhoto extends StatelessWidget {
       ),
     ),
   );
+}
+
+// -----------------------------------------------------------------------------
+// The job under way, as one warm card (the same design as the tasker's).
+
+/// The clock at the heart of a card: who and where across the top, the notes and
+/// a complaint a tap away, the elapsed time big in the middle, and the one thing
+/// the customer can do here: add time, once the booked time is used up.
+class WorkTimerHero extends StatelessWidget {
+  const WorkTimerHero({
+    super.key,
+    required this.timer,
+    required this.serviceName,
+    required this.address,
+    required this.onComplaint,
+    this.onNotes,
+    this.canAddTimeAt,
+    this.addingTime = false,
+    this.onAddTime,
+  });
+
+  final TaskTimer timer;
+  final String serviceName;
+  final String address;
+  final VoidCallback onComplaint;
+
+  /// Opens what the tasker wrote about the work; null when there are no notes.
+  final VoidCallback? onNotes;
+
+  /// Whether time can be added at a moment; null when it cannot be at all.
+  final bool Function(DateTime now)? canAddTimeAt;
+  final bool addingTime;
+  final VoidCallback? onAddTime;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLocalizations text = AppLocalizations.of(context);
+    return Container(
+      padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          // The tasker's own colours for this card: the same two tans.
+          colors: [AppColor.tanLight, AppColor.blush],
+        ),
+        borderRadius: BorderRadius.circular(28),
+        border: Border.all(color: AppColor.cardBorder),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x1A994328),
+            blurRadius: 22,
+            offset: Offset(0, 10),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              _HeroTag(icon: Icons.timer_outlined, label: text.uiTaskTimerTag),
+              if (onNotes != null)
+                _HeroChip(
+                  icon: Icons.edit_note_rounded,
+                  label: text.uiTaskNotes,
+                  onTap: onNotes!,
+                ),
+              _HeroChip(
+                icon: Icons.warning_amber_rounded,
+                label: text.uiFileComplaint,
+                filled: true,
+                onTap: onComplaint,
+              ),
+            ],
+          ),
+          const SizedBox(height: 18),
+          Text(
+            serviceName,
+            style: AppFonts.heading(fontSize: 24, color: AppColor.primaryDark),
+          ),
+          if (address.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: Icon(
+                    Icons.location_on_outlined,
+                    size: 16,
+                    color: AppColor.primary,
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    address,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppFonts.body(
+                      fontSize: 13,
+                      height: 1.35,
+                      color: AppColor.primaryDark.withValues(alpha: 0.85),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+          const SizedBox(height: 20),
+          Ticking(
+            active: timer.isRunning,
+            builder: (context, now) {
+              final Duration elapsed = timer.elapsedAt(now);
+              final bool over = timer.overtimeAt(now);
+              final int authorised = timer.authorizedDurationMinutes;
+              final double progress = authorised <= 0
+                  ? 0
+                  : (elapsed.inSeconds / (authorised * 60))
+                        .clamp(0, 1)
+                        .toDouble();
+              final Color accent = over
+                  ? AppColor.danger
+                  : (timer.isRunning
+                        ? AppColor.primary
+                        : AppColor.textSecondary);
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      clockLabel(elapsed),
+                      key: const ValueKey('task-timer-clock'),
+                      style: AppFonts.heading(
+                        fontSize: 66,
+                        color: accent,
+                      ).copyWith(
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    text.uiElapsedTime,
+                    textAlign: TextAlign.center,
+                    style: AppFonts.body(
+                      fontSize: 14,
+                      color: AppColor.primaryDark.withValues(alpha: 0.8),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Center(child: _HeroStatus(timer: timer)),
+                  if (authorised > 0) ...[
+                    const SizedBox(height: 14),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(6),
+                      child: LinearProgressIndicator(
+                        value: progress,
+                        minHeight: 8,
+                        color: accent,
+                        backgroundColor: accent.withValues(alpha: 0.14),
+                      ),
+                    ),
+                    const SizedBox(height: 7),
+                    Text(
+                      over
+                          ? text.uiPastAuthorised(minutesLabel(authorised))
+                          : text.uiMinutesAuthorised(minutesLabel(authorised)),
+                      textAlign: TextAlign.center,
+                      style: AppFonts.body(
+                        fontSize: 12.5,
+                        height: 1.4,
+                        fontWeight: FontWeight.w600,
+                        color: over
+                            ? AppColor.danger
+                            : AppColor.primaryDark.withValues(alpha: 0.75),
+                      ),
+                    ),
+                  ],
+                ],
+              );
+            },
+          ),
+          if (canAddTimeAt != null) ...[
+            const SizedBox(height: 16),
+            // Time can be added only once the booked time is used up: the button
+            // shows up by itself when it runs out, and until then says so.
+            Ticking(
+              active: timer.isRunning,
+              builder: (context, now) => canAddTimeAt!(now)
+                  ? _HeroButton(
+                      label: text.taskAddTime,
+                      icon: Icons.more_time_rounded,
+                      loading: addingTime,
+                      onTap: onAddTime,
+                    )
+                  : Text(
+                      text.taskAddTimeWhenUp,
+                      textAlign: TextAlign.center,
+                      style: AppFonts.body(
+                        fontSize: 12.5,
+                        color: AppColor.primaryDark.withValues(alpha: 0.7),
+                      ),
+                    ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// The card's one big action, in the same dark terracotta as the tasker's
+/// "Mark as Completed".
+class _HeroButton extends StatelessWidget {
+  const _HeroButton({
+    required this.label,
+    required this.icon,
+    required this.onTap,
+    this.loading = false,
+  });
+
+  final String label;
+  final IconData icon;
+  final VoidCallback? onTap;
+  final bool loading;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: AppColor.headerDark,
+    borderRadius: BorderRadius.circular(29),
+    child: InkWell(
+      onTap: loading ? null : onTap,
+      borderRadius: BorderRadius.circular(29),
+      child: SizedBox(
+        height: 58,
+        child: Center(
+          child: loading
+              ? const SizedBox(
+                  width: 22,
+                  height: 22,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2.4,
+                    color: Colors.white,
+                  ),
+                )
+              : Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(icon, size: 21, color: Colors.white),
+                    const SizedBox(width: 8),
+                    Text(
+                      label,
+                      style: AppFonts.body(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ],
+                ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// "TASK TIMER": the card's name, as a solid pill.
+class _HeroTag extends StatelessWidget {
+  const _HeroTag({required this.icon, required this.label});
+
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+    decoration: BoxDecoration(
+      color: AppColor.tanBorder,
+      borderRadius: BorderRadius.circular(24),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 18, color: Colors.white),
+        const SizedBox(width: 8),
+        Text(
+          label,
+          style: AppFonts.body(
+            fontSize: 13.5,
+            fontWeight: FontWeight.w800,
+            letterSpacing: 0.6,
+            color: Colors.white,
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+/// A pill that does something: outlined (notes) or solid (the complaint).
+class _HeroChip extends StatelessWidget {
+  const _HeroChip({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.filled = false,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final bool filled;
+
+  @override
+  Widget build(BuildContext context) {
+    final Color foreground = filled ? Colors.white : AppColor.primary;
+    return Semantics(
+      button: true,
+      label: label,
+      child: Material(
+        color: filled ? AppColor.brand : AppColor.surface,
+        borderRadius: BorderRadius.circular(24),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(24),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(
+                color: filled ? Colors.transparent : AppColor.tanBorder,
+              ),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, size: 18, color: foreground),
+                const SizedBox(width: 7),
+                Text(
+                  label,
+                  style: AppFonts.body(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w800,
+                    color: foreground,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// "Work is underway.", "Paused", or "The timer has stopped.", with its icon.
+class _HeroStatus extends StatelessWidget {
+  const _HeroStatus({required this.timer});
+
+  final TaskTimer timer;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLocalizations text = AppLocalizations.of(context);
+    final (String label, IconData icon, Color color) = switch (timer.status) {
+      'paused' => (
+        text.uiTimerPaused,
+        Icons.pause_circle_outline_rounded,
+        AppColor.pending,
+      ),
+      'stopped' => (
+        text.uiTimerStoppedLine,
+        Icons.task_alt_rounded,
+        AppColor.success,
+      ),
+      _ => (text.uiWorkUnderway, Icons.schedule_rounded, AppColor.primaryDark),
+    };
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 20, color: color),
+        const SizedBox(width: 8),
+        Flexible(
+          child: Text(
+            label,
+            textAlign: TextAlign.center,
+            style: AppFonts.body(
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
+              color: color,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
 }
