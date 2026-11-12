@@ -46,6 +46,7 @@ import 'package:latache/services/tasker_api_service.dart';
 import 'package:intl/intl.dart';
 import 'package:persistent_bottom_nav_bar_v2/persistent_bottom_nav_bar_v2.dart';
 import 'package:provider/provider.dart';
+import 'package:latache/core/review_prompt.dart';
 
 /// Position of the Wallet tab in the dashboard's nav bar.
 const int _walletTabIndex = 3;
@@ -152,6 +153,7 @@ class _TaskDetailsBodyState extends State<_TaskDetailsBody>
   void initState() {
     super.initState();
     _provider = context.read<TaskDetailsViewModel>();
+    _provider.addListener(_maybeOpenReview);
     _provider.init(view: this);
     // This job's own screen: the floating timer steps aside while it is open.
     _floatingTimer = context.read<ActiveTimerViewModel?>();
@@ -166,6 +168,7 @@ class _TaskDetailsBodyState extends State<_TaskDetailsBody>
 
   @override
   void dispose() {
+    _provider.removeListener(_maybeOpenReview);
     _provider.detach(this);
     // Leaving: the floating timer comes back, fresh. Not while the tree is
     // being torn down, so after the frame.
@@ -223,6 +226,21 @@ class _TaskDetailsBodyState extends State<_TaskDetailsBody>
     type: type,
     serviceName: booking.serviceName,
   );
+
+  bool _reviewPrompting = false;
+
+  /// When the job ends, the review opens by itself, once per job.
+  Future<void> _maybeOpenReview() async {
+    final Booking? booking = _provider.booking;
+    if (_reviewPrompting || booking == null || !_provider.reviewDue) return;
+    _reviewPrompting = true;
+    if (await ReviewPrompt.claim(booking.id) && mounted && _provider.reviewDue) {
+      // Let the screen settle on its new state before the sheet rises.
+      await Future<void>.delayed(const Duration(milliseconds: 600));
+      if (mounted && _provider.reviewDue) await _review(booking);
+    }
+    _reviewPrompting = false;
+  }
 
   Future<void> _review(Booking booking) async {
     final TaskReview? existing = _provider.myReview;

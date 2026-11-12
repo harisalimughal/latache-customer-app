@@ -4258,4 +4258,28 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get errCouldNotOpenLink => 'Could not open the link';
+
+  @override
+  String get rateThisTasker => 'Rate this tasker';
+
+  @override
+  String get rateGiveReview => 'Give a review';
+
+  @override
+  String get rateTapEachHint => 'Tap the stars to rate each one';
+
+  @override
+  String get rateAspectService => 'Service';
+
+  @override
+  String get rateAspectCommunication => 'Communication';
+
+  @override
+  String get rateAspectBehaviour => 'Behaviour';
+
+  @override
+  String get rateAspectRate => 'Rate';
 }

@@ -160,6 +160,13 @@ class TaskDetailsViewModel extends ChangeNotifier {
   /// The review the customer wrote for this job, once they have.
   TaskReview? get myReview => _myReview;
 
+  /// Whether the server has answered whether a review exists yet.
+  bool _reviewChecked = false;
+
+  /// The job is done and it is known that no review was written: the moment
+  /// the review opens by itself.
+  bool get reviewDue => canReview && _reviewChecked && _myReview == null;
+
   List<Dispute> _disputeList = const [];
 
   /// Disputes on this booking, newest first.
@@ -318,6 +325,7 @@ class TaskDetailsViewModel extends ChangeNotifier {
       if (s == BookingStatus.completed)
         _quietly('review', () async {
           _myReview = await _reviews.forBooking(bookingId);
+          _reviewChecked = true;
         }),
       if (s == BookingStatus.completed ||
           s == BookingStatus.awaitingApproval ||

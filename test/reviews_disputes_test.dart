@@ -140,11 +140,19 @@ void main() {
     await _settle(tester);
 
     expect(find.text('Rate Marcus'), findsOneWidget);
-    await tester.ensureVisible(find.text('Write a review'));
-    await tester.tap(find.text('Write a review'));
+    // The job is done and not yet reviewed: the review opens by itself.
+    await tester.pump(const Duration(seconds: 1));
     await tester.pumpAndSettle();
-    await tester.tap(find.bySemanticsLabel('4 stars'));
+    expect(find.text('RATE THIS TASKER'), findsOneWidget);
+    // Four aspects, each rated: 5, 4, 4, 3 average 4.
+    final Finder fours = find.bySemanticsLabel('4 stars');
+    expect(fours, findsNWidgets(4));
+    await tester.tap(find.bySemanticsLabel('5 stars').at(0));
+    await tester.tap(fours.at(1));
+    await tester.tap(fours.at(2));
+    await tester.tap(find.bySemanticsLabel('3 stars').at(3));
     await tester.pump();
+    expect(find.text('4.0'), findsOneWidget);
     await tester.enterText(find.byType(TextField), 'Neat work.');
     await tester.tap(find.text('Submit review'));
     await _settle(tester);

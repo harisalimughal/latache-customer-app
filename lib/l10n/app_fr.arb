@@ -1240,5 +1240,13 @@
   "reqCardFinalPrice": "Le prix final est fixé à la fin du travail",
   "reqCardDetails": "Détails de la tâche",
   "reqCardPhotosAttached": "Des photos du travail sont jointes.",
-  "reqCardPhotosOnRequest": "{count, plural, =1{1 photo du travail figure sur la demande de réservation.} other{{count} photos du travail figurent sur la demande de réservation.}}"
+  "reqCardPhotosOnRequest": "{count, plural, =1{1 photo du travail figure sur la demande de réservation.} other{{count} photos du travail figurent sur la demande de réservation.}}",
+  "errCouldNotOpenLink": "Impossible d'ouvrir le lien",
+  "rateThisTasker": "Évaluez ce prestataire",
+  "rateGiveReview": "Laissez un avis",
+  "rateTapEachHint": "Touchez les étoiles pour noter chaque point",
+  "rateAspectService": "Service",
+  "rateAspectCommunication": "Communication",
+  "rateAspectBehaviour": "Comportement",
+  "rateAspectRate": "Tarif"
 }

@@ -1240,5 +1240,13 @@
   "reqCardFinalPrice": "يُحدَّد السعر النهائي عند إنهاء العمل",
   "reqCardDetails": "تفاصيل المهمة",
   "reqCardPhotosAttached": "تم إرفاق صور للعمل.",
-  "reqCardPhotosOnRequest": "{count, plural, =1{صورة واحدة للعمل في طلب الحجز.} other{{count} صور للعمل في طلب الحجز.}}"
+  "reqCardPhotosOnRequest": "{count, plural, =1{صورة واحدة للعمل في طلب الحجز.} other{{count} صور للعمل في طلب الحجز.}}",
+  "errCouldNotOpenLink": "تعذّر فتح الرابط",
+  "rateThisTasker": "قيّم هذا المقدّم",
+  "rateGiveReview": "اكتب تقييمًا",
+  "rateTapEachHint": "اضغط على النجوم لتقييم كل بند",
+  "rateAspectService": "الخدمة",
+  "rateAspectCommunication": "التواصل",
+  "rateAspectBehaviour": "السلوك",
+  "rateAspectRate": "السعر"
 }

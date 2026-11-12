@@ -1240,5 +1240,13 @@
   "reqCardFinalPrice": "El precio final se fija al terminar el trabajo",
   "reqCardDetails": "Detalles de la tarea",
   "reqCardPhotosAttached": "Se adjuntan fotos del trabajo.",
-  "reqCardPhotosOnRequest": "{count, plural, =1{1 foto del trabajo está en la solicitud de reserva.} other{{count} fotos del trabajo están en la solicitud de reserva.}}"
+  "reqCardPhotosOnRequest": "{count, plural, =1{1 foto del trabajo está en la solicitud de reserva.} other{{count} fotos del trabajo están en la solicitud de reserva.}}",
+  "errCouldNotOpenLink": "No se pudo abrir el enlace",
+  "rateThisTasker": "Valora a este profesional",
+  "rateGiveReview": "Deja una reseña",
+  "rateTapEachHint": "Toca las estrellas para valorar cada uno",
+  "rateAspectService": "Servicio",
+  "rateAspectCommunication": "Comunicación",
+  "rateAspectBehaviour": "Comportamiento",
+  "rateAspectRate": "Tarifa"
 }

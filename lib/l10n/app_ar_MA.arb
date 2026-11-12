@@ -1240,5 +1240,13 @@
   "reqCardFinalPrice": "الثمن النهائي كيتحدد منين تسالي الخدمة",
   "reqCardDetails": "تفاصيل الخدمة",
   "reqCardPhotosAttached": "تصاور الخدمة مرفقين.",
-  "reqCardPhotosOnRequest": "{count, plural, =1{تصويرة وحدة د الخدمة فطلب الحجز.} other{{count} د التصاور د الخدمة فطلب الحجز.}}"
+  "reqCardPhotosOnRequest": "{count, plural, =1{تصويرة وحدة د الخدمة فطلب الحجز.} other{{count} د التصاور د الخدمة فطلب الحجز.}}",
+  "errCouldNotOpenLink": "ما قدرناش نفتحو الرابط",
+  "rateThisTasker": "قيّم هاد الخدّام",
+  "rateGiveReview": "كتب رأيك",
+  "rateTapEachHint": "ضغط على النجوم باش تقيّم كل وحدة",
+  "rateAspectService": "الخدمة",
+  "rateAspectCommunication": "التواصل",
+  "rateAspectBehaviour": "السلوك",
+  "rateAspectRate": "الثمن"
 }

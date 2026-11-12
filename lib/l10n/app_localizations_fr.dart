@@ -4347,4 +4347,28 @@ class AppLocalizationsFr extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get errCouldNotOpenLink => 'Impossible d\'ouvrir le lien';
+
+  @override
+  String get rateThisTasker => 'Évaluez ce prestataire';
+
+  @override
+  String get rateGiveReview => 'Laissez un avis';
+
+  @override
+  String get rateTapEachHint => 'Touchez les étoiles pour noter chaque point';
+
+  @override
+  String get rateAspectService => 'Service';
+
+  @override
+  String get rateAspectCommunication => 'Communication';
+
+  @override
+  String get rateAspectBehaviour => 'Comportement';
+
+  @override
+  String get rateAspectRate => 'Tarif';
 }

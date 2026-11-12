@@ -7479,6 +7479,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{1 photo of the job is on the booking request.} other{{count} photos of the job are on the booking request.}}'**
   String reqCardPhotosOnRequest(int count);
+
+  /// No description provided for @errCouldNotOpenLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the link'**
+  String get errCouldNotOpenLink;
+
+  /// No description provided for @rateThisTasker.
+  ///
+  /// In en, this message translates to:
+  /// **'Rate this tasker'**
+  String get rateThisTasker;
+
+  /// No description provided for @rateGiveReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Give a review'**
+  String get rateGiveReview;
+
+  /// No description provided for @rateTapEachHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the stars to rate each one'**
+  String get rateTapEachHint;
+
+  /// No description provided for @rateAspectService.
+  ///
+  /// In en, this message translates to:
+  /// **'Service'**
+  String get rateAspectService;
+
+  /// No description provided for @rateAspectCommunication.
+  ///
+  /// In en, this message translates to:
+  /// **'Communication'**
+  String get rateAspectCommunication;
+
+  /// No description provided for @rateAspectBehaviour.
+  ///
+  /// In en, this message translates to:
+  /// **'Behaviour'**
+  String get rateAspectBehaviour;
+
+  /// No description provided for @rateAspectRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Rate'**
+  String get rateAspectRate;
 }
 
 class _AppLocalizationsDelegate

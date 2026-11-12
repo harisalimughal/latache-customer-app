@@ -23,6 +23,7 @@ import 'package:latache/locator.dart';
 import 'package:latache/navigation/router_path.dart' as router;
 import 'package:latache/sdk/network/utils/config.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class Signup extends StatefulWidget {
   const Signup({super.key});
@@ -112,16 +113,27 @@ class _SignupState extends State<Signup> implements HomeView {
     }
   }
 
-  void _openPolicy({required bool terms}) {
+  static final Uri _termsUrl = Uri.parse('https://xn--latche-yta.com/en/terms');
+  static final Uri _privacyUrl = Uri.parse('https://xn--latche-yta.com/en/privacy');
+
+  /// Opens the policy on the website, in the browser.
+  Future<void> _openPolicy({required bool terms}) async {
     final AppLocalizations text = AppLocalizations.of(context);
-    final String which = terms
-        ? text.uiTermsAndConditions
-        : text.uiPrivacyPolicy;
+    bool opened = false;
+    try {
+      opened = await launchUrl(
+        terms ? _termsUrl : _privacyUrl,
+        mode: LaunchMode.externalApplication,
+      );
+    } catch (_) {
+      opened = false;
+    }
+    if (opened || !mounted) return;
     ToastMessages.showToast(
       context: context,
-      bgColor: AppColor.brand,
-      icon: const Icon(Icons.description_outlined, color: Colors.white),
-      text: text.uiWillOpenHere(which),
+      bgColor: AppColor.danger,
+      icon: const Icon(Icons.error_outline, color: Colors.white),
+      text: text.errCouldNotOpenLink,
     );
   }
 

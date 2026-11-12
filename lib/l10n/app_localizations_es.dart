@@ -4294,4 +4294,28 @@ class AppLocalizationsEs extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get errCouldNotOpenLink => 'No se pudo abrir el enlace';
+
+  @override
+  String get rateThisTasker => 'Valora a este profesional';
+
+  @override
+  String get rateGiveReview => 'Deja una reseña';
+
+  @override
+  String get rateTapEachHint => 'Toca las estrellas para valorar cada uno';
+
+  @override
+  String get rateAspectService => 'Servicio';
+
+  @override
+  String get rateAspectCommunication => 'Comunicación';
+
+  @override
+  String get rateAspectBehaviour => 'Comportamiento';
+
+  @override
+  String get rateAspectRate => 'Tarifa';
 }

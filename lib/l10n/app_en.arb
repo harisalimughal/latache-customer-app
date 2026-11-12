@@ -1420,5 +1420,13 @@
   "reqCardDetails": "Task details",
   "reqCardPhotosAttached": "Photos of the job are attached.",
   "reqCardPhotosOnRequest": "{count, plural, =1{1 photo of the job is on the booking request.} other{{count} photos of the job are on the booking request.}}",
-  "@reqCardPhotosOnRequest": {"placeholders": {"count": {"type": "int"}}}
+  "@reqCardPhotosOnRequest": {"placeholders": {"count": {"type": "int"}}},
+  "errCouldNotOpenLink": "Could not open the link",
+  "rateThisTasker": "Rate this tasker",
+  "rateGiveReview": "Give a review",
+  "rateTapEachHint": "Tap the stars to rate each one",
+  "rateAspectService": "Service",
+  "rateAspectCommunication": "Communication",
+  "rateAspectBehaviour": "Behaviour",
+  "rateAspectRate": "Rate"
 }

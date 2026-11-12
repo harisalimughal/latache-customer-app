@@ -4255,6 +4255,30 @@ class AppLocalizationsAr extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get errCouldNotOpenLink => 'تعذّر فتح الرابط';
+
+  @override
+  String get rateThisTasker => 'قيّم هذا المقدّم';
+
+  @override
+  String get rateGiveReview => 'اكتب تقييمًا';
+
+  @override
+  String get rateTapEachHint => 'اضغط على النجوم لتقييم كل بند';
+
+  @override
+  String get rateAspectService => 'الخدمة';
+
+  @override
+  String get rateAspectCommunication => 'التواصل';
+
+  @override
+  String get rateAspectBehaviour => 'السلوك';
+
+  @override
+  String get rateAspectRate => 'السعر';
 }
 
 /// The translations for Arabic, as used in Morocco (`ar_MA`).
@@ -8497,4 +8521,28 @@ class AppLocalizationsArMa extends AppLocalizationsAr {
     );
     return '$_temp0';
   }
+
+  @override
+  String get errCouldNotOpenLink => 'ما قدرناش نفتحو الرابط';
+
+  @override
+  String get rateThisTasker => 'قيّم هاد الخدّام';
+
+  @override
+  String get rateGiveReview => 'كتب رأيك';
+
+  @override
+  String get rateTapEachHint => 'ضغط على النجوم باش تقيّم كل وحدة';
+
+  @override
+  String get rateAspectService => 'الخدمة';
+
+  @override
+  String get rateAspectCommunication => 'التواصل';
+
+  @override
+  String get rateAspectBehaviour => 'السلوك';
+
+  @override
+  String get rateAspectRate => 'الثمن';
 }
