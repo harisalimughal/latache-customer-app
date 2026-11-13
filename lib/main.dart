@@ -1,6 +1,7 @@
 import 'dart:developer';
 import 'dart:ui' show PlatformDispatcher;
 
+import 'package:latache/core/screen_fit.dart';
 import 'package:flutter/material.dart';
 import 'package:latache/Authentications/ForgotPassword/view_model/forgot_password_view_model.dart';
 import 'package:latache/Authentications/SignIn/viewmodel/signin_viewmodel.dart';
@@ -228,7 +229,10 @@ class MyApp extends StatelessWidget {
                   AppLocale.resolve(device).locale,
               // Re-fetches server-translated content when the language
               // changes, so the catalogue does not stay in the old one.
-              builder: (_, child) => ThemeReveal(
+              // A narrow phone shows the same layout as a regular one,
+              // scaled to fit, rather than crowding it.
+              builder: (_, child) => ScreenFit(
+                child: ThemeReveal(
                 child: PaletteScope(
                   // The dark gradient behind every page.
                   child: PageBackdrop(
@@ -239,6 +243,7 @@ class MyApp extends StatelessWidget {
                         : ActiveTimerOverlay(child: LocaleRefresher(child: child)),
                   ),
                 ),
+              ),
               ),
               // The switch is drawn by ThemeReveal; an animated theme would
               // repaint every screen once per frame for nothing.

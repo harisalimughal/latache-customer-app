@@ -4279,6 +4279,75 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get rateAspectRate => 'السعر';
+
+  @override
+  String get myReviewsTitle => 'تقييماتي';
+
+  @override
+  String get myReviewsRowSubtitle => 'ما قاله مقدمو الخدمة عنك، وتقييماتك';
+
+  @override
+  String get myReviewsAboutMe => 'عني';
+
+  @override
+  String get myReviewsIWrote => 'كتبتها';
+
+  @override
+  String get myReviewsEmptyAboutMe =>
+      'تظهر هنا تقييمات مقدمي الخدمة بعد إنهاء المهام.';
+
+  @override
+  String get myReviewsEmptyWritten =>
+      'تظهر هنا التقييمات التي تكتبها عن مقدمي الخدمة.';
+
+  @override
+  String myReviewsNoneWithStars(int stars) {
+    return 'لا توجد تقييمات بـ $stars نجوم. اضغط على الصف مرة أخرى لرؤيتها كلها.';
+  }
+
+  @override
+  String myReviewsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count تقييمات',
+      one: 'تقييم واحد',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get myReviewsYouReviewed => 'قيّمت';
+
+  @override
+  String get myReviewsViewTask => 'عرض المهمة';
+
+  @override
+  String get myReviewsEdit => 'تعديل التقييم';
+
+  @override
+  String get myReviewsDelete => 'حذف التقييم';
+
+  @override
+  String get myReviewsDeleteTitle => 'حذف هذا التقييم؟';
+
+  @override
+  String get myReviewsDeleteBody => 'سيُحذف تقييمك نهائيًا.';
+
+  @override
+  String get myReviewsSomeone => 'مقدم خدمة';
+
+  @override
+  String get okReviewDeleted => 'تم حذف التقييم';
+
+  @override
+  String get errCouldNotDeleteReview => 'تعذّر حذف تقييمك';
+
+  @override
+  String get myReviewsEditShort => 'تعديل';
+
+  @override
+  String get myReviewsDeleteShort => 'حذف';
 }
 
 /// The translations for Arabic, as used in Morocco (`ar_MA`).
@@ -8545,4 +8614,73 @@ class AppLocalizationsArMa extends AppLocalizationsAr {
 
   @override
   String get rateAspectRate => 'الثمن';
+
+  @override
+  String get myReviewsTitle => 'التقييمات ديالي';
+
+  @override
+  String get myReviewsRowSubtitle => 'شنو قالو عليك الخدّامة، والتقييمات ديالك';
+
+  @override
+  String get myReviewsAboutMe => 'عليّا';
+
+  @override
+  String get myReviewsIWrote => 'كتبتهم';
+
+  @override
+  String get myReviewsEmptyAboutMe =>
+      'التقييمات ديال الخدّامة كيبانو هنا من بعد ما تسالي الخدمة.';
+
+  @override
+  String get myReviewsEmptyWritten =>
+      'التقييمات اللي كتكتب على الخدّامة كيبانو هنا.';
+
+  @override
+  String myReviewsNoneWithStars(int stars) {
+    return 'ما كاين حتى تقييم ب $stars نجوم. ضغط على السطر مرة أخرى باش تشوفهم كاملين.';
+  }
+
+  @override
+  String myReviewsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count تقييمات',
+      one: 'تقييم واحد',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get myReviewsYouReviewed => 'قيّمتي';
+
+  @override
+  String get myReviewsViewTask => 'شوف الخدمة';
+
+  @override
+  String get myReviewsEdit => 'بدّل التقييم';
+
+  @override
+  String get myReviewsDelete => 'حيّد التقييم';
+
+  @override
+  String get myReviewsDeleteTitle => 'تحيّد هاد التقييم؟';
+
+  @override
+  String get myReviewsDeleteBody => 'التقييم ديالك غادي يتحيّد نهائيا.';
+
+  @override
+  String get myReviewsSomeone => 'شي خدّام';
+
+  @override
+  String get okReviewDeleted => 'التقييم تحيّد';
+
+  @override
+  String get errCouldNotDeleteReview => 'ما قدرناش نحيّدو التقييم ديالك';
+
+  @override
+  String get myReviewsEditShort => 'بدّل';
+
+  @override
+  String get myReviewsDeleteShort => 'حيّد';
 }

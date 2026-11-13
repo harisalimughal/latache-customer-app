@@ -4371,4 +4371,74 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get rateAspectRate => 'Tarif';
+
+  @override
+  String get myReviewsTitle => 'Mes avis';
+
+  @override
+  String get myReviewsRowSubtitle =>
+      'Ce que les prestataires disent de vous, et vos avis';
+
+  @override
+  String get myReviewsAboutMe => 'À mon sujet';
+
+  @override
+  String get myReviewsIWrote => 'Écrits par moi';
+
+  @override
+  String get myReviewsEmptyAboutMe =>
+      'Les avis des prestataires apparaissent ici après les tâches terminées.';
+
+  @override
+  String get myReviewsEmptyWritten =>
+      'Les avis que vous écrivez sur les prestataires apparaissent ici.';
+
+  @override
+  String myReviewsNoneWithStars(int stars) {
+    return 'Aucun avis à $stars étoiles. Touchez à nouveau la ligne pour tout voir.';
+  }
+
+  @override
+  String myReviewsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count avis',
+      one: '1 avis',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get myReviewsYouReviewed => 'Vous avez évalué';
+
+  @override
+  String get myReviewsViewTask => 'Voir la tâche';
+
+  @override
+  String get myReviewsEdit => 'Modifier l\'avis';
+
+  @override
+  String get myReviewsDelete => 'Supprimer l\'avis';
+
+  @override
+  String get myReviewsDeleteTitle => 'Supprimer cet avis ?';
+
+  @override
+  String get myReviewsDeleteBody => 'Votre avis sera supprimé définitivement.';
+
+  @override
+  String get myReviewsSomeone => 'Un prestataire';
+
+  @override
+  String get okReviewDeleted => 'Avis supprimé';
+
+  @override
+  String get errCouldNotDeleteReview => 'Impossible de supprimer votre avis';
+
+  @override
+  String get myReviewsEditShort => 'Modifier';
+
+  @override
+  String get myReviewsDeleteShort => 'Supprimer';
 }

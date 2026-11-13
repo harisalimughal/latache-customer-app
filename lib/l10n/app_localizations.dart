@@ -7527,6 +7527,120 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Rate'**
   String get rateAspectRate;
+
+  /// No description provided for @myReviewsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'My reviews'**
+  String get myReviewsTitle;
+
+  /// No description provided for @myReviewsRowSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What taskers said about you, and your reviews'**
+  String get myReviewsRowSubtitle;
+
+  /// No description provided for @myReviewsAboutMe.
+  ///
+  /// In en, this message translates to:
+  /// **'About me'**
+  String get myReviewsAboutMe;
+
+  /// No description provided for @myReviewsIWrote.
+  ///
+  /// In en, this message translates to:
+  /// **'I wrote'**
+  String get myReviewsIWrote;
+
+  /// No description provided for @myReviewsEmptyAboutMe.
+  ///
+  /// In en, this message translates to:
+  /// **'Reviews from taskers appear here after completed tasks.'**
+  String get myReviewsEmptyAboutMe;
+
+  /// No description provided for @myReviewsEmptyWritten.
+  ///
+  /// In en, this message translates to:
+  /// **'Reviews you write about taskers appear here.'**
+  String get myReviewsEmptyWritten;
+
+  /// No description provided for @myReviewsNoneWithStars.
+  ///
+  /// In en, this message translates to:
+  /// **'No reviews with {stars} stars. Tap the same row again to see them all.'**
+  String myReviewsNoneWithStars(int stars);
+
+  /// No description provided for @myReviewsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 review} other{{count} reviews}}'**
+  String myReviewsCount(int count);
+
+  /// No description provided for @myReviewsYouReviewed.
+  ///
+  /// In en, this message translates to:
+  /// **'You reviewed'**
+  String get myReviewsYouReviewed;
+
+  /// No description provided for @myReviewsViewTask.
+  ///
+  /// In en, this message translates to:
+  /// **'View task'**
+  String get myReviewsViewTask;
+
+  /// No description provided for @myReviewsEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit review'**
+  String get myReviewsEdit;
+
+  /// No description provided for @myReviewsDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete review'**
+  String get myReviewsDelete;
+
+  /// No description provided for @myReviewsDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this review?'**
+  String get myReviewsDeleteTitle;
+
+  /// No description provided for @myReviewsDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your review will be removed for good.'**
+  String get myReviewsDeleteBody;
+
+  /// No description provided for @myReviewsSomeone.
+  ///
+  /// In en, this message translates to:
+  /// **'A tasker'**
+  String get myReviewsSomeone;
+
+  /// No description provided for @okReviewDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Review deleted'**
+  String get okReviewDeleted;
+
+  /// No description provided for @errCouldNotDeleteReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not delete your review'**
+  String get errCouldNotDeleteReview;
+
+  /// No description provided for @myReviewsEditShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get myReviewsEditShort;
+
+  /// No description provided for @myReviewsDeleteShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get myReviewsDeleteShort;
 }
 
 class _AppLocalizationsDelegate

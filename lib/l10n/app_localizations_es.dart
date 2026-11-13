@@ -4318,4 +4318,74 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get rateAspectRate => 'Tarifa';
+
+  @override
+  String get myReviewsTitle => 'Mis reseñas';
+
+  @override
+  String get myReviewsRowSubtitle =>
+      'Lo que dicen los profesionales de ti, y tus reseñas';
+
+  @override
+  String get myReviewsAboutMe => 'Sobre mí';
+
+  @override
+  String get myReviewsIWrote => 'Escritas por mí';
+
+  @override
+  String get myReviewsEmptyAboutMe =>
+      'Las reseñas de los profesionales aparecen aquí tras las tareas completadas.';
+
+  @override
+  String get myReviewsEmptyWritten =>
+      'Las reseñas que escribes sobre los profesionales aparecen aquí.';
+
+  @override
+  String myReviewsNoneWithStars(int stars) {
+    return 'No hay reseñas de $stars estrellas. Toca la fila otra vez para verlas todas.';
+  }
+
+  @override
+  String myReviewsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count reseñas',
+      one: '1 reseña',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get myReviewsYouReviewed => 'Valoraste a';
+
+  @override
+  String get myReviewsViewTask => 'Ver tarea';
+
+  @override
+  String get myReviewsEdit => 'Editar reseña';
+
+  @override
+  String get myReviewsDelete => 'Eliminar reseña';
+
+  @override
+  String get myReviewsDeleteTitle => '¿Eliminar esta reseña?';
+
+  @override
+  String get myReviewsDeleteBody => 'Tu reseña se eliminará para siempre.';
+
+  @override
+  String get myReviewsSomeone => 'Un profesional';
+
+  @override
+  String get okReviewDeleted => 'Reseña eliminada';
+
+  @override
+  String get errCouldNotDeleteReview => 'No se pudo eliminar tu reseña';
+
+  @override
+  String get myReviewsEditShort => 'Editar';
+
+  @override
+  String get myReviewsDeleteShort => 'Eliminar';
 }

@@ -4282,4 +4282,74 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get rateAspectRate => 'Rate';
+
+  @override
+  String get myReviewsTitle => 'My reviews';
+
+  @override
+  String get myReviewsRowSubtitle =>
+      'What taskers said about you, and your reviews';
+
+  @override
+  String get myReviewsAboutMe => 'About me';
+
+  @override
+  String get myReviewsIWrote => 'I wrote';
+
+  @override
+  String get myReviewsEmptyAboutMe =>
+      'Reviews from taskers appear here after completed tasks.';
+
+  @override
+  String get myReviewsEmptyWritten =>
+      'Reviews you write about taskers appear here.';
+
+  @override
+  String myReviewsNoneWithStars(int stars) {
+    return 'No reviews with $stars stars. Tap the same row again to see them all.';
+  }
+
+  @override
+  String myReviewsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count reviews',
+      one: '1 review',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get myReviewsYouReviewed => 'You reviewed';
+
+  @override
+  String get myReviewsViewTask => 'View task';
+
+  @override
+  String get myReviewsEdit => 'Edit review';
+
+  @override
+  String get myReviewsDelete => 'Delete review';
+
+  @override
+  String get myReviewsDeleteTitle => 'Delete this review?';
+
+  @override
+  String get myReviewsDeleteBody => 'Your review will be removed for good.';
+
+  @override
+  String get myReviewsSomeone => 'A tasker';
+
+  @override
+  String get okReviewDeleted => 'Review deleted';
+
+  @override
+  String get errCouldNotDeleteReview => 'Could not delete your review';
+
+  @override
+  String get myReviewsEditShort => 'Edit';
+
+  @override
+  String get myReviewsDeleteShort => 'Delete';
 }

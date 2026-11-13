@@ -6,6 +6,7 @@ import 'package:latache/Authentications/base/contract.dart';
 import 'package:latache/Home/view/saved_taskers_screen.dart';
 import 'package:latache/Home/view/tab_placeholder_screen.dart';
 import 'package:latache/Home/view_model/home_view_model.dart';
+import 'package:latache/Profile/view/my_reviews_screen.dart';
 import 'package:latache/Profile/view/personal_information_screen.dart';
 import 'package:latache/Profile/view/language_screen.dart';
 import 'package:latache/Profile/view/privacy_security_screen.dart';
@@ -195,6 +196,13 @@ class _ProfileScreenState extends State<ProfileScreen>
                           title: text.profileSavedAddresses,
                           subtitle: model.addressSummary,
                           onTap: () => _open(const SavedAddressesScreen()),
+                        ),
+                        SettingsRow(
+                          flat: true,
+                          icon: Icons.star_outline_rounded,
+                          title: text.myReviewsTitle,
+                          subtitle: text.myReviewsRowSubtitle,
+                          onTap: () => _open(const MyReviewsScreen()),
                         ),
                         SettingsRow(
                           flat: true,
