@@ -1,3 +1,4 @@
+import 'package:latache/Utils/glass.dart';
 import 'package:latache/Utils/app_fonts.dart';
 import 'package:flutter/material.dart';
 import 'package:latache/l10n/app_localizations.dart';
@@ -113,8 +114,8 @@ class _TaskerChatSheetState extends State<TaskerChatSheet>
         height: media.size.height * 0.72,
         child: ClipRRect(
           borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
-          child: Container(
-            color: AppColor.cream,
+          child: GlassBar(
+            solidity: 0.58,
             child: Column(
               children: [
                 _SheetHeader(conversation: conversation),

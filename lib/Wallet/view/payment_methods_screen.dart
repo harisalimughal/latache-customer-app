@@ -1,3 +1,4 @@
+import 'package:latache/Utils/glass.dart';
 import 'package:latache/Utils/app_fonts.dart';
 import 'package:flutter/material.dart';
 import 'package:latache/l10n/app_localizations.dart';
@@ -57,7 +58,7 @@ class _PaymentMethodsScreenState extends State<PaymentMethodsScreen>
   Future<void> _confirmDelete(SavedPaymentMethod card) async {
     final bool? confirmed = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
+      builder: (dialogContext) => GlassAlertDialog(
         backgroundColor: AppColor.surface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Text(

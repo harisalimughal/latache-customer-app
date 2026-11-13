@@ -1,3 +1,4 @@
+import 'package:latache/Utils/app_spinner.dart';
 import 'package:latache/Utils/app_fonts.dart';
 
 import 'dart:ui' as ui;
@@ -158,7 +159,7 @@ class _ReferralsBodyState extends State<_ReferralsBody> {
       return Padding(
         padding: EdgeInsets.symmetric(vertical: 40),
         child: Center(
-          child: CircularProgressIndicator(color: AppColor.primary),
+          child: AppSpinner(color: AppColor.primary),
         ),
       );
     }

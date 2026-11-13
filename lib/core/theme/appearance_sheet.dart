@@ -1,3 +1,4 @@
+import 'package:latache/Utils/glass.dart';
 import 'package:flutter/material.dart';
 import 'package:latache/Utils/app_fonts.dart';
 import 'package:latache/core/theme/app_palette.dart';
@@ -20,10 +21,8 @@ Future<void> showAppearanceSheet(BuildContext context) {
     context: context,
     isScrollControlled: true,
     showDragHandle: true,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
-    ),
-    builder: (_) => AppearanceSheet(controller: controller),
+    backgroundColor: Colors.transparent,
+    builder: (_) => GlassSheet(child: AppearanceSheet(controller: controller)),
   );
 }
 

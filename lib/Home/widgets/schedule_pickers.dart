@@ -1,3 +1,4 @@
+import 'package:latache/Utils/glass.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
@@ -451,20 +452,14 @@ class _CustomTimeSheetState extends State<CustomTimeSheet> {
     final TimeOfDay? time = _time;
     final bool pastTime = time != null && !_inFuture;
 
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColor.cream,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-      ),
-      padding: EdgeInsets.fromLTRB(
+    return GlassBar(borderRadius: BorderRadius.vertical(top: Radius.circular(28)), solidity: 0.82, child: Padding(padding: EdgeInsets.fromLTRB(
         20,
         14,
         20,
         18 +
             MediaQuery.paddingOf(context).bottom +
             MediaQuery.viewInsetsOf(context).bottom,
-      ),
-      child: Column(
+      ), child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -541,8 +536,7 @@ class _CustomTimeSheetState extends State<CustomTimeSheet> {
             ),
           ),
         ],
-      ),
-    );
+      )));
   }
 }
 
@@ -562,10 +556,7 @@ class _PickerRow extends StatelessWidget {
   final bool placeholder;
 
   @override
-  Widget build(BuildContext context) => Material(
-    color: AppColor.surface,
-    borderRadius: BorderRadius.circular(18),
-    child: InkWell(
+  Widget build(BuildContext context) => GlassMaterial(radius: 18, child: InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(18),
       child: Container(
@@ -606,6 +597,5 @@ class _PickerRow extends StatelessWidget {
           ],
         ),
       ),
-    ),
-  );
+    ));
 }

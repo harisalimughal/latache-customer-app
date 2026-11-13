@@ -307,6 +307,8 @@ class _DashboardScreenState extends State<DashboardScreen>
     controller: _provider.tabController,
     tabs: _tabs(AppLocalizations.of(context)),
     backgroundColor: AppColor.page,
+    // The bar floats: clear of the screen edges, rounded all round.
+    margin: const EdgeInsets.fromLTRB(14, 0, 14, 8),
     handleAndroidBackButtonPress: true,
     stateManagement: true,
     onTabChanged: _onTabChanged,
@@ -318,19 +320,18 @@ class _DashboardScreenState extends State<DashboardScreen>
           if (_mayOpen(index)) navBarConfig.onItemSelected(index);
         },
       ),
-      height: 68,
+      height: 72,
       navBarDecoration: NavBarDecoration(
-        color: AppColor.surface,
+        // Glass: the bar lets the page's colour through.
+        color: AppColor.surface.withValues(alpha: 0.66),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.75), width: 1.1),
         padding: EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-        borderRadius: BorderRadius.only(
-          topLeft: Radius.circular(22),
-          topRight: Radius.circular(22),
-        ),
+        borderRadius: BorderRadius.all(Radius.circular(30)),
         boxShadow: [
           BoxShadow(
-            color: Color(0x14000000),
-            blurRadius: 18,
-            offset: Offset(0, -4),
+            color: Color(0x24994328),
+            blurRadius: 26,
+            offset: Offset(0, 10),
           ),
         ],
       ),

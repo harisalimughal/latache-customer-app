@@ -1,3 +1,5 @@
+import 'package:latache/Utils/glass.dart';
+import 'package:latache/Utils/app_spinner.dart';
 import 'package:latache/Utils/app_fonts.dart';
 import 'package:flutter/material.dart';
 import 'package:latache/core/locale/status_labels.dart';
@@ -148,7 +150,7 @@ class _DisputeBodyState extends State<_DisputeBody> {
     final TextEditingController reason = TextEditingController();
     final String? message = await showDialog<String>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => GlassAlertDialog(
         backgroundColor: AppColor.surface,
         title: Text(
           AppLocalizations.of(context).uiAppealDecision,
@@ -191,9 +193,7 @@ class _DisputeBodyState extends State<_DisputeBody> {
             child: dispute == null
                 ? Center(
                     child: model.loadError.isEmpty
-                        ? CircularProgressIndicator(
-                            color: AppColor.primary,
-                          )
+                        ? AppSpinner(color: AppColor.primary)
                         : Padding(
                             padding: const EdgeInsets.all(24),
                             child: EmptyStateBox(
@@ -661,10 +661,7 @@ class _CommentsCard extends StatelessWidget {
                     ? const SizedBox(
                         height: 18,
                         width: 18,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Colors.white,
-                        ),
+                        child: AppSpinner(color: Colors.white),
                       )
                     : const Icon(Icons.send_rounded, color: Colors.white),
               ),

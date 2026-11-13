@@ -1,3 +1,5 @@
+import 'package:latache/Utils/glass.dart';
+import 'package:latache/Utils/app_spinner.dart';
 import 'package:latache/Utils/app_fonts.dart';
 import 'package:flutter/material.dart';
 import 'package:latache/core/locale/status_labels.dart';
@@ -147,9 +149,7 @@ class _SupportBody extends StatelessWidget {
                           Padding(
                             padding: EdgeInsets.all(24),
                             child: Center(
-                              child: CircularProgressIndicator(
-                                color: AppColor.primary,
-                              ),
+                              child: AppSpinner(color: AppColor.primary),
                             ),
                           )
                         else if (model.loadError.isNotEmpty)
@@ -538,18 +538,12 @@ class _StartLiveChatSheetState extends State<_StartLiveChatSheet> {
   Widget build(BuildContext context) {
     final AppLocalizations text = AppLocalizations.of(context);
     final SupportViewModel model = context.watch<SupportViewModel>();
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColor.surface,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
-      ),
-      padding: EdgeInsets.fromLTRB(
+    return GlassBar(borderRadius: BorderRadius.vertical(top: Radius.circular(26)), solidity: 0.58, child: Padding(padding: EdgeInsets.fromLTRB(
         20,
         12,
         20,
         16 + MediaQuery.viewInsetsOf(context).bottom,
-      ),
-      child: SafeArea(
+      ), child: SafeArea(
         top: false,
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -622,8 +616,7 @@ class _StartLiveChatSheetState extends State<_StartLiveChatSheet> {
             ),
           ],
         ),
-      ),
-    );
+      )));
   }
 }
 

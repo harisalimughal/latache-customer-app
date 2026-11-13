@@ -1,3 +1,4 @@
+import 'package:latache/Utils/glass.dart';
 import 'package:flutter/material.dart';
 import 'package:latache/Utils/app_fonts.dart';
 import 'package:latache/Utils/colors.dart';
@@ -11,13 +12,10 @@ import 'package:provider/provider.dart';
 /// when signed in, saves it on the account.
 Future<void> showLanguageSheet(BuildContext context) => showModalBottomSheet<void>(
   context: context,
-  backgroundColor: AppColor.surface,
+  backgroundColor: Colors.transparent,
   isScrollControlled: true,
   showDragHandle: true,
-  shape: const RoundedRectangleBorder(
-    borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
-  ),
-  builder: (_) => const LanguageSheet(),
+  builder: (_) => GlassSheet(child: const LanguageSheet()),
 );
 
 class LanguageSheet extends StatelessWidget {

@@ -1,3 +1,4 @@
+import 'package:latache/Utils/glass.dart';
 import 'package:latache/Utils/app_fonts.dart';
 import 'package:flutter/material.dart';
 import 'package:latache/Utils/colors.dart';
@@ -37,7 +38,9 @@ class ConfirmDialog extends StatelessWidget {
       insetPadding: const EdgeInsets.symmetric(horizontal: 28, vertical: 24),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 380),
-        child: Container(
+        child: GlassContainer(
+          radius: 28,
+          solidity: 0.58,
           padding: const EdgeInsets.fromLTRB(24, 28, 24, 22),
           decoration: BoxDecoration(
             color: AppColor.surface,

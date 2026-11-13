@@ -1,3 +1,4 @@
+import 'package:latache/Utils/app_spinner.dart';
 import 'package:latache/Utils/app_fonts.dart';
 import 'package:flutter/material.dart';
 import 'package:latache/l10n/app_localizations.dart';
@@ -155,10 +156,7 @@ class _SavedTaskersScreenState extends State<SavedTaskersScreen>
                                   child: SizedBox(
                                     height: 24,
                                     width: 24,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2.4,
-                                      color: AppColor.primary,
-                                    ),
+                                    child: AppSpinner(color: AppColor.primary),
                                   ),
                                 ),
                               ),

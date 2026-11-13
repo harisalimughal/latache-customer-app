@@ -328,11 +328,12 @@ void main() {
       ));
     }
 
-    testWidgets('is painted in dark and left out of light', (tester) async {
+    testWidgets('is painted in both: the gradient in dark, the cream with soft colour in light', (tester) async {
       await pump(tester, ThemeMode.dark);
       expect(hasBackdrop(tester), isTrue);
       await pump(tester, ThemeMode.light);
-      expect(hasBackdrop(tester), isFalse);
+      // The same widgets in both, so a theme switch never remounts the app.
+      expect(hasBackdrop(tester), isTrue);
     });
 
     testWidgets('runs from terracotta at the top to near-black at the bottom, never flat black', (tester) async {
@@ -364,12 +365,12 @@ void main() {
       expect(at(width - 4, height ~/ 3).r, greaterThan(at(4, height ~/ 3).r));
     });
 
-    test('pages are clear in dark, so it shows through, and flat cream in light', () {
+    test('pages are clear in both themes, so the ground (and the glass on it) shows through', () {
       addTearDown(() => AppPalette.current = AppPalette.light);
       AppPalette.current = AppPalette.dark;
       expect(AppColor.page, Colors.transparent);
       AppPalette.current = AppPalette.light;
-      expect(AppColor.page, AppPalette.light.background);
+      expect(AppColor.page, Colors.transparent);
     });
 
     test('keeps the grey caption text readable where it sits straight on the gradient', () {

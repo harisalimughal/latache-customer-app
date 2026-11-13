@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:latache/Utils/glass.dart';
+import 'package:latache/Utils/app_spinner.dart';
 import 'package:latache/Utils/app_fonts.dart';
 import 'package:flutter/material.dart';
 import 'package:latache/l10n/app_localizations.dart';
@@ -180,8 +182,8 @@ class _LocationPickerViewState extends State<_LocationPickerView>
           height: media.size.height * 0.82,
           child: ClipRRect(
             borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
-            child: Container(
-              color: AppColor.cream,
+            child: GlassBar(
+              solidity: 0.58,
               child: Column(
                 children: [
                   _PickerHeader(dismissible: !widget.mandatory),
@@ -447,10 +449,7 @@ class _CurrentLocationTile extends StatelessWidget {
             SizedBox(
               height: 18,
               width: 18,
-              child: CircularProgressIndicator(
-                strokeWidth: 2.2,
-                color: AppColor.primary,
-              ),
+              child: AppSpinner(color: AppColor.primary),
             )
           else
             Icon(
@@ -481,7 +480,7 @@ class _Results extends StatelessWidget {
     }
     if (model.searching && model.suggestions.isEmpty) {
       return Center(
-        child: CircularProgressIndicator(color: AppColor.primary),
+        child: AppSpinner(color: AppColor.primary),
       );
     }
     if (!model.hasQuery) {

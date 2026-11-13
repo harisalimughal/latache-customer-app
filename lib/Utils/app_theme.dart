@@ -104,7 +104,7 @@ class AppTheme {
       // Dark-only defaults: in light these are already what Material picks.
       // Clear in dark, so the gradient behind every page (page_backdrop.dart)
       // shows through; light keeps Material's default.
-      scaffoldBackgroundColor: p.isDark ? Colors.transparent : null,
+      scaffoldBackgroundColor: Colors.transparent,
       // Each page that slides in brings the gradient with it.
       pageTransitionsTheme: const PageTransitionsTheme(
         builders: {

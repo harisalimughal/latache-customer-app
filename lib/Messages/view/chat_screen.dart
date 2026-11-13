@@ -1,3 +1,4 @@
+import 'package:latache/Utils/glass.dart';
 import 'package:latache/Utils/app_fonts.dart';
 import 'package:flutter/material.dart';
 import 'package:fluttertoast/fluttertoast.dart' show ToastGravity;
@@ -214,12 +215,8 @@ class _ChatHeader extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) => Container(
-    width: double.infinity,
-    decoration: BoxDecoration(
-      color: AppColor.surface,
-      border: Border(bottom: BorderSide(color: kCardBorder)),
-    ),
+  Widget build(BuildContext context) => GlassBar(
+    edgeAtBottom: true,
     child: SafeArea(
       bottom: false,
       child: Padding(

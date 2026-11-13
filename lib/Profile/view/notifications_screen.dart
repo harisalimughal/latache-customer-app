@@ -1,3 +1,5 @@
+import 'package:latache/Utils/app_spinner.dart';
+import 'package:latache/Utils/glass.dart';
 import 'package:latache/Utils/app_fonts.dart';
 import 'package:flutter/material.dart';
 import 'package:latache/l10n/app_localizations.dart';
@@ -383,7 +385,7 @@ class _LoadMoreButton extends StatelessWidget {
     child: Center(
       child: GestureDetector(
         onTap: loading ? null : onTap,
-        child: Container(
+        child: GlassContainer(radius: 24,
           padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
           decoration: BoxDecoration(
             color: AppColor.surface,
@@ -394,10 +396,7 @@ class _LoadMoreButton extends StatelessWidget {
               ? SizedBox(
                   height: 18,
                   width: 18,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: AppColor.primary,
-                  ),
+                  child: AppSpinner(color: AppColor.primary),
                 )
               : Text(
                   AppLocalizations.of(context).uiShowMore,

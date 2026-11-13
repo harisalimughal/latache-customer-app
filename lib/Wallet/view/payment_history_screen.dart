@@ -1,3 +1,4 @@
+import 'package:latache/Utils/app_spinner.dart';
 import 'package:latache/Utils/app_fonts.dart';
 
 import 'dart:ui' as ui;
@@ -96,7 +97,7 @@ class _HistoryBody extends StatelessWidget {
       return Padding(
         padding: EdgeInsets.symmetric(vertical: 40),
         child: Center(
-          child: CircularProgressIndicator(color: AppColor.primary),
+          child: AppSpinner(color: AppColor.primary),
         ),
       );
     }

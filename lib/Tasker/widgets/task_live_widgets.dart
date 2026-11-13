@@ -1,3 +1,5 @@
+import 'package:latache/Utils/app_spinner.dart';
+import 'package:latache/Utils/glass.dart';
 import 'package:latache/Utils/app_fonts.dart';
 
 import 'dart:async';
@@ -284,7 +286,7 @@ class OutlineAction extends StatelessWidget {
         child: AnimatedOpacity(
           opacity: enabled || loading ? 1 : 0.5,
           duration: const Duration(milliseconds: 150),
-          child: Container(
+          child: GlassContainer(radius: 14,
             height: height,
             alignment: Alignment.center,
             padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -297,10 +299,7 @@ class OutlineAction extends StatelessWidget {
                 ? SizedBox(
                     height: 18,
                     width: 18,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: color,
-                    ),
+                    child: AppSpinner(color: color),
                   )
                 : Row(
                     mainAxisSize: MainAxisSize.min,
@@ -681,7 +680,7 @@ class _DistanceChip extends StatelessWidget {
   final String label;
 
   @override
-  Widget build(BuildContext context) => Container(
+  Widget build(BuildContext context) => GlassContainer(radius: 20,
     padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
     decoration: BoxDecoration(
       color: AppColor.surface,
@@ -960,7 +959,7 @@ class WorkCodePanel extends StatelessWidget {
     active: !code.isExpiredAt(DateTime.now()),
     builder: (context, now) {
       final bool expired = code.isExpiredAt(now);
-      return Container(
+      return GlassContainer(radius: 16,
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
         decoration: BoxDecoration(
           color: AppColor.cream,
@@ -1067,10 +1066,7 @@ class _CopyCodeButton extends StatelessWidget {
   Widget build(BuildContext context) => Semantics(
     button: true,
     label: AppLocalizations.of(context).taskCopyCode,
-    child: Material(
-      color: AppColor.surface,
-      borderRadius: BorderRadius.circular(22),
-      child: InkWell(
+    child: GlassMaterial(radius: 22, child: InkWell(
         onTap: () => _copy(context),
         borderRadius: BorderRadius.circular(22),
         child: Container(
@@ -1095,8 +1091,7 @@ class _CopyCodeButton extends StatelessWidget {
             ],
           ),
         ),
-      ),
-    ),
+      )),
   );
 }
 
@@ -1455,10 +1450,7 @@ class _HeroButton extends StatelessWidget {
               ? const SizedBox(
                   width: 22,
                   height: 22,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2.4,
-                    color: Colors.white,
-                  ),
+                  child: AppSpinner(color: Colors.white),
                 )
               : Row(
                   mainAxisSize: MainAxisSize.min,

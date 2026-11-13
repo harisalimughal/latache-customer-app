@@ -1,3 +1,5 @@
+import 'package:latache/Utils/app_spinner.dart';
+import 'package:latache/Utils/glass.dart';
 import 'package:latache/Utils/app_fonts.dart';
 import 'package:flutter/material.dart';
 import 'package:latache/core/locale/status_labels.dart';
@@ -172,9 +174,7 @@ class _TicketBodyState extends State<_TicketBody> {
             child: ticket == null
                 ? Center(
                     child: model.loadError.isEmpty
-                        ? CircularProgressIndicator(
-                            color: AppColor.primary,
-                          )
+                        ? AppSpinner(color: AppColor.primary)
                         : Padding(
                             padding: const EdgeInsets.all(24),
                             child: EmptyStateBox(
@@ -581,10 +581,7 @@ class _Composer extends StatelessWidget {
               ? const SizedBox(
                   height: 18,
                   width: 18,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: Colors.white,
-                  ),
+                  child: AppSpinner(color: Colors.white),
                 )
               : const Icon(Icons.send_rounded, color: Colors.white),
         ),
@@ -601,7 +598,7 @@ class _AgentTyping extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Align(
     alignment: AlignmentDirectional.centerStart,
-    child: Container(
+    child: GlassContainer(radius: 18,
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(

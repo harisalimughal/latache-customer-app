@@ -1,3 +1,5 @@
+import 'package:latache/Utils/app_spinner.dart';
+import 'package:latache/Utils/glass.dart';
 import 'package:latache/Messages/chat_policy.dart';
 import 'package:latache/Utils/app_fonts.dart';
 import 'package:flutter/material.dart';
@@ -118,7 +120,7 @@ class _TaskerScreenState extends State<TaskerScreen> implements TaskerView {
 
     return Scaffold(
       backgroundColor: AppColor.page,
-      body: RefreshIndicator(
+      body: GlassPage(child: RefreshIndicator(
         color: AppColor.primary,
         onRefresh: model.refresh,
         child: ListView(
@@ -244,7 +246,7 @@ class _TaskerScreenState extends State<TaskerScreen> implements TaskerView {
             ),
           ],
         ),
-      ),
+      )),
     );
   }
 
@@ -1191,7 +1193,8 @@ class _SegmentBar extends StatelessWidget {
     );
     final int index = labels.indexWhere((e) => e.key == segment);
 
-    return Container(
+    return GlassContainer(
+      radius: 28,
       padding: const EdgeInsets.all(5),
       decoration: BoxDecoration(
         color: AppColor.primary.withValues(alpha: 0.09),
@@ -1213,13 +1216,21 @@ class _SegmentBar extends StatelessWidget {
                   width: constraints.maxWidth / labels.length,
                   height: 42,
                   decoration: BoxDecoration(
-                    color: AppColor.surface,
+                    // The chosen segment is a lit terracotta pill.
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        AppColor.primary,
+                        Color.lerp(AppColor.primary, Colors.black, 0.28)!,
+                      ],
+                    ),
                     borderRadius: BorderRadius.circular(23),
-                    boxShadow: const [
+                    boxShadow: [
                       BoxShadow(
-                        color: Color(0x1F7A331F),
-                        blurRadius: 10,
-                        offset: Offset(0, 3),
+                        color: AppColor.primary.withValues(alpha: 0.35),
+                        blurRadius: 12,
+                        offset: const Offset(0, 4),
                       ),
                     ],
                   ),
@@ -1246,7 +1257,7 @@ class _SegmentBar extends StatelessWidget {
                                       ? FontWeight.w800
                                       : FontWeight.w600,
                                   color: entry.key == segment
-                                      ? AppColor.primary
+                                      ? Colors.white
                                       : AppColor.textSecondary,
                                 ),
                                 child: Text(entry.value, maxLines: 1),
@@ -1343,7 +1354,8 @@ class _TaskCard extends StatelessWidget {
     return GestureDetector(
       onTap: onOpen,
       behavior: HitTestBehavior.opaque,
-      child: Container(
+      child: GlassContainer(
+        radius: 26,
         margin: const EdgeInsets.only(bottom: 14),
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
@@ -1883,7 +1895,7 @@ class _LoadMoreButton extends StatelessWidget {
     child: Center(
       child: GestureDetector(
         onTap: loading ? null : onTap,
-        child: Container(
+        child: GlassContainer(radius: 24,
           padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
           decoration: BoxDecoration(
             color: AppColor.surface,
@@ -1894,10 +1906,7 @@ class _LoadMoreButton extends StatelessWidget {
               ? SizedBox(
                   height: 18,
                   width: 18,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: AppColor.primary,
-                  ),
+                  child: AppSpinner(color: AppColor.primary),
                 )
               : Text(
                   AppLocalizations.of(context).tasksShowMore,

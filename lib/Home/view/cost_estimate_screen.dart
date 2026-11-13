@@ -1,3 +1,4 @@
+import 'package:latache/Utils/glass.dart';
 import 'package:latache/core/theme/page_backdrop.dart';
 import 'package:latache/Utils/app_fonts.dart';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -528,18 +529,7 @@ class _PayBar extends StatelessWidget {
   final VoidCallback? onPay;
 
   @override
-  Widget build(BuildContext context) => Container(
-    decoration: BoxDecoration(
-      color: AppColor.surface,
-      border: Border(top: BorderSide(color: kCardBorder)),
-      boxShadow: [
-        BoxShadow(
-          color: Color(0x0F7A331F),
-          blurRadius: 18,
-          offset: Offset(0, -6),
-        ),
-      ],
-    ),
+  Widget build(BuildContext context) => GlassBar(
     child: SafeArea(
       top: false,
       child: Padding(

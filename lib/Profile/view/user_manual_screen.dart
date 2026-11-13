@@ -1,3 +1,4 @@
+import 'package:latache/Utils/glass.dart';
 import 'package:flutter/material.dart';
 import 'package:latache/Home/widgets/booking_widgets.dart';
 import 'package:latache/Support/view/support_screen.dart';
@@ -249,7 +250,7 @@ class _TopicCard extends StatelessWidget {
     final LinearGradient disc = _discs[(number - 1) % _discs.length];
     final AppLocalizations text = AppLocalizations.of(context);
 
-    return Container(
+    return GlassContainer(radius: 24,
       margin: const EdgeInsets.only(bottom: 14),
       decoration: BoxDecoration(
         color: AppColor.surface,

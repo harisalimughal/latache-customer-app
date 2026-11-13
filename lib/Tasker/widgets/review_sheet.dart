@@ -1,3 +1,4 @@
+import 'package:latache/Utils/glass.dart';
 import 'package:latache/Utils/app_fonts.dart';
 import 'package:flutter/material.dart';
 import 'package:latache/l10n/app_localizations.dart';
@@ -135,12 +136,7 @@ class _ReviewSheetState extends State<ReviewSheet> {
   }
 
   @override
-  Widget build(BuildContext context) => Container(
-    decoration: BoxDecoration(
-      color: AppColor.surface,
-      borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
-    ),
-    child: SafeArea(
+  Widget build(BuildContext context) => GlassBar(borderRadius: BorderRadius.vertical(top: Radius.circular(26)), solidity: 0.58, child: SafeArea(
       top: false,
       child: Padding(
         padding: EdgeInsets.fromLTRB(
@@ -309,6 +305,5 @@ class _ReviewSheetState extends State<ReviewSheet> {
           ),
         ),
       ),
-    ),
-  );
+    ));
 }

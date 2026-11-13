@@ -1,3 +1,5 @@
+import 'package:latache/Utils/glass.dart';
+import 'package:latache/Utils/app_spinner.dart';
 import 'package:latache/Utils/app_fonts.dart';
 import 'package:flutter/material.dart';
 import 'package:latache/l10n/app_localizations.dart';
@@ -26,12 +28,7 @@ class _SheetFrame extends StatelessWidget {
   final List<Widget> children;
 
   @override
-  Widget build(BuildContext context) => Container(
-    decoration: BoxDecoration(
-      color: AppColor.surface,
-      borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
-    ),
-    child: SafeArea(
+  Widget build(BuildContext context) => GlassBar(borderRadius: BorderRadius.vertical(top: Radius.circular(26)), solidity: 0.58, child: SafeArea(
       top: false,
       child: Padding(
         padding: EdgeInsets.fromLTRB(
@@ -83,8 +80,7 @@ class _SheetFrame extends StatelessWidget {
           ),
         ),
       ),
-    ),
-  );
+    ));
 }
 
 Future<T?> _showSheet<T>(BuildContext context, Widget sheet) =>
@@ -543,7 +539,7 @@ class _RescheduleSheetState extends State<RescheduleSheet> {
           Padding(
             padding: EdgeInsets.symmetric(vertical: 28),
             child: Center(
-              child: CircularProgressIndicator(color: AppColor.primary),
+              child: AppSpinner(color: AppColor.primary),
             ),
           )
         else if (_error.isNotEmpty) ...[

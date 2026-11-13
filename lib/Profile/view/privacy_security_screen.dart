@@ -1,3 +1,4 @@
+import 'package:latache/Utils/app_spinner.dart';
 import 'package:latache/Utils/password_rules.dart';
 import 'package:latache/Utils/password_strength_meter.dart';
 import 'package:latache/Utils/app_fonts.dart';
@@ -281,7 +282,7 @@ class _PrivacyBodyState extends State<_PrivacyBody> {
       return Padding(
         padding: EdgeInsets.symmetric(vertical: 28),
         child: Center(
-          child: CircularProgressIndicator(color: AppColor.primary),
+          child: AppSpinner(color: AppColor.primary),
         ),
       );
     }
@@ -395,10 +396,7 @@ class _SessionRow extends StatelessWidget {
                 ? SizedBox(
                     height: 20,
                     width: 20,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2.2,
-                      color: AppColor.danger,
-                    ),
+                    child: AppSpinner(color: AppColor.danger),
                   )
                 : TextButton(
                     onPressed: onSignOut,

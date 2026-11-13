@@ -51,26 +51,33 @@ class PageBackdrop extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppPalette palette = Theme.of(context).extension<AppPalette>() ?? AppPalette.light;
-    // The same widgets in light and dark, only the painter differs: returning the
-    // bare child in light would change the tree on every theme switch and
-    // remount the whole app, so each screen would load its data again.
+    // The same widgets in light and dark, only the painting differs, so the
+    // tree never changes on a theme switch (which would remount the app).
+    // Light paints the cream ground with soft colour for the glass to blur;
+    // dark paints the terracotta gradient.
     return CustomPaint(
-      painter: palette.isDark ? _PagePainter(MediaQuery.sizeOf(context)) : null,
+      painter: _PagePainter(MediaQuery.sizeOf(context), dark: palette.isDark, ground: palette.background),
       child: child,
     );
   }
 }
 
 class _PagePainter extends CustomPainter {
-  const _PagePainter(this.screen);
+  const _PagePainter(this.screen, {required this.dark, required this.ground});
 
   final Size screen;
+  final bool dark;
+  final Color ground;
 
   @override
   void paint(Canvas canvas, Size size) {
-    // The gradient is laid out on the whole screen, but only this box is painted.
+    // The ground is laid out on the whole screen, but only this box is painted.
     canvas.clipRect(Offset.zero & size);
     final Rect rect = Offset.zero & screen;
+    if (!dark) {
+      _paintLight(canvas, rect);
+      return;
+    }
 
     canvas.drawRect(
       rect,
@@ -108,8 +115,31 @@ class _PagePainter extends CustomPainter {
     );
   }
 
+  /// The day ground: cream, with big soft blobs of brand colour, so the glass
+  /// panels on every page have something to blur.
+  void _paintLight(Canvas canvas, Rect rect) {
+    canvas.drawRect(rect, Paint()..color = ground);
+    void blob(Alignment at, double radius, Color color) {
+      final Offset centre = at.alongSize(rect.size) + rect.topLeft;
+      final double r = rect.shortestSide * radius;
+      canvas.drawCircle(
+        centre,
+        r,
+        Paint()
+          ..shader = RadialGradient(colors: [color, color.withValues(alpha: 0)]).createShader(
+            Rect.fromCircle(center: centre, radius: r),
+          ),
+      );
+    }
+
+    blob(const Alignment(1.0, -0.75), 0.9, const Color(0xFF9C4325).withValues(alpha: 0.26));
+    blob(const Alignment(-1.1, -0.05), 0.85, const Color(0xFFE6C28F).withValues(alpha: 0.55));
+    blob(const Alignment(0.95, 0.55), 0.8, const Color(0xFFE8A087).withValues(alpha: 0.40));
+    blob(const Alignment(-0.7, 1.0), 0.75, const Color(0xFF9C4325).withValues(alpha: 0.18));
+  }
+
   @override
-  bool shouldRepaint(_PagePainter old) => old.screen != screen;
+  bool shouldRepaint(_PagePainter old) => old.screen != screen || old.dark != dark || old.ground != ground;
 }
 
 /// The platform's usual page transition, with [PageBackdrop] painted behind

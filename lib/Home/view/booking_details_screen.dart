@@ -1,3 +1,4 @@
+import 'package:latache/Utils/app_spinner.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:latache/Authentications/base/contract.dart';
@@ -714,10 +715,7 @@ class _PhotoTile extends StatelessWidget {
                         child: const SizedBox(
                           height: 22,
                           width: 22,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2.4,
-                            color: Colors.white,
-                          ),
+                          child: AppSpinner(color: Colors.white),
                         ),
                       ),
                     if (photo.failed)

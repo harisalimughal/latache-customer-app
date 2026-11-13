@@ -1,3 +1,5 @@
+import 'package:latache/Utils/app_spinner.dart';
+import 'package:latache/Utils/glass.dart';
 import 'package:flutter/material.dart';
 import 'package:latache/Home/model/user_location.dart';
 import 'package:latache/Home/view/location_picker_sheet.dart';
@@ -47,10 +49,7 @@ class ServiceLocationBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final HomeViewModel home = context.watch<HomeViewModel>();
     final AppLocalizations text = AppLocalizations.of(context);
-    return Material(
-      color: AppColor.surface,
-      borderRadius: BorderRadius.circular(16),
-      child: InkWell(
+    return GlassMaterial(radius: 16, child: InkWell(
         borderRadius: BorderRadius.circular(16),
         onTap: () => _change(context),
         child: Container(
@@ -100,8 +99,7 @@ class ServiceLocationBar extends StatelessWidget {
             ],
           ),
         ),
-      ),
-    );
+      ));
   }
 }
 
@@ -151,14 +149,7 @@ class _SavedAddressesSheetState extends State<_SavedAddressesSheet> {
 
     return SafeArea(
       top: false,
-      child: Container(
-        constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.75),
-        decoration: BoxDecoration(
-          color: AppColor.cream,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
-        ),
-        padding: const EdgeInsets.fromLTRB(20, 14, 20, 16),
-        child: Column(
+      child: ConstrainedBox(constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.75), child: GlassBar(borderRadius: BorderRadius.vertical(top: Radius.circular(26)), solidity: 0.82, child: Padding(padding: const EdgeInsets.fromLTRB(20, 14, 20, 16), child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -183,7 +174,7 @@ class _SavedAddressesSheetState extends State<_SavedAddressesSheet> {
                   ? Padding(
                       padding: const EdgeInsets.symmetric(vertical: 18),
                       child: loading
-                          ? const Center(child: CircularProgressIndicator())
+                          ? const Center(child: AppSpinner())
                           : Text(
                               text.serviceNoSavedAddresses,
                               style: AppFonts.body(
@@ -222,8 +213,7 @@ class _SavedAddressesSheetState extends State<_SavedAddressesSheet> {
               ),
             ),
           ],
-        ),
-      ),
+        )))),
     );
   }
 }
@@ -244,10 +234,7 @@ class _AddressRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: 8),
-    child: Material(
-      color: AppColor.surface,
-      borderRadius: BorderRadius.circular(16),
-      child: InkWell(
+    child: GlassMaterial(radius: 16, child: InkWell(
         borderRadius: BorderRadius.circular(16),
         onTap: onTap,
         child: Container(
@@ -312,7 +299,6 @@ class _AddressRow extends StatelessWidget {
             ],
           ),
         ),
-      ),
-    ),
+      )),
   );
 }

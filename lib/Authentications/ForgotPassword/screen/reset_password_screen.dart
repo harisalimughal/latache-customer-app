@@ -1,3 +1,4 @@
+import 'package:latache/Utils/glass.dart';
 import 'package:latache/Utils/app_fonts.dart';
 import 'package:latache/Utils/password_rules.dart';
 
@@ -182,7 +183,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen>
                       padding: const EdgeInsets.fromLTRB(22, 8, 22, 28),
                       child: FadeSlideIn(
                         offsetY: 26,
-                        child: Container(
+                        child: GlassContainer(radius: 28,
                           width: double.infinity,
                           padding: const EdgeInsets.fromLTRB(24, 30, 24, 28),
                           decoration: BoxDecoration(

@@ -1,3 +1,4 @@
+import 'package:latache/Utils/glass.dart';
 import 'package:latache/Utils/app_fonts.dart';
 import 'package:flutter/material.dart';
 import 'package:latache/l10n/app_localizations.dart';
@@ -117,7 +118,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeScreenView {
 
     return Scaffold(
       backgroundColor: AppColor.page,
-      body: RefreshIndicator(
+      body: GlassPage(child: RefreshIndicator(
         color: AppColor.primary,
         onRefresh: model.refresh,
         child: ListView(
@@ -301,7 +302,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeScreenView {
             ),
           ],
         ),
-      ),
+      )),
     );
   }
 

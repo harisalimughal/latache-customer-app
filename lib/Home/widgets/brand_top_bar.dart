@@ -1,3 +1,4 @@
+import 'package:latache/Utils/glass.dart';
 import 'package:latache/Utils/app_fonts.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
@@ -191,9 +192,9 @@ class ScreenTitleBar extends StatelessWidget {
   final bool showBack;
 
   @override
-  Widget build(BuildContext context) => Container(
-    width: double.infinity,
-    color: AppColor.surface,
+  Widget build(BuildContext context) => GlassBar(
+    edgeAtBottom: true,
+    child: Padding(
     padding: EdgeInsets.fromLTRB(showBack ? 8 : 20, 10, 16, 12),
     child: MaxWidthBox(
       child: Row(
@@ -229,6 +230,7 @@ class ScreenTitleBar extends StatelessWidget {
           ],
         ],
       ),
+    ),
     ),
   );
 }

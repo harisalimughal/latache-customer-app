@@ -1,3 +1,4 @@
+import 'package:latache/Utils/glass.dart';
 import 'package:latache/Utils/app_fonts.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -141,12 +142,7 @@ class PhotoSourceSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppLocalizations text = AppLocalizations.of(context);
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColor.surface,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
-      ),
-      child: SafeArea(
+    return GlassBar(borderRadius: BorderRadius.vertical(top: Radius.circular(26)), solidity: 0.58, child: SafeArea(
         top: false,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
@@ -199,8 +195,7 @@ class PhotoSourceSheet extends StatelessWidget {
             ),
           ),
         ),
-      ),
-    );
+      ));
   }
 }
 

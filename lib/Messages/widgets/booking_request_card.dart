@@ -1,3 +1,4 @@
+import 'package:latache/Utils/glass.dart';
 import 'package:flutter/material.dart';
 import 'package:latache/Utils/app_fonts.dart';
 import 'package:latache/Utils/colors.dart';
@@ -189,7 +190,7 @@ class BookingRequestCard extends StatelessWidget {
         ? text.reqCardPhotosOnRequest(summary.photosOnRequest)
         : '';
 
-    return Container(
+    return GlassContainer(radius: 20,
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         color: AppColor.surface,

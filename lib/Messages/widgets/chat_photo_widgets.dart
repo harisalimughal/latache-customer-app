@@ -1,3 +1,4 @@
+import 'package:latache/Utils/app_spinner.dart';
 import 'package:latache/Utils/app_fonts.dart';
 
 import 'dart:typed_data';
@@ -119,10 +120,7 @@ class MessagePhotos extends StatelessWidget {
                   child: const SizedBox(
                     height: 26,
                     width: 26,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2.6,
-                      color: Colors.white,
-                    ),
+                    child: AppSpinner(color: Colors.white),
                   ),
                 ),
               ),

@@ -1,3 +1,4 @@
+import 'package:latache/Utils/glass.dart';
 import 'package:flutter/material.dart';
 import 'package:latache/l10n/app_localizations.dart';
 import 'package:latache/Authentications/base/contract.dart';
@@ -51,7 +52,7 @@ class _MessagesScreenState extends State<MessagesScreen>
 
     return Scaffold(
       backgroundColor: AppColor.page,
-      body: Column(
+      body: GlassPage(child: Column(
         children: [
           BrandTopBar(
             title: AppLocalizations.of(context).msgTitle,
@@ -89,7 +90,7 @@ class _MessagesScreenState extends State<MessagesScreen>
             ),
           ),
         ],
-      ),
+      )),
     );
   }
 

@@ -1,3 +1,4 @@
+import 'package:latache/Utils/app_spinner.dart';
 import 'package:latache/Utils/app_fonts.dart';
 import 'package:flutter/material.dart';
 import 'package:latache/core/locale/status_labels.dart';
@@ -393,10 +394,7 @@ class _LinkedBooking extends StatelessWidget {
                 child: SizedBox(
                   height: 22,
                   width: 22,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2.4,
-                    color: AppColor.primary,
-                  ),
+                  child: AppSpinner(color: AppColor.primary),
                 ),
               ),
             )

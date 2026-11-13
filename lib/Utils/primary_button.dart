@@ -1,3 +1,4 @@
+import 'package:latache/Utils/app_spinner.dart';
 import 'package:latache/Utils/app_fonts.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -81,10 +82,7 @@ class _PrimaryButtonState extends State<PrimaryButton> {
                       key: ValueKey('loading'),
                       height: 22,
                       width: 22,
-                      child: CircularProgressIndicator(
-                        color: Colors.white,
-                        strokeWidth: 2.4,
-                      ),
+                      child: AppSpinner(color: Colors.white),
                     )
                   : Row(
                       key: const ValueKey('label'),

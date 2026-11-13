@@ -1,3 +1,4 @@
+import 'package:latache/Utils/glass.dart';
 import 'package:latache/Utils/app_fonts.dart';
 import 'package:flutter/material.dart';
 import 'package:latache/l10n/app_localizations.dart';
@@ -346,7 +347,7 @@ class _OutlinedAction extends StatelessWidget {
   @override
   Widget build(BuildContext context) => GestureDetector(
     onTap: onTap,
-    child: Container(
+    child: GlassContainer(radius: 14,
       height: 46,
       alignment: Alignment.center,
       padding: const EdgeInsets.symmetric(horizontal: 10),

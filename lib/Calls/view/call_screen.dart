@@ -1,3 +1,4 @@
+import 'package:latache/Utils/app_spinner.dart';
 import 'package:latache/Utils/app_fonts.dart';
 
 import 'dart:async';
@@ -495,10 +496,7 @@ class _RoundButton extends StatelessWidget {
                   ? const SizedBox(
                       height: 24,
                       width: 24,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2.5,
-                        color: Colors.white,
-                      ),
+                      child: AppSpinner(color: Colors.white),
                     )
                   : Icon(icon, size: size * 0.42, color: iconColor),
             ),

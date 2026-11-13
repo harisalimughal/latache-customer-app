@@ -31,10 +31,11 @@ class AppColor {
   // Surfaces
   static Color get cream => _p.background;
 
-  /// A page's own scaffold colour: cream by day; clear by night, so the warm
-  /// terracotta gradient painted behind every page shows through
-  /// (`PageBackdrop`).
-  static Color get page => _p.isDark ? Colors.transparent : _p.background;
+  /// A page's own scaffold colour: always clear, so the ground painted behind
+  /// every page (cream with soft colour by day, the terracotta gradient by
+  /// night: `PageBackdrop`) shows through and the glass cards have something
+  /// to blur.
+  static Color get page => Colors.transparent;
   static Color get surface => _p.surface;
   static Color get surfaceRaised => _p.surfaceRaised;
   static Color get fieldFill => _p.fieldFill;

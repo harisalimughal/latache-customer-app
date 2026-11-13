@@ -1,3 +1,4 @@
+import 'package:latache/Utils/glass.dart';
 import 'package:latache/Utils/app_fonts.dart';
 import 'package:flutter/material.dart';
 import 'package:latache/l10n/app_localizations.dart';
@@ -98,7 +99,7 @@ class _WalletScreenState extends State<WalletScreen> implements HomeScreenView {
 
     return Scaffold(
       backgroundColor: AppColor.page,
-      body: Stack(
+      body: GlassPage(child: Stack(
         children: [
           RefreshIndicator(
             color: AppColor.primary,
@@ -169,7 +170,7 @@ class _WalletScreenState extends State<WalletScreen> implements HomeScreenView {
                           else
                             // One card for the lot, with a rule between rows,
                             // rather than four cards stacked.
-                            Container(
+                            GlassContainer(radius: 24,
                               decoration: BoxDecoration(
                                 color: AppColor.surface,
                                 borderRadius: BorderRadius.circular(24),
@@ -232,7 +233,7 @@ class _WalletScreenState extends State<WalletScreen> implements HomeScreenView {
               ),
             ),
         ],
-      ),
+      )),
     );
   }
 
@@ -373,7 +374,7 @@ class _LinkPill extends StatelessWidget {
   Widget build(BuildContext context) => GestureDetector(
     onTap: onTap,
     behavior: HitTestBehavior.opaque,
-    child: Container(
+    child: GlassContainer(radius: 22,
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
       decoration: BoxDecoration(

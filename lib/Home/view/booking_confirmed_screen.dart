@@ -1,3 +1,4 @@
+import 'package:latache/Utils/glass.dart';
 import 'package:latache/Utils/app_fonts.dart';
 import 'package:flutter/material.dart';
 import 'package:fluttertoast/fluttertoast.dart' show ToastGravity;
@@ -174,7 +175,7 @@ class _BookingConfirmedScreenState extends State<BookingConfirmedScreen> {
     final bool confirmed =
         await showDialog<bool>(
           context: context,
-          builder: (context) => AlertDialog(
+          builder: (context) => GlassAlertDialog(
             backgroundColor: AppColor.surface,
             title: Text(
               AppLocalizations.of(context).uiWithdrawRequestQ,
@@ -480,7 +481,7 @@ class _ReceiptCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppLocalizations text = AppLocalizations.of(context);
-    return Container(
+    return GlassContainer(radius: 26,
       decoration: BoxDecoration(
         color: AppColor.surface,
         borderRadius: BorderRadius.circular(26),

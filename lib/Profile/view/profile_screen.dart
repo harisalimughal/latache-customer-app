@@ -1,3 +1,4 @@
+import 'package:latache/Utils/glass.dart';
 import 'package:latache/core/theme/appearance_sheet.dart';
 import 'package:latache/core/theme/theme_controller.dart';
 import 'package:latache/Utils/app_fonts.dart';
@@ -156,7 +157,7 @@ class _ProfileScreenState extends State<ProfileScreen>
 
     return Scaffold(
       backgroundColor: AppColor.page,
-      body: RefreshIndicator(
+      body: GlassPage(child: RefreshIndicator(
         color: AppColor.primary,
         onRefresh: model.refresh,
         child: ListView(
@@ -312,7 +313,7 @@ class _ProfileScreenState extends State<ProfileScreen>
             ),
           ],
         ),
-      ),
+      )),
     );
   }
 

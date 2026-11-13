@@ -1,3 +1,5 @@
+import 'package:latache/Utils/glass.dart';
+import 'package:latache/Utils/app_spinner.dart';
 import 'package:latache/Messages/chat_policy.dart';
 import 'package:latache/Utils/app_fonts.dart';
 import 'package:flutter/material.dart';
@@ -414,11 +416,8 @@ class _TaskDetailsBodyState extends State<_TaskDetailsBody>
   /// What the tasker wrote about the work, in a sheet.
   Future<void> _showNotes(String notes) => showModalBottomSheet<void>(
     context: context,
-    backgroundColor: AppColor.surface,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
-    ),
-    builder: (_) => SafeArea(
+    backgroundColor: Colors.transparent,
+    builder: (_) => GlassSheet(child: SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(22, 20, 22, 22),
         child: Column(
@@ -441,7 +440,7 @@ class _TaskDetailsBodyState extends State<_TaskDetailsBody>
           ],
         ),
       ),
-    ),
+    )),
   );
 
   Future<void> _extend(Booking booking) async {
@@ -1083,7 +1082,7 @@ class _LoadingOrError extends StatelessWidget {
   Widget build(BuildContext context) {
     if (model.loadError.isEmpty) {
       return Center(
-        child: CircularProgressIndicator(color: AppColor.primary),
+        child: AppSpinner(color: AppColor.primary),
       );
     }
     return Center(
@@ -1336,10 +1335,7 @@ class _SmallAction extends StatelessWidget {
           ? SizedBox(
               height: 16,
               width: 16,
-              child: CircularProgressIndicator(
-                strokeWidth: 2,
-                color: AppColor.primary,
-              ),
+              child: AppSpinner(color: AppColor.primary),
             )
           : Row(
               mainAxisSize: MainAxisSize.min,

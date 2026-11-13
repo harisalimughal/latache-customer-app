@@ -11,6 +11,7 @@ import 'package:latache/Authentications/signup/model/signup_request.dart';
 import 'package:latache/Authentications/signup/view_model/signup_view_model.dart';
 import 'package:latache/Navigation/Navigation_service.dart';
 import 'package:latache/Utils/brand_logo.dart';
+import 'package:latache/Utils/labeled_field.dart';
 import 'package:latache/Utils/colors.dart';
 import 'package:latache/Utils/entrance_animation.dart';
 import 'package:latache/Utils/phone_field.dart';
@@ -189,308 +190,301 @@ class _SignupState extends State<Signup> implements HomeView {
     await _provider.doSignup(request: request);
   }
 
+  /// A field in the sign-up style: filled with the glass tint and a soft edge.
+  Widget _field({
+    required TextEditingController controller,
+    required String hint,
+    FocusNode? focusNode,
+    TextInputType keyboardType = TextInputType.text,
+    TextInputAction textInputAction = TextInputAction.next,
+    TextCapitalization textCapitalization = TextCapitalization.none,
+    Iterable<String>? autofillHints,
+    bool isPassword = false,
+    ValueChanged<String>? onFieldSubmitted,
+    String? Function(String?)? validator,
+  }) => AppTextField(
+    controller: controller,
+    focusNode: focusNode,
+    hintText: hint,
+    fillColor: AppColor.surface.withValues(alpha: 0.62),
+    borderColor: AppColor.fieldBorder,
+    borderRadius: 14,
+    keyboardType: keyboardType,
+    textInputAction: textInputAction,
+    textCapitalization: textCapitalization,
+    autofillHints: autofillHints,
+    isPassword: isPassword,
+    onFieldSubmitted: onFieldSubmitted,
+    validator: validator,
+  );
+
   @override
   Widget build(BuildContext context) {
+    final AppLocalizations text = AppLocalizations.of(context);
+
+    final Widget firstName = LabeledField(
+      label: text.authFirstName,
+      child: _field(
+        controller: _firstNameController,
+        hint: 'Ahmad',
+        textCapitalization: TextCapitalization.words,
+        autofillHints: const [AutofillHints.givenName],
+        onFieldSubmitted: (_) => _lastNameFocus.requestFocus(),
+        validator: (v) =>
+            _serverError('firstName', v) ?? _required(v, text.valEnterFirstName),
+      ),
+    );
+    final Widget lastName = LabeledField(
+      label: text.authLastName,
+      child: _field(
+        controller: _lastNameController,
+        focusNode: _lastNameFocus,
+        hint: 'Al-Rashidi',
+        textCapitalization: TextCapitalization.words,
+        autofillHints: const [AutofillHints.familyName],
+        onFieldSubmitted: (_) => _emailFocus.requestFocus(),
+        validator: (v) =>
+            _serverError('lastName', v) ?? _required(v, text.valEnterLastName),
+      ),
+    );
+
     return Scaffold(
+      backgroundColor: AppColor.page,
       resizeToAvoidBottomInset: true,
-      body: Container(
-        decoration: BoxDecoration(gradient: AppColor.authBackdrop),
-        child: SafeArea(
-          child: Column(
-            children: [
-              Align(
-                alignment: Alignment.centerLeft,
-                child: Padding(
-                  padding: const EdgeInsetsDirectional.only(start: 8),
-                  child: IconButton(
-                    onPressed: () => _navigationService.goBack(),
-                    icon: const Icon(
-                      Icons.arrow_back_rounded,
-                      color: Colors.white,
-                    ),
-                    tooltip: AppLocalizations.of(context).uiBack,
-                  ),
-                ),
-              ),
-              Expanded(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(18, 4, 18, 26),
-                  child: FadeSlideIn(
-                    offsetY: 26,
-                    child: Container(
-                      padding: const EdgeInsets.fromLTRB(22, 28, 22, 26),
-                      decoration: BoxDecoration(
-                        color: AppColor.surface,
-                        borderRadius: BorderRadius.circular(28),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.20),
-                            blurRadius: 38,
-                            offset: const Offset(0, 16),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 520),
+              child: Form(
+                key: _formKey,
+                child: AutofillGroup(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: IconButton(
+                          onPressed: () => _navigationService.goBack(),
+                          icon: Icon(
+                            Icons.arrow_back_rounded,
+                            color: AppColor.primaryDark,
                           ),
-                        ],
+                          tooltip: text.uiBack,
+                        ),
                       ),
-                      child: Form(
-                        key: _formKey,
-                        child: AutofillGroup(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              const Center(child: BrandLockup(height: 46)),
-                              const SizedBox(height: 22),
-                              Text(
-                                AppLocalizations.of(context).uiCreateAnAccount,
-                                textAlign: TextAlign.center,
-                                style: AppFonts.heading(
-                                  fontSize: 25,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppColor.primaryDark,
-                                ),
-                              ),
-                              const SizedBox(height: 6),
-                              Text(
-                                AppLocalizations.of(context).uiEnterDetails,
-                                textAlign: TextAlign.center,
-                                style: AppFonts.body(
-                                  fontSize: 13.5,
-                                  color: AppColor.textSecondary,
-                                ),
-                              ),
-                              const SizedBox(height: 24),
-                              Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Expanded(
-                                    child: AppTextField(
-                                      controller: _firstNameController,
-                                      hintText: AppLocalizations.of(context)
-                                          .authFirstName,
-                                      icon: Icons.person_outline_rounded,
-                                      textCapitalization:
-                                          TextCapitalization.words,
-                                      autofillHints: const [
-                                        AutofillHints.givenName,
-                                      ],
-                                      onFieldSubmitted: (_) =>
-                                          _lastNameFocus.requestFocus(),
-                                      validator: (v) =>
-                                          _serverError('firstName', v) ??
-                                          _required(
-                                            v,
-                                            AppLocalizations.of(context)
-                                                .valEnterFirstName,
-                                          ),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 10),
-                                  Expanded(
-                                    child: AppTextField(
-                                      controller: _lastNameController,
-                                      focusNode: _lastNameFocus,
-                                      hintText: AppLocalizations.of(context)
-                                          .authLastName,
-                                      textCapitalization:
-                                          TextCapitalization.words,
-                                      autofillHints: const [
-                                        AutofillHints.familyName,
-                                      ],
-                                      onFieldSubmitted: (_) =>
-                                          _emailFocus.requestFocus(),
-                                      validator: (v) =>
-                                          _serverError('lastName', v) ??
-                                          _required(
-                                            v,
-                                            AppLocalizations.of(context)
-                                                .valEnterLastName,
-                                          ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 12),
-                              AppTextField(
-                                controller: _emailController,
-                                focusNode: _emailFocus,
-                                hintText: AppLocalizations.of(context)
-                                    .authEmail,
-                                icon: Icons.mail_outline_rounded,
-                                keyboardType: TextInputType.emailAddress,
-                                autofillHints: const [AutofillHints.email],
-                                onFieldSubmitted: (_) =>
-                                    _phoneFocus.requestFocus(),
-                                validator: (value) {
-                                  final serverError = _serverError(
-                                    'email',
-                                    value,
-                                  );
-                                  if (serverError != null) return serverError;
-                                  if (value == null || value.trim().isEmpty) {
-                                    return AppLocalizations.of(context)
-                                        .valEnterEmail;
-                                  }
-                                  if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
-                                      .hasMatch(value.trim())) {
-                                    return AppLocalizations.of(context)
-                                        .valValidEmail;
-                                  }
-                                  return null;
-                                },
-                              ),
-                              const SizedBox(height: 12),
-                              PhoneField(
-                                controller: _phoneController,
-                                initialCountry: _country,
-                                onCountryChanged: (c) {
-                                  // The server judged the number against the
-                                  // old country, so its complaint no longer
-                                  // applies; left in place it would block the
-                                  // retry.
-                                  final bool hadError =
-                                      _serverErrors.remove('phoneNumber') !=
-                                      null;
-                                  setState(() => _country = c);
-                                  if (hadError) {
-                                    _formKey.currentState?.validate();
-                                  }
-                                },
-                                onFieldSubmitted: (_) =>
-                                    _passwordFocus.requestFocus(),
-                                validator: (value) {
-                                  final serverError = _serverError(
-                                    'phoneNumber',
-                                    value,
-                                  );
-                                  if (serverError != null) return serverError;
-                                  final digits = (value ?? '').replaceAll(
-                                    RegExp(r'\D'),
-                                    '',
-                                  );
-                                  if (digits.isEmpty)
-                                    return AppLocalizations.of(context)
-                                        .valEnterPhone;
-                                  if (digits.length < 6) {
-                                    return AppLocalizations.of(context)
-                                        .valPhoneTooShort;
-                                  }
-                                  return null;
-                                },
-                              ),
-                              const SizedBox(height: 12),
-                              AppTextField(
-                                controller: _passwordController,
-                                focusNode: _passwordFocus,
-                                hintText: AppLocalizations.of(context)
-                                    .authPassword,
-                                icon: Icons.lock_outline_rounded,
-                                isPassword: true,
-                                autofillHints: const [
-                                  AutofillHints.newPassword,
-                                ],
-                                onFieldSubmitted: (_) =>
-                                    _confirmFocus.requestFocus(),
-                                validator: (value) {
-                                  final serverError = _serverError(
-                                    'password',
-                                    value,
-                                  );
-                                  if (serverError != null) return serverError;
-                                  if (value == null || value.isEmpty) {
-                                    return AppLocalizations.of(context)
-                                        .valEnterAPassword;
-                                  }
-                                  if (!PasswordRules.valid(value)) {
-                                    return AppLocalizations.of(context)
-                                        .valPasswordRules;
-                                  }
-                                  return null;
-                                },
-                              ),
-                              PasswordStrengthMeter(
-                                controller: _passwordController,
-                                focusNode: _passwordFocus,
-                              ),
-                              const SizedBox(height: 12),
-                              AppTextField(
-                                controller: _confirmController,
-                                focusNode: _confirmFocus,
-                                hintText: AppLocalizations.of(context)
-                                    .authConfirmPassword,
-                                icon: Icons.lock_outline_rounded,
-                                isPassword: true,
-                                autofillHints: const [
-                                  AutofillHints.newPassword,
-                                ],
-                                textInputAction: TextInputAction.done,
-                                onFieldSubmitted: (_) => _onCreateAccount(),
-                                validator: (value) {
-                                  if (value == null || value.isEmpty) {
-                                    return AppLocalizations.of(context)
-                                        .valConfirmPassword;
-                                  }
-                                  if (value != _passwordController.text) {
-                                    return AppLocalizations.of(context)
-                                        .valPasswordsMismatch;
-                                  }
-                                  return null;
-                                },
-                              ),
-                              const SizedBox(height: 18),
-                              _TermsCheckbox(
-                                value: _acceptedTerms,
-                                showError: _termsError,
-                                termsTap: _termsTap,
-                                privacyTap: _privacyTap,
-                                onChanged: (v) => setState(() {
-                                  _acceptedTerms = v;
-                                  if (v) _termsError = false;
-                                }),
-                              ),
-                              const SizedBox(height: 22),
-                              Consumer<SignUpViewModel>(
-                                builder: (context, provider, _) =>
-                                    PrimaryButton(
-                                      height: 50,
-                                      label: AppLocalizations.of(context)
-                                          .authCreateAccount,
-                                      icon: Icons.arrow_forward_rounded,
-                                      loading: provider.getLoadingSignup,
-                                      onPressed: _onCreateAccount,
-                                    ),
-                              ),
-                              const SizedBox(height: 18),
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Text(
-                                    AppLocalizations.of(context)
-                                        .uiAlreadyHaveAccount,
-                                    style: AppFonts.body(
-                                      fontSize: 13.5,
-                                      color: AppColor.textSecondary,
-                                    ),
-                                  ),
-                                  GestureDetector(
-                                    onTap: _goToLogin,
-                                    child: Text(
-                                      AppLocalizations.of(context).uiSignIn,
-                                      style: AppFonts.body(
-                                        fontSize: 13.5,
-                                        fontWeight: FontWeight.w800,
-                                        color: AppColor.primary,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ],
+                      const FadeSlideIn(
+                        child: Center(child: BrandLockup(height: 44)),
+                      ),
+                      const SizedBox(height: 18),
+                      FadeSlideIn(
+                        offsetY: 18,
+                        child: Text(
+                          text.uiCreateAnAccount,
+                          textAlign: TextAlign.center,
+                          style: AppFonts.heading(
+                            fontSize: 26,
+                            color: AppColor.primaryDark,
                           ),
                         ),
                       ),
-                    ),
+                      const SizedBox(height: 6),
+                      Text(
+                        text.uiEnterDetails,
+                        textAlign: TextAlign.center,
+                        style: AppFonts.body(
+                          fontSize: 13.5,
+                          color: AppColor.textSecondary,
+                        ),
+                      ),
+                      const SizedBox(height: 26),
+                      LayoutBuilder(
+                        builder: (context, constraints) =>
+                            constraints.maxWidth < 340
+                            ? Column(
+                                children: [
+                                  firstName,
+                                  const SizedBox(height: 14),
+                                  lastName,
+                                ],
+                              )
+                            : Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Expanded(child: firstName),
+                                  const SizedBox(width: 12),
+                                  Expanded(child: lastName),
+                                ],
+                              ),
+                      ),
+                      const SizedBox(height: 14),
+                      LabeledField(
+                        label: text.authEmail,
+                        child: _field(
+                          controller: _emailController,
+                          focusNode: _emailFocus,
+                          hint: 'ahmad@example.com',
+                          keyboardType: TextInputType.emailAddress,
+                          autofillHints: const [AutofillHints.email],
+                          onFieldSubmitted: (_) => _phoneFocus.requestFocus(),
+                          validator: (value) {
+                            final serverError = _serverError('email', value);
+                            if (serverError != null) return serverError;
+                            if (value == null || value.trim().isEmpty) {
+                              return text.valEnterEmail;
+                            }
+                            if (!RegExp(
+                              r'^[^@\s]+@[^@\s]+\.[^@\s]+$',
+                            ).hasMatch(value.trim())) {
+                              return text.valValidEmail;
+                            }
+                            return null;
+                          },
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      LabeledField(
+                        label: text.utilsPhoneNumber,
+                        child: PhoneField(
+                          controller: _phoneController,
+                          initialCountry: _country,
+                          onCountryChanged: (c) {
+                            // The server judged the number against the old
+                            // country, so its complaint no longer applies;
+                            // left in place it would block the retry.
+                            final bool hadError =
+                                _serverErrors.remove('phoneNumber') != null;
+                            setState(() => _country = c);
+                            if (hadError) _formKey.currentState?.validate();
+                          },
+                          onFieldSubmitted: (_) =>
+                              _passwordFocus.requestFocus(),
+                          validator: (value) {
+                            final serverError = _serverError(
+                              'phoneNumber',
+                              value,
+                            );
+                            if (serverError != null) return serverError;
+                            final digits = (value ?? '').replaceAll(
+                              RegExp(r'\D'),
+                              '',
+                            );
+                            if (digits.isEmpty) return text.valEnterPhone;
+                            if (digits.length < 6) return text.valPhoneTooShort;
+                            return null;
+                          },
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      LabeledField(
+                        label: text.authPassword,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            _field(
+                              controller: _passwordController,
+                              focusNode: _passwordFocus,
+                              hint: '••••••••',
+                              isPassword: true,
+                              autofillHints: const [AutofillHints.newPassword],
+                              onFieldSubmitted: (_) =>
+                                  _confirmFocus.requestFocus(),
+                              validator: (value) {
+                                final serverError = _serverError(
+                                  'password',
+                                  value,
+                                );
+                                if (serverError != null) return serverError;
+                                if (value == null || value.isEmpty) {
+                                  return text.valEnterAPassword;
+                                }
+                                if (!PasswordRules.valid(value)) {
+                                  return text.valPasswordRules;
+                                }
+                                return null;
+                              },
+                            ),
+                            PasswordStrengthMeter(
+                              controller: _passwordController,
+                              focusNode: _passwordFocus,
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      LabeledField(
+                        label: text.authConfirmPassword,
+                        child: _field(
+                          controller: _confirmController,
+                          focusNode: _confirmFocus,
+                          hint: '••••••••',
+                          isPassword: true,
+                          textInputAction: TextInputAction.done,
+                          autofillHints: const [AutofillHints.newPassword],
+                          onFieldSubmitted: (_) => _onCreateAccount(),
+                          validator: (value) {
+                            if (value == null || value.isEmpty) {
+                              return text.valConfirmPassword;
+                            }
+                            if (value != _passwordController.text) {
+                              return text.valPasswordsMismatch;
+                            }
+                            return null;
+                          },
+                        ),
+                      ),
+                      const SizedBox(height: 18),
+                      _TermsCheckbox(
+                        value: _acceptedTerms,
+                        showError: _termsError,
+                        termsTap: _termsTap,
+                        privacyTap: _privacyTap,
+                        onChanged: (v) => setState(() {
+                          _acceptedTerms = v;
+                          if (v) _termsError = false;
+                        }),
+                      ),
+                      const SizedBox(height: 22),
+                      Consumer<SignUpViewModel>(
+                        builder: (context, provider, _) => PrimaryButton(
+                          label: text.authCreateAccount,
+                          icon: Icons.chevron_right_rounded,
+                          color: AppColor.brand,
+                          loading: provider.getLoadingSignup,
+                          onPressed: _onCreateAccount,
+                        ),
+                      ),
+                      const SizedBox(height: 18),
+                      Wrap(
+                        alignment: WrapAlignment.center,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text(
+                            text.uiAlreadyHaveAccount,
+                            style: AppFonts.body(
+                              fontSize: 13.5,
+                              color: AppColor.textSecondary,
+                            ),
+                          ),
+                          GestureDetector(
+                            onTap: _goToLogin,
+                            child: Text(
+                              text.uiSignIn,
+                              style: AppFonts.body(
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w800,
+                                color: AppColor.primary,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
                 ),
               ),
-            ],
+            ),
           ),
         ),
       ),

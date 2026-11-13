@@ -1,3 +1,5 @@
+import 'package:latache/Utils/app_spinner.dart';
+import 'package:latache/Utils/glass.dart';
 import 'package:latache/Utils/app_fonts.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
@@ -836,18 +838,8 @@ class _BookingBar extends StatelessWidget {
   final VoidCallback onBookNow;
 
   @override
-  Widget build(BuildContext context) => Container(
-    decoration: BoxDecoration(
-      color: AppColor.surface,
-      borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      boxShadow: [
-        BoxShadow(
-          color: Color(0x147A331F),
-          blurRadius: 22,
-          offset: Offset(0, -8),
-        ),
-      ],
-    ),
+  Widget build(BuildContext context) => GlassBar(
+    borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
     child: SafeArea(
       top: false,
       child: Padding(
@@ -1036,10 +1028,7 @@ class _WorkViewerState extends State<_WorkViewer> {
                 imageUrl: widget.images[index],
                 fit: BoxFit.contain,
                 placeholder: (context, url) => const Center(
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2.4,
-                    color: Colors.white,
-                  ),
+                  child: AppSpinner(color: Colors.white),
                 ),
                 errorWidget: (context, url, error) => const Icon(
                   Icons.broken_image_outlined,

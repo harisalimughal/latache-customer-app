@@ -1,3 +1,5 @@
+import 'package:latache/Utils/app_spinner.dart';
+import 'package:latache/Utils/glass.dart';
 import 'package:latache/Utils/app_fonts.dart';
 
 import 'dart:typed_data';
@@ -89,10 +91,7 @@ class AccountAvatar extends StatelessWidget {
                           child: SizedBox(
                             height: size * 0.3,
                             width: size * 0.3,
-                            child: const CircularProgressIndicator(
-                              strokeWidth: 2.6,
-                              color: Colors.white,
-                            ),
+                            child: const AppSpinner(color: Colors.white),
                           ),
                         ),
                       ],
@@ -586,7 +585,8 @@ class SettingsGroup extends StatelessWidget {
           ),
         ),
       ),
-      Container(
+      GlassContainer(
+        radius: 24,
         decoration: BoxDecoration(
           color: AppColor.surface,
           borderRadius: BorderRadius.circular(24),

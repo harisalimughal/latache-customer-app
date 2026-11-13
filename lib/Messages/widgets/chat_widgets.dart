@@ -1,3 +1,4 @@
+import 'package:latache/Utils/glass.dart';
 import 'package:latache/Utils/app_fonts.dart';
 
 import 'dart:typed_data';
@@ -574,11 +575,7 @@ class ChatComposer extends StatelessWidget {
   final String? hintText;
 
   @override
-  Widget build(BuildContext context) => Container(
-    decoration: BoxDecoration(
-      color: AppColor.surface,
-      border: Border(top: BorderSide(color: kCardBorder)),
-    ),
+  Widget build(BuildContext context) => GlassBar(
     child: SafeArea(
       top: false,
       child: Padding(

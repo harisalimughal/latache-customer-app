@@ -1,3 +1,4 @@
+import 'package:latache/Utils/glass.dart';
 import 'package:latache/Utils/app_fonts.dart';
 import 'package:flutter/material.dart';
 import 'package:latache/l10n/app_localizations.dart';
@@ -52,7 +53,9 @@ class _SignInSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SafeArea(
     top: false,
-    child: Container(
+    child: GlassContainer(
+      radius: 24,
+      solidity: 0.58,
       width: double.infinity,
       margin: const EdgeInsets.all(12),
       padding: const EdgeInsets.fromLTRB(22, 20, 22, 22),

@@ -1,3 +1,5 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:latache/Utils/app_fonts.dart';
@@ -22,23 +24,30 @@ class LatacheNavBar extends StatelessWidget {
   final double? height;
 
   @override
-  Widget build(BuildContext context) => DecoratedNavBar(
-    decoration: navBarDecoration,
-    height: height,
-    child: Row(
-      children: [
-        for (int index = 0; index < navBarConfig.items.length; index++)
-          Expanded(
-            child: _NavBarItem(
-              item: navBarConfig.items[index],
-              selected: navBarConfig.selectedIndex == index,
-              onTap: () {
-                HapticFeedback.selectionClick();
-                navBarConfig.onItemSelected(index);
-              },
-            ),
-          ),
-      ],
+  Widget build(BuildContext context) => ClipRRect(
+    borderRadius: navBarDecoration.borderRadius ?? BorderRadius.zero,
+    // Frosted: what scrolls beneath the bar shows through, blurred.
+    child: BackdropFilter(
+      filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+      child: DecoratedNavBar(
+        decoration: navBarDecoration,
+        height: height,
+        child: Row(
+          children: [
+            for (int index = 0; index < navBarConfig.items.length; index++)
+              Expanded(
+                child: _NavBarItem(
+                  item: navBarConfig.items[index],
+                  selected: navBarConfig.selectedIndex == index,
+                  onTap: () {
+                    HapticFeedback.selectionClick();
+                    navBarConfig.onItemSelected(index);
+                  },
+                ),
+              ),
+          ],
+        ),
+      ),
     ),
   );
 }
@@ -59,9 +68,8 @@ class _NavBarItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Color contentColor = selected
-        ? item.activeForegroundColor
-        : item.inactiveForegroundColor;
+    // The chosen tab is a lit terracotta pill with white on it.
+    final Color contentColor = selected ? Colors.white : item.inactiveForegroundColor;
 
     return Semantics(
       button: true,
@@ -69,7 +77,7 @@ class _NavBarItem extends StatelessWidget {
       label: item.title,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(22),
         splashColor: item.activeForegroundColor.withValues(alpha: 0.06),
         highlightColor: Colors.transparent,
         child: AnimatedContainer(
@@ -78,10 +86,26 @@ class _NavBarItem extends StatelessWidget {
           margin: const EdgeInsets.symmetric(horizontal: 3),
           padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 7),
           decoration: BoxDecoration(
-            color: selected
-                ? item.activeBackgroundColor
-                : item.inactiveBackgroundColor,
-            borderRadius: BorderRadius.circular(20),
+            gradient: selected
+                ? LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      item.activeForegroundColor,
+                      Color.lerp(item.activeForegroundColor, Colors.black, 0.28)!,
+                    ],
+                  )
+                : null,
+            borderRadius: BorderRadius.circular(22),
+            boxShadow: selected
+                ? [
+                    BoxShadow(
+                      color: item.activeForegroundColor.withValues(alpha: 0.38),
+                      blurRadius: 14,
+                      offset: const Offset(0, 5),
+                    ),
+                  ]
+                : null,
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,

@@ -1,3 +1,5 @@
+import 'package:latache/Utils/app_spinner.dart';
+import 'package:latache/Utils/glass.dart';
 import 'package:latache/Utils/app_fonts.dart';
 import 'package:flutter/material.dart';
 import 'package:latache/Home/model/currency.dart';
@@ -592,9 +594,12 @@ class PaymentCardRow extends StatelessWidget {
     behavior: HitTestBehavior.opaque,
     child: Opacity(
       opacity: enabled ? 1 : 0.5,
-      child: Container(
+      child: GlassContainer(
+        radius: 22,
         margin: const EdgeInsets.only(bottom: 12),
         padding: const EdgeInsets.all(12),
+        edgeColor: selected ? AppColor.primary : null,
+        edgeWidth: 1.6,
         decoration: BoxDecoration(
           color: AppColor.surface,
           borderRadius: BorderRadius.circular(22),
@@ -872,12 +877,7 @@ class _AmountSheetState extends State<AmountSheet> {
   Widget build(BuildContext context) => Padding(
     // Lifts the sheet above the keyboard so the field stays visible.
     padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
-    child: Container(
-      decoration: BoxDecoration(
-        color: AppColor.surface,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
-      ),
-      child: SafeArea(
+    child: GlassBar(borderRadius: BorderRadius.vertical(top: Radius.circular(26)), solidity: 0.58, child: SafeArea(
         top: false,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
@@ -987,8 +987,7 @@ class _AmountSheetState extends State<AmountSheet> {
             ),
           ),
         ),
-      ),
-    ),
+      )),
   );
 }
 
@@ -1105,14 +1104,7 @@ class _TopUpMethodSheetState extends State<TopUpMethodSheet> {
   @override
   Widget build(BuildContext context) {
     final MediaQueryData media = MediaQuery.of(context);
-    return Container(
-      // Tall enough for a handful of cards; a longer list scrolls inside it.
-      constraints: BoxConstraints(maxHeight: media.size.height * 0.85),
-      decoration: BoxDecoration(
-        color: AppColor.surface,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
-      ),
-      child: SafeArea(
+    return ConstrainedBox(constraints: BoxConstraints(maxHeight: media.size.height * 0.85), child: GlassBar(borderRadius: BorderRadius.vertical(top: Radius.circular(26)), solidity: 0.58, child: SafeArea(
         top: false,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
@@ -1214,8 +1206,7 @@ class _TopUpMethodSheetState extends State<TopUpMethodSheet> {
             ),
           ),
         ),
-      ),
-    );
+      )));
   }
 }
 
@@ -1342,7 +1333,7 @@ class TopUpProgress extends StatelessWidget {
             liveRegion: true,
             label: AppLocalizations.of(context)
                 .uiAddingToWallet(amount, status),
-            child: Container(
+            child: GlassContainer(radius: 22,
               constraints: const BoxConstraints(maxWidth: 320),
               padding: const EdgeInsets.fromLTRB(24, 26, 24, 24),
               decoration: BoxDecoration(
@@ -1356,10 +1347,7 @@ class TopUpProgress extends StatelessWidget {
                   SizedBox(
                     height: 38,
                     width: 38,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 3,
-                      color: AppColor.primary,
-                    ),
+                    child: AppSpinner(color: AppColor.primary),
                   ),
                   const SizedBox(height: 18),
                   Text(

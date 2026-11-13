@@ -1,6 +1,7 @@
 import 'dart:developer';
 import 'dart:ui' show PlatformDispatcher;
 
+import 'package:latache/Utils/glass.dart';
 import 'package:latache/core/screen_fit.dart';
 import 'package:flutter/material.dart';
 import 'package:latache/Authentications/ForgotPassword/view_model/forgot_password_view_model.dart';
@@ -236,11 +237,15 @@ class MyApp extends StatelessWidget {
                 child: PaletteScope(
                   // The dark gradient behind every page.
                   child: PageBackdrop(
-                    // The running timer floats over whatever screen the customer
-                    // goes to, and takes them back to it.
-                    child: child == null
-                        ? const SizedBox.shrink()
-                        : ActiveTimerOverlay(child: LocaleRefresher(child: child)),
+                    // Every card on every page is frosted glass over the page
+                    // ground.
+                    child: GlassScope(
+                      // The running timer floats over whatever screen the
+                      // customer goes to, and takes them back to it.
+                      child: child == null
+                          ? const SizedBox.shrink()
+                          : ActiveTimerOverlay(child: LocaleRefresher(child: child)),
+                    ),
                   ),
                 ),
               ),

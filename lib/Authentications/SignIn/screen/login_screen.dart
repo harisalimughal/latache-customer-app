@@ -100,7 +100,7 @@ class _LoginState extends State<Login> implements LoginView {
     const fieldPadding = EdgeInsets.symmetric(vertical: 19, horizontal: 20);
 
     return Scaffold(
-      backgroundColor: AppColor.surface,
+      backgroundColor: AppColor.page,
       body: SafeArea(
         top: false,
         bottom: false,
@@ -116,23 +116,21 @@ class _LoginState extends State<Login> implements LoginView {
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
-                    Image.asset(
-                      'assets/images/login_logo.jpg',
-                      fit: BoxFit.cover,
-                      alignment: Alignment.topCenter,
-                    ),
-                    DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [
-                            AppColor.surface.withValues(alpha: 0.0),
-                            AppColor.surface.withValues(alpha: 0.55),
-                            AppColor.surface,
-                          ],
-                          stops: const [0.30, 0.72, 1.0],
-                        ),
+                    // The photo fades away into the page ground itself, rather
+                    // than into a white colour, so the soft colour behind the
+                    // form shows through with no seam.
+                    ShaderMask(
+                      blendMode: BlendMode.dstIn,
+                      shaderCallback: (bounds) => const LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [Colors.black, Colors.black, Colors.transparent],
+                        stops: [0.0, 0.5, 1.0],
+                      ).createShader(bounds),
+                      child: Image.asset(
+                        'assets/images/login_logo.jpg',
+                        fit: BoxFit.cover,
+                        alignment: Alignment.topCenter,
                       ),
                     ),
                   ],
@@ -185,7 +183,7 @@ class _LoginState extends State<Login> implements LoginView {
                                 hintText: AppLocalizations.of(context)
                                     .authEmail,
                                 borderRadius: fieldRadius,
-                                fillColor: AppColor.surface,
+                                fillColor: AppColor.surface.withValues(alpha: 0.62),
                                 fontSize: 16,
                                 contentPadding: fieldPadding,
                                 keyboardType: TextInputType.emailAddress,
@@ -215,7 +213,7 @@ class _LoginState extends State<Login> implements LoginView {
                                 hintText: AppLocalizations.of(context)
                                     .authPassword,
                                 borderRadius: fieldRadius,
-                                fillColor: AppColor.surface,
+                                fillColor: AppColor.surface.withValues(alpha: 0.62),
                                 fontSize: 16,
                                 contentPadding: fieldPadding,
                                 isPassword: true,

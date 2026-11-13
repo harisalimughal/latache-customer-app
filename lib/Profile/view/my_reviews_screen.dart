@@ -1,3 +1,5 @@
+import 'package:latache/Utils/glass.dart';
+import 'package:latache/Utils/app_spinner.dart';
 import 'package:flutter/material.dart';
 import 'package:latache/Home/widgets/brand_top_bar.dart';
 import 'package:latache/Messages/widgets/chat_widgets.dart' show ChatAvatar;
@@ -89,7 +91,7 @@ class _MyReviewsBodyState extends State<_MyReviewsBody> {
     final AppLocalizations text = AppLocalizations.of(context);
     final bool? confirmed = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
+      builder: (dialogContext) => GlassAlertDialog(
         backgroundColor: AppColor.surface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Text(
@@ -135,7 +137,7 @@ class _MyReviewsBodyState extends State<_MyReviewsBody> {
     final Widget empty = model.loading
         ? const Padding(
             padding: EdgeInsets.symmetric(vertical: 48),
-            child: Center(child: CircularProgressIndicator()),
+            child: Center(child: AppSpinner()),
           )
         : model.error != null
         ? Column(
@@ -209,7 +211,7 @@ class _MyReviewsBodyState extends State<_MyReviewsBody> {
                         if (model.loadingMore)
                           const Padding(
                             padding: EdgeInsets.symmetric(vertical: 16),
-                            child: Center(child: CircularProgressIndicator(strokeWidth: 2.4)),
+                            child: Center(child: AppSpinner()),
                           ),
                       ],
                     ),

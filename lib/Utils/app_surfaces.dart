@@ -1,3 +1,4 @@
+import 'package:latache/Utils/glass.dart';
 import 'package:latache/Utils/app_fonts.dart';
 import 'package:flutter/material.dart';
 import 'package:latache/Utils/colors.dart';
@@ -77,6 +78,10 @@ class SoftCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // On a glass page, a card with no colour or gradient of its own is glass.
+    if ((this.color == null || this.color == AppColor.surface) && gradient == null && GlassScope.of(context)) {
+      return GlassSurface(radius: radius, margin: margin, padding: padding, child: child);
+    }
     final Color color = this.color ?? AppColor.surface;
     return Container(
     margin: margin,
@@ -406,18 +411,7 @@ class StickyActionBar extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => Container(
-    decoration: BoxDecoration(
-      color: AppColor.surface,
-      border: Border(top: BorderSide(color: kCardBorder)),
-      boxShadow: [
-        BoxShadow(
-          color: Color(0x0F7A331F),
-          blurRadius: 18,
-          offset: Offset(0, -6),
-        ),
-      ],
-    ),
+  Widget build(BuildContext context) => GlassBar(
     child: SafeArea(
       top: false,
       child: Padding(

@@ -1,3 +1,4 @@
+import 'package:latache/Utils/glass.dart';
 import 'package:latache/Utils/app_fonts.dart';
 import 'package:flutter/material.dart';
 import 'package:latache/l10n/app_localizations.dart';
@@ -216,17 +217,9 @@ class _TaskerFilterSheetState extends State<TaskerFilterSheet> {
   }
 
   @override
-  Widget build(BuildContext context) => Container(
-    // Tall but never full-bleed: the strip of the results left showing is what
-    // makes this read as a filter over them rather than a new page.
-    constraints: BoxConstraints(
+  Widget build(BuildContext context) => ConstrainedBox(constraints: BoxConstraints(
       maxHeight: MediaQuery.of(context).size.height * 0.9,
-    ),
-    decoration: BoxDecoration(
-      color: AppColor.surface,
-      borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
-    ),
-    child: SafeArea(
+    ), child: GlassBar(borderRadius: BorderRadius.vertical(top: Radius.circular(26)), solidity: 0.58, child: SafeArea(
       top: false,
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -368,8 +361,7 @@ class _TaskerFilterSheetState extends State<TaskerFilterSheet> {
           ),
         ],
       ),
-    ),
-  );
+    )));
 }
 
 class _Header extends StatelessWidget {

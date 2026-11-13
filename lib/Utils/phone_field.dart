@@ -1,3 +1,4 @@
+import 'package:latache/Utils/glass.dart';
 import 'package:latache/Utils/app_fonts.dart';
 import 'package:flutter/material.dart';
 import 'package:latache/l10n/app_localizations.dart';
@@ -201,10 +202,11 @@ class _CountryPickerSheetState extends State<_CountryPickerSheet> {
       maxChildSize: 0.92,
       expand: false,
       builder: (context, scrollController) {
-        return Material(
-          color: AppColor.surface,
-          clipBehavior: Clip.antiAlias,
+        return GlassBar(
           borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
+          solidity: 0.58,
+          child: Material(
+          type: MaterialType.transparency,
           child: Column(
             children: [
               const SizedBox(height: 10),
@@ -285,6 +287,7 @@ class _CountryPickerSheetState extends State<_CountryPickerSheet> {
                 ),
               ),
             ],
+          ),
           ),
         );
       },
