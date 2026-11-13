@@ -55,7 +55,7 @@ class _SignInSheet extends StatelessWidget {
     top: false,
     child: GlassContainer(
       radius: 24,
-      solidity: 0.58,
+      solidity: 0.88,
       width: double.infinity,
       margin: const EdgeInsets.all(12),
       padding: const EdgeInsets.fromLTRB(22, 20, 22, 22),

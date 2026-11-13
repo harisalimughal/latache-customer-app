@@ -1,3 +1,4 @@
+import 'package:latache/core/device_identity.dart';
 import 'package:dio/dio.dart';
 import 'package:latache/sdk/network/api_logger.dart';
 import 'package:latache/sdk/network/utils/config.dart';
@@ -32,6 +33,8 @@ Dio _instance({Map<String, dynamic>? headers}) {
       },
     ),
   );
+  // Sign-in style requests also carry this install's id and phone model.
+  dio.interceptors.add(DeviceIdentityInterceptor(dio));
   dio.interceptors.add(const ApiLogger());
   return dio;
 }

@@ -452,7 +452,7 @@ class _CustomTimeSheetState extends State<CustomTimeSheet> {
     final TimeOfDay? time = _time;
     final bool pastTime = time != null && !_inFuture;
 
-    return GlassBar(borderRadius: BorderRadius.vertical(top: Radius.circular(28)), solidity: 0.82, child: Padding(padding: EdgeInsets.fromLTRB(
+    return GlassBar(borderRadius: BorderRadius.vertical(top: Radius.circular(28)), solidity: 0.88, child: Padding(padding: EdgeInsets.fromLTRB(
         20,
         14,
         20,

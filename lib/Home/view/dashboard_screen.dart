@@ -221,6 +221,11 @@ class _DashboardScreenState extends State<DashboardScreen>
   /// Keeps the view model's idea of the current tab in step with the tab
   /// view. Only reached for a tab [_mayOpen] allowed.
   void _onTabChanged(int index) {
+    // The tab controller outlives this screen (it lives in the view model), and
+    // a tab view that has since been torn down can still be listening to it:
+    // a tap on the new dashboard then reaches this old one, which has no
+    // context left. The live dashboard has its own listener, so this one stops.
+    if (!mounted) return;
     _provider.setTabIndex(index);
     // Opening Messages clears the unread sign on its icon.
     context.read<ChatViewModel>().setMessagesTabOpen(

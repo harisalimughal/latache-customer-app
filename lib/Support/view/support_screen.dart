@@ -538,7 +538,7 @@ class _StartLiveChatSheetState extends State<_StartLiveChatSheet> {
   Widget build(BuildContext context) {
     final AppLocalizations text = AppLocalizations.of(context);
     final SupportViewModel model = context.watch<SupportViewModel>();
-    return GlassBar(borderRadius: BorderRadius.vertical(top: Radius.circular(26)), solidity: 0.58, child: Padding(padding: EdgeInsets.fromLTRB(
+    return GlassBar(borderRadius: BorderRadius.vertical(top: Radius.circular(26)), solidity: 0.88, child: Padding(padding: EdgeInsets.fromLTRB(
         20,
         12,
         20,

@@ -4348,6 +4348,9 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get myReviewsDeleteShort => 'حذف';
+
+  @override
+  String get privacyThisDevice => 'هذا الجهاز';
 }
 
 /// The translations for Arabic, as used in Morocco (`ar_MA`).
@@ -8683,4 +8686,7 @@ class AppLocalizationsArMa extends AppLocalizationsAr {
 
   @override
   String get myReviewsDeleteShort => 'حيّد';
+
+  @override
+  String get privacyThisDevice => 'هاد التيليفون';
 }

@@ -115,7 +115,7 @@ class _TaskerChatSheetState extends State<TaskerChatSheet>
         child: ClipRRect(
           borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
           child: GlassBar(
-            solidity: 0.58,
+            solidity: 0.88,
             child: Column(
               children: [
                 _SheetHeader(conversation: conversation),

@@ -40,7 +40,7 @@ class ConfirmDialog extends StatelessWidget {
         constraints: const BoxConstraints(maxWidth: 380),
         child: GlassContainer(
           radius: 28,
-          solidity: 0.58,
+          solidity: 0.88,
           padding: const EdgeInsets.fromLTRB(24, 28, 24, 22),
           decoration: BoxDecoration(
             color: AppColor.surface,

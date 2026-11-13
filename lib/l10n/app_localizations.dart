@@ -7641,6 +7641,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Delete'**
   String get myReviewsDeleteShort;
+
+  /// No description provided for @privacyThisDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'This device'**
+  String get privacyThisDevice;
 }
 
 class _AppLocalizationsDelegate

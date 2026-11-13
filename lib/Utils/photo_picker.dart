@@ -142,7 +142,7 @@ class PhotoSourceSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppLocalizations text = AppLocalizations.of(context);
-    return GlassBar(borderRadius: BorderRadius.vertical(top: Radius.circular(26)), solidity: 0.58, child: SafeArea(
+    return GlassBar(borderRadius: BorderRadius.vertical(top: Radius.circular(26)), solidity: 0.88, child: SafeArea(
         top: false,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),

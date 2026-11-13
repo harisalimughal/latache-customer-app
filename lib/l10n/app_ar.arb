@@ -1267,5 +1267,6 @@
   "okReviewDeleted": "تم حذف التقييم",
   "errCouldNotDeleteReview": "تعذّر حذف تقييمك",
   "myReviewsEditShort": "تعديل",
-  "myReviewsDeleteShort": "حذف"
+  "myReviewsDeleteShort": "حذف",
+  "privacyThisDevice": "هذا الجهاز"
 }

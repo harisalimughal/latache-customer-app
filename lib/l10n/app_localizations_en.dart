@@ -4352,4 +4352,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get myReviewsDeleteShort => 'Delete';
+
+  @override
+  String get privacyThisDevice => 'This device';
 }

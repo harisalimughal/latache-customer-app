@@ -219,7 +219,7 @@ class _TaskerFilterSheetState extends State<TaskerFilterSheet> {
   @override
   Widget build(BuildContext context) => ConstrainedBox(constraints: BoxConstraints(
       maxHeight: MediaQuery.of(context).size.height * 0.9,
-    ), child: GlassBar(borderRadius: BorderRadius.vertical(top: Radius.circular(26)), solidity: 0.58, child: SafeArea(
+    ), child: GlassBar(borderRadius: BorderRadius.vertical(top: Radius.circular(26)), solidity: 0.88, child: SafeArea(
       top: false,
       child: Column(
         mainAxisSize: MainAxisSize.min,

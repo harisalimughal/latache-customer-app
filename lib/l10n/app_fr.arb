@@ -1267,5 +1267,6 @@
   "okReviewDeleted": "Avis supprimé",
   "errCouldNotDeleteReview": "Impossible de supprimer votre avis",
   "myReviewsEditShort": "Modifier",
-  "myReviewsDeleteShort": "Supprimer"
+  "myReviewsDeleteShort": "Supprimer",
+  "privacyThisDevice": "Cet appareil"
 }

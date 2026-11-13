@@ -33,6 +33,10 @@ class GlassPage extends StatelessWidget {
   Widget build(BuildContext context) => GlassScope(child: child);
 }
 
+/// What a glass panel that must carry text is tinted with by day: a warm cream,
+/// so it still reads as the page's colour showing through rather than as grey.
+const Color _warmGlass = Color(0xFFFBE4D4);
+
 bool _isDark(BuildContext context) => (Theme.of(context).extension<AppPalette>() ?? AppPalette.light).isDark;
 
 /// One panel of frosted glass.
@@ -73,7 +77,7 @@ class GlassSurface extends StatelessWidget {
   Widget build(BuildContext context) {
     final bool dark = _isDark(context);
     final BorderRadius shape = BorderRadius.circular(radius);
-    final Color base = dark && solidity > 0 ? AppColor.surface : Colors.white;
+    final Color base = solidity > 0 ? (dark ? AppColor.surface : _warmGlass) : Colors.white;
     final double top = (dark ? 0.12 : 0.66) + ((solidity > 0 ? 0.94 : 0) - (dark ? 0.12 : 0.66)) * solidity;
     final double bottom = (dark ? 0.05 : 0.36) + ((solidity > 0 ? 0.90 : 0) - (dark ? 0.05 : 0.36)) * solidity;
     return Container(
@@ -253,9 +257,9 @@ class GlassBar extends StatelessWidget {
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
               colors: [
-                (dark && solidity > 0 ? AppColor.surface : Colors.white)
+                (solidity > 0 ? (dark ? AppColor.surface : _warmGlass) : Colors.white)
                     .withValues(alpha: (dark ? 0.12 : 0.70) + ((solidity > 0 ? 0.94 : 0) - (dark ? 0.12 : 0.70)) * solidity),
-                (dark && solidity > 0 ? AppColor.surface : Colors.white)
+                (solidity > 0 ? (dark ? AppColor.surface : _warmGlass) : Colors.white)
                     .withValues(alpha: (dark ? 0.07 : 0.52) + ((solidity > 0 ? 0.90 : 0) - (dark ? 0.07 : 0.52)) * solidity),
               ],
             ),

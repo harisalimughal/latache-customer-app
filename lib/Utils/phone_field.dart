@@ -204,7 +204,7 @@ class _CountryPickerSheetState extends State<_CountryPickerSheet> {
       builder: (context, scrollController) {
         return GlassBar(
           borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
-          solidity: 0.58,
+          solidity: 0.88,
           child: Material(
           type: MaterialType.transparency,
           child: Column(

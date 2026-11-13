@@ -149,7 +149,7 @@ class _SavedAddressesSheetState extends State<_SavedAddressesSheet> {
 
     return SafeArea(
       top: false,
-      child: ConstrainedBox(constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.75), child: GlassBar(borderRadius: BorderRadius.vertical(top: Radius.circular(26)), solidity: 0.82, child: Padding(padding: const EdgeInsets.fromLTRB(20, 14, 20, 16), child: Column(
+      child: ConstrainedBox(constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.75), child: GlassBar(borderRadius: BorderRadius.vertical(top: Radius.circular(26)), solidity: 0.88, child: Padding(padding: const EdgeInsets.fromLTRB(20, 14, 20, 16), child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

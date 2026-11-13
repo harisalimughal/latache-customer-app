@@ -877,7 +877,7 @@ class _AmountSheetState extends State<AmountSheet> {
   Widget build(BuildContext context) => Padding(
     // Lifts the sheet above the keyboard so the field stays visible.
     padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
-    child: GlassBar(borderRadius: BorderRadius.vertical(top: Radius.circular(26)), solidity: 0.58, child: SafeArea(
+    child: GlassBar(borderRadius: BorderRadius.vertical(top: Radius.circular(26)), solidity: 0.88, child: SafeArea(
         top: false,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
@@ -1104,7 +1104,7 @@ class _TopUpMethodSheetState extends State<TopUpMethodSheet> {
   @override
   Widget build(BuildContext context) {
     final MediaQueryData media = MediaQuery.of(context);
-    return ConstrainedBox(constraints: BoxConstraints(maxHeight: media.size.height * 0.85), child: GlassBar(borderRadius: BorderRadius.vertical(top: Radius.circular(26)), solidity: 0.58, child: SafeArea(
+    return ConstrainedBox(constraints: BoxConstraints(maxHeight: media.size.height * 0.85), child: GlassBar(borderRadius: BorderRadius.vertical(top: Radius.circular(26)), solidity: 0.88, child: SafeArea(
         top: false,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),

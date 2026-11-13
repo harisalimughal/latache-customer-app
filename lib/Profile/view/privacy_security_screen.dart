@@ -362,17 +362,44 @@ class _SessionRow extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    session.device.isEmpty
-                        ? text.privacyUnknownDevice
-                        : session.device,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppFonts.body(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w800,
-                      color: AppColor.textPrimary,
-                    ),
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          session.title.isEmpty
+                              ? text.privacyUnknownDevice
+                              : session.title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppFonts.body(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w800,
+                            color: AppColor.textPrimary,
+                          ),
+                        ),
+                      ),
+                      if (session.isCurrent) ...[
+                        const SizedBox(width: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColor.success.withValues(alpha: 0.14),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            text.privacyThisDevice,
+                            style: AppFonts.body(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w800,
+                              color: AppColor.success,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
                   if (when.isNotEmpty || session.ipAddress.isNotEmpty) ...[
                     const SizedBox(height: 2),

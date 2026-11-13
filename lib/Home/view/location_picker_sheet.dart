@@ -183,7 +183,7 @@ class _LocationPickerViewState extends State<_LocationPickerView>
           child: ClipRRect(
             borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
             child: GlassBar(
-              solidity: 0.58,
+              solidity: 0.88,
               child: Column(
                 children: [
                   _PickerHeader(dismissible: !widget.mandatory),

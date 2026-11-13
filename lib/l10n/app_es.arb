@@ -1267,5 +1267,6 @@
   "okReviewDeleted": "Reseña eliminada",
   "errCouldNotDeleteReview": "No se pudo eliminar tu reseña",
   "myReviewsEditShort": "Editar",
-  "myReviewsDeleteShort": "Eliminar"
+  "myReviewsDeleteShort": "Eliminar",
+  "privacyThisDevice": "Este dispositivo"
 }

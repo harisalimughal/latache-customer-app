@@ -4388,4 +4388,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get myReviewsDeleteShort => 'Eliminar';
+
+  @override
+  String get privacyThisDevice => 'Este dispositivo';
 }

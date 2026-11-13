@@ -1449,5 +1449,6 @@
   "@myReviewsNoneWithStars": {"placeholders": {"stars": {"type": "int"}}},
   "@myReviewsCount": {"placeholders": {"count": {"type": "int"}}},
   "myReviewsEditShort": "Edit",
-  "myReviewsDeleteShort": "Delete"
+  "myReviewsDeleteShort": "Delete",
+  "privacyThisDevice": "This device"
 }

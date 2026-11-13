@@ -136,7 +136,7 @@ class _ReviewSheetState extends State<ReviewSheet> {
   }
 
   @override
-  Widget build(BuildContext context) => GlassBar(borderRadius: BorderRadius.vertical(top: Radius.circular(26)), solidity: 0.58, child: SafeArea(
+  Widget build(BuildContext context) => GlassBar(borderRadius: BorderRadius.vertical(top: Radius.circular(26)), solidity: 0.88, child: SafeArea(
       top: false,
       child: Padding(
         padding: EdgeInsets.fromLTRB(

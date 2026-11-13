@@ -1267,5 +1267,6 @@
   "okReviewDeleted": "التقييم تحيّد",
   "errCouldNotDeleteReview": "ما قدرناش نحيّدو التقييم ديالك",
   "myReviewsEditShort": "بدّل",
-  "myReviewsDeleteShort": "حيّد"
+  "myReviewsDeleteShort": "حيّد",
+  "privacyThisDevice": "هاد التيليفون"
 }
