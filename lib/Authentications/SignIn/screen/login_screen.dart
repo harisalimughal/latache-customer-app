@@ -124,7 +124,11 @@ class _LoginState extends State<Login> implements LoginView {
                       shaderCallback: (bounds) => const LinearGradient(
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
-                        colors: [Colors.black, Colors.black, Colors.transparent],
+                        colors: [
+                          Colors.black,
+                          Colors.black,
+                          Colors.transparent,
+                        ],
                         stops: [0.0, 0.5, 1.0],
                       ).createShader(bounds),
                       child: Image.asset(
@@ -183,7 +187,9 @@ class _LoginState extends State<Login> implements LoginView {
                                 hintText: AppLocalizations.of(context)
                                     .authEmail,
                                 borderRadius: fieldRadius,
-                                fillColor: AppColor.surface.withValues(alpha: 0.62),
+                                fillColor: AppColor.surface.withValues(
+                                  alpha: 0.62,
+                                ),
                                 fontSize: 16,
                                 contentPadding: fieldPadding,
                                 keyboardType: TextInputType.emailAddress,
@@ -213,7 +219,9 @@ class _LoginState extends State<Login> implements LoginView {
                                 hintText: AppLocalizations.of(context)
                                     .authPassword,
                                 borderRadius: fieldRadius,
-                                fillColor: AppColor.surface.withValues(alpha: 0.62),
+                                fillColor: AppColor.surface.withValues(
+                                  alpha: 0.62,
+                                ),
                                 fontSize: 16,
                                 contentPadding: fieldPadding,
                                 isPassword: true,
@@ -241,13 +249,19 @@ class _LoginState extends State<Login> implements LoginView {
                                 child: GestureDetector(
                                   behavior: HitTestBehavior.opaque,
                                   onTap: _forgotPassword,
-                                  child: Text(
-                                    AppLocalizations.of(context)
-                                        .uiForgotPasswordLower,
-                                    style: AppFonts.body(
-                                      fontSize: 13.5,
-                                      fontWeight: FontWeight.w500,
-                                      color: AppColor.link,
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 12,
+                                      horizontal: 8,
+                                    ),
+                                    child: Text(
+                                      AppLocalizations.of(context)
+                                          .uiForgotPasswordLower,
+                                      style: AppFonts.body(
+                                        fontSize: 13.5,
+                                        fontWeight: FontWeight.w500,
+                                        color: AppColor.link,
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -287,14 +301,21 @@ class _LoginState extends State<Login> implements LoginView {
                                         ),
                                       ),
                                       GestureDetector(
+                                        behavior: HitTestBehavior.opaque,
                                         onTap: _goToRegister,
-                                        child: Text(
-                                          AppLocalizations.of(context)
-                                              .uiRegisterNow,
-                                          style: AppFonts.body(
-                                            fontSize: 13.5,
-                                            fontWeight: FontWeight.w700,
-                                            color: AppColor.link,
+                                        child: Padding(
+                                          padding: const EdgeInsets.symmetric(
+                                            vertical: 12,
+                                            horizontal: 6,
+                                          ),
+                                          child: Text(
+                                            AppLocalizations.of(context)
+                                                .uiRegisterNow,
+                                            style: AppFonts.body(
+                                              fontSize: 13.5,
+                                              fontWeight: FontWeight.w700,
+                                              color: AppColor.link,
+                                            ),
                                           ),
                                         ),
                                       ),
@@ -394,7 +415,12 @@ class _LoginState extends State<Login> implements LoginView {
                                 labelSize: 16,
                                 labelWeight: FontWeight.w700,
                                 gap: 14,
-                                leading: SocialButton.appleMark(size: 24, color: AppColor.isDark ? Colors.black : Colors.white),
+                                leading: SocialButton.appleMark(
+                                  size: 24,
+                                  color: AppColor.isDark
+                                      ? Colors.black
+                                      : Colors.white,
+                                ),
                               ),
                             ),
                             SizedBox(height: media.padding.bottom + 8),
