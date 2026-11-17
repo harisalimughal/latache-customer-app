@@ -544,6 +544,8 @@
   "uiEmailAddress": "Adresse e-mail",
   "uiEmailCannotChange": "Votre adresse e-mail ne peut pas être modifiée.",
   "uiPhoneNumber": "Numéro de téléphone",
+  "uiBio": "Bio",
+  "uiBioHint": "Parlez un peu de vous",
   "uiYourFavouriteTaskers": "Vos prestataires favoris",
   "uiTapHeartToSave": "Touchez le cœur sur un prestataire pour l'enregistrer",
   "uiStoreReviewPrompt": "L'invitation à noter l'app s'ouvrira ici.",

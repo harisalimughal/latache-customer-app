@@ -162,6 +162,8 @@ class ProfileViewModel extends ChangeNotifier with AccountBoot {
   final TextEditingController nameController = TextEditingController();
   final TextEditingController emailController = TextEditingController();
   final TextEditingController phoneController = TextEditingController();
+  final TextEditingController bioController = TextEditingController();
+  static const int bioMaxLength = 1000;
 
   bool _saving = false;
   bool get saving => _saving;
@@ -172,7 +174,15 @@ class ProfileViewModel extends ChangeNotifier with AccountBoot {
     nameController.text = _profile.name;
     emailController.text = _profile.email;
     phoneController.text = _profile.phone;
+    bioController.text = _profile.bio;
   }
+
+  /// The form differs from what is stored, so there is something to save.
+  /// Email is read-only, so it is not compared.
+  bool get hasChanges =>
+      nameController.text.trim() != _profile.name.trim() ||
+      phoneController.text.trim() != _profile.phone.trim() ||
+      bioController.text.trim() != _profile.bio.trim();
 
   /// Returns true when the profile was stored, so the caller knows whether to
   /// leave the form open.
@@ -219,6 +229,9 @@ class ProfileViewModel extends ChangeNotifier with AccountBoot {
     final Match? match = RegExp(r'^(\+\d{1,4})[\s-]?(.*)$').firstMatch(phone);
 
     return UpdateProfileRequest(
+      bio: bioController.text.trim() == _profile.bio.trim()
+          ? null
+          : bioController.text.trim(),
       firstName: parts.isEmpty ? '' : parts.first,
       lastName: parts.length > 1 ? parts.sublist(1).join(' ') : '',
       phoneCountryCode: match?.group(1),
@@ -786,6 +799,7 @@ class ProfileViewModel extends ChangeNotifier with AccountBoot {
     nameController.dispose();
     emailController.dispose();
     phoneController.dispose();
+    bioController.dispose();
     super.dispose();
   }
 

@@ -3373,6 +3373,18 @@ abstract class AppLocalizations {
   /// **'Phone Number'**
   String get uiPhoneNumber;
 
+  /// No description provided for @uiBio.
+  ///
+  /// In en, this message translates to:
+  /// **'Bio'**
+  String get uiBio;
+
+  /// No description provided for @uiBioHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tell us a little about yourself'**
+  String get uiBioHint;
+
   /// No description provided for @uiYourFavouriteTaskers.
   ///
   /// In en, this message translates to:

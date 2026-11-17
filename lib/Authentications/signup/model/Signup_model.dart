@@ -98,6 +98,9 @@ class AuthUser {
   final String phoneNumber;
   final String preferredLanguage;
   final String profilePicture;
+
+  /// The short "about me" the user can edit (up to 1000 characters).
+  final String bio;
   final String role;
   final List<String> roles;
   final String accountStatus;
@@ -124,6 +127,7 @@ class AuthUser {
     this.phoneNumber = '',
     this.preferredLanguage = '',
     this.profilePicture = '',
+    this.bio = '',
     this.role = '',
     this.roles = const [],
     this.accountStatus = '',
@@ -146,6 +150,7 @@ class AuthUser {
     phoneNumber: json['phoneNumber']?.toString() ?? '',
     preferredLanguage: json['preferredLanguage']?.toString() ?? '',
     profilePicture: json['profilePicture']?.toString() ?? '',
+    bio: json['bio']?.toString() ?? '',
     role: json['role']?.toString() ?? json['primaryRole']?.toString() ?? '',
     roles: json['roles'] is List
         ? (json['roles'] as List).map((r) => r.toString()).toList()
@@ -175,6 +180,7 @@ class AuthUser {
           'phoneNumber': phoneNumber,
           'preferredLanguage': preferredLanguage,
           'profilePicture': profilePicture,
+          'bio': bio,
           'role': role,
           'roles': roles,
           'accountStatus': accountStatus,

@@ -14,6 +14,7 @@ class UserProfile {
     required this.email,
     required this.phone,
     this.photoUrl = '',
+    this.bio = '',
     this.tasksDone = 0,
     this.reviewCount = 0,
     this.averageRating = 0,
@@ -27,6 +28,7 @@ class UserProfile {
   final String email;
   final String phone;
   final String photoUrl;
+  final String bio;
 
   /// The three tiles under the identity block.
   final int tasksDone;
@@ -65,11 +67,13 @@ class UserProfile {
     String? email,
     String? phone,
     String? photoUrl,
+    String? bio,
   }) => UserProfile(
     name: name ?? this.name,
     email: email ?? this.email,
     phone: phone ?? this.phone,
     photoUrl: photoUrl ?? this.photoUrl,
+    bio: bio ?? this.bio,
     tasksDone: tasksDone,
     reviewCount: reviewCount,
     averageRating: averageRating,
@@ -87,6 +91,7 @@ class UserProfile {
     email: user.email,
     phone: user.fullPhoneNumber,
     photoUrl: user.profilePicture,
+    bio: user.bio,
     tasksDone: user.completedTasks,
     reviewCount: user.reviewsCount,
     averageRating: user.rating,

@@ -544,6 +544,8 @@
   "uiEmailAddress": "الإيميل",
   "uiEmailCannotChange": "الإيميل ما يمكنش يتبدل.",
   "uiPhoneNumber": "نمرة التيليفون",
+  "uiBio": "نبذة عنك",
+  "uiBioHint": "كتب شوية على راسك",
   "uiYourFavouriteTaskers": "الخدامة المفضلين ديالك",
   "uiTapHeartToSave": "كليكي على القلب باش تحفظ الخدام",
   "uiStoreReviewPrompt": "نافذة التقييم ديال الستور غاتتحل من هنا.",

@@ -544,6 +544,8 @@
   "uiEmailAddress": "البريد الإلكتروني",
   "uiEmailCannotChange": "لا يمكن تغيير البريد الإلكتروني.",
   "uiPhoneNumber": "رقم الهاتف",
+  "uiBio": "نبذة عنك",
+  "uiBioHint": "اكتب نبذة قصيرة عن نفسك",
   "uiYourFavouriteTaskers": "العاملون المفضلون لديك",
   "uiTapHeartToSave": "اضغط على القلب لحفظ العامل",
   "uiStoreReviewPrompt": "ستُفتح نافذة تقييم المتجر من هنا.",

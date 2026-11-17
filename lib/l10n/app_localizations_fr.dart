@@ -1841,6 +1841,12 @@ class AppLocalizationsFr extends AppLocalizations {
   String get uiPhoneNumber => 'Numéro de téléphone';
 
   @override
+  String get uiBio => 'Bio';
+
+  @override
+  String get uiBioHint => 'Parlez un peu de vous';
+
+  @override
   String get uiYourFavouriteTaskers => 'Vos prestataires favoris';
 
   @override

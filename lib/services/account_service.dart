@@ -20,6 +20,7 @@ class UpdateProfileRequest {
     this.phoneNumber,
     this.profilePicture,
     this.preferredLanguage,
+    this.bio,
   });
 
   final String? firstName;
@@ -28,6 +29,9 @@ class UpdateProfileRequest {
   final String? phoneNumber;
   final String? profilePicture;
   final String? preferredLanguage;
+
+  /// Sent as an empty string to clear it.
+  final String? bio;
 
   /// A field the user did not touch is left out entirely — a PATCH should not
   /// have to restate what it is not changing, and sending an empty string
@@ -39,6 +43,7 @@ class UpdateProfileRequest {
     if (phoneNumber != null) 'phoneNumber': phoneNumber,
     if (profilePicture != null) 'profilePicture': profilePicture,
     if (preferredLanguage != null) 'preferredLanguage': preferredLanguage,
+    if (bio != null) 'bio': bio,
   };
 
   bool get isEmpty => toJson().isEmpty;

@@ -401,11 +401,14 @@ class _SessionRow extends StatelessWidget {
                       ],
                     ],
                   ),
-                  if (when.isNotEmpty || session.ipAddress.isNotEmpty) ...[
+                  if (when.isNotEmpty ||
+                      session.location.isNotEmpty ||
+                      session.ipAddress.isNotEmpty) ...[
                     const SizedBox(height: 2),
                     Text(
                       [
                         if (when.isNotEmpty) text.privacyLastActive(when),
+                        if (session.location.isNotEmpty) session.location,
                         if (session.ipAddress.isNotEmpty) session.ipAddress,
                       ].join(' · '),
                       style: AppFonts.body(

@@ -613,6 +613,8 @@
   "uiEmailAddress": "Email Address",
   "uiEmailCannotChange": "Your email address can't be changed.",
   "uiPhoneNumber": "Phone Number",
+  "uiBio": "Bio",
+  "uiBioHint": "Tell us a little about yourself",
   "uiYourFavouriteTaskers": "Your favourite taskers",
   "uiTapHeartToSave": "Tap the heart on a tasker to save them",
   "uiStoreReviewPrompt": "The store review prompt will open from here.",

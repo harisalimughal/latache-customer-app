@@ -1,5 +1,6 @@
 import 'package:latache/Utils/app_fonts.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show LengthLimitingTextInputFormatter;
 import 'package:latache/l10n/app_localizations.dart';
 import 'package:latache/Authentications/base/contract.dart';
 import 'package:latache/Home/widgets/brand_top_bar.dart';
@@ -187,15 +188,44 @@ class _PersonalInformationScreenState extends State<PersonalInformationScreen>
                                 AutofillHints.telephoneNumber,
                               ],
                             ),
+                            const SizedBox(height: 18),
+                            FieldLabel(AppLocalizations.of(context).uiBio),
+                            AppTextField(
+                              controller: model.bioController,
+                              hintText: AppLocalizations.of(
+                                context,
+                              ).uiBioHint,
+                              maxLines: 5,
+                              minLines: 3,
+                              keyboardType: TextInputType.multiline,
+                              textInputAction: TextInputAction.newline,
+                              textCapitalization:
+                                  TextCapitalization.sentences,
+                              inputFormatters: [
+                                LengthLimitingTextInputFormatter(
+                                  ProfileViewModel.bioMaxLength,
+                                ),
+                              ],
+                            ),
                           ],
                         ),
                       ),
                       const SizedBox(height: 24),
-                      PrimaryButton(
-                        label: AppLocalizations.of(context).profileSaveChanges,
-                        height: 52,
-                        loading: model.saving,
-                        onPressed: _save,
+                      // Stays off until something in the form is changed.
+                      ListenableBuilder(
+                        listenable: Listenable.merge([
+                          model.nameController,
+                          model.phoneController,
+                          model.bioController,
+                        ]),
+                        builder: (context, _) => PrimaryButton(
+                          label: AppLocalizations.of(
+                            context,
+                          ).profileSaveChanges,
+                          height: 52,
+                          loading: model.saving,
+                          onPressed: model.hasChanges ? _save : null,
+                        ),
                       ),
                       const SizedBox(height: 8),
                       Center(

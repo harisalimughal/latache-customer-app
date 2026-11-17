@@ -40,6 +40,10 @@ class AppTextField extends StatefulWidget {
   /// Shown at the end of the field. A password field keeps its show/hide eye.
   final Widget? suffix;
 
+  /// More than one for a free-text box such as a bio.
+  final int maxLines;
+  final int? minLines;
+
   const AppTextField({
     super.key,
     required this.controller,
@@ -64,6 +68,8 @@ class AppTextField extends StatefulWidget {
     this.fontSize = 15,
     this.textColor,
     this.suffix,
+    this.maxLines = 1,
+    this.minLines,
   });
 
   @override
@@ -139,6 +145,8 @@ class _AppTextFieldState extends State<AppTextField> {
         focusNode: _focusNode,
         enabled: widget.enabled,
         obscureText: widget.isPassword && _obscure,
+        maxLines: widget.isPassword ? 1 : widget.maxLines,
+        minLines: widget.isPassword ? 1 : widget.minLines,
         keyboardType: widget.keyboardType,
         textInputAction: widget.textInputAction,
         textCapitalization: widget.textCapitalization,

@@ -1817,6 +1817,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get uiPhoneNumber => 'Phone Number';
 
   @override
+  String get uiBio => 'Bio';
+
+  @override
+  String get uiBioHint => 'Tell us a little about yourself';
+
+  @override
   String get uiYourFavouriteTaskers => 'Your favourite taskers';
 
   @override

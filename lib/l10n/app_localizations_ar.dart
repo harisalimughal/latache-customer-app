@@ -1811,6 +1811,12 @@ class AppLocalizationsAr extends AppLocalizations {
   String get uiPhoneNumber => 'رقم الهاتف';
 
   @override
+  String get uiBio => 'نبذة عنك';
+
+  @override
+  String get uiBioHint => 'اكتب نبذة قصيرة عن نفسك';
+
+  @override
   String get uiYourFavouriteTaskers => 'العاملون المفضلون لديك';
 
   @override
@@ -6157,6 +6163,12 @@ class AppLocalizationsArMa extends AppLocalizationsAr {
 
   @override
   String get uiPhoneNumber => 'نمرة التيليفون';
+
+  @override
+  String get uiBio => 'نبذة عنك';
+
+  @override
+  String get uiBioHint => 'كتب شوية على راسك';
 
   @override
   String get uiYourFavouriteTaskers => 'الخدامة المفضلين ديالك';
