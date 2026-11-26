@@ -18,6 +18,7 @@ import 'package:latache/Utils/phone_field.dart';
 import 'package:latache/Utils/primary_button.dart';
 import 'package:latache/Utils/textfield.dart';
 import 'package:latache/core/device_label.dart';
+import 'package:latache/core/pending_referral.dart';
 import 'package:latache/core/shared_prefs.dart';
 import 'package:latache/core/toast_message.dart';
 import 'package:latache/locator.dart';
@@ -45,6 +46,10 @@ class _SignupState extends State<Signup> implements HomeView {
   final _phoneController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmController = TextEditingController();
+  final _referralController = TextEditingController();
+
+  /// The referral box stays folded behind a link until it is wanted.
+  bool _showReferral = false;
 
   final _lastNameFocus = FocusNode();
   final _emailFocus = FocusNode();
@@ -87,6 +92,7 @@ class _SignupState extends State<Signup> implements HomeView {
       _phoneController,
       _passwordController,
       _confirmController,
+      _referralController,
     ]) {
       c.dispose();
     }
@@ -170,6 +176,9 @@ class _SignupState extends State<Signup> implements HomeView {
     FocusScope.of(context).unfocus();
     HapticFeedback.selectionClick();
 
+    // Claimed once the customer is signed in: the backend needs the account.
+    await PendingReferral.save(_showReferral ? _referralController.text : '');
+
     /// The API wants the dial code and the national number as two fields, and
     /// the number as bare digits.
     final phoneDigits = _phoneController.text.replaceAll(RegExp(r'\D'), '');
@@ -202,7 +211,9 @@ class _SignupState extends State<Signup> implements HomeView {
     bool isPassword = false,
     ValueChanged<String>? onFieldSubmitted,
     String? Function(String?)? validator,
+    List<TextInputFormatter>? inputFormatters,
   }) => AppTextField(
+    inputFormatters: inputFormatters,
     controller: controller,
     focusNode: focusNode,
     hintText: hint,
@@ -434,7 +445,58 @@ class _SignupState extends State<Signup> implements HomeView {
                           },
                         ),
                       ),
-                      const SizedBox(height: 18),
+                      const SizedBox(height: 10),
+                      if (_showReferral)
+                        LabeledField(
+                          label: text.authReferralLabel,
+                          child: _field(
+                            controller: _referralController,
+                            hint: text.authReferralHint,
+                            textCapitalization: TextCapitalization.characters,
+                            textInputAction: TextInputAction.done,
+                            inputFormatters: [
+                              FilteringTextInputFormatter.allow(
+                                RegExp('[A-Za-z0-9]'),
+                              ),
+                              LengthLimitingTextInputFormatter(20),
+                            ],
+                            validator: (value) {
+                              final String code = (value ?? '').trim();
+                              if (code.isNotEmpty && code.length < 8) {
+                                return text.authReferralLength;
+                              }
+                              return null;
+                            },
+                          ),
+                        )
+                      else
+                        Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: TextButton.icon(
+                            onPressed: () =>
+                                setState(() => _showReferral = true),
+                            style: TextButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 4,
+                                vertical: 10,
+                              ),
+                            ),
+                            icon: Icon(
+                              Icons.card_giftcard_rounded,
+                              size: 18,
+                              color: AppColor.link,
+                            ),
+                            label: Text(
+                              text.authReferralAsk,
+                              style: AppFonts.body(
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w700,
+                                color: AppColor.link,
+                              ),
+                            ),
+                          ),
+                        ),
+                      const SizedBox(height: 12),
                       _TermsCheckbox(
                         value: _acceptedTerms,
                         showError: _termsError,

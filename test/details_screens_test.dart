@@ -327,7 +327,7 @@ void main() {
   });
 
   group('Wallet balance panel', () {
-    testWidgets('offers Add Funds only, which opens the amount sheet', (
+    testWidgets('offers Add Funds, which opens the amount sheet', (
       tester,
     ) async {
       tester.view.physicalSize = const Size(390, 1400);
@@ -339,7 +339,8 @@ void main() {
 
       expect(find.text('Available Balance'), findsOneWidget);
       expect(find.text('Add Funds'), findsOneWidget);
-      expect(find.text('Withdraw'), findsNothing);
+      // Withdrawing is a shortcut of its own, not a second balance button.
+      expect(find.text('Withdraw'), findsOneWidget);
 
       await tester.tap(find.text('Add Funds'));
       await tester.pumpAndSettle();

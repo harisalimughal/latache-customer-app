@@ -52,7 +52,7 @@ class DefaultFirebaseOptions {
 
   static const FirebaseOptions android = FirebaseOptions(
     apiKey: 'AIzaSyBXQCi-bGGENcplqHQOoUKFnMIhdJNsDR0',
-    appId: '1:660042175665:android:ac3edfaa570c6d07a3be90',
+    appId: '1:660042175665:android:5e9208f70dbe3aeea3be90',
     messagingSenderId: '660042175665',
     projectId: 'latache-5585d',
     storageBucket: 'latache-5585d.firebasestorage.app',
@@ -60,20 +60,22 @@ class DefaultFirebaseOptions {
 
   static const FirebaseOptions ios = FirebaseOptions(
     apiKey: 'AIzaSyD_sus5aOuSWlXBMgB-N2QfiMa1ZzWF2Qk',
-    appId: '1:660042175665:ios:f05f1947e59807d8a3be90',
+    appId: '1:660042175665:ios:91b7f831d7a7876ca3be90',
     messagingSenderId: '660042175665',
     projectId: 'latache-5585d',
     storageBucket: 'latache-5585d.firebasestorage.app',
-    iosBundleId: 'com.example.latache',
+    iosClientId: '660042175665-e9hlrt2gp3d0hthf18kuqcbqu1qhu58g.apps.googleusercontent.com',
+    iosBundleId: 'com.latache.customer',
   );
 
   static const FirebaseOptions macos = FirebaseOptions(
     apiKey: 'AIzaSyD_sus5aOuSWlXBMgB-N2QfiMa1ZzWF2Qk',
-    appId: '1:660042175665:ios:f05f1947e59807d8a3be90',
+    appId: '1:660042175665:ios:91b7f831d7a7876ca3be90',
     messagingSenderId: '660042175665',
     projectId: 'latache-5585d',
     storageBucket: 'latache-5585d.firebasestorage.app',
-    iosBundleId: 'com.example.latache',
+    iosClientId: '660042175665-e9hlrt2gp3d0hthf18kuqcbqu1qhu58g.apps.googleusercontent.com',
+    iosBundleId: 'com.latache.customer',
   );
 
   static const FirebaseOptions windows = FirebaseOptions(

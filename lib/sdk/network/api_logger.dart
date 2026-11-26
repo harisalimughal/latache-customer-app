@@ -150,6 +150,8 @@ class ApiLogger extends Interceptor {
   @visibleForTesting
   String formatBody(Object? value) {
     if (value == null) return '(none)';
+    // A downloaded file (a PDF, say) is not worth thousands of log lines.
+    if (value is List<int>) return '<${value.length} bytes>';
     try {
       final Object? masked = _mask(value);
       // FormData and streams are not JSON; they print as themselves.

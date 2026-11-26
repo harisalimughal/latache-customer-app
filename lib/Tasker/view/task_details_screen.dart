@@ -443,20 +443,15 @@ class _TaskDetailsBodyState extends State<_TaskDetailsBody>
     )),
   );
 
-  Future<void> _extend(Booking booking) async {
-    final int? minutes = await ExtendTimeSheet.show(
-      context,
-      taskerName: booking.counterparty.firstName,
-      hourlyRate: booking.hourlyRate > 0 ? booking.rateLabel : null,
-    );
-    if (minutes != null) await _provider.extend(minutes);
-  }
-
   Future<void> _cancel(Booking booking) async {
     final String? reason = await CancelBookingSheet.show(
       context,
       taskerName: booking.counterparty.firstName,
       pending: booking.status == BookingStatus.pending,
+      // A request nobody has accepted has taken no money yet.
+      quote: booking.status == BookingStatus.pending
+          ? null
+          : _provider.cancellationQuote(),
     );
     if (reason != null) await _provider.cancel(reason);
   }
@@ -866,12 +861,6 @@ class _TaskDetailsBodyState extends State<_TaskDetailsBody>
                 ? null
                 : () => _showNotes(timer.notes),
             onComplaint: () => _reportProblem(booking),
-            // Time can be added only once the booked time is used up.
-            canAddTimeAt: model.canExtend && !timer.isStopped
-                ? model.canExtendAt
-                : null,
-            addingTime: model.isBusy(TaskAction.extend),
-            onAddTime: () => _extend(booking),
           ),
         )
       else

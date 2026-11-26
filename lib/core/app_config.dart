@@ -1,11 +1,7 @@
 /// Build-time configuration.
 ///
-/// Nothing here is required to run the app. Address search goes through
-/// `PhotonGeocoder`, which is free and keyless; the Google key below is only
-/// read when `LocationService` is built with `GoogleGeocoder()` instead.
-///
-/// If you do switch back, the key is supplied with `--dart-define` rather than
-/// being written into the source, so it never lands in the repository:
+/// Maps and address search use Google (the key below). A different key can be
+/// supplied at build time with `--dart-define`:
 ///
 /// ```
 /// flutter run --dart-define-from-file=dart_defines.json
@@ -23,8 +19,13 @@
 class AppConfig {
   const AppConfig._();
 
+  /// The Android key from Google Cloud project latache-506910 (Maps SDK,
+  /// Places API (New), Geocoding). The map reads the same key from
+  /// `android/app/src/main/AndroidManifest.xml`, so change both together. A
+  /// `--dart-define` still overrides it here.
   static const String googleMapsApiKey = String.fromEnvironment(
     'GOOGLE_MAPS_API_KEY',
+    defaultValue: 'AIzaSyDe5B3r_o1A8U9DmmHDPKogG7HRDVoGtVk',
   );
 
   /// The App Store id (the digits in `apps.apple.com/app/id1234567890`) that
@@ -32,7 +33,7 @@ class AppConfig {
   static const String appStoreId = String.fromEnvironment('APP_STORE_ID');
 
   /// The Play Store package that "Rate the App" opens on Android. Empty until
-  /// the app has a listing: the build's own id is still `com.example.latache`,
+  /// the app has a listing: the build's own id is `com.latache.customer`,
   /// which is not a store page.
   static const String playStorePackage = String.fromEnvironment(
     'PLAY_STORE_PACKAGE',

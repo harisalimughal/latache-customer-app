@@ -4450,4 +4450,353 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get privacyThisDevice => 'Cet appareil';
+
+  @override
+  String get activityPaymentTitle => 'Paiement reçu';
+
+  @override
+  String get activityPaymentNote => 'Paiement enregistré avec succès';
+
+  @override
+  String get activityCashSelectedTitle => 'Paiement en espèces choisi';
+
+  @override
+  String get activityCashSelectedNote =>
+      'Vous paierez le prestataire sur place';
+
+  @override
+  String get activityCashReceivedTitle => 'Espèces reçues';
+
+  @override
+  String get activityCashReceivedNote =>
+      'Le prestataire a confirmé votre paiement en espèces';
+
+  @override
+  String get activityRefundTitle => 'Remboursement';
+
+  @override
+  String get activityRefundNote =>
+      'Statut du remboursement enregistré par la plateforme';
+
+  @override
+  String get activityHeadingTitle => 'Prestataire en route';
+
+  @override
+  String get activityHeadingNote => 'Votre prestataire se dirige vers vous';
+
+  @override
+  String get activityArrivedTitle => 'Prestataire arrivé';
+
+  @override
+  String get activityArrivedNote => 'Votre prestataire est arrivé';
+
+  @override
+  String get activityStartedTitle => 'Mission commencée';
+
+  @override
+  String get activityStartedNote => 'Le travail est en cours';
+
+  @override
+  String get activityCompletedTitle => 'Mission terminée';
+
+  @override
+  String get activityCompletedNote => 'La mission a été marquée comme terminée';
+
+  @override
+  String get activityReviewTitle => 'Avis reçu';
+
+  @override
+  String get activityReviewNote => 'Une note a été laissée pour cette mission';
+
+  @override
+  String get activityDisputeTitle => 'Litige ouvert';
+
+  @override
+  String get activityDisputeNote => 'Un litige a été soumis';
+
+  @override
+  String get activityDisputeResolvedTitle => 'Litige résolu';
+
+  @override
+  String get activityDisputeResolvedNote => 'Le litige a été clôturé';
+
+  @override
+  String get activityInvoiceTitle => 'Facture disponible';
+
+  @override
+  String get activityInvoiceNote => 'Votre facture est disponible';
+
+  @override
+  String get activityReceiptTitle => 'Reçu de paiement disponible';
+
+  @override
+  String get activityReceiptNote => 'Votre reçu de paiement est disponible';
+
+  @override
+  String get activityReceiptExplain =>
+      'Ceci est votre reçu de paiement. La facture finale suivra une fois la mission terminée.';
+
+  @override
+  String get activityArrivalProofTitle => 'Photo d\'arrivée';
+
+  @override
+  String get activityArrivalProofNote =>
+      'Partagée par votre prestataire à son arrivée';
+
+  @override
+  String get activityCompletionProofTitle => 'Preuve de fin de mission';
+
+  @override
+  String get activityCompletionProofNote =>
+      'Partagée par votre prestataire à la fin';
+
+  @override
+  String get activityOtherTitle => 'Mise à jour de la réservation';
+
+  @override
+  String get activityOtherNote => 'Enregistré par Latache';
+
+  @override
+  String get activityRefundAmount => 'Montant du remboursement';
+
+  @override
+  String get activityRefundedAmount => 'Montant remboursé';
+
+  @override
+  String get activityRefundProcessing => 'Remboursement en cours';
+
+  @override
+  String get activityRefundCompleted => 'Remboursement effectué';
+
+  @override
+  String get activityTotalPaid => 'Total payé';
+
+  @override
+  String get activityViewPdf => 'Voir le PDF';
+
+  @override
+  String get activityRateTasker => 'Notez votre prestataire';
+
+  @override
+  String get activityEditRating => 'Modifier votre note';
+
+  @override
+  String get activityRatingSaved => 'Merci pour votre note';
+
+  @override
+  String get activityRatingFailed =>
+      'Impossible d\'enregistrer votre note. Veuillez réessayer.';
+
+  @override
+  String get activityRowService => 'Service';
+
+  @override
+  String get activityRowWhen => 'Quand';
+
+  @override
+  String get activityRowMethod => 'Moyen';
+
+  @override
+  String get activityRowServiceAmount => 'Montant du service';
+
+  @override
+  String get activityRowPlatformFee => 'Frais de plateforme';
+
+  @override
+  String get activityRowTotal => 'Total';
+
+  @override
+  String get activityRowRefunded => 'Remboursé';
+
+  @override
+  String get activityRowInvoice => 'Facture';
+
+  @override
+  String get activityRowReceipt => 'Reçu';
+
+  @override
+  String get invoiceDocTitle => 'Facture';
+
+  @override
+  String get invoiceReceiptTitle => 'Reçu de paiement';
+
+  @override
+  String get invoiceOpenFailed =>
+      'Impossible d\'ouvrir ce document. Veuillez réessayer.';
+
+  @override
+  String get authReferralAsk => 'Vous avez un code de parrainage ?';
+
+  @override
+  String get authReferralLabel => 'Code de parrainage (facultatif)';
+
+  @override
+  String get authReferralHint => 'Code d\'un ami qui vous a invité';
+
+  @override
+  String get authReferralLength =>
+      'Les codes de parrainage comportent de 8 à 20 caractères';
+
+  @override
+  String get authReferralApplied => 'Code de parrainage appliqué';
+
+  @override
+  String get authReferralRejected =>
+      'Votre code de parrainage n\'a pas pu être utilisé';
+
+  @override
+  String get taskOvertimeLater =>
+      'Si la mission prend plus de temps, le prestataire continue. Vous approuverez le temps supplémentaire à la fin.';
+
+  @override
+  String taskOvertimeRunning(String time) {
+    return 'Dépassement : +$time';
+  }
+
+  @override
+  String get taskOvertimeApproveAtEnd =>
+      'Vous approuverez le temps supplémentaire une fois la mission terminée.';
+
+  @override
+  String get cancelQuoteLateTitle =>
+      'Des frais d\'annulation tardive s\'appliquent';
+
+  @override
+  String get cancelQuotePaid => 'Vous avez payé';
+
+  @override
+  String get cancelQuoteFee => 'Frais d\'annulation tardive';
+
+  @override
+  String get cancelQuoteRefund => 'Vous récupérez';
+
+  @override
+  String get cancelQuoteFreeTitle => 'Annulation gratuite';
+
+  @override
+  String cancelQuoteFreeBody(String amount) {
+    return 'Vous récupérerez la totalité de $amount.';
+  }
+
+  @override
+  String cancelQuoteFreeUntil(String when) {
+    return 'Annulation gratuite jusqu\'au $when';
+  }
+
+  @override
+  String get withdrawTitle => 'Retirer vers la banque';
+
+  @override
+  String get withdrawAvailable => 'Disponible au retrait';
+
+  @override
+  String get withdrawAmount => 'Montant';
+
+  @override
+  String get withdrawMax => 'Max';
+
+  @override
+  String get withdrawAmountMin => 'Saisissez au moins 1,00';
+
+  @override
+  String withdrawAmountTooHigh(String amount) {
+    return 'Vous pouvez retirer jusqu\'à $amount';
+  }
+
+  @override
+  String get withdrawHolder => 'Titulaire du compte';
+
+  @override
+  String get withdrawHolderHint => 'Tel qu\'il figure sur votre compte';
+
+  @override
+  String get withdrawHolderMissing => 'Saisissez le nom du titulaire';
+
+  @override
+  String get withdrawIban => 'IBAN ou RIB';
+
+  @override
+  String get withdrawIbanHelp => 'Un RIB marocain comporte 24 chiffres.';
+
+  @override
+  String get withdrawIbanInvalid => 'Vérifiez l\'IBAN ou le RIB';
+
+  @override
+  String get withdrawBank => 'Nom de la banque (facultatif)';
+
+  @override
+  String get withdrawBankHint => 'ex. Attijariwafa Bank';
+
+  @override
+  String get withdrawReviewNote =>
+      'Le montant est réservé immédiatement. Latache examine la demande, puis effectue le virement.';
+
+  @override
+  String get withdrawSubmit => 'Demander le retrait';
+
+  @override
+  String get withdrawSent =>
+      'Retrait demandé. Nous vous préviendrons de l\'envoi.';
+
+  @override
+  String get withdrawUnavailable =>
+      'Les retraits vers une banque ne sont pas encore disponibles. Contactez le support si vous avez besoin de votre solde.';
+
+  @override
+  String get withdrawHistory => 'Vos retraits';
+
+  @override
+  String get withdrawNone => 'Aucun retrait pour le moment.';
+
+  @override
+  String get withdrawStatusPaid => 'Envoyé';
+
+  @override
+  String get withdrawStatusProcessing => 'En cours';
+
+  @override
+  String get withdrawStatusReview => 'En examen';
+
+  @override
+  String get withdrawStatusRejected => 'Refusé';
+
+  @override
+  String get withdrawStatusFailed => 'Échoué';
+
+  @override
+  String get withdrawStatusCancelled => 'Annulé';
+
+  @override
+  String get invoicesTitle => 'Factures';
+
+  @override
+  String get invoicesEmpty =>
+      'Vos factures et reçus apparaîtront ici après le paiement d\'une mission.';
+
+  @override
+  String get invoicesLoadFailed => 'Impossible de charger vos factures.';
+
+  @override
+  String get invoiceKindInvoice => 'Facture';
+
+  @override
+  String get invoiceKindReceipt => 'Reçu de paiement';
+
+  @override
+  String get invoiceKindCreditNote => 'Avoir (remboursement)';
+
+  @override
+  String get invoiceKindLateCancellation => 'Annulation tardive';
+
+  @override
+  String get invoiceKindDeposit => 'Reçu de dépôt';
+
+  @override
+  String get invoiceVoided => 'Annulée';
+
+  @override
+  String get walletQuickWithdraw => 'Retirer';
+
+  @override
+  String get walletQuickHistory => 'Historique';
 }

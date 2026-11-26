@@ -3,18 +3,22 @@ import 'package:latache/Utils/glass.dart';
 import 'package:latache/Utils/app_fonts.dart';
 
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:latache/core/toast_message.dart';
 import 'package:latache/l10n/app_localizations.dart';
-import 'package:flutter_map/flutter_map.dart';
+import 'package:flutter/foundation.dart' show Factory, visibleForTesting;
+import 'package:flutter/gestures.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:latache/core/map_markers.dart';
 import 'package:latache/Messages/widgets/chat_photo_widgets.dart';
 import 'package:latache/Tasker/model/booking.dart';
 import 'package:latache/Tasker/model/task_live.dart';
 import 'package:latache/Utils/app_surfaces.dart';
 import 'package:latache/Utils/colors.dart';
-import 'package:latlong2/latlong.dart';
 
 /// The pieces of a task's details screen that move on their own: the stepper,
 /// the live map, the billable clock and the six-digit codes.
@@ -286,7 +290,8 @@ class OutlineAction extends StatelessWidget {
         child: AnimatedOpacity(
           opacity: enabled || loading ? 1 : 0.5,
           duration: const Duration(milliseconds: 150),
-          child: GlassContainer(radius: 14,
+          child: GlassContainer(
+            radius: 14,
             height: height,
             alignment: Alignment.center,
             padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -332,10 +337,9 @@ class OutlineAction extends StatelessWidget {
 
 /// Where the tasker is, and where they are going.
 ///
-/// OpenStreetMap tiles through
-/// `flutter_map`, so there is no key to provision. The tasker is a large
-/// pulsing avatar pin and the customer's address a house pin, with a dotted
-/// line between them and the straight-line distance on a chip.
+/// A Google map (the key is in the Android manifest). The tasker is a disc with
+/// their initials and the customer's address a house pin, with a dotted line
+/// between them and the straight-line distance on a chip.
 ///
 /// The line is a pointer, not a route, and the distance is as the crow flies:
 /// the backend has no routing provider and says so, so no ETA is shown and
@@ -353,6 +357,7 @@ class LiveTrackingMap extends StatefulWidget {
     this.height = 300,
     this.minimizedHeight = 120,
     this.autoMinimize = false,
+    @visibleForTesting this.cameraDriver,
   });
 
   final BookingNavigation navigation;
@@ -364,10 +369,13 @@ class LiveTrackingMap extends StatefulWidget {
   final bool autoMinimize;
   final double minimizedHeight;
 
-  /// Off in tests, which have no network to fetch tiles from — and no pulsing
-  /// pin either, which would keep `pumpAndSettle` from ever settling.
+  /// Kept for callers and tests; Google draws the map itself, so there are no
+  /// tiles to turn off any more.
   final bool showTiles;
   final double height;
+
+  /// Moves the camera; tests record the moves, as there is no real map there.
+  final Future<void> Function(CameraUpdate update)? cameraDriver;
 
   @override
   State<LiveTrackingMap> createState() => _LiveTrackingMapState();
@@ -377,10 +385,14 @@ class _LiveTrackingMapState extends State<LiveTrackingMap> {
   /// Closer than this the tasker is, for all purposes, at the door.
   static const double _atAddressMetres = 50;
 
-  static const EdgeInsets _fitPadding = EdgeInsets.fromLTRB(64, 72, 64, 64);
+  /// Closer than this the two are framed at a fixed zoom: fitting the camera to
+  /// them would zoom in to a few metres of road.
+  static const double _closeMetres = 150;
 
-  final MapController _controller = MapController();
-  bool _ready = false;
+  GoogleMapController? _map;
+  BitmapDescriptor? _taskerIcon;
+  BitmapDescriptor? _homeIcon;
+  bool _drawing = false;
 
   /// True until the customer moves the map; then the camera stops chasing.
   bool _following = true;
@@ -390,6 +402,54 @@ class _LiveTrackingMapState extends State<LiveTrackingMap> {
   /// Once the customer has opened or folded the map themselves, it is theirs:
   /// it no longer folds or opens on its own.
   bool _chosen = false;
+
+  bool get _ready => _map != null || widget.cameraDriver != null;
+
+  @override
+  void initState() {
+    super.initState();
+    // A test has no map to report itself created; the camera is ready at once.
+    if (widget.cameraDriver != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _showBoth();
+      });
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_drawing) return;
+    _drawing = true;
+    _drawMarkers(MediaQuery.devicePixelRatioOf(context));
+  }
+
+  Future<void> _drawMarkers(double ratio) async {
+    final List<BitmapDescriptor> icons = await Future.wait([
+      MapMarkers.tasker(
+        initials: widget.taskerInitials,
+        color: AppColor.primary,
+        pixelRatio: ratio,
+      ),
+      MapMarkers.home(color: AppColor.primaryDark, pixelRatio: ratio),
+    ]);
+    if (!mounted) return;
+    setState(() {
+      _taskerIcon = icons[0];
+      _homeIcon = icons[1];
+    });
+  }
+
+  Future<void> _move(CameraUpdate update) async {
+    final Future<void> Function(CameraUpdate)? driver = widget.cameraDriver;
+    if (driver != null) return driver(update);
+    try {
+      await _map?.animateCamera(update);
+    } catch (_) {
+      // The map was not laid out yet or has just closed; "show both" tries
+      // again.
+    }
+  }
 
   void _setMinimized(bool value, {bool byCustomer = false}) {
     if (byCustomer) _chosen = true;
@@ -417,11 +477,18 @@ class _LiveTrackingMapState extends State<LiveTrackingMap> {
         )
       : null;
 
+  static double _between(LatLng a, LatLng b) => Geolocator.distanceBetween(
+    a.latitude,
+    a.longitude,
+    b.latitude,
+    b.longitude,
+  );
+
   double? get _metres {
     final LatLng? tasker = _tasker;
     final LatLng? destination = _destination;
     if (tasker == null || destination == null) return null;
-    return const Distance().as(LengthUnit.Meter, tasker, destination);
+    return _between(tasker, destination);
   }
 
   /// Both pins in view, or the one there is.
@@ -429,21 +496,44 @@ class _LiveTrackingMapState extends State<LiveTrackingMap> {
     final LatLng? tasker = _tasker;
     final LatLng? destination = _destination;
     if (tasker != null && destination != null) {
-      _controller.fitCamera(
-        CameraFit.coordinates(
-          coordinates: [tasker, destination],
-          padding: _fitPadding,
-          maxZoom: 17,
+      if (_between(tasker, destination) < _closeMetres) {
+        _move(
+          CameraUpdate.newLatLngZoom(
+            LatLng(
+              (tasker.latitude + destination.latitude) / 2,
+              (tasker.longitude + destination.longitude) / 2,
+            ),
+            17,
+          ),
+        );
+        return;
+      }
+      _move(
+        CameraUpdate.newLatLngBounds(
+          LatLngBounds(
+            southwest: LatLng(
+              math.min(tasker.latitude, destination.latitude),
+              math.min(tasker.longitude, destination.longitude),
+            ),
+            northeast: LatLng(
+              math.max(tasker.latitude, destination.latitude),
+              math.max(tasker.longitude, destination.longitude),
+            ),
+          ),
+          64,
         ),
       );
     } else if (tasker ?? destination case final LatLng only) {
-      _controller.move(only, 16);
+      _move(CameraUpdate.newLatLngZoom(only, 16));
     }
   }
 
   @override
   void didUpdateWidget(LiveTrackingMap oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.taskerInitials != widget.taskerInitials) {
+      _drawMarkers(MediaQuery.devicePixelRatioOf(context));
+    }
     if (!_chosen &&
         oldWidget.autoMinimize != widget.autoMinimize &&
         _minimized != widget.autoMinimize) {
@@ -456,11 +546,15 @@ class _LiveTrackingMapState extends State<LiveTrackingMap> {
     }
   }
 
+  @override
+  void dispose() {
+    _map?.dispose();
+    super.dispose();
+  }
+
   void _zoom(double by) {
-    _following = false;
-    final MapCamera camera = _controller.camera;
-    _controller.move(camera.center, (camera.zoom + by).clamp(3, 19));
-    setState(() {});
+    setState(() => _following = false);
+    _move(CameraUpdate.zoomBy(by));
   }
 
   String _distanceLabel(AppLocalizations text, double metres) {
@@ -470,6 +564,30 @@ class _LiveTrackingMapState extends State<LiveTrackingMap> {
         : '${(metres / 1000).toStringAsFixed(1)} km';
     return text.uiMapAway(distance);
   }
+
+  Set<Marker> _markers(LatLng? tasker, LatLng? destination, bool atAddress) => {
+    if (destination != null)
+      Marker(
+        markerId: const MarkerId('destination'),
+        position: destination,
+        icon: _homeIcon ?? BitmapDescriptor.defaultMarker,
+        anchor: const Offset(0.5, 1),
+        consumeTapEvents: true,
+      ),
+    if (tasker != null)
+      Marker(
+        markerId: const MarkerId('tasker'),
+        position: tasker,
+        icon:
+            _taskerIcon ??
+            BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueOrange),
+        // At the door the two would sit on top of each other, so the tasker
+        // rides above the house pin.
+        anchor: atAddress ? const Offset(0.5, 1.3) : const Offset(0.5, 0.5),
+        zIndexInt: 2,
+        consumeTapEvents: true,
+      ),
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -490,90 +608,54 @@ class _LiveTrackingMapState extends State<LiveTrackingMap> {
         height: _minimized ? widget.minimizedHeight : widget.height,
         child: Stack(
           children: [
-            FlutterMap(
-              mapController: _controller,
-              options: MapOptions(
-                initialCenter: center,
-                initialZoom: 16,
-                initialCameraFit: both
-                    ? CameraFit.coordinates(
-                        coordinates: [tasker, destination],
-                        padding: _fitPadding,
-                        maxZoom: 17,
-                      )
-                    : null,
-                backgroundColor: const Color(0xFFEFE9E1),
-                onMapReady: () => _ready = true,
-                onPositionChanged: (camera, hasGesture) {
-                  // The customer took the map: stop moving it for them.
-                  if (hasGesture && _following) {
-                    setState(() => _following = false);
-                  }
-                },
-                interactionOptions: const InteractionOptions(
-                  flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
-                ),
-              ),
-              children: [
-                if (widget.showTiles)
-                  TileLayer(
-                    urlTemplate:
-                        'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                    userAgentPackageName: 'com.example.latache',
-                  ),
-                if (both)
-                  PolylineLayer(
-                    polylines: [
-                      Polyline(
-                        points: [tasker, destination],
-                        strokeWidth: 4,
-                        color: AppColor.primary.withValues(alpha: 0.75),
-                        borderStrokeWidth: 2,
-                        borderColor: Colors.white,
-                        pattern: const StrokePattern.dotted(),
-                      ),
-                    ],
-                  ),
-                MarkerLayer(
-                  markers: [
-                    if (destination != null)
-                      Marker(
-                        point: destination,
-                        width: 54,
-                        height: 58,
-                        alignment: Alignment.topCenter,
-                        child: const _DestinationPin(),
-                      ),
-                    if (tasker != null)
-                      Marker(
-                        point: tasker,
-                        width: 84,
-                        height: 84,
-                        // At the door the two would sit on top of each other,
-                        // so the tasker rides above the house pin.
-                        alignment: atAddress
-                            ? const Alignment(0, -1.55)
-                            : Alignment.center,
-                        child: _TaskerPin(
-                          initials: widget.taskerInitials,
-                          pulse: widget.showTiles,
-                        ),
-                      ),
+            Listener(
+              // The customer took the map: stop moving it for them.
+              onPointerDown: (_) {
+                if (_following) setState(() => _following = false);
+              },
+              child: GoogleMap(
+                initialCameraPosition: CameraPosition(target: center, zoom: 16),
+                // Keeps the pins and Google's logo clear of the chip and the
+                // buttons on top.
+                padding: const EdgeInsets.only(top: 48, right: 56),
+                markers: _markers(tasker, destination, atAddress),
+                polylines: {
+                  if (both) ...[
+                    Polyline(
+                      polylineId: const PolylineId('border'),
+                      points: [tasker, destination],
+                      color: Colors.white,
+                      width: 8,
+                      patterns: [PatternItem.dot, PatternItem.gap(10)],
+                    ),
+                    Polyline(
+                      polylineId: const PolylineId('way'),
+                      points: [tasker, destination],
+                      color: AppColor.primary.withValues(alpha: 0.85),
+                      width: 5,
+                      zIndex: 1,
+                      patterns: [PatternItem.dot, PatternItem.gap(10)],
+                    ),
                   ],
-                ),
-                if (widget.showTiles)
-                  // The text bar is gone. OpenStreetMap's licence still needs the
-                  // credit to be reachable, so it sits behind a small "i" in the
-                  // corner that opens it on a tap — and flutter_map's own tag,
-                  // which nothing requires, is left off.
-                  RichAttributionWidget(
-                    showFlutterMapAttribution: false,
-                    alignment: AttributionAlignment.bottomLeft,
-                    attributions: [
-                      TextSourceAttribution('OpenStreetMap contributors'),
-                    ],
+                },
+                onMapCreated: (controller) {
+                  _map = controller;
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    if (mounted) _showBoth();
+                  });
+                },
+                gestureRecognizers: {
+                  Factory<OneSequenceGestureRecognizer>(
+                    EagerGestureRecognizer.new,
                   ),
-              ],
+                },
+                zoomControlsEnabled: false,
+                myLocationButtonEnabled: false,
+                mapToolbarEnabled: false,
+                rotateGesturesEnabled: false,
+                tiltGesturesEnabled: false,
+                compassEnabled: false,
+              ),
             ),
             if (metres != null)
               PositionedDirectional(
@@ -680,7 +762,8 @@ class _DistanceChip extends StatelessWidget {
   final String label;
 
   @override
-  Widget build(BuildContext context) => GlassContainer(radius: 20,
+  Widget build(BuildContext context) => GlassContainer(
+    radius: 20,
     padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
     decoration: BoxDecoration(
       color: AppColor.surface,
@@ -708,114 +791,6 @@ class _DistanceChip extends StatelessWidget {
         ),
       ],
     ),
-  );
-}
-
-/// The customer's address: a deep terracotta pin with a house on it.
-class _DestinationPin extends StatelessWidget {
-  const _DestinationPin();
-
-  @override
-  Widget build(BuildContext context) => Stack(
-    alignment: Alignment.topCenter,
-    children: [
-      Icon(
-        Icons.location_on_rounded,
-        size: 58,
-        color: AppColor.primaryDark,
-        shadows: [
-          Shadow(color: Color(0x55000000), blurRadius: 8, offset: Offset(0, 3)),
-        ],
-      ),
-      Padding(
-        padding: const EdgeInsets.only(top: 11),
-        child: Container(
-          height: 24,
-          width: 24,
-          decoration: BoxDecoration(
-            color: AppColor.surface,
-            shape: BoxShape.circle,
-          ),
-          child: Icon(
-            Icons.home_rounded,
-            size: 16,
-            color: AppColor.primaryDark,
-          ),
-        ),
-      ),
-    ],
-  );
-}
-
-/// The tasker: their initials in a large terracotta disc, ringed in white, with
-/// a soft pulse spreading from it while the map is live.
-class _TaskerPin extends StatefulWidget {
-  const _TaskerPin({required this.initials, this.pulse = true});
-
-  final String initials;
-  final bool pulse;
-
-  @override
-  State<_TaskerPin> createState() => _TaskerPinState();
-}
-
-class _TaskerPinState extends State<_TaskerPin>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _pulse = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 1800),
-  );
-
-  @override
-  void initState() {
-    super.initState();
-    if (widget.pulse) _pulse.repeat();
-  }
-
-  @override
-  void dispose() {
-    _pulse.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => Stack(
-    alignment: Alignment.center,
-    children: [
-      if (widget.pulse)
-        AnimatedBuilder(
-          animation: _pulse,
-          builder: (context, child) => Container(
-            height: 84 * (0.55 + 0.45 * _pulse.value),
-            width: 84 * (0.55 + 0.45 * _pulse.value),
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: AppColor.primary.withValues(
-                alpha: 0.28 * (1 - _pulse.value),
-              ),
-            ),
-          ),
-        ),
-      Container(
-        height: 56,
-        width: 56,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          gradient: AppColor.primaryGradient,
-          border: Border.all(color: Colors.white, width: 4),
-          boxShadow: AppShadows.primary,
-        ),
-        alignment: Alignment.center,
-        child: Text(
-          widget.initials,
-          style: AppFonts.body(
-            fontSize: 16,
-            fontWeight: FontWeight.w800,
-            color: Colors.white,
-          ),
-        ),
-      ),
-    ],
   );
 }
 
@@ -959,7 +934,8 @@ class WorkCodePanel extends StatelessWidget {
     active: !code.isExpiredAt(DateTime.now()),
     builder: (context, now) {
       final bool expired = code.isExpiredAt(now);
-      return GlassContainer(radius: 16,
+      return GlassContainer(
+        radius: 16,
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
         decoration: BoxDecoration(
           color: AppColor.cream,
@@ -1066,7 +1042,9 @@ class _CopyCodeButton extends StatelessWidget {
   Widget build(BuildContext context) => Semantics(
     button: true,
     label: AppLocalizations.of(context).taskCopyCode,
-    child: GlassMaterial(radius: 22, child: InkWell(
+    child: GlassMaterial(
+      radius: 22,
+      child: InkWell(
         onTap: () => _copy(context),
         borderRadius: BorderRadius.circular(22),
         child: Container(
@@ -1091,7 +1069,8 @@ class _CopyCodeButton extends StatelessWidget {
             ],
           ),
         ),
-      )),
+      ),
+    ),
   );
 }
 
@@ -1102,7 +1081,12 @@ class _CopyCodeButton extends StatelessWidget {
 /// card whose job is now the next step. Tapping it opens it full screen; the
 /// caption (what it is, and when) is its spoken label.
 class ProofThumbnail extends StatelessWidget {
-  const ProofThumbnail({super.key, required this.proof, required this.caption, this.size = 64});
+  const ProofThumbnail({
+    super.key,
+    required this.proof,
+    required this.caption,
+    this.size = 64,
+  });
 
   final WorkProof proof;
   final String caption;
@@ -1113,7 +1097,8 @@ class ProofThumbnail extends StatelessWidget {
     button: true,
     label: caption,
     child: GestureDetector(
-      onTap: () => ChatPhotoViewer.show(context, [ChatPhoto(url: proof.url)], 0),
+      onTap: () =>
+          ChatPhotoViewer.show(context, [ChatPhoto(url: proof.url)], 0),
       behavior: HitTestBehavior.opaque,
       child: SizedBox(
         width: size,
@@ -1131,8 +1116,15 @@ class ProofThumbnail extends StatelessWidget {
               bottom: 4,
               child: Container(
                 padding: const EdgeInsets.all(2),
-                decoration: BoxDecoration(color: AppColor.success, shape: BoxShape.circle),
-                child: const Icon(Icons.check_rounded, size: 12, color: Colors.white),
+                decoration: BoxDecoration(
+                  color: AppColor.success,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.check_rounded,
+                  size: 12,
+                  color: Colors.white,
+                ),
               ),
             ),
           ],
@@ -1220,9 +1212,6 @@ class WorkTimerHero extends StatelessWidget {
     required this.address,
     required this.onComplaint,
     this.onNotes,
-    this.canAddTimeAt,
-    this.addingTime = false,
-    this.onAddTime,
   });
 
   final TaskTimer timer;
@@ -1232,11 +1221,6 @@ class WorkTimerHero extends StatelessWidget {
 
   /// Opens what the tasker wrote about the work; null when there are no notes.
   final VoidCallback? onNotes;
-
-  /// Whether time can be added at a moment; null when it cannot be at all.
-  final bool Function(DateTime now)? canAddTimeAt;
-  final bool addingTime;
-  final VoidCallback? onAddTime;
 
   @override
   Widget build(BuildContext context) {
@@ -1342,12 +1326,10 @@ class WorkTimerHero extends StatelessWidget {
                     child: Text(
                       clockLabel(elapsed),
                       key: const ValueKey('task-timer-clock'),
-                      style: AppFonts.heading(
-                        fontSize: 66,
-                        color: accent,
-                      ).copyWith(
-                        fontFeatures: const [FontFeature.tabularFigures()],
-                      ),
+                      style: AppFonts.heading(fontSize: 66, color: accent)
+                          .copyWith(
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
                     ),
                   ),
                   const SizedBox(height: 4),
@@ -1392,27 +1374,13 @@ class WorkTimerHero extends StatelessWidget {
               );
             },
           ),
-          if (canAddTimeAt != null) ...[
+          if (!timer.isStopped) ...[
             const SizedBox(height: 16),
-            // Time can be added only once the booked time is used up: the button
-            // shows up by itself when it runs out, and until then says so.
+            // Nobody adds time during the job any more: the tasker keeps
+            // working, and the customer approves the overtime at the end.
             Ticking(
               active: timer.isRunning,
-              builder: (context, now) => canAddTimeAt!(now)
-                  ? _HeroButton(
-                      label: text.taskAddTime,
-                      icon: Icons.more_time_rounded,
-                      loading: addingTime,
-                      onTap: onAddTime,
-                    )
-                  : Text(
-                      text.taskAddTimeWhenUp,
-                      textAlign: TextAlign.center,
-                      style: AppFonts.body(
-                        fontSize: 12.5,
-                        color: AppColor.primaryDark.withValues(alpha: 0.7),
-                      ),
-                    ),
+              builder: (context, now) => _OvertimeNote(timer: timer, now: now),
             ),
           ],
         ],
@@ -1601,6 +1569,70 @@ class _HeroStatus extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// What happens if the job runs long: before the booked time is up, a quiet
+/// line; once it is over, a warning panel with the overtime so far. Either way
+/// the customer approves extra time once, when the job is finished.
+class _OvertimeNote extends StatelessWidget {
+  const _OvertimeNote({required this.timer, required this.now});
+
+  final TaskTimer timer;
+  final DateTime now;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLocalizations text = AppLocalizations.of(context);
+    final Duration booked = Duration(minutes: timer.authorizedDurationMinutes);
+    final Duration worked = timer.elapsedAt(now);
+    if (booked <= Duration.zero || worked <= booked) {
+      return Text(
+        text.taskOvertimeLater,
+        textAlign: TextAlign.center,
+        style: AppFonts.body(
+          fontSize: 12.5,
+          height: 1.4,
+          color: AppColor.primaryDark.withValues(alpha: 0.7),
+        ),
+      );
+    }
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 10, 14, 10),
+      decoration: BoxDecoration(
+        color: AppColor.warningLight,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.more_time_rounded, size: 20, color: AppColor.warning),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  text.taskOvertimeRunning(
+                    minutesLabel((worked - booked).inMinutes),
+                  ),
+                  style: AppFonts.body(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w800,
+                    color: AppColor.warning,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  text.taskOvertimeApproveAtEnd,
+                  style: AppFonts.body(fontSize: 12.5, height: 1.35),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

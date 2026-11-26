@@ -105,10 +105,9 @@ void main() {
       expect(result.payment.needsCustomerAction, isTrue);
     });
 
-    test('sends extend, reschedule and proposal answers', () async {
+    test('sends reschedule and proposal answers', () async {
       final FakeDio dio = FakeDio(
         postRoutes: {
-          'api/bookings/234/extend': {'authorizedDurationMinutes': 150},
           'api/bookings/234/reschedule-proposals/prop-1/respond': proposalBody(
             status: 'accepted',
           ),
@@ -117,9 +116,6 @@ void main() {
         },
       );
       final TaskService service = TaskService(dio);
-
-      expect(await service.extend('234', minutes: 30), 150);
-      expect(dio.postBodies['api/bookings/234/extend'], {'minutes': 30});
 
       final Booking? moved = await service.reschedule(
         '234',

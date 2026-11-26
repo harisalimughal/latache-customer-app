@@ -1,3 +1,5 @@
+import 'package:latache/Wallet/view/invoices_screen.dart';
+import 'package:latache/Wallet/view/withdraw_screen.dart';
 import 'package:latache/Utils/glass.dart';
 import 'package:latache/Utils/app_fonts.dart';
 import 'package:flutter/material.dart';
@@ -122,6 +124,31 @@ class _WalletScreenState extends State<WalletScreen> implements HomeScreenView {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        // What people come here to do, before any scrolling.
+                        _ActionStrip(
+                          actions: [
+                            (
+                              icon: Icons.account_balance_outlined,
+                              label: text.walletQuickWithdraw,
+                              onTap: () => _open(
+                                WithdrawScreen(
+                                  available: model.summary.availableBalance,
+                                ),
+                              ),
+                            ),
+                            (
+                              icon: Icons.receipt_long_outlined,
+                              label: text.invoicesTitle,
+                              onTap: () => _open(const InvoicesScreen()),
+                            ),
+                            (
+                              icon: Icons.history_rounded,
+                              label: text.walletQuickHistory,
+                              onTap: () => _open(const PaymentHistoryScreen()),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 26),
                         _SectionRow(
                           title: text.walletPaymentMethods,
                           actionLabel: text.uiAddNew,
@@ -201,12 +228,7 @@ class _WalletScreenState extends State<WalletScreen> implements HomeScreenView {
                                 ],
                               ),
                             ),
-                          const SizedBox(height: 12),
-                          _LinkPill(
-                            icon: Icons.history_rounded,
-                            label: text.paymentHistoryTitle,
-                            onTap: () => _open(const PaymentHistoryScreen()),
-                          ),
+
                         ],
                       ],
                     ),
@@ -461,3 +483,86 @@ void _openTransaction(BuildContext context, WalletTransaction transaction) =>
       withNavBar: true,
       screen: TransactionDetailsScreen(transaction: transaction),
     );
+
+/// The shortcuts under the balance, on one frosted-glass panel: each a small
+/// terracotta badge with a white icon over a label, split by hairlines.
+class _ActionStrip extends StatelessWidget {
+  const _ActionStrip({required this.actions});
+
+  final List<({IconData icon, String label, VoidCallback onTap})> actions;
+
+  @override
+  Widget build(BuildContext context) => GlassSurface(
+    radius: 24,
+    child: IntrinsicHeight(
+      child: Row(
+        children: [
+          for (int i = 0; i < actions.length; i++) ...[
+            if (i > 0)
+              Container(
+                width: 1,
+                margin: const EdgeInsets.symmetric(vertical: 18),
+                color: AppColor.textSecondary.withValues(alpha: 0.16),
+              ),
+            Expanded(child: _StripItem(action: actions[i])),
+          ],
+        ],
+      ),
+    ),
+  );
+}
+
+class _StripItem extends StatelessWidget {
+  const _StripItem({required this.action});
+
+  final ({IconData icon, String label, VoidCallback onTap}) action;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    label: action.label,
+    child: Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: action.onTap,
+        borderRadius: BorderRadius.circular(24),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 14),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  gradient: AppColor.primaryGradient,
+                  borderRadius: BorderRadius.circular(14),
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppColor.primary.withValues(alpha: 0.28),
+                      blurRadius: 12,
+                      offset: const Offset(0, 5),
+                    ),
+                  ],
+                ),
+                child: Icon(action.icon, size: 21, color: Colors.white),
+              ),
+              const SizedBox(height: 9),
+              Text(
+                action.label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: AppFonts.body(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w700,
+                  color: AppColor.textPrimary,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}

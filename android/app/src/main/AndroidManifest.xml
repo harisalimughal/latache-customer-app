@@ -57,6 +57,11 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <!-- Google Maps (Google Cloud project latache-506910). The same key is the
+             default in lib/core/app_config.dart, for address search. -->
+        <meta-data
+            android:name="com.google.android.geo.API_KEY"
+            android:value="AIzaSyDe5B3r_o1A8U9DmmHDPKogG7HRDVoGtVk" />
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <!-- The channel a push lands in when it names none. Must match

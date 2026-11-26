@@ -1,3 +1,5 @@
+import 'package:latache/Messages/model/activity_card.dart';
+import 'package:latache/Messages/widgets/activity_card_view.dart';
 import 'package:latache/Utils/glass.dart';
 import 'package:latache/Utils/app_fonts.dart';
 
@@ -179,7 +181,13 @@ class ChatThread extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (startsDay) DayDivider(label: chatDayLabel(item.at)),
-            if (message != null)
+            if (message?.activity case final ActivityCard card)
+              ActivityCardView(
+                card: card,
+                at: message!.sentAt,
+                taskerName: conversation.firstName,
+              )
+            else if (message != null)
               ChatBubble(
                 message: message,
                 conversation: conversation,
@@ -807,6 +815,11 @@ class ConversationRow extends StatelessWidget {
                               ? callSummaryText(
                                   AppLocalizations.of(context),
                                   lastCall,
+                                )
+                              : conversation.lastMessage?.activity != null
+                              ? activityTitle(
+                                  conversation.lastMessage!.activity!,
+                                  AppLocalizations.of(context),
                                 )
                               : conversation.lastMessageText,
                           maxLines: 1,

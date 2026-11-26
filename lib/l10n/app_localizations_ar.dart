@@ -4357,6 +4357,345 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get privacyThisDevice => 'هذا الجهاز';
+
+  @override
+  String get activityPaymentTitle => 'تم استلام الدفع';
+
+  @override
+  String get activityPaymentNote => 'تم تسجيل الدفع بنجاح';
+
+  @override
+  String get activityCashSelectedTitle => 'تم اختيار الدفع نقدًا';
+
+  @override
+  String get activityCashSelectedNote => 'ستدفع للمهني في الموقع';
+
+  @override
+  String get activityCashReceivedTitle => 'تم استلام النقد';
+
+  @override
+  String get activityCashReceivedNote => 'أكد المهني دفعتك النقدية';
+
+  @override
+  String get activityRefundTitle => 'استرداد';
+
+  @override
+  String get activityRefundNote => 'سجّلت المنصة حالة الاسترداد';
+
+  @override
+  String get activityHeadingTitle => 'المهني في الطريق';
+
+  @override
+  String get activityHeadingNote => 'المهني متجه إليك';
+
+  @override
+  String get activityArrivedTitle => 'وصل المهني';
+
+  @override
+  String get activityArrivedNote => 'سجّل المهني وصوله';
+
+  @override
+  String get activityStartedTitle => 'بدأت المهمة';
+
+  @override
+  String get activityStartedNote => 'العمل جارٍ الآن';
+
+  @override
+  String get activityCompletedTitle => 'اكتملت المهمة';
+
+  @override
+  String get activityCompletedNote => 'تم وضع علامة على المهمة كمكتملة';
+
+  @override
+  String get activityReviewTitle => 'تم استلام تقييم';
+
+  @override
+  String get activityReviewNote => 'تم ترك تقييم لهذه المهمة';
+
+  @override
+  String get activityDisputeTitle => 'تم فتح نزاع';
+
+  @override
+  String get activityDisputeNote => 'تم تقديم نزاع';
+
+  @override
+  String get activityDisputeResolvedTitle => 'تم حل النزاع';
+
+  @override
+  String get activityDisputeResolvedNote => 'تم إغلاق النزاع';
+
+  @override
+  String get activityInvoiceTitle => 'الفاتورة جاهزة';
+
+  @override
+  String get activityInvoiceNote => 'فاتورتك متاحة';
+
+  @override
+  String get activityReceiptTitle => 'إيصال الدفع جاهز';
+
+  @override
+  String get activityReceiptNote => 'إيصال الدفع متاح';
+
+  @override
+  String get activityReceiptExplain =>
+      'هذا إيصال دفعك. ستصدر الفاتورة النهائية بعد إكمال المهمة.';
+
+  @override
+  String get activityArrivalProofTitle => 'صورة الوصول';
+
+  @override
+  String get activityArrivalProofNote => 'شاركها المهني عند وصوله';
+
+  @override
+  String get activityCompletionProofTitle => 'إثبات الإنجاز';
+
+  @override
+  String get activityCompletionProofNote => 'شاركها المهني عند الانتهاء';
+
+  @override
+  String get activityOtherTitle => 'تحديث الحجز';
+
+  @override
+  String get activityOtherNote => 'سجّلته Latache';
+
+  @override
+  String get activityRefundAmount => 'مبلغ الاسترداد';
+
+  @override
+  String get activityRefundedAmount => 'المبلغ المسترد';
+
+  @override
+  String get activityRefundProcessing => 'الاسترداد قيد المعالجة';
+
+  @override
+  String get activityRefundCompleted => 'اكتمل الاسترداد';
+
+  @override
+  String get activityTotalPaid => 'إجمالي المدفوع';
+
+  @override
+  String get activityViewPdf => 'عرض PDF';
+
+  @override
+  String get activityRateTasker => 'قيّم المهني';
+
+  @override
+  String get activityEditRating => 'عدّل تقييمك';
+
+  @override
+  String get activityRatingSaved => 'شكرًا على تقييمك';
+
+  @override
+  String get activityRatingFailed =>
+      'تعذّر حفظ تقييمك. يرجى المحاولة مرة أخرى.';
+
+  @override
+  String get activityRowService => 'الخدمة';
+
+  @override
+  String get activityRowWhen => 'الموعد';
+
+  @override
+  String get activityRowMethod => 'الطريقة';
+
+  @override
+  String get activityRowServiceAmount => 'مبلغ الخدمة';
+
+  @override
+  String get activityRowPlatformFee => 'رسوم المنصة';
+
+  @override
+  String get activityRowTotal => 'المجموع';
+
+  @override
+  String get activityRowRefunded => 'المسترد';
+
+  @override
+  String get activityRowInvoice => 'فاتورة';
+
+  @override
+  String get activityRowReceipt => 'إيصال';
+
+  @override
+  String get invoiceDocTitle => 'الفاتورة';
+
+  @override
+  String get invoiceReceiptTitle => 'إيصال الدفع';
+
+  @override
+  String get invoiceOpenFailed =>
+      'تعذّر فتح هذا المستند. يرجى المحاولة مرة أخرى.';
+
+  @override
+  String get authReferralAsk => 'لديك رمز إحالة؟';
+
+  @override
+  String get authReferralLabel => 'رمز الإحالة (اختياري)';
+
+  @override
+  String get authReferralHint => 'رمز من صديق دعاك';
+
+  @override
+  String get authReferralLength => 'رموز الإحالة من 8 إلى 20 حرفًا';
+
+  @override
+  String get authReferralApplied => 'تم تطبيق رمز الإحالة';
+
+  @override
+  String get authReferralRejected => 'تعذّر استخدام رمز الإحالة الخاص بك';
+
+  @override
+  String get taskOvertimeLater =>
+      'إذا احتاجت المهمة وقتًا أطول، يواصل المهني العمل. ستوافق على الوقت الإضافي في النهاية.';
+
+  @override
+  String taskOvertimeRunning(String time) {
+    return 'تجاوز الوقت: +$time';
+  }
+
+  @override
+  String get taskOvertimeApproveAtEnd =>
+      'ستوافق على الوقت الإضافي عند انتهاء المهمة.';
+
+  @override
+  String get cancelQuoteLateTitle => 'تُطبّق رسوم الإلغاء المتأخر';
+
+  @override
+  String get cancelQuotePaid => 'دفعت';
+
+  @override
+  String get cancelQuoteFee => 'رسوم الإلغاء المتأخر';
+
+  @override
+  String get cancelQuoteRefund => 'تسترد';
+
+  @override
+  String get cancelQuoteFreeTitle => 'إلغاء مجاني';
+
+  @override
+  String cancelQuoteFreeBody(String amount) {
+    return 'ستسترد المبلغ كاملًا $amount.';
+  }
+
+  @override
+  String cancelQuoteFreeUntil(String when) {
+    return 'الإلغاء مجاني حتى $when';
+  }
+
+  @override
+  String get withdrawTitle => 'السحب إلى البنك';
+
+  @override
+  String get withdrawAvailable => 'المتاح للسحب';
+
+  @override
+  String get withdrawAmount => 'المبلغ';
+
+  @override
+  String get withdrawMax => 'الحد الأقصى';
+
+  @override
+  String get withdrawAmountMin => 'أدخل 1.00 على الأقل';
+
+  @override
+  String withdrawAmountTooHigh(String amount) {
+    return 'يمكنك سحب ما يصل إلى $amount';
+  }
+
+  @override
+  String get withdrawHolder => 'اسم صاحب الحساب';
+
+  @override
+  String get withdrawHolderHint => 'كما يظهر في حسابك البنكي';
+
+  @override
+  String get withdrawHolderMissing => 'أدخل اسم صاحب الحساب';
+
+  @override
+  String get withdrawIban => 'IBAN أو RIB';
+
+  @override
+  String get withdrawIbanHelp => 'يتكون RIB المغربي من 24 رقمًا.';
+
+  @override
+  String get withdrawIbanInvalid => 'تحقق من IBAN أو RIB';
+
+  @override
+  String get withdrawBank => 'اسم البنك (اختياري)';
+
+  @override
+  String get withdrawBankHint => 'مثال: التجاري وفا بنك';
+
+  @override
+  String get withdrawReviewNote =>
+      'يُحجز المبلغ فورًا. تراجع Latache الطلب ثم ترسل التحويل البنكي.';
+
+  @override
+  String get withdrawSubmit => 'طلب السحب';
+
+  @override
+  String get withdrawSent => 'تم طلب السحب. سنعلمك عند إرساله.';
+
+  @override
+  String get withdrawUnavailable =>
+      'السحب إلى البنك غير متاح بعد. تواصل مع الدعم إذا احتجت إلى رصيدك.';
+
+  @override
+  String get withdrawHistory => 'عمليات السحب';
+
+  @override
+  String get withdrawNone => 'لا توجد عمليات سحب بعد.';
+
+  @override
+  String get withdrawStatusPaid => 'تم الإرسال';
+
+  @override
+  String get withdrawStatusProcessing => 'قيد المعالجة';
+
+  @override
+  String get withdrawStatusReview => 'قيد المراجعة';
+
+  @override
+  String get withdrawStatusRejected => 'مرفوض';
+
+  @override
+  String get withdrawStatusFailed => 'فشل';
+
+  @override
+  String get withdrawStatusCancelled => 'ملغى';
+
+  @override
+  String get invoicesTitle => 'الفواتير';
+
+  @override
+  String get invoicesEmpty => 'ستظهر فواتيرك وإيصالاتك هنا بعد دفعك لمهمة.';
+
+  @override
+  String get invoicesLoadFailed => 'تعذّر تحميل فواتيرك.';
+
+  @override
+  String get invoiceKindInvoice => 'فاتورة';
+
+  @override
+  String get invoiceKindReceipt => 'إيصال الدفع';
+
+  @override
+  String get invoiceKindCreditNote => 'إشعار دائن (استرداد)';
+
+  @override
+  String get invoiceKindLateCancellation => 'إلغاء متأخر';
+
+  @override
+  String get invoiceKindDeposit => 'إيصال الوديعة';
+
+  @override
+  String get invoiceVoided => 'ملغاة';
+
+  @override
+  String get walletQuickWithdraw => 'سحب';
+
+  @override
+  String get walletQuickHistory => 'السجل';
 }
 
 /// The translations for Arabic, as used in Morocco (`ar_MA`).
@@ -8701,4 +9040,342 @@ class AppLocalizationsArMa extends AppLocalizationsAr {
 
   @override
   String get privacyThisDevice => 'هاد التيليفون';
+
+  @override
+  String get activityPaymentTitle => 'توصلنا بالخلاص';
+
+  @override
+  String get activityPaymentNote => 'الخلاص تسجل مزيان';
+
+  @override
+  String get activityCashSelectedTitle => 'تختار الخلاص بالكاش';
+
+  @override
+  String get activityCashSelectedNote => 'غادي تخلص المهني فالبلاصة';
+
+  @override
+  String get activityCashReceivedTitle => 'توصل بالكاش';
+
+  @override
+  String get activityCashReceivedNote => 'المهني أكد الخلاص ديالك بالكاش';
+
+  @override
+  String get activityRefundTitle => 'ترجيع الفلوس';
+
+  @override
+  String get activityRefundNote => 'المنصة سجلات حالة الترجيع';
+
+  @override
+  String get activityHeadingTitle => 'المهني جاي فالطريق';
+
+  @override
+  String get activityHeadingNote => 'المهني ديالك جاي عندك';
+
+  @override
+  String get activityArrivedTitle => 'المهني وصل';
+
+  @override
+  String get activityArrivedNote => 'المهني ديالك سجل الوصول';
+
+  @override
+  String get activityStartedTitle => 'الخدمة بدات';
+
+  @override
+  String get activityStartedNote => 'الخدمة خدامة دابا';
+
+  @override
+  String get activityCompletedTitle => 'الخدمة سالات';
+
+  @override
+  String get activityCompletedNote => 'الخدمة تعلمات بلي سالات';
+
+  @override
+  String get activityReviewTitle => 'توصلنا بتقييم';
+
+  @override
+  String get activityReviewNote => 'تخلا تقييم على هاد الخدمة';
+
+  @override
+  String get activityDisputeTitle => 'تحل نزاع';
+
+  @override
+  String get activityDisputeNote => 'تقدم نزاع';
+
+  @override
+  String get activityDisputeResolvedTitle => 'النزاع تحل';
+
+  @override
+  String get activityDisputeResolvedNote => 'النزاع تسد';
+
+  @override
+  String get activityInvoiceTitle => 'الفاتورة واجدة';
+
+  @override
+  String get activityInvoiceNote => 'الفاتورة ديالك متوفرة';
+
+  @override
+  String get activityReceiptTitle => 'وصل الخلاص واجد';
+
+  @override
+  String get activityReceiptNote => 'وصل الخلاص ديالك متوفر';
+
+  @override
+  String get activityReceiptExplain =>
+      'هادا وصل الخلاص ديالك. الفاتورة النهائية غادي تجي ملي تسالي الخدمة.';
+
+  @override
+  String get activityArrivalProofTitle => 'تصويرة الوصول';
+
+  @override
+  String get activityArrivalProofNote => 'بارطاجاها المهني ملي وصل';
+
+  @override
+  String get activityCompletionProofTitle => 'دليل الإنجاز';
+
+  @override
+  String get activityCompletionProofNote => 'بارطاجاها المهني ملي سالا';
+
+  @override
+  String get activityOtherTitle => 'تحديث ديال الحجز';
+
+  @override
+  String get activityOtherNote => 'سجلاتو Latache';
+
+  @override
+  String get activityRefundAmount => 'مبلغ الترجيع';
+
+  @override
+  String get activityRefundedAmount => 'المبلغ اللي ترجع';
+
+  @override
+  String get activityRefundProcessing => 'الترجيع كيتعالج';
+
+  @override
+  String get activityRefundCompleted => 'الترجيع تسالا';
+
+  @override
+  String get activityTotalPaid => 'المجموع المخلص';
+
+  @override
+  String get activityViewPdf => 'شوف PDF';
+
+  @override
+  String get activityRateTasker => 'قيم المهني ديالك';
+
+  @override
+  String get activityEditRating => 'بدل التقييم ديالك';
+
+  @override
+  String get activityRatingSaved => 'شكرا على التقييم ديالك';
+
+  @override
+  String get activityRatingFailed => 'ماقدرناش نسجلو التقييم ديالك. عاود جرب.';
+
+  @override
+  String get activityRowService => 'الخدمة';
+
+  @override
+  String get activityRowWhen => 'إمتى';
+
+  @override
+  String get activityRowMethod => 'الطريقة';
+
+  @override
+  String get activityRowServiceAmount => 'ثمن الخدمة';
+
+  @override
+  String get activityRowPlatformFee => 'مصاريف المنصة';
+
+  @override
+  String get activityRowTotal => 'المجموع';
+
+  @override
+  String get activityRowRefunded => 'اللي ترجع';
+
+  @override
+  String get activityRowInvoice => 'فاتورة';
+
+  @override
+  String get activityRowReceipt => 'وصل';
+
+  @override
+  String get invoiceDocTitle => 'الفاتورة';
+
+  @override
+  String get invoiceReceiptTitle => 'وصل الخلاص';
+
+  @override
+  String get invoiceOpenFailed => 'ماقدرناش نحلو هاد الوثيقة. عاود جرب.';
+
+  @override
+  String get authReferralAsk => 'عندك كود الإحالة؟';
+
+  @override
+  String get authReferralLabel => 'كود الإحالة (اختياري)';
+
+  @override
+  String get authReferralHint => 'كود من صاحبك اللي عرضك';
+
+  @override
+  String get authReferralLength => 'كود الإحالة فيه من 8 حتى 20 حرف';
+
+  @override
+  String get authReferralApplied => 'كود الإحالة تزاد';
+
+  @override
+  String get authReferralRejected => 'ماقدرناش نخدمو بكود الإحالة ديالك';
+
+  @override
+  String get taskOvertimeLater =>
+      'إلا الخدمة بغات وقت كثر، المهني كيكمل. غادي توافق على الوقت الزايد فالخر.';
+
+  @override
+  String taskOvertimeRunning(String time) {
+    return 'فات الوقت: +$time';
+  }
+
+  @override
+  String get taskOvertimeApproveAtEnd =>
+      'غادي توافق على الوقت الزايد ملي تسالي الخدمة.';
+
+  @override
+  String get cancelQuoteLateTitle => 'كاينة مصاريف ديال الإلغاء المتأخر';
+
+  @override
+  String get cancelQuotePaid => 'خلصتي';
+
+  @override
+  String get cancelQuoteFee => 'مصاريف الإلغاء المتأخر';
+
+  @override
+  String get cancelQuoteRefund => 'غادي ترجع ليك';
+
+  @override
+  String get cancelQuoteFreeTitle => 'إلغاء بلاش';
+
+  @override
+  String cancelQuoteFreeBody(String amount) {
+    return 'غادي ترجع ليك $amount كاملة.';
+  }
+
+  @override
+  String cancelQuoteFreeUntil(String when) {
+    return 'الإلغاء بلاش حتى $when';
+  }
+
+  @override
+  String get withdrawTitle => 'سحب للبنكة';
+
+  @override
+  String get withdrawAvailable => 'اللي تقدر تسحب';
+
+  @override
+  String get withdrawAmount => 'المبلغ';
+
+  @override
+  String get withdrawMax => 'الكل';
+
+  @override
+  String get withdrawAmountMin => 'دخل على الأقل 1.00';
+
+  @override
+  String withdrawAmountTooHigh(String amount) {
+    return 'تقدر تسحب حتى $amount';
+  }
+
+  @override
+  String get withdrawHolder => 'سمية مول الحساب';
+
+  @override
+  String get withdrawHolderHint => 'بحال اللي مكتوب فالحساب البنكي';
+
+  @override
+  String get withdrawHolderMissing => 'دخل سمية مول الحساب';
+
+  @override
+  String get withdrawIban => 'IBAN ولا RIB';
+
+  @override
+  String get withdrawIbanHelp => 'RIB المغربي فيه 24 رقم.';
+
+  @override
+  String get withdrawIbanInvalid => 'شوف مزيان IBAN ولا RIB';
+
+  @override
+  String get withdrawBank => 'سمية البنكة (اختياري)';
+
+  @override
+  String get withdrawBankHint => 'بحال التجاري وفا بنك';
+
+  @override
+  String get withdrawReviewNote =>
+      'المبلغ كيتحجز دغيا. Latache كتراجع الطلب ومن بعد كتصيفط الفيرمو.';
+
+  @override
+  String get withdrawSubmit => 'طلب السحب';
+
+  @override
+  String get withdrawSent => 'تطلب السحب. غادي نعلموك ملي يتصيفط.';
+
+  @override
+  String get withdrawUnavailable =>
+      'السحب للبنكة مازال ماكاينش. تواصل مع الدعم إلا بغيتي الرصيد ديالك.';
+
+  @override
+  String get withdrawHistory => 'السحوبات ديالك';
+
+  @override
+  String get withdrawNone => 'مازال ماكاين حتى سحب.';
+
+  @override
+  String get withdrawStatusPaid => 'تصيفط';
+
+  @override
+  String get withdrawStatusProcessing => 'كيتعالج';
+
+  @override
+  String get withdrawStatusReview => 'كيتراجع';
+
+  @override
+  String get withdrawStatusRejected => 'ترفض';
+
+  @override
+  String get withdrawStatusFailed => 'فشل';
+
+  @override
+  String get withdrawStatusCancelled => 'تلغى';
+
+  @override
+  String get invoicesTitle => 'الفواتير';
+
+  @override
+  String get invoicesEmpty =>
+      'الفواتير والوصولات ديالك غادي يبانو هنا ملي تخلص شي خدمة.';
+
+  @override
+  String get invoicesLoadFailed => 'ماقدرناش نجيبو الفواتير ديالك.';
+
+  @override
+  String get invoiceKindInvoice => 'فاتورة';
+
+  @override
+  String get invoiceKindReceipt => 'وصل الخلاص';
+
+  @override
+  String get invoiceKindCreditNote => 'ورقة الترجيع';
+
+  @override
+  String get invoiceKindLateCancellation => 'إلغاء متأخر';
+
+  @override
+  String get invoiceKindDeposit => 'وصل الضمانة';
+
+  @override
+  String get invoiceVoided => 'ملغية';
+
+  @override
+  String get walletQuickWithdraw => 'سحب';
+
+  @override
+  String get walletQuickHistory => 'السجل';
 }

@@ -1,3 +1,6 @@
+import 'package:latache/core/pending_referral.dart';
+import 'package:latache/services/referrals_service.dart';
+import 'package:latache/sdk/network/flutter_dio.dart';
 import 'package:latache/Utils/app_fonts.dart';
 import 'package:flutter/material.dart';
 import 'package:latache/Authentications/base/contract.dart';
@@ -53,6 +56,10 @@ class _DashboardScreenState extends State<DashboardScreen>
     // not only when the shell is built.
     _session = context.read<SessionViewModel>();
     _session.addListener(_onSessionChanged);
+    // A code saved at sign-up, if the app reopened already signed in.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _session.isMember) _claimSignupReferral();
+    });
     // Tabs are also switched from inside the app — the header avatar opens
     // Profile, a booking confirmation opens Tasks — so those go through the
     // same gate as the nav bar.
@@ -128,6 +135,35 @@ class _DashboardScreenState extends State<DashboardScreen>
     // the ringing screen the first frame can still be a moment early to be a
     // member — this is the other way in to that call.
     if (_session.isMember) CallKitService.shared?.resumeAcceptedCall();
+    if (_session.isMember) _claimSignupReferral();
+  }
+
+  /// A referral code typed at sign-up is claimed now that there is an account.
+  Future<void> _claimSignupReferral() async {
+    final ReferralClaimResult result = await PendingReferral.claimSaved(
+      ReferralsService(FlutterDio()).claim,
+    );
+    if (!mounted) return;
+    final AppLocalizations text = AppLocalizations.of(context);
+    switch (result) {
+      case ReferralClaimResult.applied:
+        ToastMessages.showToast(
+          context: context,
+          bgColor: AppColor.success,
+          icon: const Icon(Icons.card_giftcard_rounded, color: Colors.white),
+          text: text.authReferralApplied,
+        );
+      case ReferralClaimResult.rejected:
+        ToastMessages.showToast(
+          context: context,
+          bgColor: AppColor.danger,
+          icon: const Icon(Icons.error_outline, color: Colors.white),
+          text: '${text.authReferralRejected}: ${PendingReferral.lastReason}',
+        );
+      case ReferralClaimResult.none:
+      case ReferralClaimResult.later:
+        break;
+    }
   }
 
   /// True while the mandatory location picker is on screen.

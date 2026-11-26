@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:latache/Messages/model/activity_card.dart';
 import 'package:latache/Tasker/model/booking.dart';
 import 'package:latache/sdk/network/utils/paged_response.dart';
 
@@ -27,6 +28,7 @@ class ChatMessage {
     this.localImages = const [],
     this.readAt,
     this.status = MessageStatus.sent,
+    this.activity,
   });
 
   final String id;
@@ -69,6 +71,13 @@ class ChatMessage {
   final DateTime createdAt;
   final MessageStatus status;
 
+  /// Set when this is an automatic booking-activity card (payment, the
+  /// tasker on the way, job completed, invoice…) rather than something a
+  /// person typed. It is drawn as a card, never as the customer's bubble.
+  final ActivityCard? activity;
+
+  bool get isActivity => activity != null;
+
   bool get isRead => readAt != null;
   bool get hasAttachments => attachments.isNotEmpty;
 
@@ -106,6 +115,7 @@ class ChatMessage {
     localImages: localImages ?? this.localImages,
     readAt: readAt ?? this.readAt,
     status: status ?? this.status,
+    activity: activity,
   );
 
   /// [mine] decides the side for a payload that does not say — a
@@ -134,6 +144,7 @@ class ChatMessage {
       createdAt:
           DateTime.tryParse(asText(json['createdAt']))?.toLocal() ??
           DateTime.now(),
+      activity: ActivityCard.fromMessage(json),
     );
   }
 

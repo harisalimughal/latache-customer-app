@@ -7659,6 +7659,654 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This device'**
   String get privacyThisDevice;
+
+  /// No description provided for @activityPaymentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment received'**
+  String get activityPaymentTitle;
+
+  /// No description provided for @activityPaymentNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment successfully recorded'**
+  String get activityPaymentNote;
+
+  /// No description provided for @activityCashSelectedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash payment chosen'**
+  String get activityCashSelectedTitle;
+
+  /// No description provided for @activityCashSelectedNote.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ll pay the tasker on site'**
+  String get activityCashSelectedNote;
+
+  /// No description provided for @activityCashReceivedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash received'**
+  String get activityCashReceivedTitle;
+
+  /// No description provided for @activityCashReceivedNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The tasker confirmed your cash payment'**
+  String get activityCashReceivedNote;
+
+  /// No description provided for @activityRefundTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Refund'**
+  String get activityRefundTitle;
+
+  /// No description provided for @activityRefundNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Refund status recorded by the platform'**
+  String get activityRefundNote;
+
+  /// No description provided for @activityHeadingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Tasker on the way'**
+  String get activityHeadingTitle;
+
+  /// No description provided for @activityHeadingNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Your tasker is heading to you'**
+  String get activityHeadingNote;
+
+  /// No description provided for @activityArrivedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Tasker arrived'**
+  String get activityArrivedTitle;
+
+  /// No description provided for @activityArrivedNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Your tasker has checked in'**
+  String get activityArrivedNote;
+
+  /// No description provided for @activityStartedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Job started'**
+  String get activityStartedTitle;
+
+  /// No description provided for @activityStartedNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The work is now in progress'**
+  String get activityStartedNote;
+
+  /// No description provided for @activityCompletedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Job completed'**
+  String get activityCompletedTitle;
+
+  /// No description provided for @activityCompletedNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The job has been marked complete'**
+  String get activityCompletedNote;
+
+  /// No description provided for @activityReviewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Review received'**
+  String get activityReviewTitle;
+
+  /// No description provided for @activityReviewNote.
+  ///
+  /// In en, this message translates to:
+  /// **'A rating was left for this job'**
+  String get activityReviewNote;
+
+  /// No description provided for @activityDisputeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Dispute opened'**
+  String get activityDisputeTitle;
+
+  /// No description provided for @activityDisputeNote.
+  ///
+  /// In en, this message translates to:
+  /// **'A dispute has been submitted'**
+  String get activityDisputeNote;
+
+  /// No description provided for @activityDisputeResolvedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Dispute resolved'**
+  String get activityDisputeResolvedTitle;
+
+  /// No description provided for @activityDisputeResolvedNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The dispute has been closed'**
+  String get activityDisputeResolvedNote;
+
+  /// No description provided for @activityInvoiceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoice ready'**
+  String get activityInvoiceTitle;
+
+  /// No description provided for @activityInvoiceNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Your invoice is available'**
+  String get activityInvoiceNote;
+
+  /// No description provided for @activityReceiptTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment receipt ready'**
+  String get activityReceiptTitle;
+
+  /// No description provided for @activityReceiptNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Your payment receipt is available'**
+  String get activityReceiptNote;
+
+  /// No description provided for @activityReceiptExplain.
+  ///
+  /// In en, this message translates to:
+  /// **'This is your payment receipt. The final invoice follows once the job is completed.'**
+  String get activityReceiptExplain;
+
+  /// No description provided for @activityArrivalProofTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Arrival photo'**
+  String get activityArrivalProofTitle;
+
+  /// No description provided for @activityArrivalProofNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared by your tasker when they arrived'**
+  String get activityArrivalProofNote;
+
+  /// No description provided for @activityCompletionProofTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Completion proof'**
+  String get activityCompletionProofTitle;
+
+  /// No description provided for @activityCompletionProofNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared by your tasker when they finished'**
+  String get activityCompletionProofNote;
+
+  /// No description provided for @activityOtherTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Booking update'**
+  String get activityOtherTitle;
+
+  /// No description provided for @activityOtherNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Recorded by Latache'**
+  String get activityOtherNote;
+
+  /// No description provided for @activityRefundAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Refund amount'**
+  String get activityRefundAmount;
+
+  /// No description provided for @activityRefundedAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Refunded amount'**
+  String get activityRefundedAmount;
+
+  /// No description provided for @activityRefundProcessing.
+  ///
+  /// In en, this message translates to:
+  /// **'Refund processing'**
+  String get activityRefundProcessing;
+
+  /// No description provided for @activityRefundCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Refund completed'**
+  String get activityRefundCompleted;
+
+  /// No description provided for @activityTotalPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Total paid'**
+  String get activityTotalPaid;
+
+  /// No description provided for @activityViewPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'View PDF'**
+  String get activityViewPdf;
+
+  /// No description provided for @activityRateTasker.
+  ///
+  /// In en, this message translates to:
+  /// **'Rate your tasker'**
+  String get activityRateTasker;
+
+  /// No description provided for @activityEditRating.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit your rating'**
+  String get activityEditRating;
+
+  /// No description provided for @activityRatingSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Thanks for your rating'**
+  String get activityRatingSaved;
+
+  /// No description provided for @activityRatingFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save your rating. Please try again.'**
+  String get activityRatingFailed;
+
+  /// No description provided for @activityRowService.
+  ///
+  /// In en, this message translates to:
+  /// **'Service'**
+  String get activityRowService;
+
+  /// No description provided for @activityRowWhen.
+  ///
+  /// In en, this message translates to:
+  /// **'When'**
+  String get activityRowWhen;
+
+  /// No description provided for @activityRowMethod.
+  ///
+  /// In en, this message translates to:
+  /// **'Method'**
+  String get activityRowMethod;
+
+  /// No description provided for @activityRowServiceAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Service amount'**
+  String get activityRowServiceAmount;
+
+  /// No description provided for @activityRowPlatformFee.
+  ///
+  /// In en, this message translates to:
+  /// **'Platform fee'**
+  String get activityRowPlatformFee;
+
+  /// No description provided for @activityRowTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Total'**
+  String get activityRowTotal;
+
+  /// No description provided for @activityRowRefunded.
+  ///
+  /// In en, this message translates to:
+  /// **'Refunded'**
+  String get activityRowRefunded;
+
+  /// No description provided for @activityRowInvoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoice'**
+  String get activityRowInvoice;
+
+  /// No description provided for @activityRowReceipt.
+  ///
+  /// In en, this message translates to:
+  /// **'Receipt'**
+  String get activityRowReceipt;
+
+  /// No description provided for @invoiceDocTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoice'**
+  String get invoiceDocTitle;
+
+  /// No description provided for @invoiceReceiptTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment receipt'**
+  String get invoiceReceiptTitle;
+
+  /// No description provided for @invoiceOpenFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t open this document. Please try again.'**
+  String get invoiceOpenFailed;
+
+  /// No description provided for @authReferralAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Have a referral code?'**
+  String get authReferralAsk;
+
+  /// No description provided for @authReferralLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Referral code (optional)'**
+  String get authReferralLabel;
+
+  /// No description provided for @authReferralHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Code from a friend who invited you'**
+  String get authReferralHint;
+
+  /// No description provided for @authReferralLength.
+  ///
+  /// In en, this message translates to:
+  /// **'Referral codes have 8 to 20 characters'**
+  String get authReferralLength;
+
+  /// No description provided for @authReferralApplied.
+  ///
+  /// In en, this message translates to:
+  /// **'Referral code applied'**
+  String get authReferralApplied;
+
+  /// No description provided for @authReferralRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Your referral code couldn\'t be used'**
+  String get authReferralRejected;
+
+  /// No description provided for @taskOvertimeLater.
+  ///
+  /// In en, this message translates to:
+  /// **'If the job needs longer, the tasker keeps working. You\'ll approve any extra time at the end.'**
+  String get taskOvertimeLater;
+
+  /// No description provided for @taskOvertimeRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'Running over: +{time}'**
+  String taskOvertimeRunning(String time);
+
+  /// No description provided for @taskOvertimeApproveAtEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ll approve the extra time when the job is finished.'**
+  String get taskOvertimeApproveAtEnd;
+
+  /// No description provided for @cancelQuoteLateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Late cancellation fee applies'**
+  String get cancelQuoteLateTitle;
+
+  /// No description provided for @cancelQuotePaid.
+  ///
+  /// In en, this message translates to:
+  /// **'You paid'**
+  String get cancelQuotePaid;
+
+  /// No description provided for @cancelQuoteFee.
+  ///
+  /// In en, this message translates to:
+  /// **'Late cancellation fee'**
+  String get cancelQuoteFee;
+
+  /// No description provided for @cancelQuoteRefund.
+  ///
+  /// In en, this message translates to:
+  /// **'You get back'**
+  String get cancelQuoteRefund;
+
+  /// No description provided for @cancelQuoteFreeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Free cancellation'**
+  String get cancelQuoteFreeTitle;
+
+  /// No description provided for @cancelQuoteFreeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ll get back the full {amount}.'**
+  String cancelQuoteFreeBody(String amount);
+
+  /// No description provided for @cancelQuoteFreeUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'Free to cancel until {when}'**
+  String cancelQuoteFreeUntil(String when);
+
+  /// No description provided for @withdrawTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdraw to bank'**
+  String get withdrawTitle;
+
+  /// No description provided for @withdrawAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Available to withdraw'**
+  String get withdrawAvailable;
+
+  /// No description provided for @withdrawAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount'**
+  String get withdrawAmount;
+
+  /// No description provided for @withdrawMax.
+  ///
+  /// In en, this message translates to:
+  /// **'Max'**
+  String get withdrawMax;
+
+  /// No description provided for @withdrawAmountMin.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter at least 1.00'**
+  String get withdrawAmountMin;
+
+  /// No description provided for @withdrawAmountTooHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'You can withdraw up to {amount}'**
+  String withdrawAmountTooHigh(String amount);
+
+  /// No description provided for @withdrawHolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Account holder name'**
+  String get withdrawHolder;
+
+  /// No description provided for @withdrawHolderHint.
+  ///
+  /// In en, this message translates to:
+  /// **'As it appears on your bank account'**
+  String get withdrawHolderHint;
+
+  /// No description provided for @withdrawHolderMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the account holder\'s name'**
+  String get withdrawHolderMissing;
+
+  /// No description provided for @withdrawIban.
+  ///
+  /// In en, this message translates to:
+  /// **'IBAN or RIB'**
+  String get withdrawIban;
+
+  /// No description provided for @withdrawIbanHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'A Moroccan RIB has 24 digits.'**
+  String get withdrawIbanHelp;
+
+  /// No description provided for @withdrawIbanInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the IBAN or RIB'**
+  String get withdrawIbanInvalid;
+
+  /// No description provided for @withdrawBank.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank name (optional)'**
+  String get withdrawBank;
+
+  /// No description provided for @withdrawBankHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Attijariwafa Bank'**
+  String get withdrawBankHint;
+
+  /// No description provided for @withdrawReviewNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The amount is set aside straight away. Latache reviews the request, then sends the bank transfer.'**
+  String get withdrawReviewNote;
+
+  /// No description provided for @withdrawSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Request withdrawal'**
+  String get withdrawSubmit;
+
+  /// No description provided for @withdrawSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdrawal requested. We\'ll let you know when it\'s sent.'**
+  String get withdrawSent;
+
+  /// No description provided for @withdrawUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdrawals to a bank aren\'t available yet. Please contact support if you need your balance back.'**
+  String get withdrawUnavailable;
+
+  /// No description provided for @withdrawHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Your withdrawals'**
+  String get withdrawHistory;
+
+  /// No description provided for @withdrawNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No withdrawals yet.'**
+  String get withdrawNone;
+
+  /// No description provided for @withdrawStatusPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent'**
+  String get withdrawStatusPaid;
+
+  /// No description provided for @withdrawStatusProcessing.
+  ///
+  /// In en, this message translates to:
+  /// **'Processing'**
+  String get withdrawStatusProcessing;
+
+  /// No description provided for @withdrawStatusReview.
+  ///
+  /// In en, this message translates to:
+  /// **'In review'**
+  String get withdrawStatusReview;
+
+  /// No description provided for @withdrawStatusRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Rejected'**
+  String get withdrawStatusRejected;
+
+  /// No description provided for @withdrawStatusFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed'**
+  String get withdrawStatusFailed;
+
+  /// No description provided for @withdrawStatusCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get withdrawStatusCancelled;
+
+  /// No description provided for @invoicesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoices'**
+  String get invoicesTitle;
+
+  /// No description provided for @invoicesEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Your invoices and receipts will appear here once you\'ve paid for a job.'**
+  String get invoicesEmpty;
+
+  /// No description provided for @invoicesLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t load your invoices.'**
+  String get invoicesLoadFailed;
+
+  /// No description provided for @invoiceKindInvoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoice'**
+  String get invoiceKindInvoice;
+
+  /// No description provided for @invoiceKindReceipt.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment receipt'**
+  String get invoiceKindReceipt;
+
+  /// No description provided for @invoiceKindCreditNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Credit note (refund)'**
+  String get invoiceKindCreditNote;
+
+  /// No description provided for @invoiceKindLateCancellation.
+  ///
+  /// In en, this message translates to:
+  /// **'Late cancellation'**
+  String get invoiceKindLateCancellation;
+
+  /// No description provided for @invoiceKindDeposit.
+  ///
+  /// In en, this message translates to:
+  /// **'Deposit receipt'**
+  String get invoiceKindDeposit;
+
+  /// No description provided for @invoiceVoided.
+  ///
+  /// In en, this message translates to:
+  /// **'Voided'**
+  String get invoiceVoided;
+
+  /// No description provided for @walletQuickWithdraw.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdraw'**
+  String get walletQuickWithdraw;
+
+  /// No description provided for @walletQuickHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'History'**
+  String get walletQuickHistory;
 }
 
 class _AppLocalizationsDelegate

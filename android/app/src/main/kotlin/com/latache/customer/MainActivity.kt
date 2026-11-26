@@ -1,4 +1,4 @@
-package com.example.latache
+package com.latache.customer
 
 import io.flutter.embedding.android.FlutterFragmentActivity
 

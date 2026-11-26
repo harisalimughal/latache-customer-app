@@ -2,6 +2,12 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>CLIENT_ID</key>
+	<string>660042175665-e9hlrt2gp3d0hthf18kuqcbqu1qhu58g.apps.googleusercontent.com</string>
+	<key>REVERSED_CLIENT_ID</key>
+	<string>com.googleusercontent.apps.660042175665-e9hlrt2gp3d0hthf18kuqcbqu1qhu58g</string>
+	<key>ANDROID_CLIENT_ID</key>
+	<string>660042175665-am82up6ecjlbu7qf8ddpghqdrvu3p6ga.apps.googleusercontent.com</string>
 	<key>API_KEY</key>
 	<string>AIzaSyD_sus5aOuSWlXBMgB-N2QfiMa1ZzWF2Qk</string>
 	<key>GCM_SENDER_ID</key>
@@ -9,7 +15,7 @@
 	<key>PLIST_VERSION</key>
 	<string>1</string>
 	<key>BUNDLE_ID</key>
-	<string>com.example.latache</string>
+	<string>com.latache.customer</string>
 	<key>PROJECT_ID</key>
 	<string>latache-5585d</string>
 	<key>STORAGE_BUCKET</key>
@@ -25,6 +31,6 @@
 	<key>IS_SIGNIN_ENABLED</key>
 	<true></true>
 	<key>GOOGLE_APP_ID</key>
-	<string>1:660042175665:ios:f05f1947e59807d8a3be90</string>
+	<string>1:660042175665:ios:91b7f831d7a7876ca3be90</string>
 </dict>
 </plist>

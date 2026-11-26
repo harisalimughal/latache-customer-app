@@ -341,7 +341,7 @@ void main() {
       await _finish(tester);
     });
 
-    testWidgets('while working: the clock runs and time can be added', (
+    testWidgets('while working: the clock runs, and extra time is for the end', (
       tester,
     ) async {
       _tallScreen(tester);
@@ -356,10 +356,6 @@ void main() {
           ),
         },
       );
-      dio.postRoutes['api/bookings/234/extend'] = {
-        'authorizedDurationMinutes': 150,
-      };
-
       await tester.pumpWidget(_screen(dio, RealtimeService.inert()));
       await _settle(tester);
 
@@ -372,13 +368,14 @@ void main() {
       expect(find.text('01:05'), findsOneWidget);
       expect(find.text('2h authorised'), findsOneWidget);
 
-      // The booked time is not used up, so time cannot be added yet.
+      // Nobody adds time during the job: the customer approves any extra
+      // time at the end (the backend refuses mid-job extensions).
       expect(find.text('Add time'), findsNothing);
-      expect(find.text('You can add time once the booked time is up.'), findsOneWidget);
+      expect(find.textContaining("You'll approve any extra time at the end"), findsOneWidget);
       await _finish(tester);
     });
 
-    testWidgets('once the booked time is used up, time can be added', (
+    testWidgets('running over: the overtime shows, approved at the end', (
       tester,
     ) async {
       _tallScreen(tester);
@@ -394,20 +391,16 @@ void main() {
           ),
         },
       );
-      dio.postRoutes['api/bookings/234/extend'] = {
-        'authorizedDurationMinutes': 150,
-      };
-
       await tester.pumpWidget(_screen(dio, RealtimeService.inert()));
       await _settle(tester);
 
-      expect(find.text('You can add time once the booked time is up.'), findsNothing);
-      await tester.tap(find.text('Add time'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Add 30 minutes'));
-      await _settle(tester);
-
-      expect(dio.postBodies['api/bookings/234/extend'], {'minutes': 30});
+      expect(find.textContaining('Running over: +'), findsOneWidget);
+      expect(
+        find.text("You'll approve the extra time when the job is finished."),
+        findsOneWidget,
+      );
+      expect(find.text('Add time'), findsNothing);
+      expect(dio.postBodies.containsKey('api/bookings/234/extend'), isFalse);
       await _finish(tester);
     });
 

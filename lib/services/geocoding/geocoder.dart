@@ -2,11 +2,9 @@ import 'package:latache/Home/model/user_location.dart';
 
 /// Address lookup, independent of who provides it.
 ///
-/// Two implementations ship: [PhotonGeocoder], which is free and keyless, and
-/// `GoogleGeocoder`, which needs a billed Cloud project. Everything above this
-/// line — the picker sheet, its view model, [LocationService] — speaks only to
-/// this interface, so swapping providers is a one-line change at the
-/// construction site.
+/// The app uses `GoogleGeocoder` (Places API (New) and Geocoding). Everything
+/// above this line — the picker sheet, its view model, [LocationService] —
+/// speaks only to this interface, so tests can hand it a fake.
 abstract class Geocoder {
   /// False when the provider cannot run at all in this build (a missing key,
   /// say), which the picker shows as a message rather than an empty list.

@@ -1,3 +1,5 @@
+import 'package:latache/Tasker/model/cancellation_quote.dart';
+import 'package:intl/intl.dart';
 import 'package:latache/Utils/glass.dart';
 import 'package:latache/Utils/app_spinner.dart';
 import 'package:latache/Utils/app_fonts.dart';
@@ -11,9 +13,8 @@ import 'package:latache/Utils/responsive.dart';
 import 'package:latache/sdk/network/utils/api_error.dart';
 import 'package:latache/services/tasker_api_service.dart';
 
-/// The bottom sheets a task's details screen asks its questions with: how
-/// much time to add, why it is being cancelled, and which open slot to move
-/// to.
+/// The bottom sheets a task's details screen asks its questions with: why it
+/// is being cancelled, and which open slot to move to.
 
 /// The white, rounded frame every sheet here sits in.
 class _SheetFrame extends StatelessWidget {
@@ -28,7 +29,10 @@ class _SheetFrame extends StatelessWidget {
   final List<Widget> children;
 
   @override
-  Widget build(BuildContext context) => GlassBar(borderRadius: BorderRadius.vertical(top: Radius.circular(26)), solidity: 0.88, child: SafeArea(
+  Widget build(BuildContext context) => GlassBar(
+    borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+    solidity: 0.88,
+    child: SafeArea(
       top: false,
       child: Padding(
         padding: EdgeInsets.fromLTRB(
@@ -80,7 +84,8 @@ class _SheetFrame extends StatelessWidget {
           ),
         ),
       ),
-    ));
+    ),
+  );
 }
 
 Future<T?> _showSheet<T>(BuildContext context, Widget sheet) =>
@@ -150,77 +155,6 @@ class ChoiceTile extends StatelessWidget {
 
 // -----------------------------------------------------------------------------
 
-/// How many minutes to add while the job is running. Resolves to the minutes,
-/// or null when dismissed.
-class ExtendTimeSheet extends StatefulWidget {
-  const ExtendTimeSheet({super.key, required this.taskerName, this.hourlyRate});
-
-  final String taskerName;
-
-  /// Shown as a rough cost per option when known.
-  final String? hourlyRate;
-
-  static const List<int> options = [15, 30, 60, 90];
-
-  static Future<int?> show(
-    BuildContext context, {
-    required String taskerName,
-    String? hourlyRate,
-  }) => _showSheet<int>(
-    context,
-    ExtendTimeSheet(taskerName: taskerName, hourlyRate: hourlyRate),
-  );
-
-  @override
-  State<ExtendTimeSheet> createState() => _ExtendTimeSheetState();
-}
-
-class _ExtendTimeSheetState extends State<ExtendTimeSheet> {
-  int _minutes = 30;
-
-  @override
-  Widget build(BuildContext context) => _SheetFrame(
-    title: AppLocalizations.of(context).taskAddMoreTime,
-    subtitle: AppLocalizations.of(context).uiLetsKeepWorking(widget.taskerName),
-    children: [
-      Wrap(
-        spacing: 10,
-        runSpacing: 10,
-        children: [
-          for (final int minutes in ExtendTimeSheet.options)
-            ChoiceTile(
-              label: minutes < 60
-                  ? '$minutes min'
-                  : '${minutes ~/ 60}${minutes % 60 == 0 ? '' : '.5'} hr',
-              selected: _minutes == minutes,
-              onTap: () => setState(() => _minutes = minutes),
-            ),
-        ],
-      ),
-      if (widget.hourlyRate != null) ...[
-        const SizedBox(height: 12),
-        Text(
-          AppLocalizations.of(context).uiRatePerHour('${widget.hourlyRate}'),
-          style: AppFonts.body(
-            fontSize: 12.5,
-            fontWeight: FontWeight.w700,
-            color: AppColor.textSecondary,
-          ),
-        ),
-      ],
-      const SizedBox(height: 18),
-      PrimaryButton(
-        label: AppLocalizations.of(context).uiAddMinutes(_minutes),
-        icon: Icons.more_time_rounded,
-        height: 50,
-        onPressed: () => Navigator.of(context).pop(_minutes),
-      ),
-    ],
-  );
-}
-
-// -----------------------------------------------------------------------------
-
 /// Why the booking is being cancelled — the endpoint requires a reason.
 /// Resolves to it, or null when the customer keeps the booking.
 class CancelBookingSheet extends StatefulWidget {
@@ -228,9 +162,14 @@ class CancelBookingSheet extends StatefulWidget {
     super.key,
     required this.taskerName,
     required this.pending,
+    this.quote,
   });
 
   final String taskerName;
+
+  /// What cancelling now gives back, and any late-cancellation fee. Shown at
+  /// the top of the sheet once it arrives; left out when null or unreadable.
+  final Future<CancellationQuote?>? quote;
 
   /// A request nobody has accepted is "withdrawn", not "cancelled".
   final bool pending;
@@ -259,9 +198,10 @@ class CancelBookingSheet extends StatefulWidget {
     BuildContext context, {
     required String taskerName,
     required bool pending,
+    Future<CancellationQuote?>? quote,
   }) => _showSheet<String>(
     context,
-    CancelBookingSheet(taskerName: taskerName, pending: pending),
+    CancelBookingSheet(taskerName: taskerName, pending: pending, quote: quote),
   );
 
   @override
@@ -303,31 +243,35 @@ class _CancelBookingSheetState extends State<CancelBookingSheet> {
     super.dispose();
   }
 
-  Widget _chip(BuildContext context, String label, bool selected, VoidCallback onTap) =>
-      GestureDetector(
-        onTap: onTap,
-        behavior: HitTestBehavior.opaque,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 160),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-          decoration: BoxDecoration(
-            color: selected ? AppColor.dangerLight : AppColor.surface,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-              color: selected ? AppColor.danger : AppColor.fieldBorder,
-              width: selected ? 1.4 : 1,
-            ),
-          ),
-          child: Text(
-            label,
-            style: AppFonts.body(
-              fontSize: 13,
-              fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
-              color: selected ? AppColor.danger : AppColor.textPrimary,
-            ),
-          ),
+  Widget _chip(
+    BuildContext context,
+    String label,
+    bool selected,
+    VoidCallback onTap,
+  ) => GestureDetector(
+    onTap: onTap,
+    behavior: HitTestBehavior.opaque,
+    child: AnimatedContainer(
+      duration: const Duration(milliseconds: 160),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+      decoration: BoxDecoration(
+        color: selected ? AppColor.dangerLight : AppColor.surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: selected ? AppColor.danger : AppColor.fieldBorder,
+          width: selected ? 1.4 : 1,
         ),
-      );
+      ),
+      child: Text(
+        label,
+        style: AppFonts.body(
+          fontSize: 13,
+          fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+          color: selected ? AppColor.danger : AppColor.textPrimary,
+        ),
+      ),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -338,9 +282,28 @@ class _CancelBookingSheetState extends State<CancelBookingSheet> {
     final bool tooShort = _reason.isNotEmpty && _reason.length < _minLength;
 
     return _SheetFrame(
-      title: widget.pending ? text.uiWithdrawThisRequestQ : text.uiCancelThisBookingQ,
+      title: widget.pending
+          ? text.uiWithdrawThisRequestQ
+          : text.uiCancelThisBookingQ,
       subtitle: text.uiToldStraightAway(widget.taskerName),
       children: [
+        if (widget.quote != null)
+          FutureBuilder<CancellationQuote?>(
+            future: widget.quote,
+            builder: (context, snapshot) {
+              final CancellationQuote? quote = snapshot.data;
+              if (snapshot.connectionState != ConnectionState.done) {
+                return const _QuoteLoading();
+              }
+              if (quote == null || !quote.hasPayment) {
+                return const SizedBox.shrink();
+              }
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 16),
+                child: _CancellationQuotePanel(quote: quote),
+              );
+            },
+          ),
         Text(
           text.cancelReasonHeading,
           style: AppFonts.body(
@@ -381,7 +344,10 @@ class _CancelBookingSheetState extends State<CancelBookingSheet> {
           style: AppFonts.body(fontSize: 14, color: AppColor.textPrimary),
           decoration: InputDecoration(
             hintText: text.cancelReasonHint,
-            hintStyle: AppFonts.body(fontSize: 14, color: AppColor.textSecondary),
+            hintStyle: AppFonts.body(
+              fontSize: 14,
+              color: AppColor.textSecondary,
+            ),
             filled: true,
             fillColor: AppColor.fieldFill,
             errorText: tooShort ? text.cancelReasonTooShort : null,
@@ -538,9 +504,7 @@ class _RescheduleSheetState extends State<RescheduleSheet> {
         if (_loading)
           Padding(
             padding: EdgeInsets.symmetric(vertical: 28),
-            child: Center(
-              child: AppSpinner(color: AppColor.primary),
-            ),
+            child: Center(child: AppSpinner(color: AppColor.primary)),
           )
         else if (_error.isNotEmpty) ...[
           Text(
@@ -578,7 +542,8 @@ class _RescheduleSheetState extends State<RescheduleSheet> {
                   label: parsed == null
                       ? day.date
                       : TaskerAvailability.dayLabel(parsed),
-                  caption: AppLocalizations.of(context).scheduleSlotsCount(day.slots.length),
+                  caption: AppLocalizations.of(context)
+                      .scheduleSlotsCount(day.slots.length),
                   selected: day.date == _date,
                   onTap: () => setState(() {
                     _date = day.date;
@@ -642,18 +607,21 @@ class _RescheduleSheetState extends State<RescheduleSheet> {
                     ),
                     children: [
                       TextSpan(
-                        text: '${AppLocalizations.of(context).customTimeCantFind} ',
+                        text:
+                            '${AppLocalizations.of(context).customTimeCantFind} ',
                       ),
                       TextSpan(
-                        text: AppLocalizations.of(context).taskMessageYourTasker,
-                        style: AppFonts.body(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w800,
-                          color: AppColor.primary,
-                        ).copyWith(
-                          decoration: TextDecoration.underline,
-                          decorationColor: AppColor.primary,
-                        ),
+                        text: AppLocalizations.of(context)
+                            .taskMessageYourTasker,
+                        style:
+                            AppFonts.body(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w800,
+                              color: AppColor.primary,
+                            ).copyWith(
+                              decoration: TextDecoration.underline,
+                              decorationColor: AppColor.primary,
+                            ),
                       ),
                     ],
                   ),
@@ -663,6 +631,127 @@ class _RescheduleSheetState extends State<RescheduleSheet> {
           ),
         ],
       ],
+    );
+  }
+}
+
+/// While the refund is being worked out: a quiet placeholder of the panel's
+/// height, so the sheet does not jump when it arrives.
+class _QuoteLoading extends StatelessWidget {
+  const _QuoteLoading();
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 16),
+    child: Container(
+      height: 64,
+      decoration: BoxDecoration(
+        color: AppColor.fieldFill,
+        borderRadius: BorderRadius.circular(14),
+      ),
+    ),
+  );
+}
+
+/// What cancelling now means for the money: inside the late window, the fee
+/// kept and the smaller refund, in amber; otherwise a full refund, in green,
+/// with until when it stays free.
+class _CancellationQuotePanel extends StatelessWidget {
+  const _CancellationQuotePanel({required this.quote});
+
+  final CancellationQuote quote;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLocalizations text = AppLocalizations.of(context);
+    final bool fee = quote.feeApplies;
+    final Color tone = fee ? AppColor.warning : AppColor.success;
+    final DateTime? freeUntil = quote.freeUntil;
+
+    Widget row(String label, String value, {bool strong = false}) => Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              label,
+              style: AppFonts.body(
+                fontSize: 13,
+                fontWeight: strong ? FontWeight.w800 : FontWeight.w500,
+                color: strong ? AppColor.textPrimary : AppColor.textSecondary,
+              ),
+            ),
+          ),
+          Text(
+            value,
+            style: AppFonts.body(
+              fontSize: strong ? 15 : 13,
+              fontWeight: strong ? FontWeight.w800 : FontWeight.w600,
+              color: AppColor.textPrimary,
+            ),
+          ),
+        ],
+      ),
+    );
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      decoration: BoxDecoration(
+        color: tone.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: tone.withValues(alpha: 0.35)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Icon(
+                fee ? Icons.schedule_rounded : Icons.verified_outlined,
+                size: 18,
+                color: tone,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  fee ? text.cancelQuoteLateTitle : text.cancelQuoteFreeTitle,
+                  style: AppFonts.body(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w800,
+                    color: tone,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          if (fee) ...[
+            const SizedBox(height: 4),
+            row(text.cancelQuotePaid, quote.paid.label),
+            row(text.cancelQuoteFee, '- ${quote.fee.label}'),
+            const SizedBox(height: 4),
+            Divider(height: 1, color: tone.withValues(alpha: 0.3)),
+            row(text.cancelQuoteRefund, quote.refund.label, strong: true),
+          ] else ...[
+            const SizedBox(height: 4),
+            Text(
+              text.cancelQuoteFreeBody(quote.refund.label),
+              style: AppFonts.body(fontSize: 13, height: 1.4),
+            ),
+            if (freeUntil != null) ...[
+              const SizedBox(height: 4),
+              Text(
+                text.cancelQuoteFreeUntil(
+                  DateFormat('EEE d MMM, HH:mm').format(freeUntil),
+                ),
+                style: AppFonts.body(
+                  fontSize: 12,
+                  color: AppColor.textSecondary,
+                ),
+              ),
+            ],
+          ],
+        ],
+      ),
     );
   }
 }

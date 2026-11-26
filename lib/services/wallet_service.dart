@@ -5,6 +5,7 @@ import 'dart:math' as math;
 
 import 'package:latache/Wallet/model/wallet_summary.dart';
 import 'package:latache/Wallet/model/wallet_transaction.dart';
+import 'package:latache/Wallet/model/wallet_withdrawal.dart';
 import 'package:latache/sdk/network/utils/api_error.dart';
 import 'package:latache/sdk/network/utils/config.dart';
 import 'package:latache/sdk/network/utils/paged_response.dart';
@@ -115,6 +116,43 @@ class WalletService {
       throw ApiError(message: appText.errUnexpectedResponse);
     }
     return WalletTopUp.fromJson(Map<String, dynamic>.from(result));
+  }
+
+  /// Asks Latache to send [request.amount] from the wallet to the customer's
+  /// bank. The amount is held at once and the transfer waits for review.
+  Future<WalletWithdrawal> requestWithdrawal(
+    WithdrawalRequest request, {
+    required String idempotencyKey,
+  }) async {
+    dynamic result;
+    try {
+      result = await _dio.iPost(
+        WALLET_WITHDRAWALS,
+        data: request.toJson(),
+        headers: {'Idempotency-Key': idempotencyKey},
+      );
+    } catch (e) {
+      throw ApiError.from(e);
+    }
+    if (result is! Map) {
+      throw ApiError(message: appText.errUnexpectedResponse);
+    }
+    return WalletWithdrawal.fromJson(Map<String, dynamic>.from(result));
+  }
+
+  /// The customer's withdrawal requests, newest first.
+  Future<List<WalletWithdrawal>> withdrawals({int limit = 30}) async {
+    final Map<String, dynamic> body = await _get(
+      WALLET_WITHDRAWALS,
+      {'page': 1, 'limit': limit},
+      tag: 'withdrawals',
+    );
+    final Object? items = body['items'];
+    return [
+      if (items is List)
+        for (final Object? item in items)
+          if (item is Map) WalletWithdrawal.fromJson(Map<String, dynamic>.from(item)),
+    ];
   }
 
   /// A key unique to one top-up attempt. Time plus randomness rather than a

@@ -1,3 +1,4 @@
+import 'package:latache/Tasker/model/cancellation_quote.dart';
 import 'package:latache/core/locale/app_text.dart';
 
 import 'dart:developer';
@@ -108,17 +109,6 @@ class TaskService {
     );
   }
 
-  /// Adds [minutes] to the time the customer authorises. Nothing is charged
-  /// now; it raises the ceiling the final charge may reach.
-  Future<int> extend(String bookingId, {required int minutes}) async {
-    final Map<String, dynamic> body = await _post(
-      bookingExtend(bookingId),
-      'extend',
-      data: {'minutes': minutes},
-    );
-    return asInt(body['authorizedDurationMinutes']);
-  }
-
   /// Answers the tasker's request for more time while the job is in progress.
   /// Approving adds the minutes to what the customer is billed for; declining
   /// leaves the job as it is. Answers with the booking as it now stands.
@@ -150,6 +140,12 @@ class TaskService {
   }
 
   /// Calls the booking off. Refused once work has started.
+  /// What the customer would get back if they cancelled now.
+  Future<CancellationQuote> cancellationQuote(String bookingId) async =>
+      CancellationQuote.fromJson(
+        await _get(bookingCancellationQuote(bookingId), 'cancellationQuote'),
+      );
+
   Future<void> cancel(String bookingId, {required String reason}) async {
     await _post(
       bookingCancel(bookingId),

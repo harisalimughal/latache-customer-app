@@ -195,7 +195,8 @@ class _AvailableTaskersScreenState extends State<AvailableTaskersScreen>
                           const ServiceLocationBar(),
                           const SizedBox(height: 14),
                           Text(
-                            model.categoryLoading
+                            model.categoryLoading &&
+                                    model.categoryTaskers.isEmpty
                                 ? AppLocalizations.of(context)
                                       .uiFindingTaskersNearYou
                                 : model.resultLabel,
@@ -209,54 +210,70 @@ class _AvailableTaskersScreenState extends State<AvailableTaskersScreen>
                           // The search runs on the backend, so the wait is a real
                           // round trip: the page holds the shape of the cards
                           // that are coming rather than emptying out.
-                          if (model.categoryLoading)
+                          // The skeleton is for the first search only. A new
+                          // filter keeps the results in place, faded, until
+                          // the new ones arrive: the page never jumps.
+                          if (model.categoryLoading &&
+                              model.categoryTaskers.isEmpty)
                             const TaskerResultSkeleton()
-                          else ...[
-                            for (final tasker in model.categoryTaskers)
-                              _TaskerResultCard(
-                                tasker: tasker,
-                                onFavorite: () =>
-                                    _toggleFavorite(model, tasker),
-                                onViewProfile: () => _openProfile(tasker),
-                                onBookNow: () => _openBooking(tasker),
-                              ),
-                            if (model.categoryTaskers.isEmpty) ...[
-                              EmptyStateBox(
-                                icon: Icons.person_search_outlined,
-                                // Filters are the usual reason a nearby search
-                                // comes back empty, so the message names them
-                                // rather than leaving the user to guess.
-                                message: model.hasActiveFilters
-                                    ? AppLocalizations.of(context)
-                                          .uiNoTaskersMatch
-                                    : AppLocalizations.of(context)
-                                          .uiNoTaskersInAreaYet,
-                              ),
-                              if (model.hasActiveFilters)
-                                Center(
-                                  child: TextButton(
-                                    onPressed: model.resetFilters,
-                                    child: Text(
-                                      AppLocalizations.of(context)
-                                          .uiClearFilters,
-                                      style: AppFonts.body(
-                                        fontSize: 14,
-                                        fontWeight: FontWeight.w800,
-                                        color: AppColor.primary,
+                          else
+                            AnimatedOpacity(
+                              duration: const Duration(milliseconds: 220),
+                              opacity: model.categoryLoading ? 0.45 : 1,
+                              child: IgnorePointer(
+                                ignoring: model.categoryLoading,
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    for (final tasker in model.categoryTaskers)
+                                      _TaskerResultCard(
+                                        tasker: tasker,
+                                        onFavorite: () =>
+                                            _toggleFavorite(model, tasker),
+                                        onViewProfile: () =>
+                                            _openProfile(tasker),
+                                        onBookNow: () => _openBooking(tasker),
                                       ),
-                                    ),
-                                  ),
+                                    if (model.categoryTaskers.isEmpty) ...[
+                                      EmptyStateBox(
+                                        icon: Icons.person_search_outlined,
+                                        // Filters are the usual reason a nearby search
+                                        // comes back empty, so the message names them
+                                        // rather than leaving the user to guess.
+                                        message: model.hasActiveFilters
+                                            ? AppLocalizations.of(context)
+                                                  .uiNoTaskersMatch
+                                            : AppLocalizations.of(context)
+                                                  .uiNoTaskersInAreaYet,
+                                      ),
+                                      if (model.hasActiveFilters)
+                                        Center(
+                                          child: TextButton(
+                                            onPressed: model.resetFilters,
+                                            child: Text(
+                                              AppLocalizations.of(context)
+                                                  .uiClearFilters,
+                                              style: AppFonts.body(
+                                                fontSize: 14,
+                                                fontWeight: FontWeight.w800,
+                                                color: AppColor.primary,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                    ],
+                                    // Scrolling near the end fetches the next page by
+                                    // itself; the button stays as the visible sign there
+                                    // is more, and for anyone who stops short of it.
+                                    if (model.hasMoreTaskers)
+                                      _LoadMoreButton(
+                                        loading: model.loadingMore,
+                                        onTap: model.loadMoreTaskers,
+                                      ),
+                                  ],
                                 ),
-                            ],
-                            // Scrolling near the end fetches the next page by
-                            // itself; the button stays as the visible sign there
-                            // is more, and for anyone who stops short of it.
-                            if (model.hasMoreTaskers)
-                              _LoadMoreButton(
-                                loading: model.loadingMore,
-                                onTap: model.loadMoreTaskers,
                               ),
-                          ],
+                            ),
                         ],
                       ),
                     ),
@@ -327,30 +344,32 @@ class _FilterBar extends StatelessWidget {
   Widget build(BuildContext context) => GlassBar(
     edgeAtBottom: true,
     child: Padding(
-    padding: const EdgeInsets.only(bottom: 16),
-    child: SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.symmetric(horizontal: 20),
-      child: Row(
-        children: [
-          for (final filter in TaskerFilter.values) ...[
+      // The same space above the chips as below, so the row sits centred in
+      // its band instead of against the line above it.
+      padding: const EdgeInsets.symmetric(vertical: 14),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        child: Row(
+          children: [
+            for (final filter in TaskerFilter.values) ...[
+              _FilterChip(
+                label: filter.localizedLabel(context),
+                selected: filter == selected,
+                onTap: () => onSelect(filter),
+              ),
+              const SizedBox(width: 10),
+            ],
             _FilterChip(
-              label: filter.localizedLabel(context),
-              selected: filter == selected,
-              onTap: () => onSelect(filter),
+              label: filterLabel,
+              icon: Icons.tune_rounded,
+              selected: filtersActive,
+              onTap: onOpenFilters,
+              onClear: filtersActive ? onClearFilters : null,
             ),
-            const SizedBox(width: 10),
           ],
-          _FilterChip(
-            label: filterLabel,
-            icon: Icons.tune_rounded,
-            selected: filtersActive,
-            onTap: onOpenFilters,
-            onClear: filtersActive ? onClearFilters : null,
-          ),
-        ],
+        ),
       ),
-    ),
     ),
   );
 }
@@ -374,47 +393,100 @@ class _FilterChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Color foreground = selected ? Colors.white : AppColor.textPrimary;
+    final bool dark = Theme.of(context).brightness == Brightness.dark;
+    // Unselected chips are glass, not solid: a faint tint and a hairline, so
+    // the row sits lightly on the header in both themes.
+    final Color foreground = selected
+        ? Colors.white
+        : (dark ? Colors.white.withValues(alpha: 0.88) : AppColor.textPrimary);
 
+    final Color restingFill = dark
+        ? Colors.white.withValues(alpha: 0.07)
+        : AppColor.surface.withValues(alpha: 0.72);
+    const Duration speed = Duration(milliseconds: 220);
+
+    // The chip keeps its size whether chosen or not (one font weight, one
+    // padding), and the terracotta fades in on its own layer: changing the
+    // filter never nudges the chips beside it.
     return GestureDetector(
       onTap: onTap,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        padding: EdgeInsets.fromLTRB(20, 11, onClear == null ? 20 : 10, 11),
+        duration: speed,
+        curve: Curves.easeOut,
         decoration: BoxDecoration(
-          color: selected ? AppColor.brand : AppColor.surface,
-          borderRadius: BorderRadius.circular(24),
+          color: restingFill,
+          borderRadius: BorderRadius.circular(22),
           border: Border.all(
-            color: selected ? AppColor.primary : AppColor.fieldBorder,
+            color: selected
+                ? Colors.white.withValues(alpha: dark ? 0.18 : 0.35)
+                : (dark
+                      ? Colors.white.withValues(alpha: 0.14)
+                      : AppColor.tanBorder.withValues(alpha: 0.7)),
+            width: 1,
           ),
-          boxShadow: selected ? AppShadows.primary : null,
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (icon != null) ...[
-              Icon(icon, size: 16, color: foreground),
-              const SizedBox(width: 6),
-            ],
-            Text(
-              label,
-              style: AppFonts.body(
-                fontSize: 14,
-                fontWeight: FontWeight.w700,
-                color: foreground,
-              ),
+          boxShadow: [
+            BoxShadow(
+              color: AppColor.primary.withValues(alpha: selected ? 0.32 : 0),
+              blurRadius: 14,
+              offset: const Offset(0, 5),
             ),
-            if (onClear != null) ...[
-              const SizedBox(width: 4),
-              GestureDetector(
-                onTap: onClear,
-                behavior: HitTestBehavior.opaque,
-                child: Padding(
-                  padding: const EdgeInsets.all(4),
-                  child: Icon(Icons.close_rounded, size: 15, color: foreground),
+          ],
+        ),
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: AnimatedOpacity(
+                duration: speed,
+                curve: Curves.easeOut,
+                opacity: selected ? 1 : 0,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: AppColor.primaryGradient,
+                    borderRadius: BorderRadius.circular(22),
+                  ),
                 ),
               ),
-            ],
+            ),
+            Padding(
+              padding: EdgeInsets.fromLTRB(18, 9, onClear == null ? 18 : 8, 9),
+              child: TweenAnimationBuilder<Color?>(
+                duration: speed,
+                tween: ColorTween(end: foreground),
+                builder: (context, ink, _) => Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (icon != null) ...[
+                      Icon(icon, size: 16, color: ink),
+                      const SizedBox(width: 6),
+                    ],
+                    Text(
+                      label,
+                      style: AppFonts.body(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.1,
+                        color: ink,
+                      ),
+                    ),
+                    if (onClear != null) ...[
+                      const SizedBox(width: 4),
+                      GestureDetector(
+                        onTap: onClear,
+                        behavior: HitTestBehavior.opaque,
+                        child: Padding(
+                          padding: const EdgeInsets.all(4),
+                          child: Icon(
+                            Icons.close_rounded,
+                            size: 15,
+                            color: ink,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
           ],
         ),
       ),
@@ -651,7 +723,8 @@ class _LoadMoreButton extends StatelessWidget {
     child: Center(
       child: GestureDetector(
         onTap: loading ? null : onTap,
-        child: GlassContainer(radius: 24,
+        child: GlassContainer(
+          radius: 24,
           padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
           decoration: BoxDecoration(
             color: AppColor.surface,

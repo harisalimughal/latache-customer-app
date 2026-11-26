@@ -10,11 +10,9 @@ import 'package:latache/services/geocoding/geocoder.dart';
 /// legacy `maps/api/place/*` endpoints are not enabled on new projects — and
 /// the Geocoding API for the reverse lookup.
 ///
-/// Not the default. Both APIs must be enabled on the key *and* the Cloud
-/// project must have billing turned on, or every call comes back 403; the app
-/// ships with [PhotonGeocoder] instead so address search works out of the box.
-/// To switch back, build [LocationService] with `GoogleGeocoder()` — see the
-/// note there.
+/// The default, like the website. Both APIs must be enabled on the key and
+/// the Cloud project (latache-506910) must have billing turned on, or every
+/// call comes back 403.
 ///
 /// One trap when you do: a key restricted to *Android apps* (package + SHA-1)
 /// rejects these calls, because a plain HTTP client sends none of the

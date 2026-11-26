@@ -1,3 +1,4 @@
+import 'package:latache/Tasker/model/cancellation_quote.dart';
 import 'package:latache/core/locale/app_text.dart';
 
 import 'dart:async';
@@ -27,7 +28,6 @@ enum TaskAction {
   startCode,
   completionCode,
   approveCompletion,
-  extend,
   approveDuration,
   approveExtension,
   declineExtension,
@@ -207,8 +207,6 @@ class TaskDetailsViewModel extends ChangeNotifier {
   bool get showsMap =>
       status == BookingStatus.enRoute || status == BookingStatus.arrived;
 
-  bool get canExtend => status == BookingStatus.inProgress;
-
   /// The time booked, plus any the customer has already added: what the clock is
   /// counted against. Zero when it is not known.
   Duration get authorizedDuration {
@@ -218,17 +216,7 @@ class TaskDetailsViewModel extends ChangeNotifier {
     );
   }
 
-  /// Time can be added only once the booked time is used up, the same rule as
-  /// for the tasker asking for it: before that, there is time left, and adding
-  /// more would only be paid for without being needed. When the booked time is
-  /// not known there is nothing to wait for.
-  bool canExtendAt(DateTime now) {
-    if (!canExtend || (_timer?.isStopped ?? false)) return false;
-    final Duration booked = authorizedDuration;
-    final TaskTimer? timer = _timer;
-    if (booked <= Duration.zero || timer == null) return true;
-    return timer.elapsedAt(now) >= booked;
-  }
+
 
   /// A job the tasker submitted, or — without work verification — a stopped
   /// job, that the customer signs off themselves.
@@ -554,19 +542,6 @@ class TaskDetailsViewModel extends ChangeNotifier {
     if (done) _view?.showSuccess(appText.okTaskApproved);
   }
 
-  Future<void> extend(int minutes) async {
-    if (!canExtendAt(DateTime.now())) {
-      _view?.showError(appText.taskAddTimeWhenUp);
-      return;
-    }
-    final bool done = await _run(
-      TaskAction.extend,
-      () => _tasks.extend(bookingId, minutes: minutes),
-      fallback: appText.errCouldNotAddTime,
-    );
-    if (done) _view?.showSuccess('$minutes minutes added');
-  }
-
   /// Approves or declines the tasker's request for more time. Approving is
   /// what adds the minutes — and what the customer is billed for at the end.
   Future<void> respondToExtensionRequest({required bool approve}) async {
@@ -609,6 +584,16 @@ class TaskDetailsViewModel extends ChangeNotifier {
     }, fallback: appText.errPaymentNotRetried);
     if (done && (_payment?.isPaid ?? false))
       _view?.showSuccess(appText.okPaymentComplete);
+  }
+
+  /// The fee and refund for cancelling now, for the cancel sheet. Null when
+  /// it cannot be read: the sheet then simply leaves it out.
+  Future<CancellationQuote?> cancellationQuote() async {
+    try {
+      return await _tasks.cancellationQuote(bookingId);
+    } catch (_) {
+      return null;
+    }
   }
 
   Future<bool> cancel(String reason) async {

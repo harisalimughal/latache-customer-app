@@ -4361,4 +4361,348 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get privacyThisDevice => 'This device';
+
+  @override
+  String get activityPaymentTitle => 'Payment received';
+
+  @override
+  String get activityPaymentNote => 'Payment successfully recorded';
+
+  @override
+  String get activityCashSelectedTitle => 'Cash payment chosen';
+
+  @override
+  String get activityCashSelectedNote => 'You\'ll pay the tasker on site';
+
+  @override
+  String get activityCashReceivedTitle => 'Cash received';
+
+  @override
+  String get activityCashReceivedNote =>
+      'The tasker confirmed your cash payment';
+
+  @override
+  String get activityRefundTitle => 'Refund';
+
+  @override
+  String get activityRefundNote => 'Refund status recorded by the platform';
+
+  @override
+  String get activityHeadingTitle => 'Tasker on the way';
+
+  @override
+  String get activityHeadingNote => 'Your tasker is heading to you';
+
+  @override
+  String get activityArrivedTitle => 'Tasker arrived';
+
+  @override
+  String get activityArrivedNote => 'Your tasker has checked in';
+
+  @override
+  String get activityStartedTitle => 'Job started';
+
+  @override
+  String get activityStartedNote => 'The work is now in progress';
+
+  @override
+  String get activityCompletedTitle => 'Job completed';
+
+  @override
+  String get activityCompletedNote => 'The job has been marked complete';
+
+  @override
+  String get activityReviewTitle => 'Review received';
+
+  @override
+  String get activityReviewNote => 'A rating was left for this job';
+
+  @override
+  String get activityDisputeTitle => 'Dispute opened';
+
+  @override
+  String get activityDisputeNote => 'A dispute has been submitted';
+
+  @override
+  String get activityDisputeResolvedTitle => 'Dispute resolved';
+
+  @override
+  String get activityDisputeResolvedNote => 'The dispute has been closed';
+
+  @override
+  String get activityInvoiceTitle => 'Invoice ready';
+
+  @override
+  String get activityInvoiceNote => 'Your invoice is available';
+
+  @override
+  String get activityReceiptTitle => 'Payment receipt ready';
+
+  @override
+  String get activityReceiptNote => 'Your payment receipt is available';
+
+  @override
+  String get activityReceiptExplain =>
+      'This is your payment receipt. The final invoice follows once the job is completed.';
+
+  @override
+  String get activityArrivalProofTitle => 'Arrival photo';
+
+  @override
+  String get activityArrivalProofNote =>
+      'Shared by your tasker when they arrived';
+
+  @override
+  String get activityCompletionProofTitle => 'Completion proof';
+
+  @override
+  String get activityCompletionProofNote =>
+      'Shared by your tasker when they finished';
+
+  @override
+  String get activityOtherTitle => 'Booking update';
+
+  @override
+  String get activityOtherNote => 'Recorded by Latache';
+
+  @override
+  String get activityRefundAmount => 'Refund amount';
+
+  @override
+  String get activityRefundedAmount => 'Refunded amount';
+
+  @override
+  String get activityRefundProcessing => 'Refund processing';
+
+  @override
+  String get activityRefundCompleted => 'Refund completed';
+
+  @override
+  String get activityTotalPaid => 'Total paid';
+
+  @override
+  String get activityViewPdf => 'View PDF';
+
+  @override
+  String get activityRateTasker => 'Rate your tasker';
+
+  @override
+  String get activityEditRating => 'Edit your rating';
+
+  @override
+  String get activityRatingSaved => 'Thanks for your rating';
+
+  @override
+  String get activityRatingFailed =>
+      'Could not save your rating. Please try again.';
+
+  @override
+  String get activityRowService => 'Service';
+
+  @override
+  String get activityRowWhen => 'When';
+
+  @override
+  String get activityRowMethod => 'Method';
+
+  @override
+  String get activityRowServiceAmount => 'Service amount';
+
+  @override
+  String get activityRowPlatformFee => 'Platform fee';
+
+  @override
+  String get activityRowTotal => 'Total';
+
+  @override
+  String get activityRowRefunded => 'Refunded';
+
+  @override
+  String get activityRowInvoice => 'Invoice';
+
+  @override
+  String get activityRowReceipt => 'Receipt';
+
+  @override
+  String get invoiceDocTitle => 'Invoice';
+
+  @override
+  String get invoiceReceiptTitle => 'Payment receipt';
+
+  @override
+  String get invoiceOpenFailed =>
+      'We couldn\'t open this document. Please try again.';
+
+  @override
+  String get authReferralAsk => 'Have a referral code?';
+
+  @override
+  String get authReferralLabel => 'Referral code (optional)';
+
+  @override
+  String get authReferralHint => 'Code from a friend who invited you';
+
+  @override
+  String get authReferralLength => 'Referral codes have 8 to 20 characters';
+
+  @override
+  String get authReferralApplied => 'Referral code applied';
+
+  @override
+  String get authReferralRejected => 'Your referral code couldn\'t be used';
+
+  @override
+  String get taskOvertimeLater =>
+      'If the job needs longer, the tasker keeps working. You\'ll approve any extra time at the end.';
+
+  @override
+  String taskOvertimeRunning(String time) {
+    return 'Running over: +$time';
+  }
+
+  @override
+  String get taskOvertimeApproveAtEnd =>
+      'You\'ll approve the extra time when the job is finished.';
+
+  @override
+  String get cancelQuoteLateTitle => 'Late cancellation fee applies';
+
+  @override
+  String get cancelQuotePaid => 'You paid';
+
+  @override
+  String get cancelQuoteFee => 'Late cancellation fee';
+
+  @override
+  String get cancelQuoteRefund => 'You get back';
+
+  @override
+  String get cancelQuoteFreeTitle => 'Free cancellation';
+
+  @override
+  String cancelQuoteFreeBody(String amount) {
+    return 'You\'ll get back the full $amount.';
+  }
+
+  @override
+  String cancelQuoteFreeUntil(String when) {
+    return 'Free to cancel until $when';
+  }
+
+  @override
+  String get withdrawTitle => 'Withdraw to bank';
+
+  @override
+  String get withdrawAvailable => 'Available to withdraw';
+
+  @override
+  String get withdrawAmount => 'Amount';
+
+  @override
+  String get withdrawMax => 'Max';
+
+  @override
+  String get withdrawAmountMin => 'Enter at least 1.00';
+
+  @override
+  String withdrawAmountTooHigh(String amount) {
+    return 'You can withdraw up to $amount';
+  }
+
+  @override
+  String get withdrawHolder => 'Account holder name';
+
+  @override
+  String get withdrawHolderHint => 'As it appears on your bank account';
+
+  @override
+  String get withdrawHolderMissing => 'Enter the account holder\'s name';
+
+  @override
+  String get withdrawIban => 'IBAN or RIB';
+
+  @override
+  String get withdrawIbanHelp => 'A Moroccan RIB has 24 digits.';
+
+  @override
+  String get withdrawIbanInvalid => 'Check the IBAN or RIB';
+
+  @override
+  String get withdrawBank => 'Bank name (optional)';
+
+  @override
+  String get withdrawBankHint => 'e.g. Attijariwafa Bank';
+
+  @override
+  String get withdrawReviewNote =>
+      'The amount is set aside straight away. Latache reviews the request, then sends the bank transfer.';
+
+  @override
+  String get withdrawSubmit => 'Request withdrawal';
+
+  @override
+  String get withdrawSent =>
+      'Withdrawal requested. We\'ll let you know when it\'s sent.';
+
+  @override
+  String get withdrawUnavailable =>
+      'Withdrawals to a bank aren\'t available yet. Please contact support if you need your balance back.';
+
+  @override
+  String get withdrawHistory => 'Your withdrawals';
+
+  @override
+  String get withdrawNone => 'No withdrawals yet.';
+
+  @override
+  String get withdrawStatusPaid => 'Sent';
+
+  @override
+  String get withdrawStatusProcessing => 'Processing';
+
+  @override
+  String get withdrawStatusReview => 'In review';
+
+  @override
+  String get withdrawStatusRejected => 'Rejected';
+
+  @override
+  String get withdrawStatusFailed => 'Failed';
+
+  @override
+  String get withdrawStatusCancelled => 'Cancelled';
+
+  @override
+  String get invoicesTitle => 'Invoices';
+
+  @override
+  String get invoicesEmpty =>
+      'Your invoices and receipts will appear here once you\'ve paid for a job.';
+
+  @override
+  String get invoicesLoadFailed => 'We couldn\'t load your invoices.';
+
+  @override
+  String get invoiceKindInvoice => 'Invoice';
+
+  @override
+  String get invoiceKindReceipt => 'Payment receipt';
+
+  @override
+  String get invoiceKindCreditNote => 'Credit note (refund)';
+
+  @override
+  String get invoiceKindLateCancellation => 'Late cancellation';
+
+  @override
+  String get invoiceKindDeposit => 'Deposit receipt';
+
+  @override
+  String get invoiceVoided => 'Voided';
+
+  @override
+  String get walletQuickWithdraw => 'Withdraw';
+
+  @override
+  String get walletQuickHistory => 'History';
 }

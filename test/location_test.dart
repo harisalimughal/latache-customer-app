@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:latlong2/latlong.dart' show LatLng;
-import 'package:flutter_map/flutter_map.dart' show FlutterMap;
+import 'package:google_maps_flutter/google_maps_flutter.dart'
+    show CameraUpdate, GoogleMap, LatLng;
 import 'package:latache/Home/view_model/booking_view_model.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'support/fake_google_maps.dart';
 import 'package:latache/core/locale/app_locale.dart';
 import 'package:latache/l10n/app_localizations.dart';
 import 'package:latache/Home/model/tasker.dart';
@@ -14,7 +16,6 @@ import 'package:latache/Home/view_model/home_view_model.dart';
 import 'package:latache/Messages/view_model/chat_view_model.dart';
 import 'package:latache/Profile/view_model/profile_view_model.dart';
 import 'package:latache/services/geocoding/geocoder.dart';
-import 'package:latache/services/geocoding/photon_geocoder.dart';
 import 'package:latache/services/location_service.dart';
 import 'package:latache/Tasker/view_model/tasker_view_model.dart';
 import 'package:latache/Wallet/view_model/wallet_view_model.dart';
@@ -387,9 +388,9 @@ void main() {
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
 
-    // Search runs through Photon, which needs no key, so it is available in a
-    // test build too — the sheet opens inviting a query rather than explaining
-    // that it cannot run one. The device shortcut sits above it either way.
+    // The Google key is built in, so search is available in a test build
+    // too — the sheet opens inviting a query rather than explaining that it
+    // cannot run one. The device shortcut sits above it either way.
     expect(find.text('Use my current location'), findsOneWidget);
     expect(find.textContaining('Start typing an address'), findsOneWidget);
     expect(
@@ -400,8 +401,10 @@ void main() {
   });
 
   testWidgets('the picker shows the current location on a map', (tester) async {
-    LocationPickerSheet.showMapTiles = false;
-    addTearDown(() => LocationPickerSheet.showMapTiles = true);
+    FakeGoogleMaps.install();
+    final List<CameraUpdate> moves = [];
+    LocationPickerSheet.cameraDriver = (update) async => moves.add(update);
+    addTearDown(() => LocationPickerSheet.cameraDriver = null);
     SharedPreferences.setMockInitialValues({
       'service_location': _dubai.encode(),
     });
@@ -433,7 +436,7 @@ void main() {
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
 
-    expect(find.byType(FlutterMap), findsOneWidget);
+    expect(find.byType(GoogleMap), findsOneWidget);
     expect(find.byIcon(Icons.location_on_rounded), findsOneWidget);
     expect(find.text('Your current location'), findsOneWidget);
     expect(find.text(home.location!.label), findsOneWidget);
@@ -444,6 +447,10 @@ void main() {
     await tester.tap(find.byTooltip('Zoom in'));
     await tester.tap(find.byTooltip('Recenter map'));
     await tester.pump();
+    expect(
+      moves.map((m) => (m.toJson() as List<Object?>).first),
+      ['zoomBy', 'newLatLngZoom'],
+    );
     // Nothing new picked, so nothing to confirm.
     expect(find.text('Confirm location'), findsNothing);
     expect(tester.takeException(), isNull);
@@ -452,8 +459,9 @@ void main() {
   testWidgets('dragging the map moves the pin and confirms that spot', (
     tester,
   ) async {
-    LocationPickerSheet.showMapTiles = false;
-    addTearDown(() => LocationPickerSheet.showMapTiles = true);
+    final FakeGoogleMaps maps = FakeGoogleMaps.install();
+    LocationPickerSheet.cameraDriver = (update) async {};
+    addTearDown(() => LocationPickerSheet.cameraDriver = null);
     SharedPreferences.setMockInitialValues({
       'service_location': _dubai.encode(),
     });
@@ -493,8 +501,19 @@ void main() {
     expect(find.text('Move the map to place the pin'), findsOneWidget);
     final UserLocation start = home.location!;
 
+    // A finger on the map moves it, and it comes to rest at [to].
+    Future<void> drag(LatLng to) async {
+      final TestGesture finger = await tester.startGesture(
+        tester.getCenter(find.byType(GoogleMap)),
+      );
+      await finger.moveBy(const Offset(-120, 80));
+      maps.moveCameraTo(to);
+      await finger.up();
+      await tester.pump();
+    }
+
     // Drag the map; once it settles, the spot under the pin is looked up.
-    await tester.drag(find.byType(FlutterMap), const Offset(-120, 80));
+    await drag(LatLng(start.latitude! + 0.01, start.longitude! + 0.01));
     await tester.pump(const Duration(milliseconds: 700));
     await tester.pumpAndSettle();
     expect(geocoder.lookups, 1);
@@ -510,7 +529,7 @@ void main() {
 
     // The map stays where it was dragged: a second drag the same way carries
     // on from there, rather than from the start again.
-    await tester.drag(find.byType(FlutterMap), const Offset(-120, 80));
+    await drag(LatLng(start.latitude! + 0.02, start.longitude! + 0.02));
     await tester.pump(const Duration(milliseconds: 700));
     await tester.pumpAndSettle();
     expect(geocoder.lookups, 2);
@@ -597,116 +616,6 @@ void main() {
       );
       expect(LocationService.labelFor(''), 'Current location');
       expect(LocationService.labelFor('  '), 'Current location');
-    });
-  });
-
-  group('PhotonGeocoder', () {
-    final PhotonGeocoder geocoder = PhotonGeocoder();
-
-    // A shop, as Photon returns one: named, on a street, with the same place
-    // filed as both locality and district.
-    const Map<String, Object> mall = {
-      'properties': {
-        'osm_type': 'W',
-        'name': 'Dubai Marina Mall',
-        'street': 'Al Marsa Street',
-        'locality': 'Dubai Marina',
-        'district': 'Dubai Marina',
-        'state': 'Dubai',
-        'country': 'United Arab Emirates',
-      },
-      'geometry': {
-        'type': 'Point',
-        'coordinates': [55.1402187, 25.0766362],
-      },
-    };
-
-    test('a search result leads with the name and keeps the street', () {
-      final UserLocation? place = geocoder.featureToLocation(
-        mall,
-        withName: true,
-      );
-
-      expect(place?.label, 'Dubai Marina Mall');
-      expect(
-        place?.address,
-        'Dubai Marina Mall, Al Marsa Street, Dubai Marina, Dubai, '
-        'United Arab Emirates',
-      );
-    });
-
-    test('a repeated part of the address is printed once', () {
-      // OSM files "Dubai Marina" as both the locality and the district, which
-      // read back as "…, Dubai Marina, Dubai Marina, Dubai" before the join
-      // started dropping repeats.
-      final UserLocation? place = geocoder.featureToLocation(
-        mall,
-        withName: true,
-      );
-
-      final List<String> parts = place!.address.split(', ');
-      expect(parts.where((part) => part == 'Dubai Marina').length, 1);
-    });
-
-    test('GeoJSON coordinates are read longitude-first', () {
-      // The pair arrives reversed from every other coordinate in the app; a
-      // straight read would put this booking in Somalia.
-      final UserLocation? place = geocoder.featureToLocation(
-        mall,
-        withName: true,
-      );
-
-      expect(place?.latitude, closeTo(25.0766, 0.001));
-      expect(place?.longitude, closeTo(55.1402, 0.001));
-    });
-
-    test('a reverse lookup drops the name of whatever is nearest', () {
-      // The closest feature to a device fix is often a shop rather than the
-      // address, and "Wmart, Braih Street, …" is not where the user is.
-      final UserLocation? place = geocoder.featureToLocation(const {
-        'properties': {
-          'name': 'Wmart',
-          'street': 'Braih Street',
-          'district': 'Dubai Marina',
-          'state': 'Dubai',
-          'country': 'United Arab Emirates',
-        },
-        'geometry': {
-          'type': 'Point',
-          'coordinates': [55.1404586, 25.0806238],
-        },
-      }, withName: false);
-
-      expect(place?.address, isNot(contains('Wmart')));
-      expect(
-        place?.address,
-        'Braih Street, Dubai Marina, Dubai, United Arab Emirates',
-      );
-    });
-
-    test('a district with no street still names itself', () {
-      final UserLocation? place = geocoder.featureToLocation(const {
-        'properties': {
-          'name': 'Dubai Marina',
-          'state': 'Dubai',
-          'country': 'United Arab Emirates',
-        },
-        'geometry': {
-          'type': 'Point',
-          'coordinates': [55.1352524, 25.0786415],
-        },
-      }, withName: true);
-
-      expect(place?.label, 'Dubai Marina');
-      expect(place?.address, 'Dubai Marina, Dubai, United Arab Emirates');
-    });
-
-    test('a feature with nothing to print is dropped rather than shown', () {
-      expect(geocoder.featureToLocation(const {}, withName: true), isNull);
-      expect(
-        geocoder.featureToLocation(const {'properties': {}}, withName: true),
-        isNull,
-      );
     });
   });
 

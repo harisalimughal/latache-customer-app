@@ -47,6 +47,8 @@ String bookingReminder(String id) => '$BOOKINGS/$id/reminder';
 /// `POST` — withdrawing a request, or calling off a booking already accepted.
 /// The endpoint requires a reason.
 String bookingCancel(String id) => '$BOOKINGS/$id/cancel';
+String bookingCancellationQuote(String id) =>
+    '$BOOKINGS/$id/cancellation-quote';
 
 // the live job, as the customer sees it
 String bookingNavigation(String id) => '$BOOKINGS/$id/navigation';
@@ -58,7 +60,6 @@ String bookingCompletionCode(String id) => '$BOOKINGS/$id/work/completion-code';
 /// `POST` — the customer approves a job the tasker submitted as done.
 String bookingComplete(String id) => '$BOOKINGS/$id/complete';
 String bookingCompletePayment(String id) => '$BOOKINGS/$id/complete-payment';
-String bookingExtend(String id) => '$BOOKINGS/$id/extend';
 String extensionRequestRespond(String bookingId, String requestId) =>
     '$BOOKINGS/$bookingId/extension-requests/$requestId/respond';
 String bookingDurationReviewApprove(String id) =>
@@ -199,6 +200,7 @@ const String WALLET_TRANSACTIONS = 'api/payments/wallet/transactions';
 /// wallet's own ledger above.
 const String PAYMENT_TRANSACTIONS = 'api/payments/transactions';
 const String WALLET_TOPUPS = 'api/payments/wallet/topups';
+const String WALLET_WITHDRAWALS = 'api/payments/wallet/withdrawals';
 
 /// How many rows one page of a feed holds — notifications and wallet
 /// transactions both default to thirty.
@@ -234,6 +236,11 @@ const int HOME_FEATURED_LIMIT = 5;
 
 // reviews the customer has written, and writing one after a finished job
 const String REVIEWS = 'api/reviews';
+
+/// An invoice or payment receipt as a PDF; booking-activity cards in the chat
+/// link to one.
+String invoicePdfUrl(String invoiceId) => 'api/invoices/$invoiceId/pdf';
+const String INVOICES = 'api/invoices';
 String reviewForBooking(String bookingId) => '$REVIEWS/bookings/$bookingId';
 String reviewById(String id) => '$REVIEWS/$id';
 

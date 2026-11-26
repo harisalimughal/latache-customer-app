@@ -3,7 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:latache/Home/model/user_location.dart';
 import 'package:latache/services/geocoding/geocoder.dart';
-import 'package:latache/services/geocoding/photon_geocoder.dart';
+import 'package:latache/services/geocoding/google_geocoder.dart';
 
 /// Thrown when the device fix cannot be taken, carrying a message that is
 /// already fit to show the user.
@@ -21,13 +21,11 @@ class LocationUnavailable implements Exception {
 /// position into a street address.
 ///
 /// The device fix lives here; the address lookups belong to a [Geocoder]. The
-/// default is [PhotonGeocoder], which is free and needs no key. To go back to
-/// Google — once the Cloud project has billing enabled and both Places API
-/// (New) and the Geocoding API turned on — construct the picker's view model
-/// with `LocationService(geocoder: GoogleGeocoder())`.
+/// default is [GoogleGeocoder] (Places API (New) and Geocoding, the same as the
+/// website).
 class LocationService {
   LocationService({Geocoder? geocoder})
-    : _geocoder = geocoder ?? PhotonGeocoder();
+    : _geocoder = geocoder ?? GoogleGeocoder();
 
   final Geocoder _geocoder;
 

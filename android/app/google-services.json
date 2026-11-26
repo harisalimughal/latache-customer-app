@@ -7,14 +7,22 @@
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:660042175665:android:ac3edfaa570c6d07a3be90",
+        "mobilesdk_app_id": "1:660042175665:android:5e9208f70dbe3aeea3be90",
         "android_client_info": {
-          "package_name": "com.example.latache"
+          "package_name": "com.latache.customer"
         }
       },
       "oauth_client": [
         {
-          "client_id": "660042175665-ggju5ghst9qpjt7hkakgnnnjtnj67crp.apps.googleusercontent.com",
+          "client_id": "660042175665-am82up6ecjlbu7qf8ddpghqdrvu3p6ga.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.latache.customer",
+            "certificate_hash": "9175f5b1455e9326f72ad86a6d7bf6389d0f8127"
+          }
+        },
+        {
+          "client_id": "660042175665-ue2m8uul4t62e79nul7ie70gtttpcokn.apps.googleusercontent.com",
           "client_type": 3
         }
       ],
@@ -27,8 +35,15 @@
         "appinvite_service": {
           "other_platform_oauth_client": [
             {
-              "client_id": "660042175665-ggju5ghst9qpjt7hkakgnnnjtnj67crp.apps.googleusercontent.com",
+              "client_id": "660042175665-2cuf91o4gus5mos1bbgldeitcavtlkh8.apps.googleusercontent.com",
               "client_type": 3
+            },
+            {
+              "client_id": "660042175665-e9hlrt2gp3d0hthf18kuqcbqu1qhu58g.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.latache.customer"
+              }
             }
           ]
         }
@@ -36,14 +51,22 @@
     },
     {
       "client_info": {
-        "mobilesdk_app_id": "1:660042175665:android:008e6c953fe37ec6a3be90",
+        "mobilesdk_app_id": "1:660042175665:android:040c6b9dfbf8c766a3be90",
         "android_client_info": {
-          "package_name": "com.example.latache_tasker"
+          "package_name": "com.latache.tasker"
         }
       },
       "oauth_client": [
         {
-          "client_id": "660042175665-ggju5ghst9qpjt7hkakgnnnjtnj67crp.apps.googleusercontent.com",
+          "client_id": "660042175665-j4bhfqoriiscslgij5ru08eq2td2dqb8.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.latache.tasker",
+            "certificate_hash": "9175f5b1455e9326f72ad86a6d7bf6389d0f8127"
+          }
+        },
+        {
+          "client_id": "660042175665-ue2m8uul4t62e79nul7ie70gtttpcokn.apps.googleusercontent.com",
           "client_type": 3
         }
       ],
@@ -56,8 +79,15 @@
         "appinvite_service": {
           "other_platform_oauth_client": [
             {
-              "client_id": "660042175665-ggju5ghst9qpjt7hkakgnnnjtnj67crp.apps.googleusercontent.com",
+              "client_id": "660042175665-2cuf91o4gus5mos1bbgldeitcavtlkh8.apps.googleusercontent.com",
               "client_type": 3
+            },
+            {
+              "client_id": "660042175665-asmha6d7l8jhs5koc3gk83nm1meaijpu.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.latache.tasker"
+              }
             }
           ]
         }

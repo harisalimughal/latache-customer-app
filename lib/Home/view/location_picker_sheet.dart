@@ -6,12 +6,14 @@ import 'package:latache/Utils/app_fonts.dart';
 import 'package:flutter/material.dart';
 import 'package:latache/l10n/app_localizations.dart';
 import 'package:latache/Authentications/base/contract.dart';
-import 'package:flutter_map/flutter_map.dart';
+import 'package:flutter/foundation.dart' show Factory;
+import 'package:flutter/gestures.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:latache/Home/model/user_location.dart';
 import 'package:latache/Home/view_model/home_view_model.dart';
 import 'package:latache/Utils/primary_button.dart';
 import 'package:latache/services/location_service.dart';
-import 'package:latlong2/latlong.dart';
 import 'package:latache/Home/view_model/location_picker_view_model.dart';
 import 'package:latache/Utils/app_surfaces.dart';
 import 'package:latache/Utils/colors.dart';
@@ -42,9 +44,10 @@ class LocationPickerSheet extends StatelessWidget {
   /// Search, the device position and the pin's address. Injected by tests.
   final LocationService? service;
 
-  /// Off in widget tests, which have no network for the map tiles.
+  /// Moves the map's camera in widget tests, which have no real map; null in
+  /// the app.
   @visibleForTesting
-  static bool showMapTiles = true;
+  static Future<void> Function(CameraUpdate update)? cameraDriver;
 
   /// Shows the picker and resolves to the chosen location, or null if the user
   /// backed out (only possible when not [mandatory]).
@@ -610,13 +613,30 @@ class _MapPreviewState extends State<_MapPreview> {
   /// zoom nudges the centre a little, and that is not a new spot to look up.
   static const double _minMoveMetres = 10;
 
-  static const Distance _distance = Distance();
-
-  final MapController _controller = MapController();
+  GoogleMapController? _map;
   Timer? _settleTimer;
+
+  /// A finger has been on the map since the app last moved it, so where the
+  /// map comes to rest is the customer's choice. The zoom and recenter buttons
+  /// and the app's own camera moves do not count.
+  bool _touched = false;
+
+  /// The middle of the map right now: the spot under the pin.
+  LatLng? _middle;
 
   LatLng get _point =>
       LatLng(widget.location.latitude!, widget.location.longitude!);
+
+  Future<void> _move(CameraUpdate update) async {
+    final Future<void> Function(CameraUpdate)? driver =
+        LocationPickerSheet.cameraDriver;
+    if (driver != null) return driver(update);
+    try {
+      await _map?.animateCamera(update);
+    } catch (_) {
+      // The map was not laid out yet or has just closed.
+    }
+  }
 
   @override
   void didUpdateWidget(_MapPreview old) {
@@ -625,26 +645,34 @@ class _MapPreviewState extends State<_MapPreview> {
       // A place picked from search or the device: the map flies to it, and a
       // drag still waiting to be looked up is no longer wanted.
       _settleTimer?.cancel();
-      _controller.move(_point, _zoom);
+      _touched = false;
+      _move(CameraUpdate.newLatLngZoom(_point, _zoom));
     }
   }
 
   @override
   void dispose() {
     _settleTimer?.cancel();
-    _controller.dispose();
+    _map?.dispose();
     super.dispose();
   }
 
   /// Only the customer's own dragging moves the pin; the zoom and recenter
   /// buttons do not. The spot is looked up once the map has settled, and only
   /// if the pin actually left the place already shown.
-  void _onPositionChanged(MapCamera camera, bool hasGesture) {
-    if (!hasGesture) return;
+  void _onCameraIdle() {
+    if (!_touched) return;
     _settleTimer?.cancel();
     _settleTimer = Timer(_settle, () {
-      final LatLng spot = _controller.camera.center;
-      if (_distance.as(LengthUnit.Meter, spot, _point) < _minMoveMetres) {
+      final LatLng? spot = _middle;
+      if (spot == null) return;
+      if (Geolocator.distanceBetween(
+            spot.latitude,
+            spot.longitude,
+            _point.latitude,
+            _point.longitude,
+          ) <
+          _minMoveMetres) {
         return;
       }
       widget.onPinMoved(spot);
@@ -652,8 +680,8 @@ class _MapPreviewState extends State<_MapPreview> {
   }
 
   void _zoomBy(double delta) {
-    final MapCamera camera = _controller.camera;
-    _controller.move(camera.center, (camera.zoom + delta).clamp(3, 19));
+    _touched = false;
+    _move(CameraUpdate.zoomBy(delta));
   }
 
   @override
@@ -670,41 +698,39 @@ class _MapPreviewState extends State<_MapPreview> {
                 borderRadius: BorderRadius.circular(22),
                 child: Stack(
                   children: [
-                    FlutterMap(
-                      mapController: _controller,
-                      options: MapOptions(
-                        initialCenter: _point,
-                        initialZoom: _zoom,
-                        backgroundColor: AppColor.fieldFill,
-                        onPositionChanged: _onPositionChanged,
-                        interactionOptions: const InteractionOptions(
-                          flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
+                    Listener(
+                      onPointerDown: (_) {
+                        _touched = true;
+                        _settleTimer?.cancel();
+                      },
+                      child: GoogleMap(
+                        initialCameraPosition: CameraPosition(
+                          target: _point,
+                          zoom: _zoom,
                         ),
+                        onMapCreated: (controller) => _map = controller,
+                        onCameraMove: (position) => _middle = position.target,
+                        onCameraIdle: _onCameraIdle,
+                        // The map sits in a sheet: a drag on it moves the map.
+                        gestureRecognizers: {
+                          Factory<OneSequenceGestureRecognizer>(
+                            EagerGestureRecognizer.new,
+                          ),
+                        },
+                        zoomControlsEnabled: false,
+                        myLocationButtonEnabled: false,
+                        mapToolbarEnabled: false,
+                        rotateGesturesEnabled: false,
+                        tiltGesturesEnabled: false,
+                        compassEnabled: false,
                       ),
-                      children: [
-                        if (LocationPickerSheet.showMapTiles)
-                          TileLayer(
-                            urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                            userAgentPackageName: 'com.example.latache',
-                          ),
-                        if (LocationPickerSheet.showMapTiles)
-                          const RichAttributionWidget(
-                            showFlutterMapAttribution: false,
-                            alignment: AttributionAlignment.bottomLeft,
-                            attributions: [
-                              TextSourceAttribution(
-                                'OpenStreetMap contributors',
-                              ),
-                            ],
-                          ),
-                      ],
                     ),
                     // The pin stays in the middle; the map moves under it.
                     const IgnorePointer(child: Center(child: _Pin())),
                     Positioned(
                       left: 0,
                       right: 0,
-                      bottom: 14,
+                      bottom: 30,
                       child: IgnorePointer(
                         child: Center(
                           child: _HintPill(text: text.locationMapDragHint),
@@ -751,7 +777,10 @@ class _MapPreviewState extends State<_MapPreview> {
                           _MapButton(
                             icon: Icons.center_focus_strong_rounded,
                             label: text.locationMapRecenter,
-                            onTap: () => _controller.move(_point, _zoom),
+                            onTap: () {
+                              _touched = false;
+                              _move(CameraUpdate.newLatLngZoom(_point, _zoom));
+                            },
                           ),
                         ],
                       ),
